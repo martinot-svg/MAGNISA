@@ -29,6 +29,14 @@ describe("MAGNISA signup progression", () => {
     expect(source).toContain('name="residence_region_code"');
   });
 
+  it("offers country-specific mobile prefix options from the selected country metadata", () => {
+    expect(source).toContain("getSignupPhonePrefixes(residenceCountry)");
+    expect(source).toContain("phonePrefixOptions.map(prefix");
+    expect(source).toContain("setPhonePrefix(getSignupPhonePrefixes(country)[0] || \"\")");
+    expect(source).toContain("phonePrefixOptions.length === 0");
+    expect(source).not.toContain('disabled={residenceCountry !== "MG"}');
+  });
+
   it("keeps the existing server action as the only account-creation path", () => {
     expect(source).toContain('<form action={action} className="form" onSubmit={event => {');
     expect(source).toContain('type="submit"');
