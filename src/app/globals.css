@@ -275,3 +275,18 @@
   background:#fff;
   box-shadow:0 12px 32px rgba(20,35,70,.14);
 }
+
+/* Give the multi-column signup form sufficient desktop width without grid overflow. */
+.auth.authPremium:has(.signup-grid){
+  max-width:min(1040px,calc(100% - 48px));
+  padding:clamp(24px,3vw,40px);
+}
+.auth.authPremium:has(.signup-grid) .signup-grid{
+  column-gap:0;
+  row-gap:14px;
+}
+.auth.authPremium:has(.signup-grid) .signup-grid .field{padding-inline:7px}
+@media(max-width:768px){
+  .auth.authPremium:has(.signup-grid){max-width:calc(100% - 28px);padding:24px}
+  .auth.authPremium:has(.signup-grid) .signup-grid .field{padding-inline:0}
+}
