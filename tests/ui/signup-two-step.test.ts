@@ -53,6 +53,33 @@ describe("MAGNISA signup progression", () => {
     expect(styles).toContain(".signup-residence-grid{");
     expect(styles).toContain("grid-template-columns:minmax(0,1fr);");
   });
+  it("uses SVG country flags and a lock icon instead of emoji in the signup interface", () => {
+    expect(source).toContain("flagcdn.com/");
+    expect(source).toContain("<Lock size={12}");
+    expect(source).not.toContain("String.fromCodePoint");
+    expect(source).not.toContain("🇲🇬");
+    expect(source).not.toContain("🌐");
+    expect(source).not.toContain("Indicatif 🔒");
+  });
+
+  it("applies the requested desktop row proportions and mobile single-column layout", () => {
+    expect(styles).toContain("grid-template-columns:repeat(42,minmax(0,1fr))");
+    expect(styles).toContain("grid-column:1/15;grid-row:1");
+    expect(styles).toContain("grid-column:15/29;grid-row:1");
+    expect(styles).toContain("grid-column:29/43;grid-row:1");
+    expect(styles).toContain("grid-template-columns:minmax(0,.5fr) minmax(0,.5fr) minmax(0,2fr)");
+    expect(styles).toContain("grid-column:25/43;grid-row:3");
+    expect(styles).toContain("@media(max-width:768px)");
+    expect(styles).toContain("grid-template-columns:minmax(0,1fr)");
+  });
+
+  it("keeps searchable dropdown results in a vertical, scrollable single column", () => {
+    expect(styles).toContain("display:flex;flex-direction:column;max-height:250px;overflow-y:auto");
+    expect(styles).toContain("width:100%;min-height:38px");
+    expect(source).toContain('aria-label="Rechercher un pays"');
+    expect(source).toContain('aria-label="Rechercher une région"');
+  });
+
   it("delegates minimum national phone length to the selected country's metadata", () => {
     expect(actionSource).toContain("phone_national: z.string().regex(/^[0-9]{0,14}$/).optional()");
     expect(actionSource).toContain("normalizeSignupPhone(parsed.data.phone_country");
