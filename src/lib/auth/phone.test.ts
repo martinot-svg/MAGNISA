@@ -49,7 +49,8 @@ describe("MAGNISA international signup phone validation", () => {
   it("validates mobile numbers after the selected prefix for different countries", () => {
     expect(normalizeSignupPhone("FR", "61", "2345678")?.e164).toBe("+33612345678");
     expect(normalizeSignupPhone("US", "21", "25551234")?.e164).toBe("+12125551234");
-    expect(normalizeSignupPhone("CA", "41", "61234567")?.country).toBe("CA");
+    // Canada shares the NANP format: 416 is the area code and the subscriber number must start from 2 to 9.
+    expect(normalizeSignupPhone("CA", "41", "62345678")?.country).toBe("CA");
     expect(normalizeSignupPhone("DE", "17", "12345678")?.e164).toBe("+491712345678");
   });
 
