@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 describe("MAGNISA signup progression", () => {
   const source = readFileSync("src/app/signup/page.tsx", "utf8");
+  const actionSource = readFileSync("src/server/actions/auth.ts", "utf8");
 
   it("separates identity details from password setup", () => {
     expect(source).toContain("Étape 1 sur 2");
@@ -35,6 +36,11 @@ describe("MAGNISA signup progression", () => {
     expect(source).toContain("setPhonePrefix(getSignupPhonePrefixes(country)[0] || \"\")");
     expect(source).toContain("phonePrefixOptions.length === 0");
     expect(source).not.toContain('disabled={residenceCountry !== "MG"}');
+  });
+
+  it("delegates minimum national phone length to the selected country's metadata", () => {
+    expect(actionSource).toContain("phone_national: z.string().regex(/^[0-9]{0,14}$/).optional()");
+    expect(actionSource).toContain("normalizeSignupPhone(parsed.data.phone_country");
   });
 
   it("keeps the existing server action as the only account-creation path", () => {
