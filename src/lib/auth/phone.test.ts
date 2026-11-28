@@ -22,7 +22,8 @@ describe("MAGNISA international signup phone validation", () => {
     expect(getSignupPhonePrefixes("FR")).toContain("79");
     expect(getSignupPhonePrefixes("DE")).toEqual(["15","16","17"]);
     expect(getSignupPhonePrefixes("GB")).toEqual(["71","72","73","74","75","77","78","79"]);
-    expect(getSignupPhonePrefixes("US")).toContain("21");
+    expect(getSignupPhonePrefixes("US")).toEqual([]);
+    expect(getSignupPhonePrefixes("CA")).toEqual([]);
     expect(getSignupPhonePrefixes("IN").length).toBeGreaterThan(20);
   });
 
@@ -35,6 +36,12 @@ describe("MAGNISA international signup phone validation", () => {
       } else {
         expect(prefixes, country.iso2).toEqual([]);
       }
+    }
+  });
+
+  it("does not invent mobile-only prefixes for NANP countries", () => {
+    for (const country of SIGNUP_PHONE_COUNTRIES.filter(item => item.dialCode === "1")) {
+      expect(getSignupPhonePrefixes(country.iso2), country.iso2).toEqual([]);
     }
   });
 
@@ -62,7 +69,7 @@ describe("MAGNISA international signup phone validation", () => {
   });
 
   it("keeps country selection explicit when calling codes are shared", () => {
-    const us = normalizeSignupPhone("US", "21", "25551234");
+    const us = normalizeSignupPhone("US", "", "2125551234");
     expect(us?.country).toBe("US");
     expect(us?.e164).toBe("+12125551234");
   });
@@ -75,7 +82,8 @@ describe("MAGNISA international signup phone validation", () => {
     expect(normalizeSignupPhone("MG", "032", "1234567")).toBeNull();
     expect(normalizeSignupPhone("FR", "032", "612345678")).toBeNull();
     expect(normalizeSignupPhone("FR", "61", "234567")).toBeNull();
-    expect(normalizeSignupPhone("US", "21", "12345")).toBeNull();
+    expect(normalizeSignupPhone("US", "", "12345")).toBeNull();
+    expect(normalizeSignupPhone("US", "21", "25551234")).toBeNull();
     expect(normalizeSignupPhone("XX", "12", "123456789")).toBeNull();
     expect(normalizeSignupPhone("TA", "", "1234567")).toBeNull();
     expect(getSignupPhonePrefixes("TA")).toEqual([]);
