@@ -247,3 +247,20 @@
  .auth.authPremium:has(.signup-grid) .signup-phone-row-synced{grid-template-columns:minmax(0,1fr);gap:10px}
  .auth.authPremium:has(.signup-grid) .signup-country-menu{max-width:100%}
 }
+
+.auth.authPremium:has(.signup-grid) #locality-suggestions{
+  display:flex;
+  flex-direction:column;
+  max-height:250px;
+  overflow-y:auto;
+  width:100%;
+  overscroll-behavior:contain;
+}
+.auth.authPremium:has(.signup-grid) #locality-suggestions>[role=option]{
+  display:block;
+  flex:0 0 auto;
+  width:100%;
+  min-height:42px;
+  text-align:left;
+  white-space:normal;
+}
