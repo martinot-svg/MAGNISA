@@ -209,21 +209,22 @@ export default function Signup() {
                 {phonePrefixOptions.map(prefix => <option key={prefix} value={prefix}>
                   {residenceCountry === "MG" ? `0${prefix}` : prefix}
                 </option>)}
-                {phonePrefixOptions.length === 0 && <option value="">—</option>}
+                {phonePrefixOptions.length === 0 && <option value="">{selectedPhoneCountry?.dialCode === "1" ? "Aucun préfixe mobile distinct" : "—"}</option>}
               </select>
             </div>
             {phonePrefixOptions.length === 0 && <input type="hidden" name="phone_prefix" value="" />}
             <div className="signup-phone-national">
               <span className="signup-phone-field-label">Numéro national</span>
               <input id="signup-phone-national" name="phone_national" type="tel" inputMode="numeric"
-                autoComplete="tel-national" required disabled={phonePrefixOptions.length === 0}
+                autoComplete="tel-national" required={Boolean(selectedPhoneCountry?.mobilePattern)} disabled={!selectedPhoneCountry?.mobilePattern}
                 value={phoneNational}
                 onChange={e => { const value = e.target.value; setPhoneNational(/^[0-9]*$/.test(value) ? value.slice(0, nationalMaxLength) : ""); }}
                 minLength={nationalMinLength} maxLength={nationalMaxLength} pattern="[0-9]*"
-                placeholder="Numéro après le préfixe sélectionné"
-                aria-label="Numéro national après le préfixe mobile" />
+                placeholder={phonePrefixOptions.length > 0 ? "Numéro après le préfixe sélectionné" : "Saisissez le numéro mobile national complet"}
+                aria-label={phonePrefixOptions.length > 0 ? "Numéro national après le préfixe mobile" : "Numéro mobile national complet"} />
             </div>
           </div>
+          {selectedPhoneCountry?.dialCode === "1" && <small role="status">Ce pays utilise le plan nord-américain : les numéros mobiles et fixes ne disposent pas de préfixes nationaux distincts. Saisissez le numéro national complet.</small>}
           {!selectedPhoneCountry?.mobilePattern && <small role="status">Les règles de numérotation mobile ne sont pas publiées pour ce territoire dans le référentiel actuel.</small>}
         </div>
         </div>
