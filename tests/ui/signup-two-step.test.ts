@@ -45,7 +45,7 @@ describe("MAGNISA signup progression", () => {
     expect(source).toContain("selectedResidenceCountryName}");
     expect(source).not.toContain("selectedResidenceCountryName} (+");
     expect(source).not.toContain('<span className="signup-country-iso">+{item.dialCode}</span>');
-    expect(source).toContain("Indicatif 🔒");
+    expect(source).toContain("Indicatif <Lock size={12}");
     expect(source).toContain("Préfixe</span>");
     expect(source).toContain('aria-label="Préfixe"');
     expect(styles).toContain(".signup-country-phone-row{");
