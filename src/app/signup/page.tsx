@@ -283,7 +283,7 @@ export default function Signup() {
           <input type="hidden" name="residence_locality_ref" value={localityRef} />
           {searching && <small role="status">Recherche de localités…</small>}
           {!localityRef && suggestions.length > 0 && <div id="locality-suggestions" role="listbox"
-            aria-label="Localités suggérées" style={{ border:"1px solid var(--border, #ddd)", borderRadius:8, maxHeight:240, overflowY:"auto" }}>
+            aria-label="Localités suggérées" style={{ border:"1px solid var(--border, #ddd)", borderRadius:8, maxHeight:250, overflowY:"auto" }}>
             {suggestions.map(item => <button type="button" role="option" aria-selected={false}
               key={item.ref} onClick={() => {
                 setLocality(item.name); setLocalityRef(item.ref); setSuggestions([]);
