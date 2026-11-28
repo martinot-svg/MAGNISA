@@ -138,13 +138,24 @@ function extractMobilePrefixes(pattern: string, width = 2): string[] {
     return unique(results);
   }
 
-  return evaluate(ast).filter(prefix => prefix.length === width).sort();
+  return evaluate(ast).filter(prefix => prefix.length === width && /^[0-9]+$/.test(prefix)).sort();
+}
+
+function getMetadataMobilePrefixes(country: SignupPhoneCountry): readonly string[] {
+  if (!country.mobilePattern) return [];
+  try {
+    return extractMobilePrefixes(country.mobilePattern);
+  } catch {
+    // Keep signup available if a future upstream regex adds unsupported syntax.
+    // The metadata-coverage test will flag the missing prefix list for correction.
+    return [];
+  }
 }
 
 const MOBILE_PREFIXES_BY_COUNTRY = new Map<string, readonly string[]>(
   SIGNUP_PHONE_COUNTRIES.map(country => [
     country.iso2,
-    country.mobilePattern ? extractMobilePrefixes(country.mobilePattern) : [],
+    getMetadataMobilePrefixes(country),
   ] as const),
 );
 
