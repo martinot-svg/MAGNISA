@@ -264,3 +264,14 @@
   text-align:left;
   white-space:normal;
 }
+
+.auth.authPremium:has(.signup-grid) .signup-residence-grid>.field:nth-child(2){position:relative}
+.auth.authPremium:has(.signup-grid) #locality-suggestions{
+  position:absolute;
+  z-index:50;
+  top:calc(100% + 4px);
+  left:0;
+  right:0;
+  background:#fff;
+  box-shadow:0 12px 32px rgba(20,35,70,.14);
+}
