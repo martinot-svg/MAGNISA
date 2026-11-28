@@ -28,7 +28,7 @@ const signupSchema = z.object({
   residence_locality_ref: z.string().trim().max(40).optional(),
   phone_country: z.string().length(2),
   phone_prefix: z.string().max(3).optional(),
-  phone_national: z.string().regex(/^[0-9]{4,14}$/).optional(),
+  phone_national: z.string().regex(/^[0-9]{0,14}$/).optional(),
 });
 
 export async function signUp(formData: FormData) {
