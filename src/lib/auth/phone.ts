@@ -143,7 +143,9 @@ function extractMobilePrefixes(pattern: string, width = 2): string[] {
 }
 
 function getMetadataMobilePrefixes(country: SignupPhoneCountry): readonly string[] {
-  if (!country.mobilePattern) return [];
+  // The North American Numbering Plan (+1) does not reserve separate
+  // national prefixes for mobile versus fixed-line numbers.
+  if (!country.mobilePattern || country.dialCode === "1") return [];
   try {
     return extractMobilePrefixes(country.mobilePattern);
   } catch {
@@ -180,10 +182,18 @@ export function normalizeSignupPhone(
   national: string,
 ): { country: string; e164: string } | null {
   const country = getSignupPhoneCountry(countryIso2);
-  if (!country?.mobilePattern || !getSignupPhonePrefixes(countryIso2).includes(prefix) ||
-      !/^[0-9]+$/.test(national)) return null;
+  if (!country?.mobilePattern || !/^[0-9]+$/.test(national)) return null;
 
-  const nationalSignificantNumber = prefix + national;
+  const prefixes = getSignupPhonePrefixes(countryIso2);
+  let nationalSignificantNumber: string;
+  if (prefixes.length > 0) {
+    if (!prefixes.includes(prefix)) return null;
+    nationalSignificantNumber = prefix + national;
+  } else {
+    // NANP countries have no mobile-only prefix: accept the complete NSN.
+    if (country.dialCode !== "1" || prefix !== "") return null;
+    nationalSignificantNumber = national;
+  }
   if (!country.mobileLengths.includes(nationalSignificantNumber.length)) return null;
   if (!new RegExp(`^(?:${country.mobilePattern})$`).test(nationalSignificantNumber)) return null;
 
