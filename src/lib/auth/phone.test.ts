@@ -53,6 +53,13 @@ describe("MAGNISA international signup phone validation", () => {
     expect(normalizeSignupPhone("DE", "17", "12345678")?.e164).toBe("+491712345678");
   });
 
+  it("supports countries whose valid national mobile number has fewer than four digits after the prefix", () => {
+    expect(normalizeSignupPhone("NU", "56", "12")?.e164).toBe("+6835612");
+    expect(normalizeSignupPhone("AC", "20", "123")?.e164).toBe("+24720123");
+    expect(getSignupPhonePrefixes("NU")).toContain("56");
+    expect(getSignupPhonePrefixes("AC")).toContain("20");
+  });
+
   it("keeps country selection explicit when calling codes are shared", () => {
     const us = normalizeSignupPhone("US", "21", "25551234");
     expect(us?.country).toBe("US");
