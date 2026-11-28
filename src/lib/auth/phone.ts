@@ -145,7 +145,7 @@ const MOBILE_PREFIXES_BY_COUNTRY = new Map<string, readonly string[]>(
   SIGNUP_PHONE_COUNTRIES.map(country => [
     country.iso2,
     country.mobilePattern ? extractMobilePrefixes(country.mobilePattern) : [],
-  ]),
+  ] as const),
 );
 
 /** Two-digit national-significant-number prefixes derived from the mobile metadata. */
