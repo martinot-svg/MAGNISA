@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 describe("MAGNISA signup progression", () => {
   const source = readFileSync("src/app/signup/page.tsx", "utf8");
   const actionSource = readFileSync("src/server/actions/auth.ts", "utf8");
+  const styles = readFileSync("src/app/globals.css", "utf8");
 
   it("separates identity details from password setup", () => {
     expect(source).toContain("Étape 1 sur 2");
@@ -40,6 +41,18 @@ describe("MAGNISA signup progression", () => {
     expect(source).not.toContain('disabled={residenceCountry !== "MG"}');
   });
 
+  it("renders country name without dial code and stacks signup selectors row by row", () => {
+    expect(source).toContain("selectedResidenceCountryName}");
+    expect(source).not.toContain("selectedResidenceCountryName} (+");
+    expect(source).not.toContain('<span className="signup-country-iso">+{item.dialCode}</span>');
+    expect(source).toContain("Indicatif 🔒");
+    expect(source).toContain("Préfixe</span>");
+    expect(source).toContain('aria-label="Préfixe"');
+    expect(styles).toContain(".signup-country-phone-row{");
+    expect(styles).toContain(".signup-phone-row-synced{");
+    expect(styles).toContain(".signup-residence-grid{");
+    expect(styles).toContain("grid-template-columns:minmax(0,1fr);");
+  });
   it("delegates minimum national phone length to the selected country's metadata", () => {
     expect(actionSource).toContain("phone_national: z.string().regex(/^[0-9]{0,14}$/).optional()");
     expect(actionSource).toContain("normalizeSignupPhone(parsed.data.phone_country");

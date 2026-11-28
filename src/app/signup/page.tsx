@@ -167,7 +167,7 @@ export default function Signup() {
             <input type="text" id="signup-residence-country-display" className="signup-country-trigger"
               required readOnly aria-haspopup="listbox" aria-expanded={residenceCountryOpen}
               aria-controls="signup-country-options"
-              value={`${phoneCountryOptions.find(item => item.iso2 === residenceCountry)?.flag || "🌐"} ${selectedResidenceCountryName} (+${getSignupPhoneDialCode(residenceCountry)})`}
+              value={`${phoneCountryOptions.find(item => item.iso2 === residenceCountry)?.flag || "🌐"} ${selectedResidenceCountryName}`}
               onClick={() => { setResidenceCountryOpen(open => !open); setResidenceCountryQuery(""); }}
               onKeyDown={event => {
                 if (event.key === "Enter" || event.key === " " || event.key === "ArrowDown") {
@@ -187,7 +187,7 @@ export default function Signup() {
                     setPhoneNational(""); setRegion(""); setLocality(""); setLocalityRef("");
                     setSuggestions([]); setResidenceCountryQuery(""); setResidenceCountryOpen(false);
                   }}>
-                  <span aria-hidden="true">{item.flag}</span><span>{item.name}</span><span className="signup-country-iso">+{item.dialCode}</span>
+                  <span aria-hidden="true">{item.flag}</span><span>{item.name}</span>
                 </button>)}
                 {filteredResidenceCountries.length === 0 && <p className="signup-country-empty">Aucun pays trouvé.</p>}
               </div>
@@ -198,12 +198,12 @@ export default function Signup() {
           <label htmlFor="signup-phone-national">Téléphone mobile</label>
           <div className="signup-phone-row signup-phone-row-synced">
             <div className="signup-phone-dial-code">
-              <span className="signup-phone-field-label">Indicatif international 🔒</span>
+              <span className="signup-phone-field-label">Indicatif 🔒</span>
               <output aria-live="polite" aria-label="Indicatif international">+{getSignupPhoneDialCode(residenceCountry)}</output>
             </div>
             <div className="signup-phone-prefix">
-              <span className="signup-phone-field-label">Préfixe mobile</span>
-              <select id="signup-phone-prefix" name="phone_prefix" aria-label="Préfixe mobile" value={phonePrefix}
+              <span className="signup-phone-field-label">Préfixe</span>
+              <select id="signup-phone-prefix" name="phone_prefix" aria-label="Préfixe" value={phonePrefix}
                 onChange={e => { setPhonePrefix(e.target.value); setPhoneNational(""); }} required={phonePrefixOptions.length > 0}
                 disabled={phonePrefixOptions.length === 0}>
                 {phonePrefixOptions.map(prefix => <option key={prefix} value={prefix}>
