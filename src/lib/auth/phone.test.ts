@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { MADAGASCAR_PHONE_PREFIXES, SIGNUP_PHONE_COUNTRIES, getSignupPhoneDialCode, normalizeSignupPhone } from "./phone";
+import {
+  MADAGASCAR_PHONE_PREFIXES,
+  SIGNUP_PHONE_COUNTRIES,
+  getSignupPhoneDialCode,
+  getSignupPhonePrefixes,
+  normalizeSignupPhone,
+} from "./phone";
 
 describe("MAGNISA international signup phone validation", () => {
   it("loads the international territory catalogue and calling codes", () => {
@@ -10,36 +16,60 @@ describe("MAGNISA international signup phone validation", () => {
     expect(getSignupPhoneDialCode("CA")).toBe("1");
   });
 
-  it("accepts all configured Madagascar operator prefixes with seven remaining digits", () => {
-    for (const prefix of MADAGASCAR_PHONE_PREFIXES) {
-      expect(normalizeSignupPhone("MG", prefix, "1234567")?.e164).toBe("+261" + prefix.slice(1) + "1234567");
+  it("derives country-specific two-digit mobile prefixes from the libphonenumber patterns", () => {
+    expect(getSignupPhonePrefixes("MG")).toEqual(["32","33","34","35","36","37","38","39"]);
+    expect(getSignupPhonePrefixes("FR")).toContain("60");
+    expect(getSignupPhonePrefixes("FR")).toContain("79");
+    expect(getSignupPhonePrefixes("DE")).toEqual(["15","16","17"]);
+    expect(getSignupPhonePrefixes("GB")).toEqual(["71","72","73","74","75","77","78","79"]);
+    expect(getSignupPhonePrefixes("US")).toContain("21");
+    expect(getSignupPhonePrefixes("IN").length).toBeGreaterThan(20);
+  });
+
+  it("derives a non-empty prefix list for every territory with mobile metadata", () => {
+    for (const country of SIGNUP_PHONE_COUNTRIES) {
+      const prefixes = getSignupPhonePrefixes(country.iso2);
+      if (country.mobilePattern) {
+        expect(prefixes.length, country.iso2).toBeGreaterThan(0);
+        expect(prefixes.every(prefix => /^[0-9]{2}$/.test(prefix)), country.iso2).toBe(true);
+      } else {
+        expect(prefixes, country.iso2).toEqual([]);
+      }
     }
   });
 
-  it("rejects short, long, nonnumeric and unsupported Madagascar prefixes", () => {
-    expect(normalizeSignupPhone("MG", "032", "123456")).toBeNull();
-    expect(normalizeSignupPhone("MG", "032", "12345678")).toBeNull();
-    expect(normalizeSignupPhone("MG", "032", "1234abc")).toBeNull();
-    expect(normalizeSignupPhone("MG", "031", "1234567")).toBeNull();
+  it("accepts every configured Madagascar mobile prefix with seven remaining digits", () => {
+    for (const displayPrefix of MADAGASCAR_PHONE_PREFIXES) {
+      const prefix = displayPrefix.slice(1);
+      expect(normalizeSignupPhone("MG", prefix, "1234567")?.e164)
+        .toBe("+261" + prefix + "1234567");
+    }
   });
 
-  it("validates mobile number patterns for international countries", () => {
-    expect(normalizeSignupPhone("FR", "", "612345678")?.e164).toBe("+33612345678");
-    expect(normalizeSignupPhone("US", "", "2125551234")?.e164).toBe("+12125551234");
-    expect(normalizeSignupPhone("CA", "", "4165551234")?.country).toBe("CA");
+  it("validates mobile numbers after the selected prefix for different countries", () => {
+    expect(normalizeSignupPhone("FR", "61", "2345678")?.e164).toBe("+33612345678");
+    expect(normalizeSignupPhone("US", "21", "25551234")?.e164).toBe("+12125551234");
+    expect(normalizeSignupPhone("CA", "41", "61234567")?.country).toBe("CA");
+    expect(normalizeSignupPhone("DE", "17", "12345678")?.e164).toBe("+491712345678");
   });
 
   it("keeps country selection explicit when calling codes are shared", () => {
-    const us = normalizeSignupPhone("US", "", "2125551234");
+    const us = normalizeSignupPhone("US", "21", "25551234");
     expect(us?.country).toBe("US");
     expect(us?.e164).toBe("+12125551234");
   });
 
-  it("rejects unknown countries, prefix mismatches, invalid lengths and missing mobile metadata", () => {
-    expect(normalizeSignupPhone("XX", "", "123456789")).toBeNull();
+  it("rejects short, long, nonnumeric, unsupported and country-mismatched numbers", () => {
+    expect(normalizeSignupPhone("MG", "32", "123456")).toBeNull();
+    expect(normalizeSignupPhone("MG", "32", "12345678")).toBeNull();
+    expect(normalizeSignupPhone("MG", "32", "1234abc")).toBeNull();
+    expect(normalizeSignupPhone("MG", "31", "1234567")).toBeNull();
+    expect(normalizeSignupPhone("MG", "032", "1234567")).toBeNull();
     expect(normalizeSignupPhone("FR", "032", "612345678")).toBeNull();
-    expect(normalizeSignupPhone("FR", "", "0612345678")).toBeNull();
-    expect(normalizeSignupPhone("US", "", "12345")).toBeNull();
+    expect(normalizeSignupPhone("FR", "61", "234567")).toBeNull();
+    expect(normalizeSignupPhone("US", "21", "12345")).toBeNull();
+    expect(normalizeSignupPhone("XX", "12", "123456789")).toBeNull();
     expect(normalizeSignupPhone("TA", "", "1234567")).toBeNull();
+    expect(getSignupPhonePrefixes("TA")).toEqual([]);
   });
 });
