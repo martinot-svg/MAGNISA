@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { signUp } from "@/server/actions/auth";
 import { BrandMark } from "@/components/brand-mark";
+import { Lock } from "lucide-react";
 import type { LocalitySuggestion } from "@/lib/geo/madagascar-localities";
 import { REGISTRATION_REGIONS, generateUsername, normalizeUsername } from "@/lib/auth/magnisa-identity";
 import { getSignupPhoneDialCode, getSignupPhoneCountry, getSignupPhonePrefixes, SIGNUP_PHONE_COUNTRIES } from "@/lib/auth/phone";
@@ -36,7 +37,6 @@ export default function Signup() {
   const phoneCountryOptions = SIGNUP_PHONE_COUNTRIES.map(item => ({
     ...item,
     name: phoneCountryNames.of(item.iso2) || item.iso2,
-    flag: item.iso2 === "MG" ? "🇲🇬" : String.fromCodePoint(...Array.from(item.iso2, c => 127397 + c.charCodeAt(0))),
   })).sort((a, b) => a.iso2 === "MG" ? -1 : b.iso2 === "MG" ? 1 : a.name.localeCompare(b.name, "fr"));
   const residenceQuery = residenceCountryQuery.trim().toLocaleLowerCase("fr");
   const residenceQueryDigits = residenceQuery.replace(/\D/g, "");
@@ -164,10 +164,11 @@ export default function Signup() {
           <input type="hidden" name="residence_country_name" value={selectedResidenceCountryName} />
           <input type="hidden" name="phone_country" value={residenceCountry} />
           <div className="signup-country-picker">
+            <img className="signup-country-selected-flag" src={`https://flagcdn.com/${residenceCountry.toLowerCase()}.svg`} alt="" aria-hidden="true" width="24" height="18" />
             <input type="text" id="signup-residence-country-display" className="signup-country-trigger"
               required readOnly aria-haspopup="listbox" aria-expanded={residenceCountryOpen}
               aria-controls="signup-country-options"
-              value={`${phoneCountryOptions.find(item => item.iso2 === residenceCountry)?.flag || "🌐"} ${selectedResidenceCountryName}`}
+              value={selectedResidenceCountryName}
               onClick={() => { setResidenceCountryOpen(open => !open); setResidenceCountryQuery(""); }}
               onKeyDown={event => {
                 if (event.key === "Enter" || event.key === " " || event.key === "ArrowDown") {
@@ -187,7 +188,7 @@ export default function Signup() {
                     setPhoneNational(""); setRegion(""); setLocality(""); setLocalityRef("");
                     setSuggestions([]); setResidenceCountryQuery(""); setResidenceCountryOpen(false);
                   }}>
-                  <span aria-hidden="true">{item.flag}</span><span>{item.name}</span>
+                  <img className="signup-country-option-flag" src={`https://flagcdn.com/${item.iso2.toLowerCase()}.svg`} alt="" aria-hidden="true" width="20" height="15" /><span>{item.name}</span>
                 </button>)}
                 {filteredResidenceCountries.length === 0 && <p className="signup-country-empty">Aucun pays trouvé.</p>}
               </div>
@@ -198,7 +199,7 @@ export default function Signup() {
           <label htmlFor="signup-phone-national">Téléphone mobile</label>
           <div className="signup-phone-row signup-phone-row-synced">
             <div className="signup-phone-dial-code">
-              <span className="signup-phone-field-label">Indicatif 🔒</span>
+              <span className="signup-phone-field-label">Indicatif <Lock size={12} aria-hidden="true" /></span>
               <output aria-live="polite" aria-label="Indicatif international">+{getSignupPhoneDialCode(residenceCountry)}</output>
             </div>
             <div className="signup-phone-prefix">
@@ -282,7 +283,7 @@ export default function Signup() {
           <input type="hidden" name="residence_locality_ref" value={localityRef} />
           {searching && <small role="status">Recherche de localités…</small>}
           {!localityRef && suggestions.length > 0 && <div id="locality-suggestions" role="listbox"
-            aria-label="Localités suggérées" style={{ border:"1px solid var(--border, #ddd)", borderRadius:8, maxHeight:240, overflowY:"auto" }}>
+            aria-label="Localités suggérées" style={{ border:"1px solid var(--border, #ddd)", borderRadius:8, maxHeight:250, overflowY:"auto" }}>
             {suggestions.map(item => <button type="button" role="option" aria-selected={false}
               key={item.ref} onClick={() => {
                 setLocality(item.name); setLocalityRef(item.ref); setSuggestions([]);
