@@ -49,23 +49,25 @@ async function login(user) {
 // A streamed Next.js page can expose its trigger before the nested client dialog
 // is interactive. Verify that the dialog really opened, retrying only lost clicks.
 async function reloadForFreshRender(page){
-  // Server Actions may still be completing a Next.js route refresh when the
-  // test asks Playwright to reload. Retry transient aborted navigations, then
-  // force a fresh document navigation before asserting persisted server data.
-  for(let attempt=0;attempt<2;attempt++){
-    try{
-      await page.reload({waitUntil:"domcontentloaded",timeout:30000});
-      await page.getByRole("heading",{name:"Messagerie",exact:true}).waitFor({state:"visible",timeout:20000});
-      return;
-    }catch(error){
-      const message=String(error);
-      if(!/ERR_ABORTED|frame was detached|Navigation interrupted/i.test(message))throw error;
-      await page.waitForTimeout(500);
-    }
+  // Server Actions can leave the browser on a transient RSC/navigation state.
+  // First attempt a reload, then recover through the canonical workspace URL
+  // even when the reload completed but rendered a stale/redirected document.
+  let reloadError=null;
+  try{
+    await page.reload({waitUntil:"domcontentloaded",timeout:30000});
+    await page.getByRole("heading",{name:"Messagerie",exact:true}).waitFor({state:"visible",timeout:12000});
+    return;
+  }catch(error){
+    reloadError=String(error);
   }
-  const currentUrl=page.url();
-  await page.goto(currentUrl,{waitUntil:"domcontentloaded",timeout:30000});
-  await page.getByRole("heading",{name:"Messagerie",exact:true}).waitFor({state:"visible",timeout:20000});
+  await page.goto(base+"/orbit/magnibox/messagerie",{waitUntil:"domcontentloaded",timeout:30000});
+  try{
+    await page.getByRole("heading",{name:"Messagerie",exact:true}).waitFor({state:"visible",timeout:20000});
+  }catch(error){
+    throw new Error("MAGNIBOX : impossible de réafficher la messagerie après rechargement. URL="+
+      page.url()+"; reload="+reloadError+"; render="+String(error)+
+      "; contenu="+(await page.locator("body").innerText()).slice(0,1200));
+  }
 }
 
 async function openDialog(page,label,scope=page){
