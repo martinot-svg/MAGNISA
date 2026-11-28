@@ -27,10 +27,13 @@ describe("MAGNISA international signup phone validation", () => {
     expect(getSignupPhonePrefixes("IN").length).toBeGreaterThan(20);
   });
 
-  it("derives a non-empty prefix list for every territory with mobile metadata", () => {
+  it("derives mobile prefixes where the numbering plan distinguishes them", () => {
     for (const country of SIGNUP_PHONE_COUNTRIES) {
       const prefixes = getSignupPhonePrefixes(country.iso2);
-      if (country.mobilePattern) {
+      if (country.dialCode === "1") {
+        // NANP countries do not have separate mobile-only national prefixes.
+        expect(prefixes, country.iso2).toEqual([]);
+      } else if (country.mobilePattern) {
         expect(prefixes.length, country.iso2).toBeGreaterThan(0);
         expect(prefixes.every(prefix => /^[0-9]{2}$/.test(prefix)), country.iso2).toBe(true);
       } else {
@@ -55,9 +58,9 @@ describe("MAGNISA international signup phone validation", () => {
 
   it("validates mobile numbers after the selected prefix for different countries", () => {
     expect(normalizeSignupPhone("FR", "61", "2345678")?.e164).toBe("+33612345678");
-    expect(normalizeSignupPhone("US", "21", "25551234")?.e164).toBe("+12125551234");
-    // Canada shares the NANP format: 416 is the area code and the subscriber number must start from 2 to 9.
-    expect(normalizeSignupPhone("CA", "41", "62345678")?.country).toBe("CA");
+    expect(normalizeSignupPhone("US", "", "2125551234")?.e164).toBe("+12125551234");
+    // Canada shares the NANP format: enter the complete national number.
+    expect(normalizeSignupPhone("CA", "", "4166234567")?.country).toBe("CA");
     expect(normalizeSignupPhone("DE", "17", "12345678")?.e164).toBe("+491712345678");
   });
 
