@@ -64,6 +64,8 @@ describe("MAGNISA signup progression", () => {
 
   it("applies the requested desktop row proportions and mobile single-column layout", () => {
     expect(styles).toContain("grid-template-columns:repeat(42,minmax(0,1fr))");
+    expect(styles).toContain("column-gap:0");
+    expect(styles).toContain("max-width:min(1040px,calc(100% - 48px))");
     expect(styles).toContain("grid-column:1/15;grid-row:1");
     expect(styles).toContain("grid-column:15/29;grid-row:1");
     expect(styles).toContain("grid-column:29/43;grid-row:1");
