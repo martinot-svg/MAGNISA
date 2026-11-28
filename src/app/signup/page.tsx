@@ -6,14 +6,14 @@ import { signUp } from "@/server/actions/auth";
 import { BrandMark } from "@/components/brand-mark";
 import type { LocalitySuggestion } from "@/lib/geo/madagascar-localities";
 import { REGISTRATION_REGIONS, generateUsername, normalizeUsername } from "@/lib/auth/magnisa-identity";
-import { getSignupPhoneDialCode, getSignupPhoneCountry, SIGNUP_PHONE_COUNTRIES } from "@/lib/auth/phone";
+import { getSignupPhoneDialCode, getSignupPhoneCountry, getSignupPhonePrefixes, SIGNUP_PHONE_COUNTRIES } from "@/lib/auth/phone";
 
 export default function Signup() {
   const router = useRouter();
   const [state, action, pending] = useActionState<any, FormData>(async (_: any, data: FormData) => signUp(data), {});
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
-  const [phonePrefix, setPhonePrefix] = useState("032");
+  const [phonePrefix, setPhonePrefix] = useState("32");
   const [phoneNational, setPhoneNational] = useState("");
   const [step, setStep] = useState<1 | 2>(1);
   const identityFieldsRef = useRef<HTMLFieldSetElement>(null);
@@ -52,8 +52,12 @@ export default function Signup() {
     : region.trim();
   const selectedPhoneCountry = getSignupPhoneCountry(residenceCountry);
   const nationalLengthOptions = selectedPhoneCountry?.mobileLengths || [];
-  const nationalMinLength = residenceCountry === "MG" ? 7 : nationalLengthOptions.length ? Math.min(...nationalLengthOptions) : 4;
-  const nationalMaxLength = residenceCountry === "MG" ? 7 : nationalLengthOptions.length ? Math.max(...nationalLengthOptions) : 14;
+  const phonePrefixOptions = getSignupPhonePrefixes(residenceCountry);
+  const remainingMobileLengths = nationalLengthOptions
+    .filter(length => length > phonePrefix.length)
+    .map(length => length - phonePrefix.length);
+  const nationalMinLength = remainingMobileLengths.length ? Math.min(...remainingMobileLengths) : 4;
+  const nationalMaxLength = remainingMobileLengths.length ? Math.max(...remainingMobileLengths) : 14;
   useEffect(() => {
     if (residenceCountry === "MG") {
       setRegionOptions(REGISTRATION_REGIONS.map(item => ({ code: item.code, name: item.name })));
@@ -179,7 +183,7 @@ export default function Signup() {
                   aria-selected={item.iso2 === residenceCountry} key={item.iso2}
                   onClick={() => {
                     const country = item.iso2;
-                    setResidenceCountry(country); setPhonePrefix(country === "MG" ? "032" : "");
+                    setResidenceCountry(country); setPhonePrefix(getSignupPhonePrefixes(country)[0] || "");
                     setPhoneNational(""); setRegion(""); setLocality(""); setLocalityRef("");
                     setSuggestions([]); setResidenceCountryQuery(""); setResidenceCountryOpen(false);
                   }}>
@@ -200,23 +204,24 @@ export default function Signup() {
             <div className="signup-phone-prefix">
               <span className="signup-phone-field-label">Préfixe mobile</span>
               <select id="signup-phone-prefix" name="phone_prefix" aria-label="Préfixe mobile" value={phonePrefix}
-                onChange={e => setPhonePrefix(e.target.value)} required={residenceCountry === "MG"}
-                disabled={residenceCountry !== "MG"}>
-                {residenceCountry === "MG"
-                  ? ["032","033","034","035","036","037","038","039"].map(prefix => <option key={prefix} value={prefix}>{prefix}</option>)
-                  : <option value="">—</option>}
+                onChange={e => setPhonePrefix(e.target.value)} required={phonePrefixOptions.length > 0}
+                disabled={phonePrefixOptions.length === 0}>
+                {phonePrefixOptions.map(prefix => <option key={prefix} value={prefix}>
+                  {residenceCountry === "MG" ? `0${prefix}` : prefix}
+                </option>)}
+                {phonePrefixOptions.length === 0 && <option value="">—</option>}
               </select>
             </div>
-            {residenceCountry !== "MG" && <input type="hidden" name="phone_prefix" value="" />}
+            {phonePrefixOptions.length === 0 && <input type="hidden" name="phone_prefix" value="" />}
             <div className="signup-phone-national">
               <span className="signup-phone-field-label">Numéro national</span>
               <input id="signup-phone-national" name="phone_national" type="tel" inputMode="numeric"
-                autoComplete="tel-national" required disabled={!selectedPhoneCountry?.mobilePattern}
+                autoComplete="tel-national" required disabled={phonePrefixOptions.length === 0}
                 value={phoneNational}
                 onChange={e => { const value = e.target.value; setPhoneNational(/^[0-9]*$/.test(value) ? value.slice(0, nationalMaxLength) : ""); }}
                 minLength={nationalMinLength} maxLength={nationalMaxLength} pattern="[0-9]*"
-                placeholder={residenceCountry === "MG" ? "1234567" : "Numéro sans indicatif"}
-                aria-label="Numéro national sans indicatif" />
+                placeholder="Numéro après le préfixe sélectionné"
+                aria-label="Numéro national après le préfixe mobile" />
             </div>
           </div>
           {!selectedPhoneCountry?.mobilePattern && <small role="status">Les règles de numérotation mobile ne sont pas publiées pour ce territoire dans le référentiel actuel.</small>}
