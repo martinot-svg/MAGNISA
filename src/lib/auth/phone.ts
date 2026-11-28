@@ -18,7 +18,8 @@ export const MADAGASCAR_PHONE_PREFIXES = ["032","033","034","035","036","037","0
 
 type PrefixNode =
   | { type: "chars"; chars: string[] }
-  | { type: "sequence" | "alternation"; nodes: PrefixNode[] }
+  | { type: "sequence"; nodes: PrefixNode[] }
+  | { type: "alternation"; nodes: PrefixNode[] }
   | { type: "repeat"; node: PrefixNode; min: number; max: number };
 
 /**
