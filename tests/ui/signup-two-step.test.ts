@@ -80,6 +80,8 @@ describe("MAGNISA signup progression", () => {
     expect(source).toContain('aria-label="Rechercher une région"');
     expect(source).toContain("maxHeight:250");
     expect(styles).toContain("#locality-suggestions>[role=option]");
+    expect(styles).toContain("position:absolute");
+    expect(styles).toContain("z-index:50");
   });
 
   it("delegates minimum national phone length to the selected country's metadata", () => {
