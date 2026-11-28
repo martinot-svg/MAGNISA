@@ -204,7 +204,7 @@ export default function Signup() {
             <div className="signup-phone-prefix">
               <span className="signup-phone-field-label">Préfixe mobile</span>
               <select id="signup-phone-prefix" name="phone_prefix" aria-label="Préfixe mobile" value={phonePrefix}
-                onChange={e => setPhonePrefix(e.target.value)} required={phonePrefixOptions.length > 0}
+                onChange={e => { setPhonePrefix(e.target.value); setPhoneNational(""); }} required={phonePrefixOptions.length > 0}
                 disabled={phonePrefixOptions.length === 0}>
                 {phonePrefixOptions.map(prefix => <option key={prefix} value={prefix}>
                   {residenceCountry === "MG" ? `0${prefix}` : prefix}
