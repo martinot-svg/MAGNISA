@@ -280,12 +280,16 @@ export default async function LoanDetails({ params }: { params: Promise<{ id: st
   ]);
   if (!loan) notFound();
   const currency = org?.currency || "MGA";
+  const installmentRows = installments ?? [];
+  const repaymentRows = repayments ?? [];
+  const accountRows = accounts ?? [];
+  const scheduleVersionRows = scheduleVersions ?? [];
   const activeInstallments = loan.active_schedule_version_id
-    ? installments.filter((row: any) => row.schedule_version_id === loan.active_schedule_version_id)
+    ? installmentRows.filter((row: any) => row.schedule_version_id === loan.active_schedule_version_id)
     : [];
   const method = loan.repayment_method === "equal_principal" ? "Capital constant" : loan.repayment_method === "bullet" ? "In fine" : "Annuités constantes";
   const totalInterest = activeInstallments.reduce((sum: number, row: any) => sum + Number(row.interest_due), 0);
-  const postedRepayments = repayments.filter((row: any) => row.status === "posted");
+  const postedRepayments = repaymentRows.filter((row: any) => row.status === "posted");
   const paidTotal = postedRepayments.reduce((sum: number, row: any) => sum + Number(row.amount), 0);
   const paidByInstallment = new Map<string, number>();
   for (const repayment of postedRepayments as any[]) {
@@ -415,10 +419,10 @@ export default async function LoanDetails({ params }: { params: Promise<{ id: st
         <div className="pageHead">
           <div><h2>Historique des échéanciers</h2><p className="muted">Chaque version conserve ses propres dates et montants. Les remboursements réels restent dans leur registre indépendant.</p></div>
         </div>
-        {scheduleVersions.length === 0 ? <p className="muted">Aucune version d’échéancier n’est encore enregistrée.</p> : (
+        {scheduleVersionRows.length === 0 ? <p className="muted">Aucune version d’échéancier n’est encore enregistrée.</p> : (
           <div className="tableWrap"><table>
             <thead><tr><th>Version</th><th>Nature</th><th>Date d’effet</th><th>Date de fin</th><th>Référence avenant</th><th>Motif</th><th>Statut</th></tr></thead>
-            <tbody>{scheduleVersions.map((version: any) => <tr key={version.id}>
+            <tbody>{scheduleVersionRows.map((version: any) => <tr key={version.id}>
               <td><b>Version {version.version_number}</b>{version.id === loan.active_schedule_version_id ? <span className="badge">Active</span> : null}</td>
               <td>{version.version_type === "initial" ? "Échéancier initial" : "Avenant bancaire"}</td>
               <td>{version.effective_from}</td><td>{version.effective_until || "-"}</td>
@@ -465,7 +469,7 @@ export default async function LoanDetails({ params }: { params: Promise<{ id: st
       <section className="section" id="remboursements">
         <div className="pageHead">
           <div><h2>Remboursements réels</h2><p className="muted">Chaque validation met à jour simultanément le capital, la trésorerie et la comptabilité.</p></div>
-          {loan.status === "active" && canRepay && accounts.length > 0 ? (
+          {loan.status === "active" && canRepay && accountRows.length > 0 ? (
             <FormDialog title="Enregistrer un remboursement" buttonLabel="+ Enregistrer un remboursement">
               <form action={recordRepayment} className="form">
                 <input type="hidden" name="loan_id" value={loan.id} />
@@ -485,7 +489,7 @@ export default async function LoanDetails({ params }: { params: Promise<{ id: st
                 <div className="field">
                   <label>Compte bancaire ou de trésorerie</label>
                   <select name="financial_account_id" required defaultValue=""><option value="" disabled>Choisir un compte</option>
-                    {accounts.map((account: any) => <option key={account.id} value={account.id}>{account.name} · {account.type} · Solde {money(Number(account.balance), currency)}</option>)}
+                    {accountRows.map((account: any) => <option key={account.id} value={account.id}>{account.name} · {account.type} · Solde {money(Number(account.balance), currency)}</option>)}
                   </select>
                 </div>
                 <div className="field"><label>Référence bancaire (facultatif)</label><input name="payment_reference" maxLength={120} /></div>
@@ -496,11 +500,11 @@ export default async function LoanDetails({ params }: { params: Promise<{ id: st
             </FormDialog>
           ) : null}
         </div>
-        {loan.status === "active" && canRepay && accounts.length === 0 ? <p className="muted">Aucun compte de trésorerie actif accessible. Crée ou active un compte dans Trésorerie avant d'enregistrer un paiement.</p> : null}
-        {repayments.length === 0 ? <p className="muted">Aucun remboursement réel enregistré.</p> : (
+        {loan.status === "active" && canRepay && accountRows.length === 0 ? <p className="muted">Aucun compte de trésorerie actif accessible. Crée ou active un compte dans Trésorerie avant d'enregistrer un paiement.</p> : null}
+        {repaymentRows.length === 0 ? <p className="muted">Aucun remboursement réel enregistré.</p> : (
           <div className="tableWrap"><table>
             <thead><tr><th>Date</th><th>Montant</th><th>Capital</th><th>Intérêts</th><th>Frais</th><th>Pénalités</th><th>Statut</th><th>Référence</th><th>Écriture</th><th>Trésorerie</th><th>Action</th></tr></thead>
-            <tbody>{repayments.map((row: any) => <tr key={row.id}>
+            <tbody>{repaymentRows.map((row: any) => <tr key={row.id}>
               <td>{row.payment_date}</td><td>{money(Number(row.amount), currency)}</td><td>{money(Number(row.principal_paid), currency)}</td>
               <td>{money(Number(row.interest_paid), currency)}</td><td>{money(Number(row.fees_paid), currency)}</td><td>{money(Number(row.penalty_paid), currency)}</td>
               <td>{row.status}</td><td>{row.payment_reference || "-"}</td><td><code>{row.journal_entry_id || "-"}</code></td><td><code>{row.financial_transaction_id || "-"}</code></td><td>{row.status === "posted" && canRepay ? <Link className="button secondary" href={`/emprunts/${loan.id}/remboursements/${row.id}/contrepassation`}>Contrepasser</Link> : row.status === "reversed" ? "Contrepassé" : "—"}</td>
