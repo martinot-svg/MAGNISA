@@ -28,6 +28,7 @@ describe("MAGNISA categorized module navigation", () => {
   it("keeps real nested routes attached to their parent modules", () => {
     const shell = read("src/components/app-shell.tsx");
     const routes = shell + read("src/lib/features.ts");
+    expect(shell).not.toContain('href: "/administration-identites"');
     for (const route of [
       "/devis/nouveau",
       "/factures/nouvelle",
@@ -39,7 +40,6 @@ describe("MAGNISA categorized module navigation", () => {
       "/inventaires",
       "/mouvements-stock",
       "/modeles-documents/historique",
-      "/administration-identites",
       "/orbit/magnibox/messagerie",
       "/orbit/magnibox/boites",
       "/orbit/magnibox/courrier",
