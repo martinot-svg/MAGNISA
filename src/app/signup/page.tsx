@@ -167,8 +167,7 @@ export default function Signup() {
           <div className="signup-country-picker">
             <img className="signup-country-selected-flag" src={`https://flagcdn.com/${residenceCountry.toLowerCase()}.svg`} alt="" aria-hidden="true" width="24" height="18" />
             <input type="text" id="signup-residence-country-display" className="signup-country-trigger"
-              required readOnly aria-haspopup="listbox" aria-expanded={residenceCountryOpen}
-              aria-controls="signup-country-options"
+              required readOnly aria-haspopup="listbox" aria-expanded={residenceCountryOpen}              aria-controls="signup-country-options"
               value={selectedResidenceCountryName}              onClick={() => { setResidenceCountryOpen(open => !open); setResidenceCountryQuery(""); }}
               onKeyDown={event => {
                 if (event.key === "Enter" || event.key === " " || event.key === "ArrowDown") {
@@ -185,7 +184,7 @@ export default function Signup() {
                   onClick={() => {
                     const country = item.iso2;
                     setResidenceCountry(country); setPhonePrefix(getSignupPhonePrefixes(country)[0] || "");
-                    setPhoneNational(""); setRegion(""); setLocality(""); setLocalityRef("");
+                    setPhoneNational(""); setRegion(""); setLocality(""); setLocalityRef(""); setLocalityQuery(""); setLocalityOpen(false);
                     setSuggestions([]); setResidenceCountryQuery(""); setResidenceCountryOpen(false);
                   }}>
                   <img className="signup-country-option-flag" src={`https://flagcdn.com/${item.iso2.toLowerCase()}.svg`} alt="" aria-hidden="true" width="20" height="15" /><span>{item.name}</span>
@@ -256,7 +255,7 @@ export default function Signup() {
                       item.name.toLocaleLowerCase("fr").includes(regionQuery.trim().toLocaleLowerCase("fr")))
                       .map(item => <button type="button" role="option" aria-selected={item.code === region}
                         key={item.code} onClick={() => {
-                          setRegion(item.code); setLocality(""); setLocalityRef(""); setSuggestions([]);
+                          setRegion(item.code); setLocality(""); setLocalityRef(""); setLocalityQuery(""); setLocalityOpen(false); setSuggestions([]);
                           setRegionQuery(""); setRegionOpen(false);
                         }}>{item.name}</button>)}
                   </div>
@@ -267,7 +266,7 @@ export default function Signup() {
             <>
               <input id="signup-region" name="residence_region_name" required minLength={1} maxLength={120}
                 autoComplete="address-level1" value={region} onChange={e => {
-                  setRegion(e.target.value); setLocality(""); setLocalityRef(""); setSuggestions([]);
+                  setRegion(e.target.value); setLocality(""); setLocalityRef(""); setLocalityQuery(""); setLocalityOpen(false); setSuggestions([]);
                 }} placeholder="Saisir votre région, province ou État" />
               {!regionCoverage && <small role="status">Liste de régions indisponible pour ce pays : saisie manuelle possible.</small>}
             </>
@@ -301,9 +300,9 @@ export default function Signup() {
               }}
               onKeyDown={event => { if (event.key === "Escape") setLocalityOpen(false); }} />
             {searching && <small role="status">Recherche de villes et communes…</small>}
-            <div id="locality-suggestions" role="listbox" aria-label="Villes et communes disponibles">
+            <div id="locality-suggestions" role="listbox" aria-label="Villes et communes disponibles" style={{ position:"static", maxHeight:250, overflowY:"auto", width:"100%" }}>
               {suggestions.map(item => <button type="button" role="option" aria-selected={item.ref === localityRef}
-                key={item.ref} onClick={() => {
+                key={item.ref} style={{ display:"block", width:"100%", textAlign:"left", padding:10, border:0, borderBottom:"1px solid var(--border, #eee)", background:"transparent", cursor:"pointer" }} onClick={() => {
                   setLocality(item.name);
                   setLocalityRef(item.ref);
                   setSuggestions([]);
@@ -311,7 +310,7 @@ export default function Signup() {
                   setLocalityOpen(false);
                 }}>
                 <strong>{item.name}</strong>
-                <span>{item.type === "city" ? "Ville" : item.type === "commune" ? "Commune" : "Fokontany"} · {item.commune} · {item.type === "city" ? item.district : `District de ${item.district}`}</span>
+                <span style={{ display:"block", fontSize:12 }}>{item.type === "city" ? "Ville" : item.type === "commune" ? "Commune" : "Fokontany"} · {item.commune} · {item.type === "city" ? item.district : `District de ${item.district}`}</span>
               </button>)}
               {!searching && localityQuery.trim().length >= 2 && suggestions.length === 0 &&
                 <p className="signup-country-empty">Aucune ville ou commune trouvée.</p>}
@@ -338,28 +337,3 @@ export default function Signup() {
         </div>
         <div className="field">
           <label htmlFor="signup-password-confirm">Confirmer le mot de passe</label>
-          <input id="signup-password-confirm" name="confirm_password" type="password" minLength={10} required autoComplete="new-password" />
-        </div>
-        </fieldset>
-        {state?.error && <p role="alert" className="error">{state.error}</p>}
-        {Array.isArray(state?.suggestions) && state.suggestions.length > 0 &&
-          <div className="field" aria-label="Autres noms d'utilisateur disponibles">
-            <small>Choisissez une variante pour continuer :</small>
-            <div style={{ display:"flex", flexWrap:"wrap", gap:8 }}>
-              {state.suggestions.map((suggestion: string) =>
-                <button key={suggestion} type="button" className="button"
-                  onClick={() => { setCustomized(true); setUsername(suggestion); }}>
-                  @{suggestion}
-                </button>)}
-            </div>
-          </div>}
-        {step === 1 ? (
-          <button className="button primary" type="button" onClick={() => {
-            const invalidField = identityFieldsRef.current?.querySelector<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(":invalid");
-            if (invalidField) invalidField.reportValidity();
-            else setStep(2);
-          }}>Continuer</button>
-        ) : (
-          <>
-            <button className="button" type="button" onClick={() => setStep(1)}>Retour</button>
-            <button className="button primary" type="submit" disabled={pending}>
