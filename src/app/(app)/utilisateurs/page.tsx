@@ -4,7 +4,7 @@ import { requireOrganization } from "@/lib/current-org";
 import { isAllowedSignupEmail } from "@/lib/auth/domain";
 import { FormDialog } from "@/components/form-dialog";
 import { NexusBadge, NEXUS_LEVELS, TECHNICAL_ROLE_LABELS } from "@/lib/nexus";
-import { updateNexusJobTitle, setNexusUserPermission } from "@/server/actions/nexus";
+import { updateNexusJobTitle, setNexusUserPermission, setNexusRolePermission } from "@/server/actions/nexus";
 
 const PERMISSIONS = [
   "customers.create","services.create","quotes.create","quotes.edit","quotes.accept",
@@ -15,6 +15,9 @@ const PERMISSIONS = [
   "suppliers.view","reports.view","sales.view","billing.view","prospects.convert",
   "commissions.contribute","commissions.view_own","commissions.view_team","commissions.policy.manage",
   "commissions.calculate","commissions.approve","commissions.pay","commissions.audit",
+] as const;
+const EDITABLE_ROLES = [
+  "admin","director","finance_manager","accountant","sales","cashier","hr","auditor","employee","viewer",
 ] as const;
 
 async function invite(fd: FormData) {
@@ -39,16 +42,20 @@ export default async function Users() {
     { data: members = [], error },
     { data: memberDetails = [], error: detailError },
     { data: userOverrides = [], error: overrideError },
+    { data: roleOverrides = [], error: roleError },
   ] = await Promise.all([
     ctx.supabase.rpc("organization_member_directory", { p_org: ctx.organizationId }),
     ctx.supabase.from("organization_members").select("user_id,job_title")
       .eq("organization_id", ctx.organizationId),
     ctx.supabase.from("nexus_user_permissions").select("user_id,permission_key,allowed")
       .eq("organization_id", ctx.organizationId),
+    ctx.supabase.from("role_permissions").select("role,permission_key,allowed")
+      .eq("organization_id", ctx.organizationId),
   ]);
   if (error) throw new Error(error.message);
   if (detailError) throw new Error("Impossible de charger les fonctions des membres.");
   if (overrideError) throw new Error("Impossible de charger les permissions NEXUS.");
+  if (roleError) throw new Error("Impossible de charger les profils de permissions.");
   const details = new Map(memberDetails.map((item: any) => [item.user_id, item.job_title]));
   const overridesByUser = new Map<string, Array<{permission_key:string;allowed:boolean}>>();
   for (const row of userOverrides as Array<{user_id:string;permission_key:string;allowed:boolean}>) {
@@ -106,6 +113,46 @@ export default async function Users() {
           ))}
         </div>
         <p className="muted">Le badge NEXUS est une classification visuelle. Il n'accorde aucun droit à lui seul.</p>
+      </section>
+
+      <section className="section">
+        <h2>Personnalisation des profils de rôle</h2>
+        <p className="muted">Les permissions configurées ici s'appliquent au rôle technique choisi. Les exceptions individuelles ci-dessous restent prioritaires.</p>
+        <div style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:12}}>
+          {(roleOverrides as Array<{role:string;permission_key:string;allowed:boolean}>).map((item) => (
+            <span className="badge" key={item.role + item.permission_key}>
+              {TECHNICAL_ROLE_LABELS[item.role] || item.role} · {item.allowed ? "Autorisé" : "Refusé"} · {item.permission_key}
+            </span>
+          ))}
+          {!roleOverrides.length && <small className="muted">Aucune surcharge : les droits par défaut du moteur sont appliqués.</small>}
+        </div>
+        {["owner", "admin"].includes(ctx.role) && (
+          <FormDialog title="Configurer les permissions d'un rôle" buttonLabel="Configurer un rôle">
+            <form action={setNexusRolePermission} className="form">
+              <div className="field">
+                <label>Rôle technique</label>
+                <select name="role" defaultValue="employee">
+                  {EDITABLE_ROLES.map((role) => <option key={role} value={role}>{TECHNICAL_ROLE_LABELS[role]}</option>)}
+                </select>
+              </div>
+              <div className="field">
+                <label>Permission</label>
+                <select name="permission" defaultValue="reports.view">
+                  {PERMISSIONS.map((permission) => <option key={permission} value={permission}>{permission}</option>)}
+                </select>
+              </div>
+              <div className="field">
+                <label>Décision</label>
+                <select name="decision" defaultValue="inherit">
+                  <option value="inherit">Valeur par défaut du moteur</option>
+                  <option value="allow">Autoriser (dans la limite de mon autorité)</option>
+                  <option value="deny">Refuser</option>
+                </select>
+              </div>
+              <button className="button primary">Enregistrer le profil</button>
+            </form>
+          </FormDialog>
+        )}
       </section>
 
       <section className="section">
