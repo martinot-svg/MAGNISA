@@ -1,80 +1,110 @@
 generator client {
   provider = "prisma-client-js"
 }
+
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
 }
-enum DomainStatus { PENDING_VERIFICATION VERIFIED ACTIVE SUSPENDED }
-enum MailboxStatus { PENDING ACTIVE SUSPENDED DELETED }
-enum MessageFolder { INBOX SENT DRAFTS ARCHIVE SPAM TRASH }
+
+enum DomainStatus {
+  PENDING_VERIFICATION
+  VERIFIED
+  ACTIVE
+  SUSPENDED
+}
+
+enum MailboxStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum MessageFolder {
+  INBOX
+  SENT
+  DRAFTS
+  ARCHIVE
+  SPAM
+  TRASH
+}
+
 model Organization {
-  id String @id @default(cuid())
-  name String
-  externalId String? @unique
-  createdAt DateTime @default(now())
-  domains Domain[]
+  id        String    @id @default(cuid())
+  name      String
+  externalId String?  @unique
+  createdAt DateTime  @default(now())
+  domains   Domain[]
   mailboxes Mailbox[]
 }
+
 model Domain {
-  id String @id @default(cuid())
-  organizationId String
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  name String
-  status DomainStatus @default(PENDING_VERIFICATION)
-  verificationToken String @unique
-  verifiedAt DateTime?
-  createdAt DateTime @default(now())
-  mailboxes Mailbox[]
+  id                String         @id @default(cuid())
+  organizationId    String
+  organization      Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name              String
+  status            DomainStatus   @default(PENDING_VERIFICATION)
+  verificationToken String         @unique
+  verifiedAt        DateTime?
+  createdAt         DateTime       @default(now())
+  mailboxes         Mailbox[]
+
   @@unique([organizationId, name])
   @@index([name])
 }
+
 model Mailbox {
-  id String @id @default(cuid())
+  id             String       @id @default(cuid())
   organizationId String
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  domainId String
-  domain Domain @relation(fields: [domainId], references: [id], onDelete: Cascade)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  domainId       String
+  domain         Domain       @relation(fields: [domainId], references: [id], onDelete: Cascade)
   ownerExternalId String?
-  localPart String
-  address String @unique
-  displayName String?
-  status MailboxStatus @default(PENDING)
-  quotaBytes BigInt @default(5368709120)
-  createdAt DateTime @default(now())
-  messages Message[]
+  localPart      String
+  address        String       @unique
+  displayName    String?
+  status         MailboxStatus @default(PENDING)
+  quotaBytes     BigInt       @default(5368709120)
+  createdAt      DateTime     @default(now())
+  messages       Message[]
+
   @@unique([domainId, localPart])
   @@index([organizationId, ownerExternalId])
 }
+
 model Message {
-  id String @id @default(cuid())
-  mailboxId String
-  mailbox Mailbox @relation(fields: [mailboxId], references: [id], onDelete: Cascade)
-  folder MessageFolder @default(INBOX)
-  messageId String?
-  threadId String?
-  fromAddress String
-  toAddresses String[]
-  ccAddresses String[]
-  subject String
-  textBody String?
-  htmlBody String?
-  receivedAt DateTime @default(now())
-  isRead Boolean @default(false)
-  isStarred Boolean @default(false)
-  hasAttachments Boolean @default(false)
-  createdAt DateTime @default(now())
+  id             String        @id @default(cuid())
+  mailboxId      String
+  mailbox        Mailbox       @relation(fields: [mailboxId], references: [id], onDelete: Cascade)
+  folder         MessageFolder @default(INBOX)
+  messageId      String?
+  threadId       String?
+  fromAddress    String
+  toAddresses    String[]
+  ccAddresses    String[]
+  subject        String
+  textBody       String?
+  htmlBody       String?
+  receivedAt     DateTime      @default(now())
+  isRead         Boolean       @default(false)
+  isStarred      Boolean       @default(false)
+  hasAttachments Boolean       @default(false)
+  createdAt      DateTime      @default(now())
+
   @@index([mailboxId, folder, receivedAt])
   @@index([threadId])
 }
+
 model AuditEvent {
-  id String @id @default(cuid())
-  organizationId String
-  actorExternalId String?
-  action String
-  resourceType String
-  resourceId String
-  metadata Json?
-  createdAt DateTime @default(now())
+  id              String   @id @default(cuid())
+  organizationId   String
+  actorExternalId  String?
+  action           String
+  resourceType     String
+  resourceId       String
+  metadata         Json?
+  createdAt        DateTime @default(now())
+
   @@index([organizationId, createdAt])
 }
