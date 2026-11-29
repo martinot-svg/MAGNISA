@@ -183,11 +183,16 @@ export default async function Users() {
                     </td>
                     <td>
                       {m.status === "active" ? (
-                        <form action={updateNexusJobTitle} className="form">
-                          <input type="hidden" name="userId" value={m.user_id}/>
-                          <input name="jobTitle" defaultValue={jobTitle} placeholder="Ex. Business Developer" maxLength={100}/>
-                          <button className="button secondary">Enregistrer</button>
-                        </form>
+                        <FormDialog title="Modifier la fonction" buttonLabel="Modifier la fonction">
+                          <form action={updateNexusJobTitle} className="form">
+                            <input type="hidden" name="userId" value={m.user_id}/>
+                            <div className="field">
+                              <label>Fonction professionnelle</label>
+                              <input name="jobTitle" defaultValue={jobTitle} placeholder="Ex. Business Developer" maxLength={100}/>
+                            </div>
+                            <button className="button primary">Enregistrer</button>
+                          </form>
+                        </FormDialog>
                       ) : <span className="muted">Disponible après activation</span>}
                     </td>
                     <td>
