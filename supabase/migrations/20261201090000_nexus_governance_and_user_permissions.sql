@@ -52,9 +52,11 @@ begin
 
   if v_role is null then return false; end if;
 
-  -- Finance approval remains restricted to the established finance roles.
-  if p_permission in ('commissions.approve', 'commissions.pay') then
-    return v_role in ('finance_manager', 'accountant');
+  -- Finance approval/payment remain limited to the established finance roles,
+  -- while explicit denials can still remove the privilege from an eligible user/role.
+  if p_permission in ('commissions.approve', 'commissions.pay')
+     and v_role not in ('finance_manager', 'accountant') then
+    return false;
   end if;
 
   if v_role = 'owner' then return true; end if;
