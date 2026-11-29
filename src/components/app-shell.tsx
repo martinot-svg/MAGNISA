@@ -93,8 +93,10 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
       { key: "social-calendar", label: "Calendrier social", href: "/fiscalite-social/calendrier" },
       { key: "fiscal-calendar", label: "Calendrier fiscal", href: "/fiscalite/calendrier" },
     ],
-    accounting: [{ key: "fiscal-years", label: "Exercices comptables", href: "/exercices-comptables" }],
-    inventory: [{ key: "inventory-counts", label: "Inventaires", href: "/inventaires" }],
+    accounting: [
+      { key: "fiscal-years", label: "Exercices comptables", href: "/exercices-comptables" },
+      { key: "inventory-counts", label: "Inventaires", href: "/inventaires" },
+    ],
     document_templates: [
       { key: "document-models", label: "Modèles de documents", href: "/modeles-documents" },
       { key: "document-history", label: "Historique des modèles", href: "/modeles-documents/historique" },
@@ -108,7 +110,6 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
     ],
   };
   const submodulePermission: Record<string, Permission> = {
-    "inventory-counts": "accounting.view",
     "magnibox-admin": "users.manage",
   };
   const links: WorkspaceLink[] = visible.map(feature => ({
