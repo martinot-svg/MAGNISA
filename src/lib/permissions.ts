@@ -91,6 +91,14 @@ export async function assertPermission(ctx: PermissionContext, permission: Permi
     if (ctx.role !== "finance_manager" && ctx.role !== "accountant") {
       throw new Error("Cette opération est réservée à l'équipe Finance.");
     }
+    const individualFinance = await getUserOverride(ctx, permission);
+    if (individualFinance === false) throw new Error("Cette permission financière est refusée à cet utilisateur.");
+    const { data: roleFinance, error: roleFinanceError } = await ctx.supabase
+      .from("role_permissions").select("allowed")
+      .eq("organization_id", ctx.organizationId).eq("role", ctx.role)
+      .eq("permission_key", permission).maybeSingle();
+    if (roleFinanceError) throw new Error("Impossible de vérifier les permissions financières.");
+    if (roleFinance?.allowed === false) throw new Error("Cette permission financière est refusée à ce rôle.");
     return;
   }
   if (ctx.role === "owner") return;
@@ -110,7 +118,15 @@ export async function assertPermission(ctx: PermissionContext, permission: Permi
 
 export async function hasPermission(ctx: PermissionContext, permission: Permission) {
   if (permission === "commissions.approve" || permission === "commissions.pay") {
-    return ctx.role === "finance_manager" || ctx.role === "accountant";
+    if (ctx.role !== "finance_manager" && ctx.role !== "accountant") return false;
+    const individualFinance = await getUserOverride(ctx, permission);
+    if (individualFinance !== null) return individualFinance;
+    const { data: roleFinance, error: roleFinanceError } = await ctx.supabase
+      .from("role_permissions").select("allowed")
+      .eq("organization_id", ctx.organizationId).eq("role", ctx.role)
+      .eq("permission_key", permission).maybeSingle();
+    if (roleFinanceError) throw new Error("Impossible de vérifier les permissions financières.");
+    return roleFinance ? roleFinance.allowed === true : true;
   }
   if (ctx.role === "owner") return true;
   const individual = await getUserOverride(ctx, permission);
