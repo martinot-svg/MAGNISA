@@ -97,7 +97,7 @@ export default function Signup() {
         : { kind: "cities", country: residenceCountry, region, q: localityQuery.trim() });
       fetch(`${endpoint}?${q}`, { signal: controller.signal })
         .then(response => response.ok ? response.json() : { results: [] as LocalitySuggestion[] })
-        .then(payload => { if (!controller.signal.aborted) setSuggestions(payload.results || []); })
+        .then(payload => { if (!controller.signal.aborted) setSuggestions(Array.isArray(payload.results) ? payload.results : []); })
         .catch(() => { if (!controller.signal.aborted) setSuggestions([]); })
         .finally(() => { if (!controller.signal.aborted) setSearching(false); });
     }, 200);
@@ -168,7 +168,10 @@ export default function Signup() {
           <div className="signup-country-picker">
             <img className="signup-country-selected-flag" src={`https://flagcdn.com/${residenceCountry.toLowerCase()}.svg`} alt="" aria-hidden="true" width="24" height="18" />
             <input type="text" id="signup-residence-country-display" className="signup-country-trigger"
-              required readOnly aria-haspopup="listbox" aria-expanded={residenceCountryOpen}              aria-controls="signup-country-options"              value={selectedResidenceCountryName}              onClick={() => { setResidenceCountryOpen(open => !open); setResidenceCountryQuery(""); }}
+              required readOnly aria-haspopup="listbox" aria-expanded={residenceCountryOpen}
+              aria-controls="signup-country-options"
+              value={selectedResidenceCountryName}
+              onClick={() => { setResidenceCountryOpen(open => !open); setResidenceCountryQuery(""); }}
               onKeyDown={event => {
                 if (event.key === "Enter" || event.key === " " || event.key === "ArrowDown") {
                   event.preventDefault(); setResidenceCountryOpen(true); setResidenceCountryQuery("");
@@ -300,9 +303,11 @@ export default function Signup() {
               }}
               onKeyDown={event => { if (event.key === "Escape") setLocalityOpen(false); }} />
             {searching && <small role="status">Recherche de villes et communes…</small>}
-            <div id="locality-suggestions" role="listbox" aria-label="Villes et communes disponibles" style={{ position:"static", maxHeight:250, overflowY:"auto", width:"100%" }}>
-              {localityOptions.map(item => <button type="button" role="option" aria-selected={item.ref === localityRef}
-                key={item.ref} style={{ display:"block", width:"100%", textAlign:"left", padding:10, border:0, borderBottom:"1px solid var(--border, #eee)", background:"transparent", cursor:"pointer" }} onClick={() => {
+            <div id="locality-suggestions" role="listbox" aria-label="Villes et communes disponibles"
+              className="signup-country-options">
+              {localityOptions.map(item => <button type="button" role="option"
+                aria-selected={item.ref === localityRef} key={item.ref}
+                onClick={() => {
                   setLocality(item.name);
                   setLocalityRef(item.ref);
                   setSuggestions([]);
@@ -310,7 +315,7 @@ export default function Signup() {
                   setLocalityOpen(false);
                 }}>
                 <strong>{item.name}</strong>
-                <span style={{ display:"block", fontSize:12 }}>{item.type === "city" ? "Ville" : item.type === "commune" ? "Commune" : "Fokontany"} · {item.commune} · {item.type === "city" ? item.district : `District de ${item.district}`}</span>
+                <span>{item.type === "city" ? "Ville" : "Commune"} · {item.commune} · {item.district}</span>
               </button>)}
               {!searching && localityQuery.trim().length >= 2 && localityOptions.length === 0 &&
                 <p className="signup-country-empty">Aucune ville ou commune trouvée.</p>}
@@ -337,3 +342,37 @@ export default function Signup() {
         </div>
         <div className="field">
           <label htmlFor="signup-password-confirm">Confirmer le mot de passe</label>
+          <input id="signup-password-confirm" name="confirm_password" type="password" minLength={10} required autoComplete="new-password" />
+        </div>
+        </fieldset>
+        {state?.error && <p role="alert" className="error">{state.error}</p>}
+        {Array.isArray(state?.suggestions) && state.suggestions.length > 0 &&
+          <div className="field" aria-label="Autres noms d'utilisateur disponibles">
+            <small>Choisissez une variante pour continuer :</small>
+            <div style={{ display:"flex", flexWrap:"wrap", gap:8 }}>
+              {state.suggestions.map((suggestion: string) =>
+                <button key={suggestion} type="button" className="button"
+                  onClick={() => { setCustomized(true); setUsername(suggestion); }}>
+                  @{suggestion}
+                </button>)}
+            </div>
+          </div>}
+        {step === 1 ? (
+          <button className="button primary" type="button" onClick={() => {
+            const invalidField = identityFieldsRef.current?.querySelector<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(":invalid");
+            if (invalidField) invalidField.reportValidity();
+            else setStep(2);
+          }}>Continuer</button>
+        ) : (
+          <>
+            <button className="button" type="button" onClick={() => setStep(1)}>Retour</button>
+            <button className="button primary" type="submit" disabled={pending}>
+              {pending ? "Création…" : "Créer mon compte personnel"}
+            </button>
+          </>
+        )}
+      </form>
+      <p className="muted"><Link href="/login">J'ai déjà un compte</Link></p>
+    </main>
+  );
+}
