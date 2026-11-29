@@ -12,8 +12,18 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const tenant = await resolveTenant(req); if (!tenant) return jsonError("Authentification Magnisa requise.", 401);
   const parsed = schema.safeParse(await req.json()); if (!parsed.success) return jsonError("Nom de domaine invalide.");
-  const name = parsed.data.name.replace(/^https?:\\/\\//, "").replace(/\\/$/, "");
-  if (!/^(?=.{1,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$/.test(name)) return jsonError("Format de domaine invalide.");
+  let name = parsed.data.name;
+  if (name.includes("://")) {
+    try { name = new URL(name).hostname.toLowerCase(); }
+    catch { return jsonError("Format de domaine invalide."); }
+  }
+  if (name.endsWith(".")) name = name.slice(0, -1);
+  const labels = name.split(".");
+  const topLevelDomain = labels[labels.length - 1] ?? "";
+  const validLabel = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+  if (name.length > 253 || labels.length < 2 || !/^[a-z]{2,63}$/.test(topLevelDomain) || labels.slice(0, -1).some(label => !validLabel.test(label))) {
+    return jsonError("Format de domaine invalide.");
+  }
   const verificationToken = `magnibox-verification=${crypto.randomUUID()}`;
   try {
     const domain = await db.domain.create({ data: { organizationId: tenant.organizationId, name, verificationToken } });
