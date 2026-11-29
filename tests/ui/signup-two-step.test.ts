@@ -45,7 +45,9 @@ describe("MAGNISA signup progression", () => {
     expect(source).toContain("selectedResidenceCountryName}");
     expect(source).not.toContain("selectedResidenceCountryName} (+");
     expect(source).not.toContain('<span className="signup-country-iso">+{item.dialCode}</span>');
-    expect(source).toContain("Indicatif <Lock size={12}");
+    expect(source).toContain("Indicatif</span>");
+    expect(source).not.toContain("<Lock");
+    expect(source).not.toContain("lucide-react");
     expect(source).toContain("Préfixe</span>");
     expect(source).toContain('aria-label="Préfixe"');
     expect(styles).toContain(".signup-country-phone-row{");
@@ -53,9 +55,10 @@ describe("MAGNISA signup progression", () => {
     expect(styles).toContain(".signup-residence-grid{");
     expect(styles).toContain("grid-template-columns:minmax(0,1fr);");
   });
-  it("uses SVG country flags and a lock icon instead of emoji in the signup interface", () => {
+  it("uses SVG country flags and removes the lock icon completely from the signup interface", () => {
     expect(source).toContain("flagcdn.com/");
-    expect(source).toContain("<Lock size={12}");
+    expect(source).not.toContain("<Lock");
+    expect(source).not.toContain("lucide-react");
     expect(source).not.toContain("String.fromCodePoint");
     expect(source).not.toContain("🇲🇬");
     expect(source).not.toContain("🌐");
@@ -70,7 +73,12 @@ describe("MAGNISA signup progression", () => {
     expect(styles).toContain("grid-column:15/29;grid-row:1");
     expect(styles).toContain("grid-column:29/43;grid-row:1");
     expect(styles).toContain("grid-template-columns:minmax(0,.5fr) minmax(0,.5fr) minmax(0,2fr)");
-    expect(styles).toContain("grid-column:25/43;grid-row:3");
+    expect(styles).toContain("grid-column:25/43;grid-row:4");
+    expect(styles).toContain("grid-column:1/13;grid-row:4");
+    expect(styles).toContain("grid-column:13/25;grid-row:4");
+    expect(styles).toContain(".signup-grid .signup-phone-field{grid-column:1/43;grid-row:3}");
+    expect(styles).toContain(".signup-grid>.field:has(#signup-birth-date){grid-column:1/22;grid-row:2}");
+    expect(styles).toContain(".signup-residence-country-field{grid-column:22/43;grid-row:2}");
     expect(styles).toContain("@media(max-width:768px)");
     expect(styles).toContain("grid-template-columns:minmax(0,1fr)");
   });
