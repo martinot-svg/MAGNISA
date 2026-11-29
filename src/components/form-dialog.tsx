@@ -177,7 +177,9 @@ export function FormDialog({
         data-form-dialog-hydrated={hydrated ? "true" : "false"}
         aria-haspopup="dialog"
         aria-expanded={open}
-        onClick={() => {
+        onClickCapture={() => {
+          // Open during the capture phase so an ancestor's bubble-phase
+          // click handler cannot swallow the dialog trigger interaction.
           setError(null);
           setSuccess(false);
           setOpen(true);
