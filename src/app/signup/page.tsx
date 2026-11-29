@@ -48,6 +48,7 @@ export default function Signup() {
     ("+" + item.dialCode).includes(residenceQuery)
   );
   const selectedResidenceCountryName = residenceCountryNames.of(residenceCountry) || residenceCountry;
+  const localityOptions = suggestions.filter(item => item.type === "city" || item.type === "commune");
   const selectedResidenceRegionName = residenceCountry === "MG"
     ? REGISTRATION_REGIONS.find(item => item.code === region)?.name || ""
     : region.trim();
@@ -167,8 +168,7 @@ export default function Signup() {
           <div className="signup-country-picker">
             <img className="signup-country-selected-flag" src={`https://flagcdn.com/${residenceCountry.toLowerCase()}.svg`} alt="" aria-hidden="true" width="24" height="18" />
             <input type="text" id="signup-residence-country-display" className="signup-country-trigger"
-              required readOnly aria-haspopup="listbox" aria-expanded={residenceCountryOpen}              aria-controls="signup-country-options"
-              value={selectedResidenceCountryName}              onClick={() => { setResidenceCountryOpen(open => !open); setResidenceCountryQuery(""); }}
+              required readOnly aria-haspopup="listbox" aria-expanded={residenceCountryOpen}              aria-controls="signup-country-options"              value={selectedResidenceCountryName}              onClick={() => { setResidenceCountryOpen(open => !open); setResidenceCountryQuery(""); }}
               onKeyDown={event => {
                 if (event.key === "Enter" || event.key === " " || event.key === "ArrowDown") {
                   event.preventDefault(); setResidenceCountryOpen(true); setResidenceCountryQuery("");
@@ -301,7 +301,7 @@ export default function Signup() {
               onKeyDown={event => { if (event.key === "Escape") setLocalityOpen(false); }} />
             {searching && <small role="status">Recherche de villes et communes…</small>}
             <div id="locality-suggestions" role="listbox" aria-label="Villes et communes disponibles" style={{ position:"static", maxHeight:250, overflowY:"auto", width:"100%" }}>
-              {suggestions.map(item => <button type="button" role="option" aria-selected={item.ref === localityRef}
+              {localityOptions.map(item => <button type="button" role="option" aria-selected={item.ref === localityRef}
                 key={item.ref} style={{ display:"block", width:"100%", textAlign:"left", padding:10, border:0, borderBottom:"1px solid var(--border, #eee)", background:"transparent", cursor:"pointer" }} onClick={() => {
                   setLocality(item.name);
                   setLocalityRef(item.ref);
@@ -312,7 +312,7 @@ export default function Signup() {
                 <strong>{item.name}</strong>
                 <span style={{ display:"block", fontSize:12 }}>{item.type === "city" ? "Ville" : item.type === "commune" ? "Commune" : "Fokontany"} · {item.commune} · {item.type === "city" ? item.district : `District de ${item.district}`}</span>
               </button>)}
-              {!searching && localityQuery.trim().length >= 2 && suggestions.length === 0 &&
+              {!searching && localityQuery.trim().length >= 2 && localityOptions.length === 0 &&
                 <p className="signup-country-empty">Aucune ville ou commune trouvée.</p>}
               {!searching && localityQuery.trim().length < 2 &&
                 <p className="signup-country-empty">Saisissez au moins 2 caractères pour rechercher.</p>}
