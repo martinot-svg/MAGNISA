@@ -13,8 +13,7 @@ export async function fetchInbox(input: { user: string; password: string; limit?
   try {
     const lock = await client.getMailboxLock("INBOX");
     try {
-      const status = await client.status("INBOX", { messages: true });
-      const total = status.messages || 0;
+      const total = client.mailbox?.exists ?? 0;
       const start = Math.max(1, total - (input.limit || 30) + 1);
       for await (const msg of client.fetch(`${start}:*`, { envelope: true, flags: true, uid: true })) {
         rows.push({ uid: msg.uid, envelope: msg.envelope, flags: [...msg.flags] });
