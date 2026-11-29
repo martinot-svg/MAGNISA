@@ -63,7 +63,10 @@ describe("MAGNISA categorized module navigation", () => {
     ]) {
       expect(appShell).toContain(mapping);
     }
-    expect(appShell).toContain('feature.key === "inventory" && !permissions.has("accounting.view")');
+    expect(appShell).toContain('"inventory-counts": "accounting.view"');
+    expect(appShell).toContain('"magnibox-admin": "users.manage"');
+    expect(appShell).toContain('"notification-settings": "settings.manage"');
+    expect(appShell).toContain('child.key !== "identity-admin"');
   });
 
   it("renders nested routes without bypassing server-side feature permissions", () => {
