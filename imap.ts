@@ -13,8 +13,12 @@ export async function fetchInbox(input: { user: string; password: string; limit?
   try {
     const lock = await client.getMailboxLock("INBOX");
     try {
-      const total = client.mailbox?.exists ?? 0;
-      const start = Math.max(1, total - (input.limit || 30) + 1);
+      // ImapFlow v1 exposes `exists` at runtime on the selected mailbox, but its
+      // generated v1.0.181 declaration omits that field from the public type.
+      const selectedMailbox = client.mailbox as unknown as { exists?: number } | false;
+      const total = selectedMailbox && typeof selectedMailbox.exists === "number" ? selectedMailbox.exists : 0;
+      const limit = Math.max(1, Math.floor(input.limit ?? 30));
+      const start = Math.max(1, total - limit + 1);
       for await (const msg of client.fetch(`${start}:*`, { envelope: true, flags: true, uid: true })) {
         rows.push({ uid: msg.uid, envelope: msg.envelope, flags: [...msg.flags] });
       }
