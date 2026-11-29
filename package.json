@@ -59,5 +59,5 @@
     "@next/swc-win32-arm64-msvc": "15.5.29",
     "@next/swc-win32-x64-msvc": "15.5.29"
   },
-  "description": "MAGNISA SaaS with the integrated Magnibox professional messaging module and shared identity boundary."
+  "description": "MAGNISA SaaS with integrated Magnibox professional messaging and authenticated organization scope."
 }
