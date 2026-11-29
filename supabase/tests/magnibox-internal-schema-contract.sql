@@ -183,6 +183,27 @@ BEGIN
     RAISE EXCEPTION 'magnibox: essential notifications or access-revocation triggers missing: %', v_missing;
   END IF;
 
+  -- Outbound SMTP recipient state is server-only. The API route uses the
+  -- service-role admin client after checking the authenticated organization;
+  -- delivery events are applied by a service_role-only RPC.
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_class c
+    JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+    WHERE n.nspname='public' AND c.relname='orbit_external_message_recipients'
+      AND c.relrowsecurity
+  ) THEN
+    RAISE EXCEPTION 'MAGNIBOX recipient state table must keep RLS enabled';
+  END IF;
+  IF has_table_privilege('anon','public.orbit_external_message_recipients','SELECT')
+     OR has_table_privilege('authenticated','public.orbit_external_message_recipients','SELECT') THEN
+    RAISE EXCEPTION 'MAGNIBOX recipient state must not be readable by anon or authenticated';
+  END IF;
+  IF NOT has_table_privilege('service_role','public.orbit_external_message_recipients','SELECT')
+     OR NOT has_table_privilege('service_role','public.orbit_external_message_recipients','INSERT')
+     OR NOT has_table_privilege('service_role','public.orbit_external_message_recipients','UPDATE') THEN
+    RAISE EXCEPTION 'MAGNIBOX recipient state must remain writable by service_role';
+  END IF;
+
   RAISE NOTICE 'PASS magnibox: seven versions, eight RLS tables including private drafts and personal folders, idempotent send RPC, required policies, invoker permission RPCs, guarded definer send RPCs and access/notification triggers';
 END
 $magnibox_check$;
