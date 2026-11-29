@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 const read = (path: string) => readFileSync(path, "utf8");
 
@@ -44,6 +44,7 @@ describe("MAGNISA categorized module navigation", () => {
       "/orbit/magnibox/boites",
       "/orbit/magnibox/courrier",
       "/orbit/magnibox/agenda",
+      "/orbit/magnibox/administration",
       "/orbit/inbox",
       "/orbit/planner",
       "/orbit/time",
@@ -51,6 +52,7 @@ describe("MAGNISA categorized module navigation", () => {
       "/notifications/parametres",
     ]) {
       expect(routes).toContain(route);
+      expect(existsSync(`src/app/(app)${route}/page.tsx`)).toBe(true);
     }
   });
 
