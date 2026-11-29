@@ -212,13 +212,13 @@
 .auth.authPremium:has(.signup-grid) .signup-grid>.field:nth-child(1){grid-column:1/15;grid-row:1}
 .auth.authPremium:has(.signup-grid) .signup-grid>.field:nth-child(2){grid-column:15/29;grid-row:1}
 .auth.authPremium:has(.signup-grid) .signup-grid>.field:nth-child(3){grid-column:29/43;grid-row:1}
-.auth.authPremium:has(.signup-grid) .signup-grid .signup-phone-field{grid-column:1/43;grid-row:2}
+.auth.authPremium:has(.signup-grid) .signup-grid .signup-phone-field{grid-column:1/43;grid-row:3}
 .auth.authPremium:has(.signup-grid) .signup-phone-row-synced{grid-template-columns:minmax(0,.5fr) minmax(0,.5fr) minmax(0,2fr);gap:10px}
-.auth.authPremium:has(.signup-grid) .signup-residence-grid>.field:first-child{grid-column:1/13;grid-row:3}
-.auth.authPremium:has(.signup-grid) .signup-residence-grid>.field:nth-child(2){grid-column:13/25;grid-row:3}
-.auth.authPremium:has(.signup-grid) .signup-grid>.field:has(#signup-email){grid-column:25/43;grid-row:3}
-.auth.authPremium:has(.signup-grid) .signup-grid>.field:has(#signup-birth-date){grid-column:1/22;grid-row:4}
-.auth.authPremium:has(.signup-grid) .signup-residence-country-field{grid-column:22/43;grid-row:4}
+.auth.authPremium:has(.signup-grid) .signup-residence-grid>.field:first-child{grid-column:1/13;grid-row:4}
+.auth.authPremium:has(.signup-grid) .signup-residence-grid>.field:nth-child(2){grid-column:13/25;grid-row:4}
+.auth.authPremium:has(.signup-grid) .signup-grid>.field:has(#signup-email){grid-column:25/43;grid-row:4}
+.auth.authPremium:has(.signup-grid) .signup-grid>.field:has(#signup-birth-date){grid-column:1/22;grid-row:2}
+.auth.authPremium:has(.signup-grid) .signup-residence-country-field{grid-column:22/43;grid-row:2}
 .auth.authPremium:has(.signup-grid) .signup-grid>.field:has(.signup-majority-label){grid-column:1/43;grid-row:5}
 .auth.authPremium:has(.signup-grid) .signup-country-picker{position:relative;min-width:0}
 .auth.authPremium:has(.signup-grid) .signup-country-trigger{width:100%;min-width:0;padding-left:48px;text-align:left;cursor:pointer}
@@ -230,8 +230,6 @@
 .auth.authPremium:has(.signup-grid) .signup-country-options>[role=option]:hover,
 .auth.authPremium:has(.signup-grid) .signup-country-options>[role=option][aria-selected=true]{background:#f0f4ff}
 .signup-country-option-flag{display:block;flex:0 0 20px;width:20px;height:15px;object-fit:cover;border:1px solid rgba(15,23,42,.12);border-radius:2px}
-.signup-phone-field-label{display:flex;align-items:center;gap:5px}
-.signup-phone-field-label svg{color:#667085;flex:0 0 auto}
 @media(max-width:768px){
  .auth.authPremium:has(.signup-grid) .signup-grid{grid-template-columns:minmax(0,1fr);gap:14px}
  .auth.authPremium:has(.signup-grid) .signup-grid>.field:nth-child(1),
