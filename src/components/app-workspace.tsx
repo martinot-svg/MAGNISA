@@ -7,7 +7,8 @@ import { Bell, BarChart3, CircleDollarSign, ChevronRight, FileText, LayoutDashbo
 import { BrandMark } from "@/components/brand-mark";
 import { motionTiming, motionVariants } from "@/lib/motion-config";
 
-export type WorkspaceLink = { key: string; label: string; href: string; group: string };
+export type WorkspaceSubLink = { key: string; label: string; href: string };
+export type WorkspaceLink = { key: string; label: string; href: string; group: string; children?: WorkspaceSubLink[] };
 function iconFor(key: string) {
   if (key === "dashboard") return LayoutDashboard;
   if (key === "magnibox") return Orbit;
@@ -118,6 +119,20 @@ export function AppWorkspace({ links, notifications, signOut, children }: {
                     <span className="mg-nav-label">{link.label}</span>
                     {active ? <ChevronRight size={14} className="mg-nav-chevron" aria-hidden="true" /> : null}
                   </Link>
+                  {!collapsed && link.children?.length ? (
+                    <div className="mg-nav-subitems" aria-label={`Sous-modules de ${link.label}`}>
+                      {link.children.map(child => {
+                        const childActive = pathname === child.href || pathname.startsWith(child.href + "/");
+                        return (
+                          <Link key={child.key} href={child.href} className="mg-nav-sublink"
+                            aria-current={childActive ? "page" : undefined}
+                            onClick={() => setOpen(false)}>
+                            {child.label}
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  ) : null}
                 </div>
               );
             })}
