@@ -91,8 +91,10 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
       { key: "fiscal-calendar", label: "Calendrier fiscal", href: "/fiscalite/calendrier" },
     ],
     accounting: [{ key: "fiscal-years", label: "Exercices comptables", href: "/exercices-comptables" }],
-    inventory: [{ key: "inventory-counts", label: "Inventaires", href: "/inventaires" }],
-    stock_operations: [{ key: "stock-history", label: "Historique des mouvements", href: "/mouvements-stock" }],
+    inventory: [
+      { key: "inventory-counts", label: "Inventaires", href: "/inventaires" },
+      { key: "stock-history", label: "Mouvements de stock", href: "/mouvements-stock" },
+    ],
     document_templates: [
       { key: "document-models", label: "Modèles de documents", href: "/modeles-documents" },
       { key: "document-history", label: "Historique des modèles", href: "/modeles-documents/historique" },
@@ -129,6 +131,22 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
     { key: "notification-settings", label: "Paramètres des notifications", href: "/notifications/parametres" },
   ] });
   links.push({ key: "profile", label: "Mon profil", href: "/mon-profil", group: "Administration & paramètres" });
+  const groupOrder = [
+    "Vue générale",
+    "Gestion commerciale",
+    "Finance & trésorerie",
+    "Comptabilité & fiscalité",
+    "Gestion sociale",
+    "Ressources humaines & paie",
+    "Achats & approvisionnements",
+    "Gestion des stocks & articles",
+    "Projets & activités",
+    "Documents & identité",
+    "Communication & collaboration",
+    "Productivité & organisation",
+    "Administration & paramètres",
+  ];
+  links.sort((a, b) => groupOrder.indexOf(a.group) - groupOrder.indexOf(b.group));
   return (
     <AppWorkspace
       links={links}
