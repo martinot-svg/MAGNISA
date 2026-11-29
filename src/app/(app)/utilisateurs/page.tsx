@@ -3,6 +3,19 @@ import { revalidatePath } from "next/cache";
 import { requireOrganization } from "@/lib/current-org";
 import { isAllowedSignupEmail } from "@/lib/auth/domain";
 import { FormDialog } from "@/components/form-dialog";
+import { NexusBadge, NEXUS_LEVELS, TECHNICAL_ROLE_LABELS } from "@/lib/nexus";
+import { updateNexusJobTitle, setNexusUserPermission } from "@/server/actions/nexus";
+
+const PERMISSIONS = [
+  "customers.create","services.create","quotes.create","quotes.edit","quotes.accept",
+  "orders.manage","invoices.create","invoices.issue","invoices.cancel","payments.record",
+  "expenses.record","treasury.transfer","suppliers.manage","inventory.view","inventory.manage",
+  "payroll.manage","payroll.pay","accounting.manage","reports.export","settings.manage",
+  "users.manage","audit.view","treasury.view","finance.view","accounting.view","payroll.view",
+  "suppliers.view","reports.view","sales.view","billing.view","prospects.convert",
+  "commissions.contribute","commissions.view_own","commissions.view_team","commissions.policy.manage",
+  "commissions.calculate","commissions.approve","commissions.pay","commissions.audit",
+] as const;
 
 async function invite(fd: FormData) {
   "use server";
@@ -22,20 +35,38 @@ async function invite(fd: FormData) {
 export default async function Users() {
   const ctx = await requireOrganization();
   await requirePermission(ctx, "users.manage");
-  const { data: members = [], error } = await ctx.supabase.rpc("organization_member_directory", {
-    p_org: ctx.organizationId,
-  });
+  const [
+    { data: members = [], error },
+    { data: memberDetails = [], error: detailError },
+    { data: userOverrides = [], error: overrideError },
+  ] = await Promise.all([
+    ctx.supabase.rpc("organization_member_directory", { p_org: ctx.organizationId }),
+    ctx.supabase.from("organization_members").select("user_id,job_title")
+      .eq("organization_id", ctx.organizationId),
+    ctx.supabase.from("nexus_user_permissions").select("user_id,permission_key,allowed")
+      .eq("organization_id", ctx.organizationId),
+  ]);
   if (error) throw new Error(error.message);
-  const configured = true;
+  if (detailError) throw new Error("Impossible de charger les fonctions des membres.");
+  if (overrideError) throw new Error("Impossible de charger les permissions NEXUS.");
+  const details = new Map(memberDetails.map((item: any) => [item.user_id, item.job_title]));
+  const overridesByUser = new Map<string, Array<{permission_key:string;allowed:boolean}>>();
+  for (const row of userOverrides as Array<{user_id:string;permission_key:string;allowed:boolean}>) {
+    const list = overridesByUser.get(row.user_id) || [];
+    list.push({permission_key:row.permission_key,allowed:row.allowed});
+    overridesByUser.set(row.user_id,list);
+  }
+
   return (
     <>
       <div className="pageHead">
         <div>
+          <p className="eyebrow">NEXUS · Gouvernance des accès</p>
           <h1>Utilisateurs & accès</h1>
-          <p>Les comptes sont liés à l'organisation et à un rôle.</p>
+          <p>Les niveaux classent les responsabilités ; les permissions effectives restent configurables indépendamment.</p>
         </div>
         <div className="actions">
-          {configured && ["owner", "admin"].includes(ctx.role) && (
+          {["owner", "admin"].includes(ctx.role) && (
             <FormDialog title="Inviter un utilisateur" buttonLabel="+ Inviter un utilisateur">
               <form action={invite} className="form">
                 <div className="field">
@@ -43,18 +74,18 @@ export default async function Users() {
                   <input type="email" name="email" required />
                 </div>
                 <div className="field">
-                  <label>Rôle</label>
-                  <select name="role">
+                  <label>Rôle technique</label>
+                  <select name="role" defaultValue="employee">
                     <option value="admin">Administrateur</option>
                     <option value="director">Direction</option>
                     <option value="finance_manager">Responsable financier</option>
                     <option value="accountant">Comptable</option>
                     <option value="sales">Commercial</option>
                     <option value="cashier">Caissier</option>
-                    <option value="hr">RH / Paie</option>
+                    <option value="hr">Ressources humaines</option>
                     <option value="auditor">Auditeur</option>
                     <option value="employee">Employé</option>
-                    <option value="viewer">Lecture seule</option>
+                    <option value="viewer">Consultation seule</option>
                   </select>
                 </div>
                 <button className="button primary">Envoyer l'invitation</button>
@@ -63,28 +94,96 @@ export default async function Users() {
           )}
         </div>
       </div>
-      <div className="section">
+
+      <section className="section">
+        <h2>Niveaux hiérarchiques NEXUS</h2>
+        <div style={{display:"flex",flexWrap:"wrap",gap:18,alignItems:"center"}}>
+          {(Object.keys(NEXUS_LEVELS) as Array<keyof typeof NEXUS_LEVELS>).map((level) => (
+            <div key={level} style={{display:"flex",alignItems:"center",gap:8}}>
+              <NexusBadge role={NEXUS_LEVELS[level].roles[0]} size={36}/>
+              <span style={{fontSize:12,fontWeight:700}}>{level}</span>
+            </div>
+          ))}
+        </div>
+        <p className="muted">Le badge NEXUS est une classification visuelle. Il n'accorde aucun droit à lui seul.</p>
+      </section>
+
+      <section className="section">
+        <h2>Membres de l'organisation</h2>
         <div className="tableWrap">
           <table>
             <thead>
-              <tr>
-                <th>Utilisateur</th>
-                <th>Rôle</th>
-                <th>Statut</th>
-              </tr>
+              <tr><th>Utilisateur</th><th>Niveau / rôle</th><th>Fonction personnalisée</th><th>Permissions individuelles</th></tr>
             </thead>
             <tbody>
-              {members.map((m: any) => (
-                <tr key={m.user_id}>
-                  <td>{m.email || m.user_id}</td>
-                  <td>{m.role}</td>
-                  <td>{m.status}</td>
-                </tr>
-              ))}
+              {members.map((m: any) => {
+                const overrides = overridesByUser.get(m.user_id) || [];
+                const jobTitle = String(details.get(m.user_id) || "");
+                return (
+                  <tr key={m.user_id}>
+                    <td>
+                      <div>{m.email || m.user_id}</div>
+                      <small className="muted">{m.status}</small>
+                    </td>
+                    <td>
+                      <div style={{display:"flex",alignItems:"center",gap:8}}>
+                        <NexusBadge role={m.role} size={34}/>
+                        <div>
+                          <strong style={{display:"block",fontSize:12}}>{TECHNICAL_ROLE_LABELS[m.role] || m.role}</strong>
+                          <small className="muted">{m.role}</small>
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      {m.status === "active" ? (
+                        <form action={updateNexusJobTitle} className="form">
+                          <input type="hidden" name="userId" value={m.user_id}/>
+                          <input name="jobTitle" defaultValue={jobTitle} placeholder="Ex. Business Developer" maxLength={100}/>
+                          <button className="button secondary">Enregistrer</button>
+                        </form>
+                      ) : <span className="muted">Disponible après activation</span>}
+                    </td>
+                    <td>
+                      {m.status === "active" ? (
+                        <div style={{display:"grid",gap:8,minWidth:230}}>
+                          <div style={{display:"flex",flexWrap:"wrap",gap:5}}>
+                            {overrides.map((item) => (
+                              <span key={item.permission_key} className="badge">
+                                {item.allowed ? "Autorisé" : "Refusé"} · {item.permission_key}
+                              </span>
+                            ))}
+                            {!overrides.length && <small className="muted">Héritage du rôle</small>}
+                          </div>
+                          <FormDialog title="Personnaliser une permission" buttonLabel="Personnaliser">
+                            <form action={setNexusUserPermission} className="form">
+                              <input type="hidden" name="userId" value={m.user_id}/>
+                              <div className="field">
+                                <label>Permission</label>
+                                <select name="permission" defaultValue="reports.view">
+                                  {PERMISSIONS.map((permission) => <option key={permission} value={permission}>{permission}</option>)}
+                                </select>
+                              </div>
+                              <div className="field">
+                                <label>Décision individuelle</label>
+                                <select name="decision" defaultValue="inherit">
+                                  <option value="inherit">Hériter du rôle</option>
+                                  <option value="allow">Autoriser (si mon autorité le permet)</option>
+                                  <option value="deny">Refuser</option>
+                                </select>
+                              </div>
+                              <button className="button primary">Enregistrer la permission</button>
+                            </form>
+                          </FormDialog>
+                        </div>
+                      ) : <span className="muted">Aucune modification avant activation</span>}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
-      </div>
+      </section>
     </>
   );
 }
