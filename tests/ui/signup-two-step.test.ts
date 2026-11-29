@@ -94,6 +94,24 @@ describe("MAGNISA signup progression", () => {
     expect(styles).toContain("z-index:50");
   });
 
+  it("renders every dropdown option on its own full-width left-aligned row", () => {
+    expect(source).toContain('className="signup-country-options"');
+    expect(source).toContain('className="signup-country-option-flag"');
+    expect(source).toContain('<span>{item.name}</span>');
+    expect(source).toContain('id="locality-suggestions" role="listbox"');
+    expect(source).toContain('id="signup-phone-prefix" name="phone_prefix"');
+    expect(source).toContain("<option key={prefix} value={prefix}>");
+    expect(styles).toContain(".signup-country-options{display:block;width:100%;max-height:250px;overflow-y:auto");
+    expect(styles).toContain(".signup-country-options>[role=option]{display:flex;");
+    expect(styles).toContain("box-sizing:border-box;width:100%;min-height:38px;margin:0");
+    expect(styles).toContain("text-align:left;white-space:nowrap");
+    expect(styles).toContain("#locality-suggestions{\\n  display:block;");
+    expect(styles).toContain("#locality-suggestions>[role=option]{\\n  display:block;");
+    expect(styles).toContain("box-sizing:border-box;\\n  width:100%;\\n  margin:0;");
+    expect(styles).not.toContain(".signup-country-options{display:grid");
+    expect(styles).not.toContain(".signup-country-options{display:flex");
+  });
+
   it("delegates minimum national phone length to the selected country's metadata", () => {
     expect(actionSource).toContain("phone_national: z.string().regex(/^[0-9]{0,14}$/).optional()");
     expect(actionSource).toContain("normalizeSignupPhone(parsed.data.phone_country");
