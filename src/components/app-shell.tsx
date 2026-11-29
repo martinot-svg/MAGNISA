@@ -27,6 +27,9 @@ const featurePermission: Partial<Record<FeatureKey, Permission>> = {
   budget: "finance.view",
   smart_analysis: "finance.view",
   suppliers: "suppliers.view",
+  inventory: "inventory.view",
+  stock_operations: "inventory.view",
+  procurement: "inventory.view",
   customer_mandates: "suppliers.view",
   accounting: "accounting.view",
   immobilisations: "accounting.view",
@@ -90,13 +93,14 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
       { key: "social-calendar", label: "Calendrier social", href: "/fiscalite-social/calendrier" },
       { key: "fiscal-calendar", label: "Calendrier fiscal", href: "/fiscalite/calendrier" },
     ],
-    accounting: [{ key: "fiscal-years", label: "Exercices comptables", href: "/exercices-comptables" }],
-    inventory: [{ key: "inventory-counts", label: "Inventaires", href: "/inventaires" }],
+    accounting: [
+      { key: "fiscal-years", label: "Exercices comptables", href: "/exercices-comptables" },
+      { key: "inventory-counts", label: "Inventaires", href: "/inventaires" },
+    ],
     document_templates: [
       { key: "document-models", label: "Modèles de documents", href: "/modeles-documents" },
       { key: "document-history", label: "Historique des modèles", href: "/modeles-documents/historique" },
     ],
-    users: [{ key: "identity-admin", label: "Administration des identités", href: "/administration-identites" }],
     magnibox: [
       { key: "magnibox-messages", label: "Messagerie", href: "/orbit/magnibox/messagerie" },
       { key: "magnibox-inboxes", label: "Boîtes", href: "/orbit/magnibox/boites" },
@@ -105,12 +109,18 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
       { key: "magnibox-admin", label: "Administration", href: "/orbit/magnibox/administration" },
     ],
   };
+  const submodulePermission: Record<string, Permission> = {
+    "magnibox-admin": "users.manage",
+  };
   const links: WorkspaceLink[] = visible.map(feature => ({
     key: feature.key,
     label: feature.label,
     href: feature.href,
     group: feature.group,
-    children: submodules[feature.key],
+    children: submodules[feature.key]?.filter(child =>
+      child.key !== "identity-admin" &&
+      (!submodulePermission[child.key] || permissions.has(submodulePermission[child.key]))
+    ),
   }));
   links.push({
     key: "orbit",
@@ -124,9 +134,15 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
       { key: "orbit-actions", label: "Tâches et actions", href: "/orbit/action" },
     ],
   });
-  links.push({ key: "notifications", label: "Notifications", href: "/notifications", group: "Communication & collaboration", children: [
-    { key: "notification-settings", label: "Paramètres des notifications", href: "/notifications/parametres" },
-  ] });
+  links.push({
+    key: "notifications",
+    label: "Notifications",
+    href: "/notifications",
+    group: "Communication & collaboration",
+    children: permissions.has("settings.manage")
+      ? [{ key: "notification-settings", label: "Paramètres des notifications", href: "/notifications/parametres" }]
+      : undefined,
+  });
   links.push({ key: "profile", label: "Mon profil", href: "/mon-profil", group: "Administration & paramètres" });
   const groupOrder = [
     "Vue générale",

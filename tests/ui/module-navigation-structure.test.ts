@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 const read = (path: string) => readFileSync(path, "utf8");
 
@@ -28,6 +28,7 @@ describe("MAGNISA categorized module navigation", () => {
   it("keeps real nested routes attached to their parent modules", () => {
     const shell = read("src/components/app-shell.tsx");
     const routes = shell + read("src/lib/features.ts");
+    expect(shell).not.toContain('href: "/administration-identites"');
     for (const route of [
       "/devis/nouveau",
       "/factures/nouvelle",
@@ -39,11 +40,11 @@ describe("MAGNISA categorized module navigation", () => {
       "/inventaires",
       "/mouvements-stock",
       "/modeles-documents/historique",
-      "/administration-identites",
       "/orbit/magnibox/messagerie",
       "/orbit/magnibox/boites",
       "/orbit/magnibox/courrier",
       "/orbit/magnibox/agenda",
+      "/orbit/magnibox/administration",
       "/orbit/inbox",
       "/orbit/planner",
       "/orbit/time",
@@ -51,7 +52,25 @@ describe("MAGNISA categorized module navigation", () => {
       "/notifications/parametres",
     ]) {
       expect(routes).toContain(route);
+      expect(existsSync(`src/app/(app)${route}/page.tsx`)).toBe(true);
     }
+  });
+
+  it("requires inventory permissions before showing stock-related modules", () => {
+    const appShell = read("src/components/app-shell.tsx");
+    for (const mapping of [
+      'inventory: "inventory.view"',
+      'stock_operations: "inventory.view"',
+      'procurement: "inventory.view"',
+    ]) {
+      expect(appShell).toContain(mapping);
+    }
+    expect(appShell).toContain('accounting: [');
+    expect(appShell).toContain('{ key: "inventory-counts", label: "Inventaires", href: "/inventaires" }');
+    expect(appShell).not.toContain('"inventory-counts": "accounting.view"');
+    expect(appShell).toContain('"magnibox-admin": "users.manage"');
+    expect(appShell).toContain('children: permissions.has("settings.manage")');
+    expect(appShell).toContain('child.key !== "identity-admin"');
   });
 
   it("renders nested routes without bypassing server-side feature permissions", () => {
