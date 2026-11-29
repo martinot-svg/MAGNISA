@@ -6,6 +6,7 @@ on:
       - feature/magnibox-intergration
     paths:
       - package.json
+      - imap.ts
 
 permissions:
   contents: write
