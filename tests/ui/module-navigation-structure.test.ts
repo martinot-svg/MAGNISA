@@ -65,7 +65,9 @@ describe("MAGNISA categorized module navigation", () => {
     ]) {
       expect(appShell).toContain(mapping);
     }
-    expect(appShell).toContain('"inventory-counts": "accounting.view"');
+    expect(appShell).toContain('accounting: [');
+    expect(appShell).toContain('{ key: "inventory-counts", label: "Inventaires", href: "/inventaires" }');
+    expect(appShell).not.toContain('"inventory-counts": "accounting.view"');
     expect(appShell).toContain('"magnibox-admin": "users.manage"');
     expect(appShell).toContain('children: permissions.has("settings.manage")');
     expect(appShell).toContain('child.key !== "identity-admin"');
