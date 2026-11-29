@@ -34,7 +34,7 @@ mkdir -p "$TMP/fake-bin"
 cat > "$TMP/fake-bin/psql" <<'PSQL'
 #!/usr/bin/env bash
 query="$*"
-if [[ "$query" == *"cardinality(statements)=1"* && "$query" == *"substr(statements[1],2)"* ]]; then
+if [[ "$query" == *"cardinality(statements)=1"* && "$query" == *"substr(statements[1],2)"* && "$query" == *"extensions.digest("* && "$query" == *"'sha256'::text"* ]]; then
   printf '20261101000000|exact|%s\n' "${EXPECTED_LOCAL_SHA:?}"
   exit 0
 fi
@@ -169,7 +169,7 @@ cat > "$TMP/fake-mapped-bin/psql" <<'PSQL'
 case "$*" in
   *"max(version)"*) printf '20261102000000\n' ;;
   *"where version = '20261102000000'"*)
-    if [[ "$*" == *"cardinality(statements)"* ]]; then
+    if [[ "$*" == *"cardinality(statements)"* && "$*" == *"extensions.digest("* && "$*" == *"'sha256'::text"* ]]; then
       printf '20261102000000|remote_forward_name|%s\n' "${EXPECTED_MAPPED_SHA:?}"
     else
       echo "Unexpected mapped ledger lookup: $*" >&2; exit 2

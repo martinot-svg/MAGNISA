@@ -1,2 +1,9 @@
-# Local clean-replay compatibility migrations. Never apply to production.
-20261031123421
+# Local clean-replay migrations deliberately excluded from production deployment.
+# Signup majority/onboarding behavior is consolidated in the forward-only
+# 20261201010000 migration, which remains withheld from production pending
+# separate explicit authorization. fiscal_rules is already closed in production.
+20261127091000
+20261127092000
+20261127095000
+20261130091000
+20261201010000
