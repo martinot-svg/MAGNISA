@@ -58,5 +58,6 @@
     "@next/swc-linux-x64-musl": "15.5.29",
     "@next/swc-win32-arm64-msvc": "15.5.29",
     "@next/swc-win32-x64-msvc": "15.5.29"
-  }
+  },
+  "description": "MAGNISA business management SaaS with integrated Magnibox messaging module."
 }
