@@ -75,7 +75,20 @@ export function FormDialog({
   const openerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
+    const opener = openerRef.current;
+    if (!opener) return;
+
+    // Bind directly to the trigger element. This keeps the dialog operable
+    // even when a parent/document listener interferes with delegated clicks.
+    const handleOpen = () => {
+      setError(null);
+      setSuccess(false);
+      setOpen(true);
+    };
+    opener.addEventListener("click", handleOpen, true);
     setHydrated(true);
+
+    return () => opener.removeEventListener("click", handleOpen, true);
   }, []);
 
   const close = useCallback(() => {
@@ -177,13 +190,6 @@ export function FormDialog({
         data-form-dialog-hydrated={hydrated ? "true" : "false"}
         aria-haspopup="dialog"
         aria-expanded={open}
-        onClickCapture={() => {
-          // Open during the capture phase so an ancestor's bubble-phase
-          // click handler cannot swallow the dialog trigger interaction.
-          setError(null);
-          setSuccess(false);
-          setOpen(true);
-        }}
       >
         {buttonLabel}
       </button>
