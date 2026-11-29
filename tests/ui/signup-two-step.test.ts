@@ -84,12 +84,14 @@ describe("MAGNISA signup progression", () => {
   });
 
   it("keeps searchable dropdown results in a vertical, scrollable single column", () => {
-    expect(styles).toContain("display:flex;flex-direction:column;max-height:250px;overflow-y:auto");
-    expect(styles).toContain("width:100%;min-height:38px");
+    expect(styles).toContain(".signup-country-options{display:block;width:100%;max-height:250px;overflow-y:auto");
+    expect(styles).toContain(".signup-country-options>[role=option]{display:flex;");
+    expect(styles).toContain("box-sizing:border-box;width:100%;min-height:38px;margin:0");
+    expect(styles).toContain("text-align:left;white-space:nowrap");
     expect(source).toContain('aria-label="Rechercher un pays"');
     expect(source).toContain('aria-label="Rechercher une région"');
-    expect(source).toContain("maxHeight:250");
     expect(styles).toContain("#locality-suggestions>[role=option]");
+    expect(styles).toContain("max-height:250px");
     expect(styles).toContain("position:absolute");
     expect(styles).toContain("z-index:50");
   });
