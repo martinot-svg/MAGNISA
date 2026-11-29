@@ -99,7 +99,6 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
       { key: "document-models", label: "Modèles de documents", href: "/modeles-documents" },
       { key: "document-history", label: "Historique des modèles", href: "/modeles-documents/historique" },
     ],
-    users: [{ key: "identity-admin", label: "Administration des identités", href: "/administration-identites" }],
     magnibox: [
       { key: "magnibox-messages", label: "Messagerie", href: "/orbit/magnibox/messagerie" },
       { key: "magnibox-inboxes", label: "Boîtes", href: "/orbit/magnibox/boites" },
@@ -108,14 +107,20 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
       { key: "magnibox-admin", label: "Administration", href: "/orbit/magnibox/administration" },
     ],
   };
+  const submodulePermission: Record<string, Permission> = {
+    "inventory-counts": "accounting.view",
+    "magnibox-admin": "users.manage",
+    "notification-settings": "settings.manage",
+  };
   const links: WorkspaceLink[] = visible.map(feature => ({
     key: feature.key,
     label: feature.label,
     href: feature.href,
     group: feature.group,
-    children: feature.key === "inventory" && !permissions.has("accounting.view")
-      ? undefined
-      : submodules[feature.key],
+    children: submodules[feature.key]?.filter(child =>
+      child.key !== "identity-admin" &&
+      (!submodulePermission[child.key] || permissions.has(submodulePermission[child.key]))
+    ),
   }));
   links.push({
     key: "orbit",
