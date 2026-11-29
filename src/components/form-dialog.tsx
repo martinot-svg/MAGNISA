@@ -79,9 +79,21 @@ export function FormDialog({
     const opener = openerRef.current;
     if (!opener) return;
 
-    // Hydration is exposed for deterministic browser tests; opening itself is
-    // handled by React's onClick on the current trigger element.
+    // Bind the opener directly after hydration in the capture phase. This
+    // avoids losing the open action when nested server-action forms or parent
+    // client handlers intercept React's delegated click event.
+    const handleOpen = (event: MouseEvent) => {
+      event.preventDefault();
+      event.stopPropagation();
+      flushSync(() => {
+        setError(null);
+        setSuccess(false);
+        setOpen(true);
+      });
+    };
+    opener.addEventListener("click", handleOpen, true);
     setHydrated(true);
+    return () => opener.removeEventListener("click", handleOpen, true);
   }, []);
 
   const close = useCallback(() => {
@@ -183,18 +195,6 @@ export function FormDialog({
         data-form-dialog-hydrated={hydrated ? "true" : "false"}
         aria-haspopup="dialog"
         aria-expanded={open}
-        onClick={(event) => {
-          event.preventDefault();
-          event.stopPropagation();
-          // Commit the open state before the click event returns. This keeps
-          // the trigger and its portalled dialog in sync on hard-navigated
-          // server-component routes as well as client-side navigation.
-          flushSync(() => {
-            setError(null);
-            setSuccess(false);
-            setOpen(true);
-          });
-        }}
       >
         {buttonLabel}
       </button>
