@@ -27,6 +27,9 @@ const featurePermission: Partial<Record<FeatureKey, Permission>> = {
   budget: "finance.view",
   smart_analysis: "finance.view",
   suppliers: "suppliers.view",
+  inventory: "inventory.view",
+  stock_operations: "inventory.view",
+  procurement: "inventory.view",
   customer_mandates: "suppliers.view",
   accounting: "accounting.view",
   immobilisations: "accounting.view",
@@ -110,7 +113,9 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
     label: feature.label,
     href: feature.href,
     group: feature.group,
-    children: submodules[feature.key],
+    children: feature.key === "inventory" && !permissions.has("accounting.view")
+      ? undefined
+      : submodules[feature.key],
   }));
   links.push({
     key: "orbit",
