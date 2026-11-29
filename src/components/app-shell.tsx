@@ -91,10 +91,7 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
       { key: "fiscal-calendar", label: "Calendrier fiscal", href: "/fiscalite/calendrier" },
     ],
     accounting: [{ key: "fiscal-years", label: "Exercices comptables", href: "/exercices-comptables" }],
-    inventory: [
-      { key: "inventory-counts", label: "Inventaires", href: "/inventaires" },
-      { key: "stock-history", label: "Mouvements de stock", href: "/mouvements-stock" },
-    ],
+    inventory: [{ key: "inventory-counts", label: "Inventaires", href: "/inventaires" }],
     document_templates: [
       { key: "document-models", label: "Modèles de documents", href: "/modeles-documents" },
       { key: "document-history", label: "Historique des modèles", href: "/modeles-documents/historique" },
