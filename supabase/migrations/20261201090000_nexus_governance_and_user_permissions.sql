@@ -197,3 +197,53 @@ comment on column public.organization_members.job_title is
   'Libellé métier personnalisable affiché dans NEXUS ; ne détermine jamais les permissions.';
 comment on table public.nexus_user_permissions is
   'Décisions de permissions individuelles NEXUS. NULL signifie héritage ; les écritures passent par nexus_set_user_permission.';
+
+
+-- Job-title writes also go through a permission-checked RPC because organization_members
+-- intentionally has no broad client UPDATE policy.
+create or replace function public.nexus_set_member_job_title(
+  p_org uuid,
+  p_user uuid,
+  p_job_title text
+) returns void
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $$
+declare
+  v_title text;
+begin
+  if auth.uid() is null then raise exception 'Session requise.'; end if;
+  perform public.assert_org_access(p_org);
+  if not public.has_org_permission(p_org, 'users.manage') then
+    raise exception 'Gestion des fonctions non autorisée.';
+  end if;
+  if p_user is null then raise exception 'Membre invalide.'; end if;
+  v_title := nullif(trim(coalesce(p_job_title, '')), '');
+  if length(coalesce(v_title, '')) > 100 then
+    raise exception 'La fonction ne peut pas dépasser 100 caractères.';
+  end if;
+  update public.organization_members
+  set job_title = v_title
+  where organization_id = p_org and user_id = p_user and status = 'active';
+  if not found then raise exception 'Le membre cible est introuvable ou inactif.'; end if;
+  perform public.audit_event(
+    p_org,
+    'nexus.member_job_title.changed',
+    'organization_members',
+    p_user,
+    null,
+    jsonb_build_object('job_title', v_title)
+  );
+end;
+$$;
+
+revoke all on function public.nexus_set_member_job_title(uuid, uuid, text) from public, anon;
+grant execute on function public.nexus_set_member_job_title(uuid, uuid, text) to authenticated;
+
+-- Allow administrators to remove a role override and restore the engine default.
+drop policy if exists role_permissions_admin_delete on public.role_permissions;
+create policy role_permissions_admin_delete
+  on public.role_permissions for delete to authenticated
+  using (public.has_org_role(organization_id, array['owner','admin']));
+grant delete on public.role_permissions to authenticated;
