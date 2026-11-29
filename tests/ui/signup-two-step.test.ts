@@ -114,6 +114,17 @@ describe("MAGNISA signup progression", () => {
     expect(styles).not.toContain(".signup-country-options{display:flex");
   });
 
+  it("uses a searchable city and commune dropdown instead of a free-text locality field", () => {
+    expect(source).toContain('<label htmlFor="signup-locality">Ville / Commune</label>');
+    expect(source).toContain('aria-label="Rechercher une ville ou une commune"');
+    expect(source).toContain('aria-haspopup="listbox" aria-expanded={localityOpen}');
+    expect(source).toContain('name="residence_locality_name"');
+    expect(source).toContain('setLocalityOpen(false)');
+    expect(source).toContain('localityQuery.trim().length >= 2');
+    expect(source).toContain('kind: "cities", country: residenceCountry, region, q: localityQuery.trim()');
+    expect(source).toContain('const localityOptions = suggestions.filter(item => item.type === "city" || item.type === "commune")');
+  });
+
   it("delegates minimum national phone length to the selected country's metadata", () => {
     expect(actionSource).toContain("phone_national: z.string().regex(/^[0-9]{0,14}$/).optional()");
     expect(actionSource).toContain("normalizeSignupPhone(parsed.data.phone_country");
