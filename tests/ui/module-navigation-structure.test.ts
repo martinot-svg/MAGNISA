@@ -1,0 +1,64 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+
+const read = (path: string) => readFileSync(path, "utf8");
+
+describe("MAGNISA categorized module navigation", () => {
+  it("defines the agreed functional categories", () => {
+    const catalog = read("src/lib/features.ts");
+    for (const category of [
+      "Vue générale",
+      "Gestion commerciale",
+      "Finance & trésorerie",
+      "Comptabilité & fiscalité",
+      "Gestion sociale",
+      "Ressources humaines & paie",
+      "Achats & approvisionnements",
+      "Gestion des stocks & articles",
+      "Projets & activités",
+      "Documents & identité",
+      "Communication & collaboration",
+      "Productivité & organisation",
+      "Administration & paramètres",
+    ]) {
+      expect(catalog).toContain(`group:"${category}"`);
+    }
+  });
+
+  it("keeps real nested routes attached to their parent modules", () => {
+    const shell = read("src/components/app-shell.tsx");
+    for (const route of [
+      "/devis/nouveau",
+      "/factures/nouvelle",
+      "/paie/parametres",
+      "/paie/veille-reglementaire",
+      "/fiscalite-social/calendrier",
+      "/fiscalite/calendrier",
+      "/exercices-comptables",
+      "/inventaires",
+      "/mouvements-stock",
+      "/modeles-documents/historique",
+      "/administration-identites",
+      "/orbit/magnibox/messagerie",
+      "/orbit/magnibox/boites",
+      "/orbit/magnibox/courrier",
+      "/orbit/magnibox/agenda",
+      "/orbit/inbox",
+      "/orbit/planner",
+      "/orbit/time",
+      "/orbit/action",
+      "/notifications/parametres",
+    ]) {
+      expect(shell).toContain(route);
+    }
+  });
+
+  it("renders nested routes without bypassing server-side feature permissions", () => {
+    const appShell = read("src/components/app-shell.tsx");
+    const workspace = read("src/components/app-workspace.tsx");
+    expect(appShell).toContain("FEATURE_CATALOG.filter");
+    expect(appShell).toContain("getEffectivePermissions");
+    expect(workspace).toContain("mg-nav-subitems");
+    expect(workspace).toContain("aria-current");
+  });
+});
