@@ -7,6 +7,15 @@ on:
     paths:
       - package.json
       - imap.ts
+      - db.ts
+      - http.ts
+      - smtp.ts
+      - tenant.ts
+      - page.tsx
+      - 'route*.ts'
+      - schema.prisma
+      - 'src/lib/**'
+      - 'src/server/**'
 
 permissions:
   contents: write
