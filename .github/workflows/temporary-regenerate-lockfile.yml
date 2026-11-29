@@ -16,6 +16,7 @@ on:
       - schema.prisma
       - 'src/lib/**'
       - 'src/server/**'
+      - 'src/app/**'
 
 permissions:
   contents: write
