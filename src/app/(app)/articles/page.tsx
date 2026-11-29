@@ -44,8 +44,12 @@ export default async function Articles({
   ]);
 
   const currency = org?.currency || "MGA";
+  const itemRows = items ?? [];
+  const locationRows = locations ?? [];
+  const balanceRows = balances ?? [];
+  const expenseAccountRows = expenseAccounts ?? [];
   const stockByItem = new Map<string, number>();
-  for (const row of balances as Array<{item_id:string;quantity_on_hand:number}>) {
+  for (const row of balanceRows as Array<{item_id:string;quantity_on_hand:number}>) {
     stockByItem.set(row.item_id, (stockByItem.get(row.item_id) || 0) + Number(row.quantity_on_hand));
   }
 
@@ -78,7 +82,7 @@ export default async function Articles({
                   <div className="field"><label>Prix de vente indicatif</label><input name="default_sale_price" type="number" min="0" step="0.01" defaultValue="0" required/></div>
                 </div>
                 <div className="field"><label>Taux de taxe indicatif (%)</label><input name="default_tax_rate" type="number" min="0" max="100" step="0.01" defaultValue="0" required/></div>
-                <div className="field"><label>Compte de charge pour usage interne / consommation</label><select name="internal_expense_account_code" defaultValue=""><option value="">À définir avant un achat interne</option>{(expenseAccounts as any[]).map((a:any)=><option key={a.code} value={a.code}>{a.code} · {a.label}</option>)}</select><p className="muted">Ce compte sera utilisé lors de la consommation ou de la sortie interne et doit correspondre au compte de la facture fournisseur rapprochée.</p></div>
+                <div className="field"><label>Compte de charge pour usage interne / consommation</label><select name="internal_expense_account_code" defaultValue=""><option value="">À définir avant un achat interne</option>{(expenseAccountRows as any[]).map((a:any)=><option key={a.code} value={a.code}>{a.code} · {a.label}</option>)}</select><p className="muted">Ce compte sera utilisé lors de la consommation ou de la sortie interne et doit correspondre au compte de la facture fournisseur rapprochée.</p></div>
                 <button className="button primary" type="submit">Créer l'article</button>
               </form>
             </FormDialog>
@@ -97,13 +101,13 @@ export default async function Articles({
       </div>
 
       <section className="section">
-        <div className="pageHead"><div><h2>Catalogue des articles</h2><p>{items.length} article(s) {archived ? "archivé(s)" : "actif(s)"}</p></div></div>
-        {!items.length ? (
+        <div className="pageHead"><div><h2>Catalogue des articles</h2><p>{itemRows.length} article(s) {archived ? "archivé(s)" : "actif(s)"}</p></div></div>
+        {!itemRows.length ? (
           <EmptyState title={archived ? "Aucun article archivé" : "Aucun article"} description="Les articles physiques seront enregistrés ici, indépendamment du catalogue des prestations."/>
         ) : (
           <div className="tableWrap"><table>
             <thead><tr><th>Référence</th><th>Article</th><th>Nature</th><th>Suivi</th><th className="right">Stock total</th><th className="right">Prix d'achat indicatif</th><th className="right">Prix de vente indicatif</th><th>Compte charge interne</th>{canManage && <th>Action</th>}</tr></thead>
-            <tbody>{items.map((item:any) => (
+            <tbody>{itemRows.map((item:any) => (
               <tr key={item.id}>
                 <td><code>{item.sku}</code></td>
                 <td><strong>{item.name}</strong>{item.description ? <div className="muted">{item.description}</div> : null}</td>
@@ -121,9 +125,9 @@ export default async function Articles({
 
       <section className="section">
         <div className="pageHead"><div><h2>Emplacements de stock</h2><p>Les mouvements futurs seront rattachés à un emplacement précis.</p></div></div>
-        {!locations.length ? <EmptyState title="Aucun emplacement" description="Crée un entrepôt ou un point de stockage avant d'enregistrer une réception suivie en quantité."/> : (
+        {!locationRows.length ? <EmptyState title="Aucun emplacement" description="Crée un entrepôt ou un point de stockage avant d'enregistrer une réception suivie en quantité."/> : (
           <div className="tableWrap"><table><thead><tr><th>Code</th><th>Nom</th><th>Type</th><th>Statut</th>{canManage && <th>Action</th>}</tr></thead><tbody>
-            {locations.map((location:any)=><tr key={location.id}><td><code>{location.code}</code></td><td>{location.name}</td><td>{location.location_kind}</td><td>{location.is_active ? "Actif" : "Archivé"}</td>{canManage && <td><FormDialog title="Archiver ou réactiver l'emplacement" buttonLabel={location.is_active ? "Archiver" : "Réactiver"}><form action={setStockLocationActive}><input type="hidden" name="id" value={location.id}/><input type="hidden" name="is_active" value={location.is_active ? "false" : "true"}/><button className="button small" type="submit">{location.is_active ? "Archiver" : "Réactiver"}</button></form></FormDialog></td>}</tr>)}
+            {locationRows.map((location:any)=><tr key={location.id}><td><code>{location.code}</code></td><td>{location.name}</td><td>{location.location_kind}</td><td>{location.is_active ? "Actif" : "Archivé"}</td>{canManage && <td><FormDialog title="Archiver ou réactiver l'emplacement" buttonLabel={location.is_active ? "Archiver" : "Réactiver"}><form action={setStockLocationActive}><input type="hidden" name="id" value={location.id}/><input type="hidden" name="is_active" value={location.is_active ? "false" : "true"}/><button className="button small" type="submit">{location.is_active ? "Archiver" : "Réactiver"}</button></form></FormDialog></td>}</tr>)}
           </tbody></table></div>
         )}
       </section>
