@@ -4,16 +4,18 @@ DO $contract$
 DECLARE
   v_table record;
   v_checked integer := 0;
+  v_unprotected text;
 BEGIN
-  IF EXISTS (
-    SELECT 1
-    FROM pg_class c
-    JOIN pg_namespace n ON n.oid = c.relnamespace
-    WHERE n.nspname = 'public'
-      AND c.relkind IN ('r', 'p')
-      AND NOT c.relrowsecurity
-  ) THEN
-    RAISE EXCEPTION 'Every public table must have RLS enabled';
+  SELECT string_agg(format('%I.%I', n.nspname, c.relname), ', ' ORDER BY c.relname)
+    INTO v_unprotected
+  FROM pg_class c
+  JOIN pg_namespace n ON n.oid = c.relnamespace
+  WHERE n.nspname = 'public'
+    AND c.relkind IN ('r', 'p')
+    AND NOT c.relrowsecurity;
+
+  IF v_unprotected IS NOT NULL THEN
+    RAISE EXCEPTION 'Public tables without RLS: %', v_unprotected;
   END IF;
 
   FOR v_table IN
