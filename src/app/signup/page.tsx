@@ -28,6 +28,8 @@ export default function Signup() {
   const [regionOptions, setRegionOptions] = useState<Array<{ code: string; name: string }>>([]);
   const [regionCoverage, setRegionCoverage] = useState(true);
   const [locality, setLocality] = useState("");
+  const [localityQuery, setLocalityQuery] = useState("");
+  const [localityOpen, setLocalityOpen] = useState(false);
   const [localityRef, setLocalityRef] = useState("");
   const [suggestions, setSuggestions] = useState<LocalitySuggestion[]>([]);
   const [searching, setSearching] = useState(false);
@@ -80,7 +82,7 @@ export default function Signup() {
   }, [residenceCountry]);
 
   useEffect(() => {
-    if (!region || locality.trim().length < 2 || localityRef) {
+    if (!localityOpen || !region || localityQuery.trim().length < 2) {
       setSuggestions([]);
       setSearching(false);
       return;
@@ -90,8 +92,8 @@ export default function Signup() {
     const timeout = setTimeout(() => {
       const endpoint = residenceCountry === "MG" ? "/api/localities/suggest" : "/api/geography";
       const q = new URLSearchParams(residenceCountry === "MG"
-        ? { region, q: locality.trim() }
-        : { kind: "cities", country: residenceCountry, region, q: locality.trim() });
+        ? { region, q: localityQuery.trim() }
+        : { kind: "cities", country: residenceCountry, region, q: localityQuery.trim() });
       fetch(`${endpoint}?${q}`, { signal: controller.signal })
         .then(response => response.ok ? response.json() : { results: [] as LocalitySuggestion[] })
         .then(payload => { if (!controller.signal.aborted) setSuggestions(payload.results || []); })
@@ -99,7 +101,7 @@ export default function Signup() {
         .finally(() => { if (!controller.signal.aborted) setSearching(false); });
     }, 200);
     return () => { clearTimeout(timeout); controller.abort(); };
-  }, [residenceCountry, region, locality, localityRef]);
+  }, [residenceCountry, region, localityOpen, localityQuery]);
   useEffect(() => {
     if (state?.email) router.push(`/verify-email?email=${encodeURIComponent(state.email)}`);
   }, [state, router]);
@@ -167,8 +169,7 @@ export default function Signup() {
             <input type="text" id="signup-residence-country-display" className="signup-country-trigger"
               required readOnly aria-haspopup="listbox" aria-expanded={residenceCountryOpen}
               aria-controls="signup-country-options"
-              value={selectedResidenceCountryName}
-              onClick={() => { setResidenceCountryOpen(open => !open); setResidenceCountryQuery(""); }}
+              value={selectedResidenceCountryName}              onClick={() => { setResidenceCountryOpen(open => !open); setResidenceCountryQuery(""); }}
               onKeyDown={event => {
                 if (event.key === "Enter" || event.key === " " || event.key === "ArrowDown") {
                   event.preventDefault(); setResidenceCountryOpen(true); setResidenceCountryQuery("");
@@ -272,27 +273,51 @@ export default function Signup() {
             </>
           )}
         </div>
-        <div className="field">
-          <label htmlFor="signup-locality">Ville / Commune / Localité de résidence</label>
-          <input id="signup-locality" name="residence_locality_name" type="text" required minLength={2} maxLength={160}
-            autoComplete="address-level2" disabled={!region} value={locality}
-            onChange={e => { setLocality(e.target.value); setLocalityRef(""); }}
-            placeholder={region ? "Saisir votre ville ou localité" : "Indiquer d'abord la région"}
-            aria-describedby="signup-locality-help" aria-controls="locality-suggestions" />
+        <div className="field signup-locality-field">
+          <label htmlFor="signup-locality">Ville / Commune</label>
+          <input id="signup-locality" className="signup-country-trigger" type="text" required readOnly
+            name="residence_locality_name" minLength={2} maxLength={160} autoComplete="address-level2"
+            disabled={!region} value={locality}
+            onClick={() => { setLocalityOpen(open => !open); setLocalityQuery(""); }}
+            onKeyDown={event => {
+              if (event.key === "Enter" || event.key === " " || event.key === "ArrowDown") {
+                event.preventDefault();
+                setLocalityOpen(true);
+                setLocalityQuery("");
+              }
+              if (event.key === "Escape") setLocalityOpen(false);
+            }}
+            placeholder={region ? "Sélectionner une ville ou une commune" : "Indiquer d'abord la région"}
+            aria-haspopup="listbox" aria-expanded={localityOpen} aria-controls="locality-suggestions" />
           <input type="hidden" name="residence_locality_ref" value={localityRef} />
-          {searching && <small role="status">Recherche de localités…</small>}
-          {!localityRef && suggestions.length > 0 && <div id="locality-suggestions" role="listbox"
-            aria-label="Localités suggérées" style={{ border:"1px solid var(--border, #ddd)", borderRadius:8, maxHeight:250, overflowY:"auto" }}>
-            {suggestions.map(item => <button type="button" role="option" aria-selected={false}
-              key={item.ref} onClick={() => {
-                setLocality(item.name); setLocalityRef(item.ref); setSuggestions([]);
-              }} style={{ display:"block", width:"100%", textAlign:"left", padding:10, border:0,
-                borderBottom:"1px solid var(--border, #eee)", background:"transparent", cursor:"pointer" }}>
-              <strong>{item.name}</strong>
-              <span style={{ display:"block", fontSize:12 }}>
-                {item.type === "city" ? "Ville" : item.type === "commune" ? "Commune" : "Fokontany"} · {item.commune} · {item.type === "city" ? item.district : `District de ${item.district}`}
-              </span>
-            </button>)}
+          {localityOpen && region && <div className="signup-country-menu signup-locality-menu">
+            <input type="search" autoFocus aria-label="Rechercher une ville ou une commune"
+              placeholder="Rechercher une ville ou une commune…"
+              value={localityQuery}
+              onChange={event => {
+                setLocalityQuery(event.target.value);
+                setLocality("");
+                setLocalityRef("");
+              }}
+              onKeyDown={event => { if (event.key === "Escape") setLocalityOpen(false); }} />
+            {searching && <small role="status">Recherche de villes et communes…</small>}
+            <div id="locality-suggestions" role="listbox" aria-label="Villes et communes disponibles">
+              {suggestions.map(item => <button type="button" role="option" aria-selected={item.ref === localityRef}
+                key={item.ref} onClick={() => {
+                  setLocality(item.name);
+                  setLocalityRef(item.ref);
+                  setSuggestions([]);
+                  setLocalityQuery("");
+                  setLocalityOpen(false);
+                }}>
+                <strong>{item.name}</strong>
+                <span>{item.type === "city" ? "Ville" : item.type === "commune" ? "Commune" : "Fokontany"} · {item.commune} · {item.type === "city" ? item.district : `District de ${item.district}`}</span>
+              </button>)}
+              {!searching && localityQuery.trim().length >= 2 && suggestions.length === 0 &&
+                <p className="signup-country-empty">Aucune ville ou commune trouvée.</p>}
+              {!searching && localityQuery.trim().length < 2 &&
+                <p className="signup-country-empty">Saisissez au moins 2 caractères pour rechercher.</p>}
+            </div>
           </div>}
         </div>
         </div>
@@ -338,12 +363,3 @@ export default function Signup() {
           <>
             <button className="button" type="button" onClick={() => setStep(1)}>Retour</button>
             <button className="button primary" type="submit" disabled={pending}>
-              {pending ? "Création…" : "Créer mon compte personnel"}
-            </button>
-          </>
-        )}
-      </form>
-      <p className="muted"><Link href="/login">J'ai déjà un compte</Link></p>
-    </main>
-  );
-}
