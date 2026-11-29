@@ -78,17 +78,9 @@ export function FormDialog({
     const opener = openerRef.current;
     if (!opener) return;
 
-    // Bind directly to the trigger element. This keeps the dialog operable
-    // even when a parent/document listener interferes with delegated clicks.
-    const handleOpen = () => {
-      setError(null);
-      setSuccess(false);
-      setOpen(true);
-    };
-    opener.addEventListener("click", handleOpen, true);
+    // Hydration is exposed for deterministic browser tests; opening itself is
+    // handled by React's onClick on the current trigger element.
     setHydrated(true);
-
-    return () => opener.removeEventListener("click", handleOpen, true);
   }, []);
 
   const close = useCallback(() => {
@@ -190,6 +182,13 @@ export function FormDialog({
         data-form-dialog-hydrated={hydrated ? "true" : "false"}
         aria-haspopup="dialog"
         aria-expanded={open}
+        onClick={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          setError(null);
+          setSuccess(false);
+          setOpen(true);
+        }}
       >
         {buttonLabel}
       </button>
