@@ -115,8 +115,10 @@ export default async function PartnerAccounts() {
   ]);
 
   const c = org?.currency || "MGA";
+  const accountRows = accounts ?? [];
+  const moveRows = moves ?? [];
   const balances = new Map<string, number>();
-  for (const m of moves as any[]) {
+  for (const m of moveRows as any[]) {
     balances.set(
       m.partner_account_id,
       (balances.get(m.partner_account_id) || 0) +
@@ -151,7 +153,7 @@ export default async function PartnerAccounts() {
               <button className="button primary">Créer le compte</button>
             </form>
           </FormDialog>
-          {accounts.length > 0 && (
+          {accountRows.length > 0 && (
             <FormDialog
               title="Nouveau mouvement"
               buttonLabel="+ Nouveau mouvement"
@@ -160,7 +162,7 @@ export default async function PartnerAccounts() {
                 <div className="field">
                   <label>Associé</label>
                   <select name="partner_account_id">
-                    {accounts.map((a: any) => (
+                    {accountRows.map((a: any) => (
                       <option key={a.id} value={a.id}>
                         {a.partner_name}
                       </option>
@@ -219,7 +221,7 @@ export default async function PartnerAccounts() {
 
       <div className="section">
         <h2>Positions par associé</h2>
-        {accounts.length === 0 ? (
+        {accountRows.length === 0 ? (
           <EmptyState
             title="Aucun compte associé"
             description="Les mouvements entre l'entreprise et les associés seront suivis individuellement."
@@ -236,7 +238,7 @@ export default async function PartnerAccounts() {
                 </tr>
               </thead>
               <tbody>
-                {accounts.map((a: any) => {
+                {accountRows.map((a: any) => {
                   const b = balances.get(a.id) || 0;
                   return (
                     <tr key={a.id}>
