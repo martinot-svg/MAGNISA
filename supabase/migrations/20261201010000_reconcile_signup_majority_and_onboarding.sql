@@ -100,7 +100,7 @@ CREATE OR REPLACE FUNCTION public.create_organization(
 RETURNS uuid
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = ''
 AS $function$
 DECLARE
   v_org uuid;
