@@ -1,4 +1,7 @@
 # Local clean-replay migrations deliberately excluded from production deployment.
+# Restores a pre-existing loan schedule baseline required by later local replay migrations;
+# it is explicitly marked in its SQL header as never deployable to production.
+20261031123421
 # Signup majority/onboarding behavior is consolidated in the forward-only
 # 20261201010000 migration, which remains withheld from production pending
 # separate explicit authorization. fiscal_rules is already closed in production.
