@@ -105,9 +105,9 @@ describe("MAGNISA signup progression", () => {
     expect(styles).toContain(".signup-country-options>[role=option]{display:flex;");
     expect(styles).toContain("box-sizing:border-box;width:100%;min-height:38px;margin:0");
     expect(styles).toContain("text-align:left;white-space:nowrap");
-    expect(styles).toContain("#locality-suggestions{\\n  display:block;");
-    expect(styles).toContain("#locality-suggestions>[role=option]{\\n  display:block;");
-    expect(styles).toContain("box-sizing:border-box;\\n  width:100%;\\n  margin:0;");
+    expect(styles).toContain("#locality-suggestions{\n  display:block;");
+    expect(styles).toContain("#locality-suggestions>[role=option]{\n  display:block;");
+    expect(styles).toContain("box-sizing:border-box;\n  width:100%;\n  margin:0;");
     expect(styles).not.toContain(".signup-country-options{display:grid");
     expect(styles).not.toContain(".signup-country-options{display:flex");
   });
