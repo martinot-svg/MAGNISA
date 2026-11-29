@@ -1,6 +1,7 @@
 "use client";
 
 import { Children, cloneElement, createContext, Fragment, isValidElement, useCallback, useContext, useEffect, useMemo, useRef, useState, useTransition, type ReactElement, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { ModalFrame } from "@/components/modal-frame";
 import { useRouter } from "next/navigation";
 import { executeFormDialogAction, type FormDialogServerAction } from "@/lib/form-dialog-action";
@@ -185,9 +186,14 @@ export function FormDialog({
         onClick={(event) => {
           event.preventDefault();
           event.stopPropagation();
-          setError(null);
-          setSuccess(false);
-          setOpen(true);
+          // Commit the open state before the click event returns. This keeps
+          // the trigger and its portalled dialog in sync on hard-navigated
+          // server-component routes as well as client-side navigation.
+          flushSync(() => {
+            setError(null);
+            setSuccess(false);
+            setOpen(true);
+          });
         }}
       >
         {buttonLabel}
