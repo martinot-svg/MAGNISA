@@ -45,7 +45,9 @@ describe("MAGNISA signup progression", () => {
     expect(source).toContain("selectedResidenceCountryName}");
     expect(source).not.toContain("selectedResidenceCountryName} (+");
     expect(source).not.toContain('<span className="signup-country-iso">+{item.dialCode}</span>');
-    expect(source).toContain("Indicatif <Lock size={12}");
+    expect(source).toContain("Indicatif</span>");
+    expect(source).not.toContain("<Lock");
+    expect(source).not.toContain("lucide-react");
     expect(source).toContain("Préfixe</span>");
     expect(source).toContain('aria-label="Préfixe"');
     expect(styles).toContain(".signup-country-phone-row{");
@@ -53,9 +55,10 @@ describe("MAGNISA signup progression", () => {
     expect(styles).toContain(".signup-residence-grid{");
     expect(styles).toContain("grid-template-columns:minmax(0,1fr);");
   });
-  it("uses SVG country flags and a lock icon instead of emoji in the signup interface", () => {
+  it("uses SVG country flags and removes the lock icon completely from the signup interface", () => {
     expect(source).toContain("flagcdn.com/");
-    expect(source).toContain("<Lock size={12}");
+    expect(source).not.toContain("<Lock");
+    expect(source).not.toContain("lucide-react");
     expect(source).not.toContain("String.fromCodePoint");
     expect(source).not.toContain("🇲🇬");
     expect(source).not.toContain("🌐");
@@ -70,20 +73,45 @@ describe("MAGNISA signup progression", () => {
     expect(styles).toContain("grid-column:15/29;grid-row:1");
     expect(styles).toContain("grid-column:29/43;grid-row:1");
     expect(styles).toContain("grid-template-columns:minmax(0,.5fr) minmax(0,.5fr) minmax(0,2fr)");
-    expect(styles).toContain("grid-column:25/43;grid-row:3");
+    expect(styles).toContain("grid-column:25/43;grid-row:4");
+    expect(styles).toContain("grid-column:1/13;grid-row:4");
+    expect(styles).toContain("grid-column:13/25;grid-row:4");
+    expect(styles).toContain(".signup-grid .signup-phone-field{grid-column:1/43;grid-row:3}");
+    expect(styles).toContain(".signup-grid>.field:has(#signup-birth-date){grid-column:1/22;grid-row:2}");
+    expect(styles).toContain(".signup-residence-country-field{grid-column:22/43;grid-row:2}");
     expect(styles).toContain("@media(max-width:768px)");
     expect(styles).toContain("grid-template-columns:minmax(0,1fr)");
   });
 
   it("keeps searchable dropdown results in a vertical, scrollable single column", () => {
-    expect(styles).toContain("display:flex;flex-direction:column;max-height:250px;overflow-y:auto");
-    expect(styles).toContain("width:100%;min-height:38px");
+    expect(styles).toContain(".signup-country-options{display:block;width:100%;max-height:250px;overflow-y:auto");
+    expect(styles).toContain(".signup-country-options>[role=option]{display:flex;");
+    expect(styles).toContain("box-sizing:border-box;width:100%;min-height:38px;margin:0");
+    expect(styles).toContain("text-align:left;white-space:nowrap");
     expect(source).toContain('aria-label="Rechercher un pays"');
     expect(source).toContain('aria-label="Rechercher une région"');
-    expect(source).toContain("maxHeight:250");
     expect(styles).toContain("#locality-suggestions>[role=option]");
+    expect(styles).toContain("max-height:250px");
     expect(styles).toContain("position:absolute");
     expect(styles).toContain("z-index:50");
+  });
+
+  it("renders every dropdown option on its own full-width left-aligned row", () => {
+    expect(source).toContain('className="signup-country-options"');
+    expect(source).toContain('className="signup-country-option-flag"');
+    expect(source).toContain('<span>{item.name}</span>');
+    expect(source).toContain('id="locality-suggestions" role="listbox"');
+    expect(source).toContain('id="signup-phone-prefix" name="phone_prefix"');
+    expect(source).toContain("<option key={prefix} value={prefix}>");
+    expect(styles).toContain(".signup-country-options{display:block;width:100%;max-height:250px;overflow-y:auto");
+    expect(styles).toContain(".signup-country-options>[role=option]{display:flex;");
+    expect(styles).toContain("box-sizing:border-box;width:100%;min-height:38px;margin:0");
+    expect(styles).toContain("text-align:left;white-space:nowrap");
+    expect(styles).toContain("#locality-suggestions{\n  display:block;");
+    expect(styles).toContain("#locality-suggestions>[role=option]{\n  display:block;");
+    expect(styles).toContain("box-sizing:border-box;\n  width:100%;\n  margin:0;");
+    expect(styles).not.toContain(".signup-country-options{display:grid");
+    expect(styles).not.toContain(".signup-country-options{display:flex");
   });
 
   it("delegates minimum national phone length to the selected country's metadata", () => {

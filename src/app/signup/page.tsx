@@ -4,7 +4,6 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { signUp } from "@/server/actions/auth";
 import { BrandMark } from "@/components/brand-mark";
-import { Lock } from "lucide-react";
 import type { LocalitySuggestion } from "@/lib/geo/madagascar-localities";
 import { REGISTRATION_REGIONS, generateUsername, normalizeUsername } from "@/lib/auth/magnisa-identity";
 import { getSignupPhoneDialCode, getSignupPhoneCountry, getSignupPhonePrefixes, SIGNUP_PHONE_COUNTRIES } from "@/lib/auth/phone";
@@ -199,7 +198,7 @@ export default function Signup() {
           <label htmlFor="signup-phone-national">Téléphone mobile</label>
           <div className="signup-phone-row signup-phone-row-synced">
             <div className="signup-phone-dial-code">
-              <span className="signup-phone-field-label">Indicatif <Lock size={12} aria-hidden="true" /></span>
+              <span className="signup-phone-field-label">Indicatif</span>
               <output aria-live="polite" aria-label="Indicatif international">+{getSignupPhoneDialCode(residenceCountry)}</output>
             </div>
             <div className="signup-phone-prefix">

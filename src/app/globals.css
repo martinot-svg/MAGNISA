@@ -212,26 +212,24 @@
 .auth.authPremium:has(.signup-grid) .signup-grid>.field:nth-child(1){grid-column:1/15;grid-row:1}
 .auth.authPremium:has(.signup-grid) .signup-grid>.field:nth-child(2){grid-column:15/29;grid-row:1}
 .auth.authPremium:has(.signup-grid) .signup-grid>.field:nth-child(3){grid-column:29/43;grid-row:1}
-.auth.authPremium:has(.signup-grid) .signup-grid .signup-phone-field{grid-column:1/43;grid-row:2}
+.auth.authPremium:has(.signup-grid) .signup-grid .signup-phone-field{grid-column:1/43;grid-row:3}
 .auth.authPremium:has(.signup-grid) .signup-phone-row-synced{grid-template-columns:minmax(0,.5fr) minmax(0,.5fr) minmax(0,2fr);gap:10px}
-.auth.authPremium:has(.signup-grid) .signup-residence-grid>.field:first-child{grid-column:1/13;grid-row:3}
-.auth.authPremium:has(.signup-grid) .signup-residence-grid>.field:nth-child(2){grid-column:13/25;grid-row:3}
-.auth.authPremium:has(.signup-grid) .signup-grid>.field:has(#signup-email){grid-column:25/43;grid-row:3}
-.auth.authPremium:has(.signup-grid) .signup-grid>.field:has(#signup-birth-date){grid-column:1/22;grid-row:4}
-.auth.authPremium:has(.signup-grid) .signup-residence-country-field{grid-column:22/43;grid-row:4}
+.auth.authPremium:has(.signup-grid) .signup-residence-grid>.field:first-child{grid-column:1/13;grid-row:4}
+.auth.authPremium:has(.signup-grid) .signup-residence-grid>.field:nth-child(2){grid-column:13/25;grid-row:4}
+.auth.authPremium:has(.signup-grid) .signup-grid>.field:has(#signup-email){grid-column:25/43;grid-row:4}
+.auth.authPremium:has(.signup-grid) .signup-grid>.field:has(#signup-birth-date){grid-column:1/22;grid-row:2}
+.auth.authPremium:has(.signup-grid) .signup-residence-country-field{grid-column:22/43;grid-row:2}
 .auth.authPremium:has(.signup-grid) .signup-grid>.field:has(.signup-majority-label){grid-column:1/43;grid-row:5}
 .auth.authPremium:has(.signup-grid) .signup-country-picker{position:relative;min-width:0}
 .auth.authPremium:has(.signup-grid) .signup-country-trigger{width:100%;min-width:0;padding-left:48px;text-align:left;cursor:pointer}
 .auth.authPremium:has(.signup-grid) .signup-country-selected-flag{position:absolute;z-index:2;left:13px;top:50%;transform:translateY(-50%);width:23px;height:17px;object-fit:cover;border:1px solid rgba(15,23,42,.12);border-radius:2px;pointer-events:none}
 .auth.authPremium:has(.signup-grid) .signup-country-menu{position:absolute;z-index:50;top:calc(100% + 6px);left:0;right:0;padding:8px;background:#fff;border:1px solid var(--line2);border-radius:12px;box-shadow:0 16px 40px rgba(20,35,70,.16)}
 .auth.authPremium:has(.signup-grid) .signup-country-menu>input[type=search]{width:100%;margin-bottom:7px}
-.auth.authPremium:has(.signup-grid) .signup-country-options{display:flex;flex-direction:column;max-height:250px;overflow-y:auto;overscroll-behavior:contain;gap:2px}
-.auth.authPremium:has(.signup-grid) .signup-country-options>[role=option]{display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;min-height:38px;padding:8px 10px;text-align:left;white-space:nowrap;border:0;border-radius:7px;background:transparent;color:var(--ink);cursor:pointer}
+.auth.authPremium:has(.signup-grid) .signup-country-options{display:block;width:100%;max-height:250px;overflow-y:auto;overscroll-behavior:contain}
+.auth.authPremium:has(.signup-grid) .signup-country-options>[role=option]{display:flex;align-items:center;justify-content:flex-start;gap:10px;box-sizing:border-box;width:100%;min-height:38px;margin:0;padding:8px 10px;text-align:left;white-space:nowrap;border:0;border-radius:7px;background:transparent;color:var(--ink);cursor:pointer}
 .auth.authPremium:has(.signup-grid) .signup-country-options>[role=option]:hover,
 .auth.authPremium:has(.signup-grid) .signup-country-options>[role=option][aria-selected=true]{background:#f0f4ff}
 .signup-country-option-flag{display:block;flex:0 0 20px;width:20px;height:15px;object-fit:cover;border:1px solid rgba(15,23,42,.12);border-radius:2px}
-.signup-phone-field-label{display:flex;align-items:center;gap:5px}
-.signup-phone-field-label svg{color:#667085;flex:0 0 auto}
 @media(max-width:768px){
  .auth.authPremium:has(.signup-grid) .signup-grid{grid-template-columns:minmax(0,1fr);gap:14px}
  .auth.authPremium:has(.signup-grid) .signup-grid>.field:nth-child(1),
@@ -249,8 +247,7 @@
 }
 
 .auth.authPremium:has(.signup-grid) #locality-suggestions{
-  display:flex;
-  flex-direction:column;
+  display:block;
   max-height:250px;
   overflow-y:auto;
   width:100%;
@@ -258,8 +255,9 @@
 }
 .auth.authPremium:has(.signup-grid) #locality-suggestions>[role=option]{
   display:block;
-  flex:0 0 auto;
+  box-sizing:border-box;
   width:100%;
+  margin:0;
   min-height:42px;
   text-align:left;
   white-space:normal;
