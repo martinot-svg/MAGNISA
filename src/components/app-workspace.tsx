@@ -109,7 +109,10 @@ export function AppWorkspace({ links, notifications, signOut, children }: {
               const newGroup = link.group !== previousGroup;
               previousGroup = link.group;
               const Icon = iconFor(link.key);
-              const active = pathname === link.href || (link.href !== "/dashboard" && pathname.startsWith(link.href + "/"));
+              const orbitRoutes = ["/orbit/inbox", "/orbit/planner", "/orbit/time", "/orbit/action"];
+              const active = link.href === "/orbit"
+                ? pathname === "/orbit" || orbitRoutes.some(route => pathname === route || pathname.startsWith(route + "/"))
+                : pathname === link.href || (link.href !== "/dashboard" && pathname.startsWith(link.href + "/"));
               return (
                 <div key={link.key} className="mg-nav-row">
                   {newGroup ? <div className="mg-nav-group">{link.group}</div> : null}
