@@ -23,11 +23,16 @@ export default async function Debts() {
   ]);
 
   const currency = org?.currency || "MGA";
+  const supplierRows = suppliers ?? [];
+  const taxRows = tax ?? [];
+  const socialRows = social ?? [];
+  const loanRows = loans ?? [];
+  const partnerRows = partners ?? [];
   const today = new Date().toISOString().slice(0, 10);
-  const supplierTotal = suppliers.reduce((sum: number, item: any) => sum + remaining(item), 0);
-  const taxTotal = tax.reduce((sum: number, item: any) => sum + remaining(item), 0);
-  const socialTotal = social.reduce((sum: number, item: any) => sum + remaining(item), 0);
-  const loanTotal = loans.reduce((sum: number, item: any) => sum + Math.max(0, Number(item.outstanding_principal) || 0), 0);
+  const supplierTotal = supplierRows.reduce((sum: number, item: any) => sum + remaining(item), 0);
+  const taxTotal = taxRows.reduce((sum: number, item: any) => sum + remaining(item), 0);
+  const socialTotal = socialRows.reduce((sum: number, item: any) => sum + remaining(item), 0);
+  const loanTotal = loanRows.reduce((sum: number, item: any) => sum + Math.max(0, Number(item.outstanding_principal) || 0), 0);
   const partnerBalances = new Map<string, number>();
   for (const movement of partners as any[]) {
     const id = String(movement.partner_account_id);
@@ -36,10 +41,10 @@ export default async function Debts() {
   const partnerPayables = [...partnerBalances.values()].reduce((sum, balance) => sum + Math.max(0, balance), 0);
   const partnerReceivables = [...partnerBalances.values()].reduce((sum, balance) => sum + Math.max(0, -balance), 0);
 
-  const overdueSuppliers = suppliers.filter((item: any) => item.due_date && item.due_date < today && remaining(item) > 0);
-  const overdueTax = tax.filter((item: any) => item.due_date && item.due_date < today && remaining(item) > 0);
-  const overdueSocial = social.filter((item: any) => item.due_date && item.due_date < today && remaining(item) > 0);
-  const overdueLoans = loans.filter((item: any) => item.next_due_date && item.next_due_date < today && Number(item.next_due_amount || 0) > 0);
+  const overdueSuppliers = supplierRows.filter((item: any) => item.due_date && item.due_date < today && remaining(item) > 0);
+  const overdueTax = taxRows.filter((item: any) => item.due_date && item.due_date < today && remaining(item) > 0);
+  const overdueSocial = socialRows.filter((item: any) => item.due_date && item.due_date < today && remaining(item) > 0);
+  const overdueLoans = loanRows.filter((item: any) => item.next_due_date && item.next_due_date < today && Number(item.next_due_amount || 0) > 0);
   const overdueSupplierTotal = overdueSuppliers.reduce((sum: number, item: any) => sum + remaining(item), 0);
   const overdueTaxTotal = overdueTax.reduce((sum: number, item: any) => sum + remaining(item), 0);
   const overdueSocialTotal = overdueSocial.reduce((sum: number, item: any) => sum + remaining(item), 0);
