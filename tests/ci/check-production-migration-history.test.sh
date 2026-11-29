@@ -197,4 +197,16 @@ grep -q "DEFAULT ACL" "$BACKUP_WORKFLOW" || fail "disposable restore does not fi
 grep -q 'DEFAULT_ACL_ENTRIES" -gt 0' "$BACKUP_WORKFLOW" || fail "disposable restore does not fail closed when DEFAULT ACL entries are not found"
 grep -q -- '--use-list=/backup/restore.list' "$BACKUP_WORKFLOW" || fail "restore commands do not use the verified TOC list"
 
+
+# The disposable backup restore must explicitly recreate pgcrypto in the
+# production extensions schema and verify the exact digest signature used by
+# migration-ledger checksum queries. A successful restore must not rely on
+# provider extension metadata being present in the schema-filtered dump.
+grep -q 'CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions' "$BACKUP_WORKFLOW" || fail "disposable restore does not install pgcrypto in extensions"
+grep -q "to_regprocedure('extensions.digest(bytea,text)')" "$BACKUP_WORKFLOW" || fail "disposable restore does not verify the qualified pgcrypto digest signature"
+
+# The legacy loan schedule bootstrap is a replay prerequisite, not a deployable
+# production migration; the production preflight must exclude it explicitly.
+grep -qx '20261031123421' "$ROOT/supabase/migrations/production-local-replay-only.txt" || fail "legacy loan schedule bootstrap is not classified as replay-only"
+
 echo "Migration history guard fixtures passed."
