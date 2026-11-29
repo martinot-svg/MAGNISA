@@ -154,6 +154,9 @@ BEGIN
 END;
 $function$;
 
+REVOKE ALL ON FUNCTION public.create_organization(text, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.create_organization(text, text) TO authenticated;
+
 CREATE OR REPLACE FUNCTION public.magnisa_create_onboarded_company(p_payload jsonb)
 RETURNS uuid
 LANGUAGE plpgsql
