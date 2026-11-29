@@ -122,6 +122,7 @@ describe("MAGNISA signup progression", () => {
     expect(source).toContain('setLocalityOpen(false)');
     expect(source).toContain('localityQuery.trim().length >= 2');
     expect(source).toContain('kind: "cities", country: residenceCountry, region, q: localityQuery.trim()');
+    expect(source).toContain('const localityOptions = suggestions.filter(item => item.type === "city" || item.type === "commune")');
   });
 
   it("delegates minimum national phone length to the selected country's metadata", () => {
