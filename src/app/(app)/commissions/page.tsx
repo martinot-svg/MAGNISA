@@ -70,9 +70,12 @@ export default async function CommissionsPage() {
     ctx.supabase.from("prospects").select("id,name,status,converted_customer_id")
       .eq("organization_id", ctx.organizationId).order("created_at", { ascending: false }),
   ]);
-  const pending = calculations.filter((item: any) => item.status === "calculated");
-  const awaitingPayment = calculations.filter((item: any) => item.status === "approved" || item.status === "partially_paid");
-  const paid = calculations.filter((item: any) => item.status === "paid");
+  const policyRows = policies ?? [];
+  const calculationRows = calculations ?? [];
+  const prospectRows = prospects ?? [];
+  const pending = calculationRows.filter((item: any) => item.status === "calculated");
+  const awaitingPayment = calculationRows.filter((item: any) => item.status === "approved" || item.status === "partially_paid");
+  const paid = calculationRows.filter((item: any) => item.status === "paid");
   const convertedCustomerIds = Array.from(new Set(
     (prospects ?? []).map((prospect: any) => prospect.converted_customer_id).filter(Boolean)
   )) as string[];
@@ -108,7 +111,7 @@ export default async function CommissionsPage() {
       </div>}
       <div className="section">
         <div className="grid grid-4">
-          <div className="card"><div className="muted">Politiques actives</div><strong className="metric">{policies.filter((p: any) => p.is_active).length}</strong></div>
+          <div className="card"><div className="muted">Politiques actives</div><strong className="metric">{policyRows.filter((p: any) => p.is_active).length}</strong></div>
           <div className="card"><div className="muted">En attente de finance</div><strong className="metric">{pending.length}</strong></div>
           <div className="card"><div className="muted">À payer / partiellement payées</div><strong className="metric">{awaitingPayment.length}</strong></div>
           <div className="card"><div className="muted">Entièrement payées</div><strong className="metric">{paid.length}</strong></div>
@@ -140,7 +143,7 @@ export default async function CommissionsPage() {
           <button className="button primary">Enregistrer la politique</button>
         </form></FormDialog>
         <div className="tableWrap"><table><thead><tr><th>Politique</th><th>Base</th><th>Taux</th><th>Compte de charge</th><th>Répartition</th><th>État</th></tr></thead><tbody>
-          {policies.map((policy: any) => <tr key={policy.id}>
+          {policyRows.map((policy: any) => <tr key={policy.id}>
             <td><strong>{policy.name}</strong><div className="muted">{policy.id}</div></td>
             <td>{policy.calculation_basis === "order_total" ? "Commande" : policy.calculation_basis === "invoice_paid_amount" ? "Facture soldée" : "Montant fixe"} · {policy.tax_basis === "gross" ? "TTC" : "HT"}</td>
             <td>{policy.commission_rate}%</td>
@@ -155,7 +158,7 @@ export default async function CommissionsPage() {
         <h2>Affecter une contribution</h2>
         <p className="muted">Seuls les responsables autorisés peuvent affecter un membre actif à un prospect. Le créateur d'un prospect est automatiquement enregistré comme apporteur.</p>
         <FormDialog title="Affecter un contributeur au prospect" buttonLabel="Affecter le contributeur"><form action={addProspectContributor} className="form card">
-          <div className="field"><label>Prospect</label><select name="prospect_id" required defaultValue=""><option value="" disabled>Choisir un prospect</option>{prospects.map((prospect: any) => <option key={prospect.id} value={prospect.id}>{prospect.name} · {prospect.status}</option>)}</select></div>
+          <div className="field"><label>Prospect</label><select name="prospect_id" required defaultValue=""><option value="" disabled>Choisir un prospect</option>{prospectRows.map((prospect: any) => <option key={prospect.id} value={prospect.id}>{prospect.name} · {prospect.status}</option>)}</select></div>
           <div className="field"><label>Membre actif</label><select name="user_id" required defaultValue=""><option value="" disabled>Choisir un membre</option>{assignableMembers.map((member) => <option key={member.user_id} value={member.user_id}>{member.email} · {member.role}</option>)}</select></div>
           <div className="field"><label>Contribution</label><select name="contribution_type" required defaultValue="qualifier"><option value="originator">Apporteur</option><option value="qualifier">Qualificateur</option><option value="negotiator">Négociateur</option><option value="closer">Convertisseur</option></select></div>
           <div className="field"><label>Précision sur la contribution</label><textarea name="notes" rows={2} maxLength={1000} /></div>
@@ -168,8 +171,8 @@ export default async function CommissionsPage() {
         <p className="muted">Le calcul est autorisé uniquement après conversion du prospect. La base est lue dans la commande, la facture ou la politique fixe, jamais acceptée comme un montant libre saisi.</p>
         <FormDialog title="Calculer la commission du prospect" buttonLabel="Calculer la commission"><form action={calculateProspectCommission} className="form card">
           <input type="hidden" name="request_key" value={randomUUID()} />
-          <div className="field"><label>Prospect converti</label><select name="prospect_id" required defaultValue=""><option value="" disabled>Choisir un prospect converti</option>{prospects.filter((prospect: any) => prospect.converted_customer_id).map((prospect: any) => <option key={prospect.id} value={prospect.id}>{prospect.name}</option>)}</select></div>
-          <div className="field"><label>Politique</label><select name="policy_id" required defaultValue=""><option value="" disabled>Choisir une politique</option>{policies.filter((p: any) => p.is_active).map((p: any) => <option key={p.id} value={p.id}>{p.name} · {p.calculation_basis === "order_total" ? "Commande" : p.calculation_basis === "invoice_paid_amount" ? "Facture" : "Fixe"} · {p.tax_basis === "gross" ? "TTC" : "HT"}</option>)}</select></div>
+          <div className="field"><label>Prospect converti</label><select name="prospect_id" required defaultValue=""><option value="" disabled>Choisir un prospect converti</option>{prospectRows.filter((prospect: any) => prospect.converted_customer_id).map((prospect: any) => <option key={prospect.id} value={prospect.id}>{prospect.name}</option>)}</select></div>
+          <div className="field"><label>Politique</label><select name="policy_id" required defaultValue=""><option value="" disabled>Choisir une politique</option>{policyRows.filter((p: any) => p.is_active).map((p: any) => <option key={p.id} value={p.id}>{p.name} · {p.calculation_basis === "order_total" ? "Commande" : p.calculation_basis === "invoice_paid_amount" ? "Facture" : "Fixe"} · {p.tax_basis === "gross" ? "TTC" : "HT"}</option>)}</select></div>
           <div className="field"><label>Pièce source (selon la politique)</label><select name="source_document" defaultValue="">
             <option value="">Aucune pièce · base fixe</option>
             <optgroup label="Commandes confirmées">
@@ -189,9 +192,9 @@ export default async function CommissionsPage() {
 
       <div className="section">
         <h2>{canTeam ? "Toutes les primes" : "Mes primes"}</h2>
-        {!calculations.length ? <p className="muted">Aucun calcul de prime enregistré.</p> : <div className="tableWrap"><table>
+        {!calculationRows.length ? <p className="muted">Aucun calcul de prime enregistré.</p> : <div className="tableWrap"><table>
           <thead><tr><th>Prospect</th><th>Base</th><th>Prime</th><th>État</th><th>Contributeurs et paiements</th><th>Action</th></tr></thead>
-          <tbody>{calculations.map((item: any) => <tr key={item.id}>
+          <tbody>{calculationRows.map((item: any) => <tr key={item.id}>
             <td><strong>{item.prospect_id}</strong><div className="muted">Client : {item.customer_id}</div></td>
             <td>{money(Number(item.basis_amount), item.currency)}</td>
             <td>{money(Number(item.commission_total), item.currency)}</td>
