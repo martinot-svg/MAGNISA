@@ -79,16 +79,71 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
     return !requiredPermission || permissions.has(requiredPermission);
   });
 
+  const submodules: Partial<Record<FeatureKey, Array<{ key: string; label: string; href: string }>>> = {
+    quotes: [{ key: "quote-create", label: "Nouveau devis", href: "/devis/nouveau" }],
+    invoices: [{ key: "invoice-create", label: "Nouvelle facture", href: "/factures/nouvelle" }],
+    payroll: [
+      { key: "payroll-settings", label: "Paramètres de paie", href: "/paie/parametres" },
+      { key: "payroll-watch", label: "Veille réglementaire", href: "/paie/veille-reglementaire" },
+    ],
+    tax_social: [
+      { key: "social-calendar", label: "Calendrier social", href: "/fiscalite-social/calendrier" },
+      { key: "fiscal-calendar", label: "Calendrier fiscal", href: "/fiscalite/calendrier" },
+    ],
+    accounting: [{ key: "fiscal-years", label: "Exercices comptables", href: "/exercices-comptables" }],
+    inventory: [{ key: "inventory-counts", label: "Inventaires", href: "/inventaires" }],
+    document_templates: [
+      { key: "document-models", label: "Modèles de documents", href: "/modeles-documents" },
+      { key: "document-history", label: "Historique des modèles", href: "/modeles-documents/historique" },
+    ],
+    users: [{ key: "identity-admin", label: "Administration des identités", href: "/administration-identites" }],
+    magnibox: [
+      { key: "magnibox-messages", label: "Messagerie", href: "/orbit/magnibox/messagerie" },
+      { key: "magnibox-inboxes", label: "Boîtes", href: "/orbit/magnibox/boites" },
+      { key: "magnibox-mail", label: "Courrier", href: "/orbit/magnibox/courrier" },
+      { key: "magnibox-agenda", label: "Agenda", href: "/orbit/magnibox/agenda" },
+      { key: "magnibox-admin", label: "Administration", href: "/orbit/magnibox/administration" },
+    ],
+  };
   const links: WorkspaceLink[] = visible.map(feature => ({
-    key: feature.key, label: feature.label, href: feature.href, group: feature.group,
+    key: feature.key,
+    label: feature.label,
+    href: feature.href,
+    group: feature.group,
+    children: submodules[feature.key],
   }));
-  const accounting = links.findIndex(link => link.key === "accounting");
-  if (accounting >= 0) links.splice(accounting + 1, 0, {
-    key: "fiscal_years", label: "Exercices comptables",
-    href: "/exercices-comptables", group: links[accounting].group,
+  links.push({
+    key: "orbit",
+    label: "ORBIT",
+    href: "/orbit",
+    group: "Productivité & organisation",
+    children: [
+      { key: "orbit-inbox", label: "Inbox", href: "/orbit/inbox" },
+      { key: "orbit-planner", label: "Planner", href: "/orbit/planner" },
+      { key: "orbit-time", label: "Gestion du temps", href: "/orbit/time" },
+      { key: "orbit-actions", label: "Tâches et actions", href: "/orbit/action" },
+    ],
   });
-  links.push({ key: "notifications", label: "Notifications", href: "/notifications", group: "Communication" });
-  links.push({ key: "profile", label: "Mon profil", href: "/mon-profil", group: "Mon compte" });
+  links.push({ key: "notifications", label: "Notifications", href: "/notifications", group: "Communication & collaboration", children: [
+    { key: "notification-settings", label: "Paramètres des notifications", href: "/notifications/parametres" },
+  ] });
+  links.push({ key: "profile", label: "Mon profil", href: "/mon-profil", group: "Administration & paramètres" });
+  const groupOrder = [
+    "Vue générale",
+    "Gestion commerciale",
+    "Finance & trésorerie",
+    "Comptabilité & fiscalité",
+    "Gestion sociale",
+    "Ressources humaines & paie",
+    "Achats & approvisionnements",
+    "Gestion des stocks & articles",
+    "Projets & activités",
+    "Documents & identité",
+    "Communication & collaboration",
+    "Productivité & organisation",
+    "Administration & paramètres",
+  ];
+  links.sort((a, b) => groupOrder.indexOf(a.group) - groupOrder.indexOf(b.group));
   return (
     <AppWorkspace
       links={links}
