@@ -54,6 +54,18 @@ describe("MAGNISA categorized module navigation", () => {
     }
   });
 
+  it("requires inventory permissions before showing stock-related modules", () => {
+    const appShell = read("src/components/app-shell.tsx");
+    for (const mapping of [
+      'inventory: "inventory.view"',
+      'stock_operations: "inventory.view"',
+      'procurement: "inventory.view"',
+    ]) {
+      expect(appShell).toContain(mapping);
+    }
+    expect(appShell).toContain('feature.key === "inventory" && !permissions.has("accounting.view")');
+  });
+
   it("renders nested routes without bypassing server-side feature permissions", () => {
     const appShell = read("src/components/app-shell.tsx");
     const workspace = read("src/components/app-workspace.tsx");
