@@ -10,7 +10,7 @@ describe("forward-only D-09 onboarding tax regime", () => {
     expect(historical).not.toContain("income_tax_regime=nullif(v_regime,'')");
   });
   it("accepts a blank regime and stores it as NULL in a forward migration",()=>{
-    expect(forward).toContain("or v_regime not in ('','IR','IS','A_VERIFIER')");
-    expect(forward).toContain("income_tax_regime=nullif(v_regime,'')");
+    expect(forward).toContain("OR v_regime NOT IN ('', 'IR', 'IS', 'A_VERIFIER')");
+    expect(forward).toContain("income_tax_regime = nullif(v_regime, '')");
   });
 });
