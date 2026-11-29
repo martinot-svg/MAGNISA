@@ -162,6 +162,15 @@ begin
   ) then
     raise exception 'Le membre cible est introuvable ou inactif.';
   end if;
+  if p_allowed is true
+     and p_permission in ('commissions.approve', 'commissions.pay')
+     and not exists (
+       select 1 from public.organization_members
+       where organization_id = p_org and user_id = p_user and status = 'active'
+         and role in ('finance_manager', 'accountant')
+     ) then
+    raise exception 'Les validations et paiements de commissions sont réservés aux rôles Finance.';
+  end if;
 
   -- A manager cannot grant a privilege they do not personally possess.
   if p_allowed is true and not public.has_org_permission(p_org, p_permission) then
