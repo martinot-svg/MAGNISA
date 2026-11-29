@@ -18,11 +18,11 @@ describe("MAGNISA categorized module navigation", () => {
       "Projets & activités",
       "Documents & identité",
       "Communication & collaboration",
-      "Productivité & organisation",
       "Administration & paramètres",
     ]) {
       expect(catalog).toContain(`group:"${category}"`);
     }
+    expect(read("src/components/app-shell.tsx")).toContain('group: "Productivité & organisation"');
   });
 
   it("keeps real nested routes attached to their parent modules", () => {
