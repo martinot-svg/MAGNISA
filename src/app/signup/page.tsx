@@ -277,6 +277,7 @@ export default function Signup() {
         </div>
         <div className="field signup-locality-field">
           <label htmlFor="signup-locality">Ville / Commune</label>
+          <div className="signup-country-picker">
           <input id="signup-locality" className="signup-country-trigger" type="text" required readOnly
             name="residence_locality_name" minLength={2} maxLength={160} autoComplete="address-level2"
             disabled={!region} value={locality}
@@ -323,6 +324,7 @@ export default function Signup() {
                 <p className="signup-country-empty">Saisissez au moins 2 caractères pour rechercher.</p>}
             </div>
           </div>}
+          </div>
         </div>
         </div>
         <div className="field signup-field-full">
