@@ -110,7 +110,6 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
   const submodulePermission: Record<string, Permission> = {
     "inventory-counts": "accounting.view",
     "magnibox-admin": "users.manage",
-    "notification-settings": "settings.manage",
   };
   const links: WorkspaceLink[] = visible.map(feature => ({
     key: feature.key,
@@ -134,9 +133,15 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
       { key: "orbit-actions", label: "Tâches et actions", href: "/orbit/action" },
     ],
   });
-  links.push({ key: "notifications", label: "Notifications", href: "/notifications", group: "Communication & collaboration", children: [
-    { key: "notification-settings", label: "Paramètres des notifications", href: "/notifications/parametres" },
-  ] });
+  links.push({
+    key: "notifications",
+    label: "Notifications",
+    href: "/notifications",
+    group: "Communication & collaboration",
+    children: permissions.has("settings.manage")
+      ? [{ key: "notification-settings", label: "Paramètres des notifications", href: "/notifications/parametres" }]
+      : undefined,
+  });
   links.push({ key: "profile", label: "Mon profil", href: "/mon-profil", group: "Administration & paramètres" });
   const groupOrder = [
     "Vue générale",
