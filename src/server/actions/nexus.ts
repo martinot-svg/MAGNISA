@@ -11,13 +11,12 @@ export async function updateNexusJobTitle(formData: FormData) {
   const userId = String(formData.get("userId") || "");
   const jobTitle = String(formData.get("jobTitle") || "").trim().slice(0, 100);
   if (!userId) throw new Error("Membre invalide.");
-  const { error } = await ctx.supabase
-    .from("organization_members")
-    .update({ job_title: jobTitle || null })
-    .eq("organization_id", ctx.organizationId)
-    .eq("user_id", userId)
-    .eq("status", "active");
-  if (error) throw new Error("Impossible de mettre à jour la fonction.");
+  const { error } = await ctx.supabase.rpc("nexus_set_member_job_title", {
+    p_org: ctx.organizationId,
+    p_user: userId,
+    p_job_title: jobTitle || null,
+  });
+  if (error) throw new Error(error.message);
   revalidatePath("/utilisateurs");
 }
 
