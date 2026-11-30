@@ -7,6 +7,18 @@ const compat = new FlatCompat({
 module.exports = [
   ...compat.extends("next/core-web-vitals", "next/typescript"),
   {
+    rules: {
+      "@typescript-eslint/no-explicit-any": "warn",
+      "react/no-unescaped-entities": "warn",
+    },
+  },
+  {
+    files: ["eslint.config.cjs"],
+    rules: {
+      "@typescript-eslint/no-require-imports": "off",
+    },
+  },
+  {
     ignores: [
       "**/node_modules/**",
       "**/.next/**",

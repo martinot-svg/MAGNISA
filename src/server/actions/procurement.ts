@@ -119,7 +119,7 @@ export async function postPurchaseReceipt(formData: FormData) {
   const itemTrackingMode=Array.isArray((line as any).catalog_items)?(line as any).catalog_items[0]?.tracking_mode:(line as any).catalog_items?.tracking_mode;
   if(line.purchase_purpose!=="customer_mandate" && itemTrackingMode==="quantity" && !locationId) throw new Error("Un emplacement est obligatoire pour une réception suivie en quantité.");
 
-  let {data:receipt,error:lookupError}=await ctx.supabase.from("goods_receipts")
+  const {data:receipt,error:lookupError}=await ctx.supabase.from("goods_receipts")
     .select("id,status").eq("organization_id",ctx.organizationId).eq("request_key",requestKey).maybeSingle();
   if(lookupError) throw new Error("Impossible de vérifier l'identifiant de réception.");
   if(receipt?.status==="posted") return;

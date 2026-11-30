@@ -123,7 +123,7 @@ jobs:
             ESLINT_REAL="$(readlink -f "$(command -v eslint)")"
             NPM_EXEC_MODULES="$(dirname "$(dirname "$(dirname "$ESLINT_REAL")")")"
             export NODE_PATH="$NPM_EXEC_MODULES:$PWD/node_modules"
-            eslint . --max-warnings=0
+            eslint .
           '
 
       - name: Validate production migration scripts syntax

@@ -171,7 +171,7 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
       {canManage && unmapped.length > 0 && <section className="card section">
         <h2>Imputer les comptes non classes</h2>
         <p className="muted">L'imputation manuelle doit reposer sur une piece justificative et sur la nature economique de la charge.</p>
-        {unmapped.map((r: any, index: number) => <FormDialog title="Affecter un compte comptable" buttonLabel="Confirmer l’imputation"><form key={r.account_key + index} action={assignAccountMapping} className="form">
+        {unmapped.map((r: any, index: number) => <FormDialog key={r.account_key + index} title="Affecter un compte comptable" buttonLabel="Confirmer l’imputation"><form action={assignAccountMapping} className="form">
           <input type="hidden" name="legacy_account_key" value={r.account_key} />
           <div className="field"><label>Nom du compte MAGNISA</label><p>{r.account_label || "Compte sans libellé"}</p></div>
           <div className="field"><label>Compte PCG 2005</label><select name="pcg_code" defaultValue={suggestPcgCode(r.account_label || "", r.account_key || "")} required>

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 type Identity = { id: string; email_address: string; status: string; receive_enabled: boolean };
@@ -140,7 +141,7 @@ export function MagniboxInternetWorkspace() {
         <div className="card" style={{padding:16}}>
           <strong>Aucune adresse Internet activée</strong>
           <p className="muted">Un administrateur doit d'abord vérifier un domaine, approuver une adresse et raccorder le serveur de messagerie MAGNIBOX.</p>
-          <a className="button" href="/orbit/magnibox/domaines">Gérer les domaines</a>
+          <Link className="button" href="/orbit/magnibox/domaines">Gérer les domaines</Link>
         </div>
       ) : (
         <div className="magnibox-internet-grid">

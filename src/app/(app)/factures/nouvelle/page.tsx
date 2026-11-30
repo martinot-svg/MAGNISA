@@ -19,7 +19,7 @@ export default async function NewInvoice({ searchParams }: { searchParams: Promi
   const services = serviceData ?? [];
   const orderId = params.orderId?.trim() || null;
   let initialCustomerId: string | undefined;
-  let initialLines: any[] = [];
+  const initialLines: any[] = [];
   let orderNumber = "";
   if (orderId) {
     const [{ data: order }, { data: orderLines = [] }] = await Promise.all([
