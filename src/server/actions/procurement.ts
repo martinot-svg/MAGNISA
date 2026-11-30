@@ -122,6 +122,7 @@ export async function postPurchaseReceipt(formData: FormData) {
   const {data:initialReceipt,error:lookupError}=await ctx.supabase.from("goods_receipts")
     .select("id,status").eq("organization_id",ctx.organizationId).eq("request_key",requestKey).maybeSingle();
   if(lookupError) throw new Error("Impossible de vérifier l'identifiant de réception.");
+  let receipt = initialReceipt;
   if(receipt?.status==="posted") return;
   if(!receipt){
     const receiptId=randomUUID();
