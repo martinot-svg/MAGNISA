@@ -135,4 +135,13 @@ describe("MAGNISA signup progression", () => {
     expect(source).toContain('type="submit"');
     expect(source).toContain("signUp");
   });
+
+  it("keeps the international dial code, prefix and national number on one row on mobile", () => {
+    expect(styles).toContain(".auth.authPremium:has(.signup-grid) .signup-phone-row-synced{\n    grid-template-columns:minmax(76px,.7fr) minmax(84px,.8fr) minmax(0,1.7fr)");
+    expect(styles).toContain("min-width:0");
+    expect(source).toContain('aria-label="Indicatif international"');
+    expect(source).toContain('aria-label="Préfixe"');
+    expect(source).toContain('name="phone_national"');
+  });
+
 });
