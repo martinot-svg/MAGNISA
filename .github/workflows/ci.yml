@@ -30,13 +30,16 @@ jobs:
       - name: Type-check every Supabase Edge Function in the Deno runtime
         run: |
           set -euo pipefail
-          deno check --config supabase/functions/deno.json \
-            supabase/functions/auth-resend/index.ts \
-            supabase/functions/invite-user/index.ts \
-            supabase/functions/temp-upload-hero/index.ts
+          deno check --config supabase/functions/auth-resend/deno.json supabase/functions/auth-resend/index.ts
+          deno check --config supabase/functions/invite-user/deno.json supabase/functions/invite-user/index.ts
+          deno check --config supabase/functions/temp-upload-hero/deno.json supabase/functions/temp-upload-hero/index.ts
 
       - name: Lint Supabase Edge Functions
-        run: deno lint --config supabase/functions/deno.json supabase/functions/
+        run: |
+          set -euo pipefail
+          deno lint --config supabase/functions/auth-resend/deno.json supabase/functions/auth-resend/
+          deno lint --config supabase/functions/invite-user/deno.json supabase/functions/invite-user/
+          deno lint --config supabase/functions/temp-upload-hero/deno.json supabase/functions/temp-upload-hero/
   magnibox-local-e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 40
