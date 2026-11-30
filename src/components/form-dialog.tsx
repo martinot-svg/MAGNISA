@@ -184,11 +184,14 @@ export function FormDialog({
         type="button"
         className={buttonClassName}
         data-form-dialog-hydrated={hydrated ? "true" : "false"}
-        // Capture pointer activation as well as click activation. This keeps
-        // the dialog opener reliable when nested server-action forms and
-        // delegated click handlers coexist on hard-navigation routes.
-        onPointerUpCapture={openDialog}
-        onClick={openDialog}
+        onClick={() => {
+          // Keep the opener on the click event only. Opening on pointer-up as
+          // well can race the browser's synthesized click after a hard route
+          // navigation and leave the shared dialog closed in authenticated UI flows.
+          setError(null);
+          setSuccess(false);
+          setOpen(true);
+        }}
         aria-haspopup="dialog"
         aria-expanded={open}
       >
