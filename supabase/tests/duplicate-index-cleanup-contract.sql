@@ -69,9 +69,10 @@ BEGIN
            AND fk.conname='stock_return_lines_source_invoice_line_id_organization_id_fkey')
   LOOP
     IF NOT v_fk.convalidated
-       OR v_fk.conindid NOT IN (
-         'public.invoice_lines_id_organization_uidx'::regclass,
-         'public.invoice_lines_id_org_uidx'::regclass
+       OR NOT COALESCE(
+         v_fk.conindid = to_regclass('public.invoice_lines_id_organization_uidx')
+         OR v_fk.conindid = to_regclass('public.invoice_lines_id_org_uidx'),
+         false
        )
        OR NOT COALESCE(v_fk.indisunique, false)
        OR NOT COALESCE(v_fk.indisvalid, false)
