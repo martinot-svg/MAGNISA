@@ -1,0 +1,55 @@
+name: PostgreSQL index performance contract
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/tests/index-performance-contract.sql"
+      - ".github/workflows/postgres-index-performance.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: magnisa-index-performance-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  postgres-index-contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: supabase/setup-cli@v3
+        id: supabase_cli
+        with:
+          version: 3.0.0
+
+      - name: Start isolated local Supabase (PostgreSQL 17)
+        shell: bash
+        run: |
+          set -euo pipefail
+          sed -i '/^\[db\]/,/^\[/ s/^port = 54322$/port = 55434/' supabase/config.toml
+          if grep -q '^\[local_smtp\]' supabase/config.toml; then
+            sed -i '/^\[local_smtp\]/,/^\[/ s/^enabled = true$/enabled = false/' supabase/config.toml
+          else
+            printf '%s\n' '' '[local_smtp]' 'enabled = false' >> supabase/config.toml
+          fi
+          supabase start -x studio,edge-runtime,logflare,vector
+
+      - name: Replay all repository migrations on a clean local database
+        run: supabase db reset --yes
+
+      - name: Verify index, constraint and query-plan contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          DB_URL="$(supabase status -o env | sed -n 's/^DB_URL=//p' | tr -d '"')"
+          test -n "$DB_URL"
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/index-performance-contract.sql
+
+      - name: Stop isolated local Supabase
+        if: always() && steps.supabase_cli.outcome == 'success'
+        run: supabase stop --no-backup
