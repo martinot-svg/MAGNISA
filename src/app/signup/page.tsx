@@ -133,12 +133,12 @@ export default function Signup() {
         <div className="field">
           <label htmlFor="signup-last-name">Nom</label>
           <input id="signup-last-name" name="last_name" required maxLength={60} autoComplete="family-name"
-            placeholder="Masinjaka" value={lastName} onChange={e => setLastName(e.target.value)} />
+            placeholder="Miranto" value={lastName} onChange={e => setLastName(e.target.value)} />
         </div>
         <div className="field">
           <label htmlFor="signup-first-name">Prénoms</label>
           <input id="signup-first-name" name="first_name" required maxLength={60} autoComplete="given-name"
-            placeholder="Francky" value={firstName} onChange={e => setFirstName(e.target.value)} />
+            placeholder="Mandelo" value={firstName} onChange={e => setFirstName(e.target.value)} />
         </div>
         <div className="field">
           <label htmlFor="signup-username">Nom d'utilisateur MAGNISA</label>
