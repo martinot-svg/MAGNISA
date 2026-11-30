@@ -14,6 +14,29 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+
+  deno-edge-functions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check every Supabase Edge Function in the Deno runtime
+        run: |
+          set -euo pipefail
+          deno check --config supabase/functions/deno.json \
+            supabase/functions/auth-resend/index.ts \
+            supabase/functions/invite-user/index.ts \
+            supabase/functions/temp-upload-hero/index.ts
+
+      - name: Lint Supabase Edge Functions
+        run: deno lint --config supabase/functions/deno.json supabase/functions/
   magnibox-local-e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 40
