@@ -1,17 +1,31 @@
--- NEXUS permission governance contract: database-side authorization must match the Server Actions.
--- All fixtures are isolated and rolled back; no production data is touched.
+-- NEXUS permission governance contract using the authenticated CI fixture.
+-- The fixture is created by the existing signup test flow; this test never inserts
+-- directly into auth.users or weakens the majority-validation trigger.
 BEGIN;
+
+CREATE TEMP TABLE nexus_test_context ON COMMIT DROP AS
+SELECT id AS user_id
+FROM auth.users
+WHERE id = :'test_user_id'::uuid;
+
+DO $fixture$
+BEGIN
+  IF (SELECT count(*) FROM pg_temp.nexus_test_context) <> 1 THEN
+    RAISE EXCEPTION 'Expected exactly one authenticated CI test user for the NEXUS contract';
+  END IF;
+END;
+$fixture$;
+
+GRANT SELECT ON nexus_test_context TO authenticated;
 
 DO $contract$
 DECLARE
   v_policy text;
 BEGIN
-  IF NOT has_table_privilege('anon', 'public.nexus_user_permissions', 'SELECT')
-     AND NOT has_table_privilege('anon', 'public.nexus_user_permissions', 'INSERT')
-     AND NOT has_table_privilege('anon', 'public.nexus_user_permissions', 'UPDATE')
-     AND NOT has_table_privilege('anon', 'public.nexus_user_permissions', 'DELETE') THEN
-    NULL;
-  ELSE
+  IF has_table_privilege('anon', 'public.nexus_user_permissions', 'SELECT')
+     OR has_table_privilege('anon', 'public.nexus_user_permissions', 'INSERT')
+     OR has_table_privilege('anon', 'public.nexus_user_permissions', 'UPDATE')
+     OR has_table_privilege('anon', 'public.nexus_user_permissions', 'DELETE') THEN
     RAISE EXCEPTION 'Anonymous role must have no access to NEXUS user permissions';
   END IF;
 
@@ -71,41 +85,32 @@ BEGIN
 END;
 $contract$;
 
-INSERT INTO auth.users (
-  id, email, email_confirmed_at, created_at, updated_at,
-  raw_user_meta_data, raw_app_meta_data
-) VALUES
-  ('90000000-0000-4000-8000-000000000101', 'nexus-blocked-admin@magnisa.test', now(), now(), now(), '{}'::jsonb, '{"provider":"email","providers":["email"]}'::jsonb),
-  ('90000000-0000-4000-8000-000000000102', 'nexus-allowed-admin@magnisa.test', now(), now(), now(), '{}'::jsonb, '{"provider":"email","providers":["email"]}'::jsonb),
-  ('90000000-0000-4000-8000-000000000103', 'nexus-target-admin@magnisa.test', now(), now(), now(), '{}'::jsonb, '{"provider":"email","providers":["email"]}'::jsonb),
-  ('90000000-0000-4000-8000-000000000104', 'nexus-target-sales@magnisa.test', now(), now(), now(), '{}'::jsonb, '{"provider":"email","providers":["email"]}'::jsonb)
-ON CONFLICT (id) DO NOTHING;
-
 INSERT INTO public.organizations (id, name, currency) VALUES
   ('91000000-0000-4000-8000-000000000101', 'NEXUS blocked admin test', 'MGA'),
   ('91000000-0000-4000-8000-000000000102', 'NEXUS allowed admin test', 'MGA')
 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO public.organization_members (organization_id, user_id, role, status) VALUES
-  ('91000000-0000-4000-8000-000000000101', '90000000-0000-4000-8000-000000000101', 'admin', 'active'),
-  ('91000000-0000-4000-8000-000000000101', '90000000-0000-4000-8000-000000000104', 'sales', 'active'),
-  ('91000000-0000-4000-8000-000000000102', '90000000-0000-4000-8000-000000000102', 'admin', 'active'),
-  ('91000000-0000-4000-8000-000000000102', '90000000-0000-4000-8000-000000000103', 'admin', 'active')
+INSERT INTO public.organization_members (organization_id, user_id, role, status)
+SELECT org.organization_id, ctx.user_id, 'admin', 'active'
+FROM (VALUES
+  ('91000000-0000-4000-8000-000000000101'::uuid),
+  ('91000000-0000-4000-8000-000000000102'::uuid)
+) AS org(organization_id)
+CROSS JOIN pg_temp.nexus_test_context ctx
 ON CONFLICT (organization_id, user_id) DO NOTHING;
 
--- The first administrator is deliberately denied users.manage at the role layer.
+-- The same authenticated user is an administrator in two separate organizations.
+-- One organization explicitly denies users.manage; the other keeps the default.
 INSERT INTO public.role_permissions (
   organization_id, role, permission_key, allowed, updated_at, updated_by
-) VALUES (
-  '91000000-0000-4000-8000-000000000101', 'admin', 'users.manage', false, now(),
-  '90000000-0000-4000-8000-000000000101'
 )
+SELECT '91000000-0000-4000-8000-000000000101', 'admin', 'users.manage', false, now(), user_id
+FROM pg_temp.nexus_test_context
 ON CONFLICT (organization_id, role, permission_key)
 DO UPDATE SET allowed = false, updated_at = now(), updated_by = excluded.updated_by;
 
--- A role label alone must not authorize direct table writes when users.manage is denied.
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claim.sub', '90000000-0000-4000-8000-000000000101', true);
+SELECT set_config('request.jwt.claim.sub', (SELECT user_id::text FROM pg_temp.nexus_test_context), true);
 
 DO $blocked$
 DECLARE
@@ -147,7 +152,7 @@ BEGIN
   BEGIN
     PERFORM public.nexus_set_user_permission(
       '91000000-0000-4000-8000-000000000101',
-      '90000000-0000-4000-8000-000000000104',
+      auth.uid(),
       'customers.create',
       false
     );
@@ -163,11 +168,8 @@ $blocked$;
 
 RESET ROLE;
 
--- A normal administrator with the default users.manage permission can use the
--- same database policies and the guarded RPC, while the RPC's individual deny
--- overrides the target administrator's role default.
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claim.sub', '90000000-0000-4000-8000-000000000102', true);
+SELECT set_config('request.jwt.claim.sub', (SELECT user_id::text FROM pg_temp.nexus_test_context), true);
 
 DO $allowed$
 DECLARE
@@ -195,17 +197,12 @@ BEGIN
 
   PERFORM public.nexus_set_user_permission(
     '91000000-0000-4000-8000-000000000102',
-    '90000000-0000-4000-8000-000000000103',
+    auth.uid(),
     'payments.record',
     false
   );
 END;
 $allowed$;
-
-RESET ROLE;
-
-SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claim.sub', '90000000-0000-4000-8000-000000000103', true);
 
 DO $target$
 DECLARE
@@ -227,15 +224,13 @@ $target$;
 
 RESET ROLE;
 
--- A user whose membership is no longer active must not retain access to their
--- personal NEXUS permission rows.
 UPDATE public.organization_members
 SET status = 'invited'
 WHERE organization_id = '91000000-0000-4000-8000-000000000102'
-  AND user_id = '90000000-0000-4000-8000-000000000103';
+  AND user_id = (SELECT user_id FROM pg_temp.nexus_test_context);
 
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claim.sub', '90000000-0000-4000-8000-000000000103', true);
+SELECT set_config('request.jwt.claim.sub', (SELECT user_id::text FROM pg_temp.nexus_test_context), true);
 
 DO $inactive$
 DECLARE
