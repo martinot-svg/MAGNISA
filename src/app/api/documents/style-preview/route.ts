@@ -19,7 +19,9 @@ export async function POST(request:Request){
   const company=settings?.trade_name||settings?.legal_name||org?.name||"Entreprise non renseignée";
   const logoUrl=await resolveOrganizationLogoUrl(ctx.supabase,settings||{});
   const h=React.createElement;
-  const text=(value:string,style?:Record<string,unknown>)=>h(Text,{style},value);
+  type PdfTextStyle = React.ComponentProps<typeof Page>["style"];
+  const PdfText = Text as React.ComponentType<{ style?: PdfTextStyle; children?: React.ReactNode }>;
+  const text=(value:string,style?:PdfTextStyle)=>h(PdfText,{style},value);
   const pdf=await renderToBuffer(h(Document,null,h(Page,{size:"A4",style:{padding:theme.pageMargin,fontFamily:theme.fontFamily,fontSize:11,color:theme.textColor,backgroundColor:theme.backgroundColor}},
    ...(logoUrl?[h(Image,{src:logoUrl,style:{width:theme.logoWidth,height:48,objectFit:"contain",alignSelf:theme.logoPosition==="center"?"center":theme.logoPosition==="right"?"flex-end":"flex-start",marginBottom:8}})]:[]),
    text(company,{fontSize:20,fontWeight:700,color:theme.headingColor,marginBottom:6}),

@@ -10,15 +10,34 @@ export default async function CustomerMandatesPage() {
   const ctx=await requireOrganization();
   await requirePermission(ctx,"suppliers.view");
   const {supabase,organizationId}=ctx;
-  const [{data:org},{data:linesData},{data:disbursementsData},{data:accountsData}]=await Promise.all([
+  const [
+    { data: org, error: organizationError },
+    { data: linesData, error: linesError },
+    { data: disbursementsData, error: disbursementsError },
+    { data: accountsData, error: accountsError },
+  ] = await Promise.all([
     supabase.from("organizations").select("currency").eq("id",organizationId).single(),
     supabase.from("purchase_order_lines").select("id,description,quantity_ordered,quantity_received,unit_price,tax_rate,discount_amount,additional_cost_amount,line_total,mandate_confirmed,supplier_document_names_customer,company_bears_goods_risk,exact_cost_supported,mandate_supplier_document_reference,customers(name),purchase_orders!inner(number,supplier_id,suppliers(name))").eq("organization_id",organizationId).eq("purchase_purpose","customer_mandate").gt("quantity_received",0).order("created_at",{ascending:false}),
     supabase.from("customer_mandate_disbursements").select("id,purchase_order_line_id,customer_id,supplier_id,supplier_document_reference,document_date,amount,disbursed_at,customers(name),suppliers(name),purchase_order_lines(description,purchase_orders(number)),customer_mandate_reimbursements(amount)").eq("organization_id",organizationId).order("disbursed_at",{ascending:false}),
     supabase.from("financial_accounts").select("id,name,type").eq("organization_id",organizationId).eq("is_active",true).order("name"),
   ]);
-  const lines=linesData??[];
-  const disbursements=disbursementsData??[];
-  const accounts=accountsData??[];
+
+  if (organizationError) {
+    throw new Error("Impossible de charger la devise de l’organisation : " + organizationError.message);
+  }
+  if (linesError) {
+    throw new Error("Impossible de charger les lignes de mandats clients : " + linesError.message);
+  }
+  if (disbursementsError) {
+    throw new Error("Impossible de charger les débours clients : " + disbursementsError.message);
+  }
+  if (accountsError) {
+    throw new Error("Impossible de charger les comptes financiers : " + accountsError.message);
+  }
+
+  const lines = linesData ?? [];
+  const disbursements = disbursementsData ?? [];
+  const accounts = accountsData ?? [];
   const currency=org?.currency||"MGA";
   const roundCurrency=(value:number)=>Math.round((value+Number.EPSILON)*100)/100;
   const disbursedByLine=new Map<string,number>();

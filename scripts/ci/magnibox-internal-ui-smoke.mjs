@@ -91,8 +91,8 @@ try {
   // Orbit must work with the same MAGNISA login and the existing tenant.
   await a.page.goto(base+"/orbit",{waitUntil:"domcontentloaded"});
   await a.page.getByRole("heading",{name:"Magnisa Orbit"}).waitFor({timeout:20000});
-  for(const module of ["Magnibox","Magnisa Planner","Magnisa Time","Magnisa Action"]) {
-    await a.page.getByRole("link",{name:module,exact:true}).first().waitFor({timeout:15000});
+  for(const moduleName of ["Magnibox","Magnisa Planner","Magnisa Time","Magnisa Action"]) {
+    await a.page.getByRole("link",{name:moduleName,exact:true}).first().waitFor({timeout:15000});
   }
   for(const [path,heading] of [
     ["/orbit/planner","Magnisa Planner"],

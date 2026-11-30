@@ -14,6 +14,32 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+
+  deno-edge-functions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check every Supabase Edge Function in the Deno runtime
+        run: |
+          set -euo pipefail
+          deno check --config supabase/functions/auth-resend/deno.json supabase/functions/auth-resend/index.ts
+          deno check --config supabase/functions/invite-user/deno.json supabase/functions/invite-user/index.ts
+          deno check --config supabase/functions/temp-upload-hero/deno.json supabase/functions/temp-upload-hero/index.ts
+
+      - name: Lint Supabase Edge Functions
+        run: |
+          set -euo pipefail
+          deno lint --config supabase/functions/auth-resend/deno.json supabase/functions/auth-resend/
+          deno lint --config supabase/functions/invite-user/deno.json supabase/functions/invite-user/
+          deno lint --config supabase/functions/temp-upload-hero/deno.json supabase/functions/temp-upload-hero/
   magnibox-local-e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -89,6 +115,19 @@ jobs:
 
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
+
+      - name: ESLint application, scripts and tests
+        run: |
+          set -euo pipefail
+          npm exec --yes --package=eslint@9.39.5 --package=eslint-config-next@15.5.29 -- sh -c '
+            ESLINT_REAL="$(readlink -f "$(command -v eslint)")"
+            NPM_EXEC_MODULES="$(dirname "$(dirname "$(dirname "$ESLINT_REAL")")")"
+            export NODE_PATH="$NPM_EXEC_MODULES:$PWD/node_modules"
+            test -e "$PWD/node_modules/eslint" || ln -s "$NPM_EXEC_MODULES/eslint" "$PWD/node_modules/eslint"
+            test -e "$PWD/node_modules/eslint-config-next" || ln -s "$NPM_EXEC_MODULES/eslint-config-next" "$PWD/node_modules/eslint-config-next"
+            echo "NODE_PATH=$NODE_PATH" >> "$GITHUB_ENV"
+            eslint .
+          '
 
       - name: Validate production migration scripts syntax
         run: |

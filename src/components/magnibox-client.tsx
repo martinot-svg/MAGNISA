@@ -380,7 +380,7 @@ export function MAGNIBOXClient({
     }
   };
 
-  const useTemplate = (template: Template) => {
+  const applyTemplate = (template: Template) => {
     startCompose({ subject: template.subject, body: template.body });
   };
 
@@ -540,7 +540,7 @@ export function MAGNIBOXClient({
                     {template.subject || "Sans objet prédéfini"}
                   </div>
                   <div className="actions" style={{ marginTop: 10 }}>
-                    <button className="button primary" onClick={() => useTemplate(template)}>
+                    <button className="button primary" onClick={() => applyTemplate(template)}>
                       Utiliser
                     </button>
                     {templateManage && (

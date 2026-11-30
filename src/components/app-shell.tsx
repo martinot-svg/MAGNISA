@@ -45,7 +45,7 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
   const ctx = await requireOrganization();
   const { supabase, organizationId, user } = ctx;
 
-  const [{ data: rows = [] }, permissions, { count: unreadCount = 0 }] =
+  const [{ data: rowsData, error: featuresError }, permissions, { count: unreadCount = 0 }] =
     await Promise.all([
       supabase
         .from("organization_features")
@@ -61,11 +61,17 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
         .is("archived_at", null),
     ]);
 
-  const enabled = new Map(rows.map((row: any) => [row.feature_key, row.enabled]));
+  if (featuresError) {
+    throw new Error("Impossible de charger les fonctionnalités de l’organisation : " + featuresError.message);
+  }
+
+  // Supabase may return null for an empty SELECT result. The default in
+  // destructuring only handles undefined, so normalize null explicitly.
+  const rows = rowsData ?? [];
+  const enabled = new Map(rows.map((row) => [row.feature_key, row.enabled]));
   const visible = FEATURE_CATALOG.filter((feature) => {
     const featureEnabled =
       feature.required ||
-      feature.key === "settings" ||
       enabled.get(feature.key) !== false;
 
     if (!featureEnabled) return false;

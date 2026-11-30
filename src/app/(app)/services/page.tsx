@@ -31,7 +31,7 @@ export default async function Services({
   await requirePermission(ctx, "sales.view");
   const { supabase, organizationId } = ctx;
 
-  const [{ data = [] }, { data: org }, { data: categories = [] }] = await Promise.all([
+  const [{ data: servicesData, error: servicesError }, { data: org }, { data: categoriesData, error: categoriesError }] = await Promise.all([
     supabase
       .from("services")
       .select("*")
@@ -46,17 +46,29 @@ export default async function Services({
     supabase.from("service_categories").select("id,name,is_active").eq("organization_id",organizationId).order("name"),
   ]);
 
+  if (servicesError) {
+    throw new Error("Impossible de charger les prestations : " + servicesError.message);
+  }
+  if (categoriesError) {
+    throw new Error("Impossible de charger les catégories de prestations : " + categoriesError.message);
+  }
+  const data = servicesData ?? [];
+  const categories = categoriesData ?? [];
   const currency = org?.currency || "MGA";
   const categoryNames = new Map((categories as any[]).map((category) => [category.id, category.name]));
   const activeCategories = (categories as any[]).filter((category) => category.is_active);
   const serviceIds = data.map((service: any) => service.id);
-  const { data: priceVersions = [] } = serviceIds.length
+  const { data: priceVersionsData, error: priceVersionsError } = serviceIds.length
     ? await supabase.from("service_price_versions")
         .select("id,service_id,unit,unit_price,tax_rate,effective_from,effective_until")
         .eq("organization_id", organizationId).in("service_id", serviceIds)
         .order("effective_from", { ascending: false })
         .limit(Math.min(serviceIds.length * 10, 1000))
-    : { data: [] };
+    : { data: [] as any[], error: null };
+  if (priceVersionsError) {
+    throw new Error("Impossible de charger l’historique des tarifs : " + priceVersionsError.message);
+  }
+  const priceVersions = priceVersionsData ?? [];
   const pricesByService = new Map<string, any[]>();
   for (const version of priceVersions as any[]) {
     const list = pricesByService.get(version.service_id) ?? [];
