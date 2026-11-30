@@ -138,7 +138,7 @@ begin
     else false
   end;
 end;
-$;
+$$;
 
 -- Preserve the API's authenticated-only permission-check contract after replacing
 -- the existing SECURITY DEFINER implementation.
