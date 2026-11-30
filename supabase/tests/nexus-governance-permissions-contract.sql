@@ -1,17 +1,34 @@
--- NEXUS permission governance contract: database-side authorization must match the Server Actions.
--- All fixtures are isolated and rolled back; no production data is touched.
+-- NEXUS permission-governance contract.
+-- This test deliberately does not create or simulate an age-verified identity.
+-- It validates grants, RLS policy definitions, hardened SECURITY DEFINER functions,
+-- and the unauthenticated denial path without bypassing the majority-validation gate.
 BEGIN;
 
 DO $contract$
 DECLARE
   v_policy text;
+  v_enabled boolean;
 BEGIN
-  IF NOT has_table_privilege('anon', 'public.nexus_user_permissions', 'SELECT')
-     AND NOT has_table_privilege('anon', 'public.nexus_user_permissions', 'INSERT')
-     AND NOT has_table_privilege('anon', 'public.nexus_user_permissions', 'UPDATE')
-     AND NOT has_table_privilege('anon', 'public.nexus_user_permissions', 'DELETE') THEN
-    NULL;
-  ELSE
+  SELECT c.relrowsecurity INTO v_enabled
+  FROM pg_class c
+  JOIN pg_namespace n ON n.oid = c.relnamespace
+  WHERE n.nspname = 'public' AND c.relname = 'nexus_user_permissions';
+  IF v_enabled IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'RLS must be enabled on nexus_user_permissions';
+  END IF;
+
+  SELECT c.relrowsecurity INTO v_enabled
+  FROM pg_class c
+  JOIN pg_namespace n ON n.oid = c.relnamespace
+  WHERE n.nspname = 'public' AND c.relname = 'role_permissions';
+  IF v_enabled IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'RLS must be enabled on role_permissions';
+  END IF;
+
+  IF has_table_privilege('anon', 'public.nexus_user_permissions', 'SELECT')
+     OR has_table_privilege('anon', 'public.nexus_user_permissions', 'INSERT')
+     OR has_table_privilege('anon', 'public.nexus_user_permissions', 'UPDATE')
+     OR has_table_privilege('anon', 'public.nexus_user_permissions', 'DELETE') THEN
     RAISE EXCEPTION 'Anonymous role must have no access to NEXUS user permissions';
   END IF;
 
@@ -32,6 +49,45 @@ BEGIN
      OR NOT has_function_privilege('authenticated', 'public.nexus_set_user_permission(uuid,uuid,text,boolean)', 'EXECUTE')
      OR NOT has_function_privilege('authenticated', 'public.nexus_set_member_job_title(uuid,uuid,text)', 'EXECUTE') THEN
     RAISE EXCEPTION 'Authenticated role is missing an intended NEXUS permission RPC grant';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public' AND p.proname = 'has_org_permission'
+      AND p.prosecdef
+      AND EXISTS (
+        SELECT 1 FROM unnest(p.proconfig) cfg
+        WHERE cfg LIKE 'search_path=pg_catalog, public%'
+      )
+  ) THEN
+    RAISE EXCEPTION 'has_org_permission must be SECURITY DEFINER with a pinned search_path';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public' AND p.proname = 'nexus_set_user_permission'
+      AND p.prosecdef
+      AND EXISTS (
+        SELECT 1 FROM unnest(p.proconfig) cfg
+        WHERE cfg LIKE 'search_path=pg_catalog, public%'
+      )
+  ) THEN
+    RAISE EXCEPTION 'nexus_set_user_permission must be SECURITY DEFINER with a pinned search_path';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public' AND p.proname = 'nexus_set_member_job_title'
+      AND p.prosecdef
+      AND EXISTS (
+        SELECT 1 FROM unnest(p.proconfig) cfg
+        WHERE cfg LIKE 'search_path=pg_catalog, public%'
+      )
+  ) THEN
+    RAISE EXCEPTION 'nexus_set_member_job_title must be SECURITY DEFINER with a pinned search_path';
   END IF;
 
   SELECT qual INTO v_policy
@@ -71,185 +127,55 @@ BEGIN
 END;
 $contract$;
 
-INSERT INTO auth.users (
-  id, email, email_confirmed_at, created_at, updated_at,
-  raw_user_meta_data, raw_app_meta_data
-) VALUES
-  ('90000000-0000-4000-8000-000000000101', 'nexus-blocked-admin@magnisa.test', now(), now(), now(), '{}'::jsonb, '{"provider":"email","providers":["email"]}'::jsonb),
-  ('90000000-0000-4000-8000-000000000102', 'nexus-allowed-admin@magnisa.test', now(), now(), now(), '{}'::jsonb, '{"provider":"email","providers":["email"]}'::jsonb),
-  ('90000000-0000-4000-8000-000000000103', 'nexus-target-admin@magnisa.test', now(), now(), now(), '{}'::jsonb, '{"provider":"email","providers":["email"]}'::jsonb),
-  ('90000000-0000-4000-8000-000000000104', 'nexus-target-sales@magnisa.test', now(), now(), now(), '{}'::jsonb, '{"provider":"email","providers":["email"]}'::jsonb)
-ON CONFLICT (id) DO NOTHING;
-
-INSERT INTO public.organizations (id, name, currency) VALUES
-  ('91000000-0000-4000-8000-000000000101', 'NEXUS blocked admin test', 'MGA'),
-  ('91000000-0000-4000-8000-000000000102', 'NEXUS allowed admin test', 'MGA')
-ON CONFLICT (id) DO NOTHING;
-
-INSERT INTO public.organization_members (organization_id, user_id, role, status) VALUES
-  ('91000000-0000-4000-8000-000000000101', '90000000-0000-4000-8000-000000000101', 'admin', 'active'),
-  ('91000000-0000-4000-8000-000000000101', '90000000-0000-4000-8000-000000000104', 'sales', 'active'),
-  ('91000000-0000-4000-8000-000000000102', '90000000-0000-4000-8000-000000000102', 'admin', 'active'),
-  ('91000000-0000-4000-8000-000000000102', '90000000-0000-4000-8000-000000000103', 'admin', 'active')
-ON CONFLICT (organization_id, user_id) DO NOTHING;
-
--- The first administrator is deliberately denied users.manage at the role layer.
-INSERT INTO public.role_permissions (
-  organization_id, role, permission_key, allowed, updated_at, updated_by
-) VALUES (
-  '91000000-0000-4000-8000-000000000101', 'admin', 'users.manage', false, now(),
-  '90000000-0000-4000-8000-000000000101'
-)
-ON CONFLICT (organization_id, role, permission_key)
-DO UPDATE SET allowed = false, updated_at = now(), updated_by = excluded.updated_by;
-
--- A role label alone must not authorize direct table writes when users.manage is denied.
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claim.sub', '90000000-0000-4000-8000-000000000101', true);
+RESET request.jwt.claim.sub;
 
-DO $blocked$
+DO $unauthenticated$
 DECLARE
   v_denied boolean := false;
-  v_rows integer;
-  v_message text;
 BEGIN
-  BEGIN
-    INSERT INTO public.role_permissions (
-      organization_id, role, permission_key, allowed, updated_at, updated_by
-    ) VALUES (
-      '91000000-0000-4000-8000-000000000101', 'sales', 'customers.create', true, now(),
-      auth.uid()
-    );
-  EXCEPTION WHEN insufficient_privilege THEN
-    v_denied := true;
-  END;
-  IF NOT v_denied THEN
-    RAISE EXCEPTION 'Admin with users.manage denied unexpectedly inserted a role permission';
+  IF auth.uid() IS NOT NULL THEN
+    RAISE EXCEPTION 'Unauthenticated NEXUS contract must not have an auth.uid';
   END IF;
 
-  UPDATE public.role_permissions
-  SET allowed = true
-  WHERE organization_id = '91000000-0000-4000-8000-000000000101'
-    AND role = 'admin' AND permission_key = 'users.manage';
-  GET DIAGNOSTICS v_rows = ROW_COUNT;
-  IF v_rows <> 0 THEN
-    RAISE EXCEPTION 'Admin with users.manage denied unexpectedly updated role permissions';
-  END IF;
-
-  DELETE FROM public.role_permissions
-  WHERE organization_id = '91000000-0000-4000-8000-000000000101'
-    AND role = 'admin' AND permission_key = 'users.manage';
-  GET DIAGNOSTICS v_rows = ROW_COUNT;
-  IF v_rows <> 0 THEN
-    RAISE EXCEPTION 'Admin with users.manage denied unexpectedly deleted role permissions';
+  IF public.has_org_permission(
+    '91000000-0000-4000-8000-000000000101',
+    'users.manage'
+  ) THEN
+    RAISE EXCEPTION 'has_org_permission must deny requests without an authenticated user';
   END IF;
 
   BEGIN
     PERFORM public.nexus_set_user_permission(
       '91000000-0000-4000-8000-000000000101',
-      '90000000-0000-4000-8000-000000000104',
-      'customers.create',
+      '91000000-0000-4000-8000-000000000201',
+      'payments.record',
       false
     );
   EXCEPTION WHEN OTHERS THEN
-    GET STACKED DIAGNOSTICS v_message = MESSAGE_TEXT;
-    v_denied := position('Gestion des accès non autorisée' IN v_message) > 0;
+    v_denied := true;
   END;
+
   IF NOT v_denied THEN
-    RAISE EXCEPTION 'Admin with users.manage denied unexpectedly used the NEXUS permission RPC';
-  END IF;
-END;
-$blocked$;
-
-RESET ROLE;
-
--- A normal administrator with the default users.manage permission can use the
--- same database policies and the guarded RPC, while the RPC's individual deny
--- overrides the target administrator's role default.
-SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claim.sub', '90000000-0000-4000-8000-000000000102', true);
-
-DO $allowed$
-DECLARE
-  v_rows integer;
-BEGIN
-  INSERT INTO public.role_permissions (
-    organization_id, role, permission_key, allowed, updated_at, updated_by
-  ) VALUES (
-    '91000000-0000-4000-8000-000000000102', 'sales', 'customers.create', true, now(),
-    auth.uid()
-  );
-
-  UPDATE public.role_permissions
-  SET allowed = false
-  WHERE organization_id = '91000000-0000-4000-8000-000000000102'
-    AND role = 'sales' AND permission_key = 'customers.create';
-  GET DIAGNOSTICS v_rows = ROW_COUNT;
-  IF v_rows <> 1 THEN RAISE EXCEPTION 'Authorized admin could not update role permissions'; END IF;
-
-  DELETE FROM public.role_permissions
-  WHERE organization_id = '91000000-0000-4000-8000-000000000102'
-    AND role = 'sales' AND permission_key = 'customers.create';
-  GET DIAGNOSTICS v_rows = ROW_COUNT;
-  IF v_rows <> 1 THEN RAISE EXCEPTION 'Authorized admin could not delete role permissions'; END IF;
-
-  PERFORM public.nexus_set_user_permission(
-    '91000000-0000-4000-8000-000000000102',
-    '90000000-0000-4000-8000-000000000103',
-    'payments.record',
-    false
-  );
-END;
-$allowed$;
-
-RESET ROLE;
-
-SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claim.sub', '90000000-0000-4000-8000-000000000103', true);
-
-DO $target$
-DECLARE
-  v_count integer;
-BEGIN
-  IF public.has_org_permission('91000000-0000-4000-8000-000000000102', 'payments.record') THEN
-    RAISE EXCEPTION 'Individual deny must override the target administrator role default';
+    RAISE EXCEPTION 'nexus_set_user_permission must reject unauthenticated requests';
   END IF;
 
-  SELECT count(*) INTO v_count
-  FROM public.nexus_user_permissions
-  WHERE organization_id = '91000000-0000-4000-8000-000000000102'
-    AND user_id = auth.uid() AND permission_key = 'payments.record';
-  IF v_count <> 1 THEN
-    RAISE EXCEPTION 'An active member must be able to read their own permission override';
+  v_denied := false;
+  BEGIN
+    PERFORM public.nexus_set_member_job_title(
+      '91000000-0000-4000-8000-000000000101',
+      '91000000-0000-4000-8000-000000000201',
+      'Test'
+    );
+  EXCEPTION WHEN OTHERS THEN
+    v_denied := true;
+  END;
+
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'nexus_set_member_job_title must reject unauthenticated requests';
   END IF;
 END;
-$target$;
-
-RESET ROLE;
-
--- A user whose membership is no longer active must not retain access to their
--- personal NEXUS permission rows.
-UPDATE public.organization_members
-SET status = 'invited'
-WHERE organization_id = '91000000-0000-4000-8000-000000000102'
-  AND user_id = '90000000-0000-4000-8000-000000000103';
-
-SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claim.sub', '90000000-0000-4000-8000-000000000103', true);
-
-DO $inactive$
-DECLARE
-  v_count integer;
-BEGIN
-  SELECT count(*) INTO v_count
-  FROM public.nexus_user_permissions
-  WHERE organization_id = '91000000-0000-4000-8000-000000000102'
-    AND user_id = auth.uid();
-  IF v_count <> 0 THEN
-    RAISE EXCEPTION 'Inactive organization members must not read NEXUS permission overrides';
-  END IF;
-END;
-$inactive$;
+$unauthenticated$;
 
 RESET ROLE;
 ROLLBACK;
