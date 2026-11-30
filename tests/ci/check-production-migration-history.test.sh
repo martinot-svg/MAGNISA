@@ -124,6 +124,13 @@ printf '20261102000000|remote_head\n' > "$TMP/replay-only-remote"
 run_guard "$TMP/replay-only" "$TMP/empty-allow" "$TMP/empty-map-manifest" "$TMP/replay-only-remote" "$TMP/replay-only-versions" > "$TMP/replay-only.log" || { cat "$TMP/replay-only.log"; fail "local replay-only migration should be excluded from production reconciliation"; }
 grep -q 'Local replay-only migration excluded from production ledger' "$TMP/replay-only.log" || fail "replay-only exclusion was not reported"
 
+# NEXUS is intentionally local-replay-only until its production migration is
+# independently verified and explicitly approved; never fabricate a ledger map.
+grep -qx '20261201090000' "$ROOT/supabase/migrations/production-local-replay-only.txt" || fail "NEXUS migration is not protected as replay-only"
+if grep -q '^20261201090000|' "$ROOT/supabase/migrations/production-history-reconciliation.tsv"; then
+  fail "NEXUS must not be represented as applied in production without a verified remote ledger row"
+fi
+
 # A missing local migration older than the current remote head must fail even when allowlisted.
 mkdir -p "$TMP/out-of-order"
 : > "$TMP/out-of-order/20261101000000_older_pending.sql"
