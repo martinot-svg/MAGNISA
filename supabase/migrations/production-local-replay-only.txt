@@ -10,3 +10,5 @@
 20261127095000
 20261130091000
 20261201010000
+# NEXUS permission-governance migration is intentionally not auto-applied to production.
+20261201090000
