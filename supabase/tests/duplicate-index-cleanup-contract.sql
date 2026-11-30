@@ -59,18 +59,24 @@ BEGIN
   END IF;
 
   FOR v_fk IN
-    SELECT fk.conname, fk.convalidated, fk.conindid
+    SELECT fk.conname, fk.convalidated, fk.conindid,
+           ix.indisunique, ix.indisvalid, ix.indisready
     FROM pg_constraint fk
+    LEFT JOIN pg_index ix ON ix.indexrelid=fk.conindid
     WHERE (fk.conrelid='public.credit_note_lines'::regclass
            AND fk.conname='credit_note_lines_invoice_line_org_fkey')
        OR (fk.conrelid='public.stock_return_lines'::regclass
            AND fk.conname='stock_return_lines_source_invoice_line_id_organization_id_fkey')
   LOOP
-    IF NOT v_fk.convalidated OR v_fk.conindid NOT IN (
-      'public.invoice_lines_id_organization_uidx'::regclass,
-      'public.invoice_lines_id_org_uidx'::regclass
-    ) THEN
-      RAISE EXCEPTION 'FK % is not validated or is not backed by a retained compatible invoice-line index', v_fk.conname;
+    IF NOT v_fk.convalidated
+       OR v_fk.conindid NOT IN (
+         'public.invoice_lines_id_organization_uidx'::regclass,
+         'public.invoice_lines_id_org_uidx'::regclass
+       )
+       OR NOT COALESCE(v_fk.indisunique, false)
+       OR NOT COALESCE(v_fk.indisvalid, false)
+       OR NOT COALESCE(v_fk.indisready, false) THEN
+      RAISE EXCEPTION 'FK % is not validated or is not backed by a retained valid compatible unique invoice-line index', v_fk.conname;
     END IF;
   END LOOP;
 
