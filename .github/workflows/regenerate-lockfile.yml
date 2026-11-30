@@ -2,7 +2,9 @@ name: Regenerate npm lockfile
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      - validation/magnisa-integration-20261130
     paths:
       - package.json
       - package-lock.json
@@ -18,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.ref_name }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22.16.0
@@ -32,7 +34,7 @@ jobs:
           git add package-lock.json
           if ! git diff --cached --quiet; then
             git commit -m "[lockfile-bot] Regenerate package-lock with Node 22.16.0 and npm 10.9.2"
-            git push origin main
+            git push origin "$GITHUB_REF_NAME"
           else
             echo "Lockfile already up to date."
           fi
