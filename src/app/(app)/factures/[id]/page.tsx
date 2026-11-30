@@ -13,27 +13,33 @@ import Link from "next/link";
 
 export default async function InvoiceDetail({params}:{params:Promise<{id:string}>}){
  const {id}=await params;const ctx=await requireOrganization();await requirePermission(ctx,"billing.view");const {supabase,organizationId}=ctx;
- const [{data:i},{data:lineData},{data:org},{data:services=[]}]=await Promise.all([
+ const [{data:i},{data:lineData},{data:org},{data:serviceData}]=await Promise.all([
   supabase.from("invoices").select("*,customers(name,email)").eq("organization_id",organizationId).eq("id",id).maybeSingle(),
   supabase.from("invoice_lines").select("*").eq("organization_id",organizationId).eq("invoice_id",id).order("sort_order"),
   supabase.from("organizations").select("currency").eq("id",organizationId).single(),
   supabase.from("services").select("id,name").eq("organization_id",organizationId).eq("is_active",true).order("name")
  ]);
  const lines = lineData ?? [];
+ const services = serviceData ?? [];
  if(!i)notFound();
  const merchandiseLineIds=(lines as any[]).filter(l=>l.line_kind==="merchandise").map(l=>l.id);
- const [{data:creditNotes=[]},{data:financialAccounts=[]},{data:stockReturnLines=[]}] = await Promise.all([
+ const [{data:creditNoteData},{data:financialAccountData},{data:stockReturnLineData}] = await Promise.all([
   supabase.from("credit_notes" as any).select("id,number,total,status,applied_amount,refundable_amount,refunded_amount,journal_entry_id").eq("organization_id",organizationId).eq("invoice_id",id).order("issue_date",{ascending:false}),
   supabase.from("financial_accounts").select("id,name,type,balance").eq("organization_id",organizationId).eq("is_active",true).order("name"),
   merchandiseLineIds.length
    ? supabase.from("stock_return_lines" as any).select("id,source_invoice_line_id,quantity,stock_bucket,return_id").eq("organization_id",organizationId).in("source_invoice_line_id",merchandiseLineIds)
    : Promise.resolve({data:[] as any[]})
  ]);
+ const creditNotes = creditNoteData ?? [];
+ const financialAccounts = financialAccountData ?? [];
+ const stockReturnLines = stockReturnLineData ?? [];
  const creditNoteIds=(creditNotes as any[]).map(n=>n.id);
- const [{data:creditNoteLines=[]},{data:creditNoteRefunds=[]}] = await Promise.all([
+ const [{data:creditNoteLineData},{data:creditNoteRefundData}] = await Promise.all([
   creditNoteIds.length ? supabase.from("credit_note_lines" as any).select("id,credit_note_id,description,quantity,total,stock_return_line_id").eq("organization_id",organizationId).in("credit_note_id",creditNoteIds) : Promise.resolve({data:[] as any[]}),
   creditNoteIds.length ? supabase.from("credit_note_refunds" as any).select("id,credit_note_id,refund_date,amount,reference").eq("organization_id",organizationId).in("credit_note_id",creditNoteIds) : Promise.resolve({data:[] as any[]})
  ]);
+ const creditNoteLines = creditNoteLineData ?? [];
+ const creditNoteRefunds = creditNoteRefundData ?? [];
  const mailTemplate=await getEmailTemplate(supabase,organizationId,"invoice_send");const mailData={client:i.customers?.name||"Client",numero:i.number};const mailSubject=renderEmailTemplate(mailTemplate.subject,mailData);const mailBody=renderEmailTemplate(mailTemplate.body,mailData);const reminderHref=i.customers?.email?`/orbit/magnibox?composeTo=${encodeURIComponent(i.customers.email)}&customerId=${i.customer_id}&templateKey=invoice_reminder&numero=${encodeURIComponent(i.number)}&invoiceId=${i.id}`:"";const issue=async()=>{"use server";await issueInvoice(id)};
  return <><div className="pageHead"><div><h1>{i.number}</h1><p>{i.customers?.name} · <span className="badge">{i.status}</span></p></div><DocumentActions pdfUrl={`/api/documents/invoice/${id}/pdf`} documentType="invoice" documentId={id} email={i.customers?.email} subject={mailSubject} body={mailBody}/></div>
  {i.recurring_contract_id && <div className="card section"><h2>Facture récurrente</h2><p>Prestation liée à la commande {i.order_id ? <Link href="/commandes">associée</Link> : "d’origine"}.</p><p>Période de service : <strong>{i.service_period_start || "-"} au {i.service_period_end || "-"}</strong></p><p className="muted">Vérifie la période et le montant avant émission.</p></div>}
