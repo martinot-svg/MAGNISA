@@ -25,7 +25,7 @@ export default async function Reservations() {
   await requirePermission(ctx, "orders.manage");
   const { supabase, organizationId } = ctx;
 
-  const [{ data: resources = [] }, { data: reservations = [] }, { data: customers = [] }, { data: services = [] }] =
+  const [{ data: resourcesData }, { data: reservationsData }, { data: customersData }, { data: servicesData }] =
     await Promise.all([
       supabase.from("reservable_resources").select("*").eq("organization_id",organizationId).eq("is_active",true).order("name"),
       supabase.from("resource_reservations").select("*").eq("organization_id",organizationId).in("status",["held","confirmed"]).gte("start_at",new Date().toISOString()).order("start_at").limit(100),
@@ -33,6 +33,11 @@ export default async function Reservations() {
       supabase.from("services").select("id,name").eq("organization_id",organizationId).eq("is_active",true).order("name").limit(500),
     ]);
 
+  // Supabase peut renvoyer null ; les composants et collections attendent des tableaux.
+  const resources = resourcesData ?? [];
+  const reservations = reservationsData ?? [];
+  const customers = customersData ?? [];
+  const services = servicesData ?? [];
   const resourceNames = new Map(resources.map((r:any) => [r.id,r.name]));
   const customerNames = new Map(customers.map((c:any) => [c.id,c.name]));
 
