@@ -10,10 +10,8 @@ BEGIN
     INTO v_missing
   FROM (VALUES
     ('audit_logs_org_date_idx'),
-    ('idx_journal_entry_lines_fk_18152'),
     ('journal_entries_org_date_idx'),
-    ('notifications_recipient_unread_idx'),
-    ('idx_payments_fk_18043')
+    ('notifications_recipient_unread_idx')
   ) AS required(name)
   WHERE NOT EXISTS (
     SELECT 1 FROM pg_class idx
@@ -25,6 +23,39 @@ BEGIN
     RAISE EXCEPTION 'Observed query-path indexes missing or invalid: %', array_to_string(v_missing, ', ');
   END IF;
 END $$;
+
+-- FK indexes are validated by their indexed columns, not by generated names.
+-- PostgreSQL/Supabase-generated suffixes can change across clean replays.
+DO $
+DECLARE
+  v_uncovered text[];
+BEGIN
+  SELECT array_agg(format('%I.%I (%s)', child_ns.nspname, child.relname, c.conname))
+    INTO v_uncovered
+  FROM pg_constraint c
+  JOIN pg_class child ON child.oid = c.conrelid
+  JOIN pg_namespace child_ns ON child_ns.oid = child.relnamespace
+  WHERE c.contype = 'f'
+    AND child_ns.nspname = 'public'
+    AND child.relname IN ('journal_entry_lines', 'payments')
+    AND NOT EXISTS (
+      SELECT 1
+      FROM pg_index i
+      WHERE i.indrelid = c.conrelid
+        AND i.indisvalid AND i.indisready AND i.indpred IS NULL
+        AND i.indnkeyatts >= cardinality(c.conkey)
+        AND ARRAY(
+          SELECT k.attnum::smallint
+          FROM unnest(i.indkey) WITH ORDINALITY k(attnum, ord)
+          WHERE k.ord <= cardinality(c.conkey)
+          ORDER BY k.ord
+        ) = c.conkey
+    );
+
+  IF v_uncovered IS NOT NULL THEN
+    RAISE EXCEPTION 'Foreign keys lack a valid leading-column index: %', array_to_string(v_uncovered, ', ');
+  END IF;
+END $;
 
 -- A referenced unique/primary/exclusion constraint must retain its backing index.
 DO $$
