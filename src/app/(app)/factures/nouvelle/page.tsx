@@ -9,11 +9,14 @@ export default async function NewInvoice({ searchParams }: { searchParams: Promi
   const ctx = await requireOrganization();
   await requirePermission(ctx, "billing.view");
   const { supabase, organizationId } = ctx;
-  const [{ data: customers = [] }, { data: services = [] }, { data: settings }] = await Promise.all([
+  const [{ data: customerData }, { data: serviceData }, { data: settings }] = await Promise.all([
     supabase.from("customers").select("id,name").eq("organization_id", organizationId).eq("is_active", true).order("name"),
     supabase.from("services").select("id,name,unit_price,tax_rate").eq("organization_id", organizationId).eq("is_active", true).order("name"),
     supabase.from("company_settings_member_view").select("default_payment_days").eq("organization_id", organizationId).maybeSingle(),
   ]);
+  // Supabase peut renvoyer null : les composants attendent toujours des tableaux.
+  const customers = customerData ?? [];
+  const services = serviceData ?? [];
   const orderId = params.orderId?.trim() || null;
   let initialCustomerId: string | undefined;
   let initialLines: any[] = [];
