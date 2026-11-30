@@ -10,15 +10,14 @@ BEGIN
     RAISE EXCEPTION 'Verified removable duplicate indexes were not removed';
   END IF;
 
-  -- Canonical indexes and both candidate unique indexes for invoice_lines
-  -- must exist, be ready/valid, and remain unique.
+  -- Canonical indexes must exist, be ready/valid, and remain unique.
+  -- invoice_lines has two historically compatible candidates; only one is
+  -- required because both audited foreign keys may share the same index.
   IF EXISTS (
     SELECT 1
     FROM (VALUES
       ('customers_id_org_unique'),
       ('expenses_magnisa_reference_unique'),
-      ('invoice_lines_id_organization_uidx'),
-      ('invoice_lines_id_org_uidx'),
       ('journal_entries_magnisa_reference_unique')
     ) AS expected(index_name)
     LEFT JOIN pg_class c ON c.oid=to_regclass('public.' || expected.index_name)
@@ -26,7 +25,22 @@ BEGIN
     WHERE c.oid IS NULL OR i.indexrelid IS NULL
        OR NOT i.indisunique OR NOT i.indisvalid OR NOT i.indisready
   ) THEN
-    RAISE EXCEPTION 'Required canonical or FK-supporting unique indexes are missing or invalid';
+    RAISE EXCEPTION 'Required canonical unique indexes are missing or invalid';
+  END IF;
+
+  -- At least one retained invoice-line candidate must be usable. Do not
+  -- require both equivalent candidates to exist.
+  IF NOT EXISTS (
+    SELECT 1
+    FROM (VALUES
+      ('invoice_lines_id_organization_uidx'),
+      ('invoice_lines_id_org_uidx')
+    ) AS candidate(index_name)
+    JOIN pg_class c ON c.oid=to_regclass('public.' || candidate.index_name)
+    JOIN pg_index i ON i.indexrelid=c.oid
+    WHERE i.indisunique AND i.indisvalid AND i.indisready
+  ) THEN
+    RAISE EXCEPTION 'No retained valid unique invoice-line index is available for the audited foreign keys';
   END IF;
 
   -- FK-to-index selection is PostgreSQL catalog behavior, not an application
