@@ -27,7 +27,7 @@ export default async function RecurringServices() {
   await requirePermission(ctx, "sales.view");
   const canManage = await hasPermission(ctx, "orders.manage");
   const { supabase, organizationId } = ctx;
-  const [{ data: contracts = [] }, { data: org }] = await Promise.all([
+  const [{ data: contractsData, error: contractsError }, { data: org }] = await Promise.all([
     supabase
       .from("recurring_service_contracts")
       .select(
@@ -41,6 +41,10 @@ export default async function RecurringServices() {
       .eq("id", organizationId)
       .single(),
   ]);
+  if (contractsError) {
+    throw new Error("Impossible de charger les prestations récurrentes : " + contractsError.message);
+  }
+  const contracts = contractsData ?? [];
   const currency = org?.currency || "MGA";
   const activeCount = contracts.filter((c: any) => c.status === "active").length;
   const today = new Intl.DateTimeFormat("en-CA", {
