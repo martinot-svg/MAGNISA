@@ -183,13 +183,17 @@ EXPECTED_MAPPED_SHA="$mapped_forward_sha" SUPABASE_DB_URL=mock PATH="$TMP/fake-m
 grep -q 'Already applied through verified production reconciliation' "$TMP/apply-mapped.log" || fail "reconciled forward migration was not skipped"
 grep -q '0 approved migration(s) pending' "$TMP/apply-mapped.log" || fail "reconciled forward migration was incorrectly counted as pending"
 
-# Production release automation must be backup-gated and tied to the exact push SHA.
+# Production release automation must keep pushes read-only. Applying migrations
+# requires an explicit workflow_dispatch APPLY after the exact commit's backup.
 DEPLOY_WORKFLOW="$ROOT/.github/workflows/deploy-supabase-production.yml"
 BACKUP_WORKFLOW="$ROOT/.github/workflows/backup-supabase-production.yml"
-grep -q '^  workflow_run:' "$DEPLOY_WORKFLOW" || fail "production deploy workflow lacks backup completion trigger"
-grep -q "workflow_run.event == 'push'" "$DEPLOY_WORKFLOW" || fail "automatic apply is not restricted to main push backups"
-grep -q 'github.event.workflow_run.head_sha' "$DEPLOY_WORKFLOW" || fail "automatic apply does not checkout the exact backup commit"
-grep -q 'Main advanced after the backup' "$DEPLOY_WORKFLOW" || fail "stale main commit is not blocked after backup"
+if grep -q '^  workflow_run:' "$DEPLOY_WORKFLOW"; then
+  fail "production deploy workflow must not auto-apply after a backup workflow_run"
+fi
+grep -q "github.event_name == 'push' && github.ref == 'refs/heads/main'" "$DEPLOY_WORKFLOW" || fail "main pushes must run the read-only preflight"
+grep -q "github.event_name == 'workflow_dispatch' && inputs.confirm_production == 'APPLY'" "$DEPLOY_WORKFLOW" || fail "production apply must require explicit manual APPLY"
+grep -q 'github.event.workflow_run.head_sha' "$DEPLOY_WORKFLOW" || fail "workflow checkout fallback must preserve exact event commit when applicable"
+grep -q 'Aucune sauvegarde vérifiée pour le commit exact' "$DEPLOY_WORKFLOW" || fail "manual apply must require an encrypted backup for the exact commit"
 grep -q "github.event_name == 'workflow_dispatch' || github.event_name == 'push'" "$BACKUP_WORKFLOW" || fail "production backup is not restricted to manual or migration-release push"
 grep -q 'magnisa-supabase-production-encrypted-backup' "$BACKUP_WORKFLOW" || fail "encrypted production backup artifact is missing"
 grep -q 'pg_restore --list /backup/magnisa-production.dump' "$BACKUP_WORKFLOW" || fail "disposable restore does not build a pg_restore TOC"
