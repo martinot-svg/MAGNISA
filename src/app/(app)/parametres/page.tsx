@@ -47,7 +47,7 @@ async function saveCompany(fd:FormData){"use server";const ctx=await requireOrga
   const {error}=await supabase.from("company_settings").upsert({organization_id:organizationId,...payload},{onConflict:"organization_id"});if(error)throw new Error(error.message);/* Do not physically delete old logo objects: issued documents may contain immutable references to them. Remove only the active branding association. */revalidatePath("/parametres");revalidatePath("/modeles-documents");revalidatePath("/identite-documents");revalidatePath("/bibliotheque-documents");revalidatePath("/", "layout")}
 
 async function saveFeatures(fd:FormData){"use server";const {supabase,organizationId,user,role}=await requireOrganization();assertAdmin(role);
-  const required=new Set(FEATURE_CATALOG.filter(x=>x.required||x.key==="settings").map(x=>x.key));
+  const required=new Set(FEATURE_CATALOG.filter(x=>x.required).map(x=>x.key));
   const dependencies:Record<string,string[]>={orders:["quotes","clients"],invoices:["clients","services"],payments:["invoices","treasury"],smart_analysis:["dashboard"],financial_statements:["accounting"],payroll:["tax_social"],suppliers:["expenses"],customer_mandates:["suppliers","procurement","treasury","accounting"]};
   const enabled=new Set<string>();for(const f of FEATURE_CATALOG){if(required.has(f.key)||fd.get(`feature_${f.key}`)==="on")enabled.add(f.key)}
   let changed=true;while(changed){changed=false;for(const k of [...enabled])for(const dep of dependencies[k]||[])if(!enabled.has(dep)){enabled.add(dep);changed=true}}
