@@ -178,9 +178,10 @@ export function FormDialog({
         type="button"
         className={buttonClassName}
         data-form-dialog-hydrated={hydrated ? "true" : "false"}
-        onClick={(event) => {
-          event.preventDefault();
-          event.stopPropagation();
+        onClick={() => {
+          // This is a standalone button (type="button"). Do not cancel or
+          // stop the native click: allowing normal event propagation keeps
+          // the opener reliable after hard navigation and client hydration.
           setError(null);
           setSuccess(false);
           setOpen(true);
