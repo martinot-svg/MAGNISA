@@ -72,7 +72,6 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
   const visible = FEATURE_CATALOG.filter((feature) => {
     const featureEnabled =
       feature.required ||
-      feature.key === "settings" ||
       enabled.get(feature.key) !== false;
 
     if (!featureEnabled) return false;
