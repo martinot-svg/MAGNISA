@@ -10,15 +10,14 @@ BEGIN
     RAISE EXCEPTION 'Verified removable duplicate indexes were not removed';
   END IF;
 
-  -- Canonical indexes and both candidate unique indexes for invoice_lines
-  -- must exist, be ready/valid, and remain unique.
+  -- Canonical indexes must exist, be ready/valid, and remain unique.
+  -- invoice_lines has two historically compatible candidates; only one is
+  -- required because both audited foreign keys may share the same index.
   IF EXISTS (
     SELECT 1
     FROM (VALUES
       ('customers_id_org_unique'),
       ('expenses_magnisa_reference_unique'),
-      ('invoice_lines_id_organization_uidx'),
-      ('invoice_lines_id_org_uidx'),
       ('journal_entries_magnisa_reference_unique')
     ) AS expected(index_name)
     LEFT JOIN pg_class c ON c.oid=to_regclass('public.' || expected.index_name)
@@ -26,7 +25,22 @@ BEGIN
     WHERE c.oid IS NULL OR i.indexrelid IS NULL
        OR NOT i.indisunique OR NOT i.indisvalid OR NOT i.indisready
   ) THEN
-    RAISE EXCEPTION 'Required canonical or FK-supporting unique indexes are missing or invalid';
+    RAISE EXCEPTION 'Required canonical unique indexes are missing or invalid';
+  END IF;
+
+  -- At least one retained invoice-line candidate must be usable. Do not
+  -- require both equivalent candidates to exist.
+  IF NOT EXISTS (
+    SELECT 1
+    FROM (VALUES
+      ('invoice_lines_id_organization_uidx'),
+      ('invoice_lines_id_org_uidx')
+    ) AS candidate(index_name)
+    JOIN pg_class c ON c.oid=to_regclass('public.' || candidate.index_name)
+    JOIN pg_index i ON i.indexrelid=c.oid
+    WHERE i.indisunique AND i.indisvalid AND i.indisready
+  ) THEN
+    RAISE EXCEPTION 'No retained valid unique invoice-line index is available for the audited foreign keys';
   END IF;
 
   -- FK-to-index selection is PostgreSQL catalog behavior, not an application
@@ -45,18 +59,25 @@ BEGIN
   END IF;
 
   FOR v_fk IN
-    SELECT fk.conname, fk.convalidated, fk.conindid
+    SELECT fk.conname, fk.convalidated, fk.conindid,
+           ix.indisunique, ix.indisvalid, ix.indisready
     FROM pg_constraint fk
+    LEFT JOIN pg_index ix ON ix.indexrelid=fk.conindid
     WHERE (fk.conrelid='public.credit_note_lines'::regclass
            AND fk.conname='credit_note_lines_invoice_line_org_fkey')
        OR (fk.conrelid='public.stock_return_lines'::regclass
            AND fk.conname='stock_return_lines_source_invoice_line_id_organization_id_fkey')
   LOOP
-    IF NOT v_fk.convalidated OR v_fk.conindid NOT IN (
-      'public.invoice_lines_id_organization_uidx'::regclass,
-      'public.invoice_lines_id_org_uidx'::regclass
-    ) THEN
-      RAISE EXCEPTION 'FK % is not validated or is not backed by a retained compatible invoice-line index', v_fk.conname;
+    IF NOT v_fk.convalidated
+       OR NOT COALESCE(
+         v_fk.conindid = to_regclass('public.invoice_lines_id_organization_uidx')
+         OR v_fk.conindid = to_regclass('public.invoice_lines_id_org_uidx'),
+         false
+       )
+       OR NOT COALESCE(v_fk.indisunique, false)
+       OR NOT COALESCE(v_fk.indisvalid, false)
+       OR NOT COALESCE(v_fk.indisready, false) THEN
+      RAISE EXCEPTION 'FK % is not validated or is not backed by a retained valid compatible unique invoice-line index', v_fk.conname;
     END IF;
   END LOOP;
 
