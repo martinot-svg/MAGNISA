@@ -119,8 +119,12 @@ jobs:
       - name: ESLint application, scripts and tests
         run: |
           set -euo pipefail
-          npm install --no-save --package-lock=false --no-audit --no-fund eslint@9.39.5 eslint-config-next@15.5.29
-          npx eslint . --max-warnings=0
+          npm exec --yes --package=eslint@9.39.5 --package=eslint-config-next@15.5.29 -- sh -c '
+            ESLINT_REAL="$(readlink -f "$(command -v eslint)")"
+            NPM_EXEC_MODULES="$(dirname "$(dirname "$(dirname "$ESLINT_REAL")")")"
+            export NODE_PATH="$NPM_EXEC_MODULES:$PWD/node_modules"
+            eslint . --max-warnings=0
+          '
 
       - name: Validate production migration scripts syntax
         run: |
