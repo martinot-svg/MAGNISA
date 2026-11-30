@@ -19,7 +19,7 @@ on:
       - "supabase/config.toml"
       - "scripts/magnibox/**"
   push:
-    branches: [main, 'fix/**', 'validation/**']
+    branches: [main, 'fix/**']
     paths:
       - "infra/magnibox-mail/**"
       - "src/lib/orbit/transport/**"
