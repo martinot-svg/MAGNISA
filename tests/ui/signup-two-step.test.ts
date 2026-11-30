@@ -145,3 +145,26 @@ describe("MAGNISA signup progression", () => {
   });
 
 });
+
+
+describe("MAGNISA signup mobile identity layout", () => {
+  const source = readFileSync("src/app/signup/page.tsx", "utf8");
+  const styles = readFileSync("src/app/globals.css", "utf8");
+
+  it("uses transparent example placeholders for surname and given names", () => {
+    expect(source).toContain('placeholder="Miranto"');
+    expect(source).toContain('placeholder="Mandelo"');
+  });
+
+  it("keeps birth date and residence country on the same mobile row", () => {
+    expect(styles).toContain(".signup-grid>.field:has(#signup-birth-date){\n    grid-column:1/22;\n    grid-row:2;");
+    expect(styles).toContain(".signup-residence-country-field{\n    grid-column:22/43;\n    grid-row:2;");
+  });
+
+  it("keeps locality search results as full-width vertical rows", () => {
+    expect(styles).toContain("#locality-suggestions>[role=option]");
+    expect(styles).toContain("width:100%;");
+    expect(source).toContain('aria-label="Rechercher une ville ou une commune"');
+    expect(source).toContain('kind: "cities", country: residenceCountry, region, q: localityQuery.trim()');
+  });
+});
