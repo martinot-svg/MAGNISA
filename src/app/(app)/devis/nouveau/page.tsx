@@ -10,7 +10,8 @@ export default async function NewQuote({searchParams}:{searchParams:Promise<{cus
   supabase.from("customers").select("id,name").eq("organization_id",organizationId).eq("is_active",true).order("name"),
   supabase.from("services").select("id,name,unit_price,tax_rate,unit").eq("organization_id",organizationId).eq("is_active",true).order("name")
  ]);
- const selectedCustomerId=customers.some((customer:any)=>customer.id===params.customer_id)?params.customer_id||"":"";
+ const customerRows=customers??[];const serviceRows=services??[];
+ const selectedCustomerId=customerRows.some((customer:any)=>customer.id===params.customer_id)?params.customer_id||"":"";
  const validUntil=new Date(Date.now()+30*86400000).toISOString().slice(0,10);
- return <><div className="pageHead"><div><h1>Nouveau devis</h1><p>Ajoute plusieurs prestations, ajuste les prix et vérifie les totaux avant la création.</p></div></div><FormDialog title="Créer un devis" buttonLabel="Ouvrir le formulaire de devis"><QuoteBuilder services={services} customers={customers} initialCustomerId={selectedCustomerId} validUntil={validUntil} action={createQuoteDraft}/></FormDialog></>;
+ return <><div className="pageHead"><div><h1>Nouveau devis</h1><p>Ajoute plusieurs prestations, ajuste les prix et vérifie les totaux avant la création.</p></div></div><FormDialog title="Créer un devis" buttonLabel="Ouvrir le formulaire de devis"><QuoteBuilder services={serviceRows} customers={customerRows} initialCustomerId={selectedCustomerId} validUntil={validUntil} action={createQuoteDraft}/></FormDialog></>;
 }

@@ -14,7 +14,7 @@ export function isAtLeast18(value: string, today = new Date()): boolean {
   const birth = new Date(value + "T00:00:00.000Z");
   const now = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()));
   if (birth.getTime() > now.getTime()) return false;
-  let anniversaryYear = birth.getUTCFullYear() + 18;
+  const anniversaryYear = birth.getUTCFullYear() + 18;
   const month = birth.getUTCMonth();
   const day = birth.getUTCDate();
   const lastDay = new Date(Date.UTC(anniversaryYear, month + 1, 0)).getUTCDate();

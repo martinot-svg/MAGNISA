@@ -94,11 +94,15 @@ export async function POST(request: NextRequest) {
         .eq("identity_id", identity.id).eq("direction", "incoming")
         .eq("provider_email_id", message.messageId).maybeSingle();
       if (prior.error) return unavailable();
-      const sameEnvelope = !!prior.data
-        && prior.data.from_email === message.from
-        && JSON.stringify(prior.data.to_emails) === JSON.stringify([recipient])
-        && prior.data.subject === message.subject
-        && prior.data.body_text === message.text;
+      const priorMessage = prior.data;
+      if (!priorMessage) return NextResponse.json(
+        { error: "Identifiant de message déjà utilisé avec un contenu différent." },
+        { status: 409 },
+      );
+      const sameEnvelope = priorMessage.from_email === message.from
+        && JSON.stringify(priorMessage.to_emails) === JSON.stringify([recipient])
+        && priorMessage.subject === message.subject
+        && priorMessage.body_text === message.text;
       if (!sameEnvelope) return NextResponse.json(
         { error: "Identifiant de message déjà utilisé avec un contenu différent." },
         { status: 409 },
@@ -108,7 +112,7 @@ export async function POST(request: NextRequest) {
       // Confirm every attachment was persisted before acknowledging a replay.
       const priorAttachments = await admin.from("orbit_external_message_attachments")
         .select("display_name,byte_size,sha256")
-        .eq("message_id", prior.data.id)
+        .eq("message_id", priorMessage.id)
         .eq("organization_id", identity.organization_id);
       if (priorAttachments.error) return unavailable();
       const expectedAttachments = message.attachments.map(attachment => {

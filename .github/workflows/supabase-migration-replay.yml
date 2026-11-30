@@ -1,6 +1,8 @@
 name: Supabase migration replay
 
 on:
+  workflow_dispatch:
+
   pull_request:
     paths:
       - "supabase/**"
@@ -347,6 +349,11 @@ jobs:
         run: |
           DB_URL=$(supabase status -o env | sed -n 's/^DB_URL=//p' | tr -d '"')
           psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/company-settings-member-view-integration.sql
+
+      - name: Verify NEXUS permission governance, role RLS and individual overrides
+        run: |
+          DB_URL=$(supabase status -o env | sed -n 's/^DB_URL=//p' | tr -d '"')
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/nexus-governance-permissions-contract.sql
 
       - name: Verify production release schema contract
         shell: bash

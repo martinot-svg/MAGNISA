@@ -141,12 +141,13 @@ export default async function Loans() {
   const ctx = await requireOrganization();
   await requirePermission(ctx, "finance.view");
   const { supabase, organizationId } = ctx;
-  const [{ data: org }, { data: loans = [] }, { data: institutions = [] }, { data: locations = [] }] = await Promise.all([
+  const [{ data: org }, { data: loanData }, { data: institutions = [] }, { data: locations = [] }] = await Promise.all([
     supabase.from("organizations").select("currency").eq("id", organizationId).single(),
     supabase.from("loans").select("*").eq("organization_id", organizationId).order("created_at", { ascending: false }),
     supabase.from("financial_institutions").select("id, display_name, category, organization_id, verification_status").eq("country_code", "MG").eq("is_active", true).or(`organization_id.is.null,organization_id.eq.${organizationId}`).order("display_name"),
     supabase.from("financial_institution_locations").select("id, institution_id, branch_name, city, region, address, verification_status").eq("is_active", true).or(`organization_id.is.null,organization_id.eq.${organizationId}`).order("city").order("branch_name"),
   ]);
+  const loans = loanData ?? [];
   const currency = org?.currency || "MGA";
   const createRequestKey = randomUUID();
 

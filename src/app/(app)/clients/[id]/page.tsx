@@ -82,6 +82,14 @@ export default async function ClientDetail({ params }: { params: Promise<{ id: s
 
   if (!customer) notFound();
 
+  const emailRows = emails ?? [];
+  const quoteRows = quotes ?? [];
+  const invoiceRows = invoices ?? [];
+  const projectRows = projects ?? [];
+  const orderRows = orders ?? [];
+  const recurringContractRows = recurringContracts ?? [];
+  const paymentRows = payments ?? [];
+
   return (
     <>
       <div className="pageHead">
@@ -139,11 +147,11 @@ export default async function ClientDetail({ params }: { params: Promise<{ id: s
           <p className="muted">
             Les e-mails envoyés depuis MAGNISA et les messages Gmail synchronisés sont rattachés automatiquement à ce client.
           </p>
-          {!emails.length ? (
+          {!emailRows.length ? (
             <p className="muted">Aucun e-mail rattaché pour le moment.</p>
           ) : (
             <div style={{ display: "grid", gap: 10 }}>
-              {emails.map((mail: any) => (
+              {emailRows.map((mail: any) => (
                 <div
                   key={mail.id}
                   style={{ border: "1px solid #e5e7eb", borderRadius: 12, padding: 12 }}
@@ -175,7 +183,7 @@ export default async function ClientDetail({ params }: { params: Promise<{ id: s
         <section style={{ display: "grid", gap: 16 }}>
           <div className="card">
             <h2>Devis</h2>
-            {!quotes.length ? <p className="muted">Aucun devis.</p> : quotes.map((q: any) => (
+            {!quoteRows.length ? <p className="muted">Aucun devis.</p> : quoteRows.map((q: any) => (
               <div key={q.id} style={{ padding: "8px 0", borderBottom: "1px solid #eef1f5" }}>
                 <Link href={`/devis/${q.id}`}><b>{q.number}</b></Link> · {q.status}
               </div>
@@ -183,7 +191,7 @@ export default async function ClientDetail({ params }: { params: Promise<{ id: s
           </div>
           <div className="card">
             <h2>Abonnements et prestations récurrentes</h2>
-            {!recurringContracts.length ? <p className="muted">Aucun contrat récurrent associé à ce client.</p> : recurringContracts.map((contract: any) => (
+            {!recurringContractRows.length ? <p className="muted">Aucun contrat récurrent associé à ce client.</p> : recurringContractRows.map((contract: any) => (
               <div key={contract.id} style={{ padding: "10px 0", borderBottom: "1px solid #eef1f5" }}>
                 <div className="actions">
                   <strong>{contract.description || "Prestation récurrente"}</strong>
@@ -205,7 +213,7 @@ export default async function ClientDetail({ params }: { params: Promise<{ id: s
           </div>
           <div className="card">
             <h2>Commandes</h2>
-            {!orders.length ? <p className="muted">Aucune commande.</p> : orders.map((order: any) => (
+            {!orderRows.length ? <p className="muted">Aucune commande.</p> : orderRows.map((order: any) => (
               <div key={order.id} style={{ padding: "8px 0", borderBottom: "1px solid #eef1f5" }}>
                 <strong>{order.number || "Commande"}</strong> · {order.status}
                 <div className="muted">{order.order_date || formatDateTimeDisplay(order.created_at)} · Total : {Number(order.total || 0).toLocaleString("fr-FR")}</div>
@@ -214,7 +222,7 @@ export default async function ClientDetail({ params }: { params: Promise<{ id: s
           </div>
           <div className="card">
             <h2>Factures</h2>
-            {!invoices.length ? <p className="muted">Aucune facture.</p> : invoices.map((invoice: any) => (
+            {!invoiceRows.length ? <p className="muted">Aucune facture.</p> : invoiceRows.map((invoice: any) => (
               <div key={invoice.id} style={{ padding: "8px 0", borderBottom: "1px solid #eef1f5" }}>
                 <Link href={`/factures/${invoice.id}`}><b>{invoice.number}</b></Link> · {invoice.status}
               </div>
@@ -222,10 +230,10 @@ export default async function ClientDetail({ params }: { params: Promise<{ id: s
           </div>
           <div className="card">
             <h2>Paiements reçus</h2>
-            {!payments.length ? <p className="muted">Aucun paiement enregistré.</p> : (
+            {!paymentRows.length ? <p className="muted">Aucun paiement enregistré.</p> : (
               <div className="tableWrap"><table>
                 <thead><tr><th>Date</th><th>Facture</th><th>Mode</th><th>Référence</th><th>Statut</th><th className="right">Montant</th></tr></thead>
-                <tbody>{payments.map((payment: any) => {
+                <tbody>{paymentRows.map((payment: any) => {
                   const invoice = Array.isArray(payment.invoices) ? payment.invoices[0] : payment.invoices;
                   return <tr key={payment.id}>
                     <td>{payment.paid_at ? formatDateTimeDisplay(payment.paid_at) : "—"}</td>
@@ -241,7 +249,7 @@ export default async function ClientDetail({ params }: { params: Promise<{ id: s
           </div>
           <div className="card">
             <h2>Projets & missions</h2>
-            {!projects.length ? <p className="muted">Aucun projet.</p> : projects.map((project: any) => (
+            {!projectRows.length ? <p className="muted">Aucun projet.</p> : projectRows.map((project: any) => (
               <div key={project.id} style={{ padding: "8px 0", borderBottom: "1px solid #eef1f5" }}>
                 <b>{project.name}</b> · {project.status}
               </div>

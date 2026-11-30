@@ -69,8 +69,8 @@ try {
 
   for (const [width,height] of viewportSet) {
     await page.setViewportSize({width,height});
-    for (const module of unique) {
-      const response = await gotoHydratedModuleWithRetry(page, base+module.path);
+    for (const moduleEntry of unique) {
+      const response = await gotoHydratedModuleWithRetry(page, base+moduleEntry.path);
       const state = await page.evaluate(()=>{
         const root = document.documentElement;
         const shell = document.querySelector(".mg-app");
@@ -92,18 +92,18 @@ try {
       });
       const issues = [];
       if (!response?.ok()) issues.push("HTTP "+response?.status());
-      if (state.url!==module.path) issues.push("Redirection inattendue vers "+state.url);
+      if (state.url!==moduleEntry.path) issues.push("Redirection inattendue vers "+state.url);
       if (!state.mainExists) issues.push("Zone principale absente");
       if (state.pageWidth>state.httpWidth+3) issues.push("Débordement horizontal "+state.pageWidth+">"+state.httpWidth);
       if (!state.tablesScrollSafely) issues.push("Tableau sans défilement de secours");
       if (width<1024 && !state.menuState) issues.push("Menu fermé non inerte");
-      checked.push({module:module.label,path:module.path,width,height,issues,tableCount:state.tableCount,actions:state.actions});
+      checked.push({module:moduleEntry.label,path:moduleEntry.path,width,height,issues,tableCount:state.tableCount,actions:state.actions});
       if (issues.length) {
-        const safePath=module.path.replace(/[^a-z0-9-]/gi,"-").slice(0,70);
+        const safePath=moduleEntry.path.replace(/[^a-z0-9-]/gi,"-").slice(0,70);
         const screenshot=`test-results/modules-responsive/${width}-${safePath}.png`;
         await page.screenshot({path:resolve(screenshot),fullPage:false});
-        failures.push({module:module.label,path:module.path,width,height,issues,screenshot});
-      } else process.stdout.write(`OK module ${width}px ${module.path}\n`);
+        failures.push({module:moduleEntry.label,path:moduleEntry.path,width,height,issues,screenshot});
+      } else process.stdout.write(`OK module ${width}px ${moduleEntry.path}\n`);
     }
   }
   writeFileSync("test-results/modules-responsive/report.json",JSON.stringify({screens:viewportSet,modules:unique.length,checks:checked.length,checked,failures,errors},null,2));

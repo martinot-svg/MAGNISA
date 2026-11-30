@@ -23,8 +23,11 @@ drop policy if exists nexus_user_permissions_read on public.nexus_user_permissio
 create policy nexus_user_permissions_read
   on public.nexus_user_permissions for select to authenticated
   using (
-    user_id = auth.uid()
-    or public.has_org_permission(organization_id, 'users.manage')
+    public.is_org_member(organization_id)
+    and (
+      user_id = auth.uid()
+      or public.has_org_permission(organization_id, 'users.manage')
+    )
   );
 
 -- Writes are RPC-only. This prevents clients from bypassing the grant-authority checks.
@@ -136,6 +139,11 @@ begin
   end;
 end;
 $$;
+
+-- Preserve the API's authenticated-only permission-check contract after replacing
+-- the existing SECURITY DEFINER implementation.
+revoke all on function public.has_org_permission(uuid, text) from public, anon;
+grant execute on function public.has_org_permission(uuid, text) to authenticated, service_role;
 
 create or replace function public.nexus_set_user_permission(
   p_org uuid,
@@ -250,9 +258,34 @@ $$;
 revoke all on function public.nexus_set_member_job_title(uuid, uuid, text) from public, anon;
 grant execute on function public.nexus_set_member_job_title(uuid, uuid, text) to authenticated;
 
--- Allow administrators to remove a role override and restore the engine default.
+-- Direct PostgREST writes must obey the same users.manage gate as the Server Actions.
+-- A role label alone is not sufficient: an administrator can have users.manage denied.
+drop policy if exists role_permissions_admin_insert on public.role_permissions;
+create policy role_permissions_admin_insert
+  on public.role_permissions for insert to authenticated
+  with check (
+    public.has_org_role(organization_id, array['owner','admin'])
+    and public.has_org_permission(organization_id, 'users.manage')
+  );
+
+drop policy if exists role_permissions_admin_update on public.role_permissions;
+create policy role_permissions_admin_update
+  on public.role_permissions for update to authenticated
+  using (
+    public.has_org_role(organization_id, array['owner','admin'])
+    and public.has_org_permission(organization_id, 'users.manage')
+  )
+  with check (
+    public.has_org_role(organization_id, array['owner','admin'])
+    and public.has_org_permission(organization_id, 'users.manage')
+  );
+
+-- Allow only authorized administrators to remove a role override and restore defaults.
 drop policy if exists role_permissions_admin_delete on public.role_permissions;
 create policy role_permissions_admin_delete
   on public.role_permissions for delete to authenticated
-  using (public.has_org_role(organization_id, array['owner','admin']));
+  using (
+    public.has_org_role(organization_id, array['owner','admin'])
+    and public.has_org_permission(organization_id, 'users.manage')
+  );
 grant delete on public.role_permissions to authenticated;

@@ -382,11 +382,11 @@ export default async function Payroll({searchParams}:{searchParams:Promise<{draf
   const { supabase, organizationId } = ctx;
   const [
     { data: org },
-    { data: employees = [] },
-    { data: runs = [] },
-    { data: slips = [] },
-    { data: accounts = [] },
-    { data: variableDrafts = [], error: draftsError },
+    { data: employeesData },
+    { data: runsData },
+    { data: slipsData },
+    { data: accountsData },
+    { data: variableDraftsData, error: draftsError },
   ] = await Promise.all([
     supabase.from("organizations").select("currency").eq("id", organizationId).single(),
     supabase.from("employees").select("*").eq("organization_id", organizationId).order("last_name"),
@@ -409,6 +409,12 @@ export default async function Payroll({searchParams}:{searchParams:Promise<{draf
     supabase.from("payroll_variable_drafts").select("*").eq("organization_id",organizationId).order("updated_at",{ascending:false}),
   ]);
 
+  // Normaliser les collections Supabase avant leurs usages (filter/map/find).
+  const employees = employeesData ?? [];
+  const runs = runsData ?? [];
+  const slips = slipsData ?? [];
+  const accounts = accountsData ?? [];
+  const variableDrafts = variableDraftsData ?? [];
   if(draftsError)throw new Error("Impossible de charger les brouillons : "+draftsError.message);
   const params=await searchParams;
   const selectedDraft=variableDrafts.find((d:any)=>d.id===params.draft);

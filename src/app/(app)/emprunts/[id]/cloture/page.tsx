@@ -76,14 +76,16 @@ export default async function EarlyClosurePage({ params }: { params: Promise<{ i
   const currency = org?.currency || "MGA";
   const requestKey = randomUUID();
   const today = new Date().toISOString().slice(0, 10);
-  const blockingDues = dueInstallments.filter((row: any) => row.status === "overdue" || row.status === "partial" || row.due_date <= today);
+  const accountRows = accounts ?? [];
+  const dueInstallmentRows = dueInstallments ?? [];
+  const blockingDues = dueInstallmentRows.filter((row: any) => row.status === "overdue" || row.status === "partial" || row.due_date <= today);
   const eligible = loan.status === "active"
     && Number(loan.outstanding_principal) > 0
     && !!loan.liability_account_code
     && ["164", "168"].includes(loan.liability_account_code)
     && blockingDues.length === 0
     && canClose
-    && accounts.length > 0;
+    && accountRows.length > 0;
 
   return (
     <main className="section">
@@ -100,7 +102,7 @@ export default async function EarlyClosurePage({ params }: { params: Promise<{ i
       </div>
       {blockingDues.length > 0 ? <p className="notice">Clôture bloquée : règle d’abord les échéances arrivées à terme ou en retard.</p> : null}
       {!loan.liability_account_code || !["164", "168"].includes(loan.liability_account_code) ? <p className="notice">Configure d’abord le compte de dette PCG 164 ou 168 dans les conditions du contrat.</p> : null}
-      {accounts.length === 0 ? <p className="muted">Aucun compte de trésorerie actif n’est disponible.</p> : null}
+      {accountRows.length === 0 ? <p className="muted">Aucun compte de trésorerie actif n’est disponible.</p> : null}
       {canClose && eligible ? (
         <FormDialog title="Confirmer la clôture anticipée" buttonLabel="Clôturer l’emprunt">
           <form action={closeLoanEarly} className="form">
@@ -111,7 +113,7 @@ export default async function EarlyClosurePage({ params }: { params: Promise<{ i
             <div className="field"><label>Frais et indemnités contractuelles</label><input name="fees_amount" type="number" min="0" step="0.01" defaultValue="0" required /><p className="muted">Compte configuré sur le contrat : {loan.fee_account_code || "non configuré"}. Si le montant est positif, un compte de frais doit être défini.</p></div>
             <div className="field"><label>Pénalités éventuelles</label><input name="penalty_amount" type="number" min="0" step="0.01" defaultValue="0" required /><p className="muted">Compte configuré sur le contrat : {loan.penalty_account_code || "non configuré"}.</p></div>
             <div className="field"><label>Date réelle du paiement</label><input name="payment_date" type="date" defaultValue={today} max={today} min={loan.start_date} required /></div>
-            <div className="field"><label>Compte bancaire ou de trésorerie</label><select name="financial_account_id" required defaultValue=""><option value="" disabled>Choisir un compte</option>{accounts.map((account: any) => <option key={account.id} value={account.id}>{account.name} · {account.type} · Solde {money(Number(account.balance), currency)}</option>)}</select></div>
+            <div className="field"><label>Compte bancaire ou de trésorerie</label><select name="financial_account_id" required defaultValue=""><option value="" disabled>Choisir un compte</option>{accountRows.map((account: any) => <option key={account.id} value={account.id}>{account.name} · {account.type} · Solde {money(Number(account.balance), currency)}</option>)}</select></div>
             <div className="field"><label>Référence bancaire (facultatif)</label><input name="payment_reference" maxLength={120} /></div>
             <div className="field"><label>Notes et référence du décompte prêteur</label><textarea name="notes" maxLength={1000} /></div>
             <p className="muted">Cette validation comptabilise séparément le capital, les intérêts courus, les frais/indemnités et les pénalités, puis crée le mouvement de trésorerie et l’écriture équilibrée. Les échéances futures planifiées sont annulées. L’opération est irréversible depuis cet écran : toute correction devra passer par une opération comptable inverse.</p>

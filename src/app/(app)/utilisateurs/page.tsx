@@ -39,10 +39,10 @@ export default async function Users() {
   const ctx = await requireOrganization();
   await requirePermission(ctx, "users.manage");
   const [
-    { data: members = [], error },
-    { data: memberDetails = [], error: detailError },
-    { data: userOverrides = [], error: overrideError },
-    { data: roleOverrides = [], error: roleError },
+    { data: membersData, error },
+    { data: memberDetailsData, error: detailError },
+    { data: userOverridesData, error: overrideError },
+    { data: roleOverridesData, error: roleError },
   ] = await Promise.all([
     ctx.supabase.rpc("organization_member_directory", { p_org: ctx.organizationId }),
     ctx.supabase.from("organization_members").select("user_id,job_title")
@@ -56,6 +56,10 @@ export default async function Users() {
   if (detailError) throw new Error("Impossible de charger les fonctions des membres.");
   if (overrideError) throw new Error("Impossible de charger les permissions NEXUS.");
   if (roleError) throw new Error("Impossible de charger les profils de permissions.");
+  const members = membersData ?? [];
+  const memberDetails = memberDetailsData ?? [];
+  const userOverrides = userOverridesData ?? [];
+  const roleOverrides = roleOverridesData ?? [];
   const details = new Map(memberDetails.map((item: any) => [item.user_id, item.job_title]));
   const overridesByUser = new Map<string, Array<{permission_key:string;allowed:boolean}>>();
   for (const row of userOverrides as Array<{user_id:string;permission_key:string;allowed:boolean}>) {

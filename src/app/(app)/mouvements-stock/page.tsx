@@ -13,7 +13,7 @@ export default async function StockOperationsPage({searchParams}:{searchParams:P
  const canManageOrders=await hasPermission(ctx,"orders.manage");
  const canPostAccounting=await hasPermission(ctx,"accounting.manage");
  const {supabase,organizationId}=ctx;
- const [{data:balances=[]},{data:items=[]},{data:locations=[]},{data:reservations=[]},{data:movements=[]},{data:transfers=[]},{data:transferLines=[]},{data:accountingEvents=[]},{data:deliveries=[]},{data:deliveryLines=[]},{data:receipts=[]},{data:receiptLines=[]},{data:returns=[]},{data:returnLines=[]},{data:adjustments=[]},{data:adjustmentLines=[]}] = await Promise.all([
+ let [{data:balances=[]},{data:items=[]},{data:locations=[]},{data:reservations=[]},{data:movements=[]},{data:transfers=[]},{data:transferLines=[]},{data:accountingEvents=[]},{data:deliveries=[]},{data:deliveryLines=[]},{data:receipts=[]},{data:receiptLines=[]},{data:returns=[]},{data:returnLines=[]},{data:adjustments=[]},{data:adjustmentLines=[]}] = await Promise.all([
   supabase.from("stock_available").select("item_id,stock_location_id,stock_bucket,quantity_on_hand,quantity_reserved,quantity_available").eq("organization_id",organizationId),
   supabase.from("catalog_items").select("id,sku,name,base_unit,tracking_mode,internal_expense_account_code").eq("organization_id",organizationId).eq("is_active",true).order("name"),
   supabase.from("stock_locations").select("id,code,name,location_kind").eq("organization_id",organizationId).eq("is_active",true).order("name"),
@@ -31,6 +31,22 @@ export default async function StockOperationsPage({searchParams}:{searchParams:P
   supabase.from("stock_adjustments").select("id,adjustment_number,reason,evidence_reference,status,created_at").eq("organization_id",organizationId).order("created_at",{ascending:false}).limit(50),
   supabase.from("stock_adjustment_lines").select("adjustment_id,item_id,stock_location_id,stock_bucket,quantity_delta,unit_cost").eq("organization_id",organizationId),
  ]);
+ balances = balances ?? [];
+ items = items ?? [];
+ locations = locations ?? [];
+ reservations = reservations ?? [];
+ movements = movements ?? [];
+ transfers = transfers ?? [];
+ transferLines = transferLines ?? [];
+ accountingEvents = accountingEvents ?? [];
+ deliveries = deliveries ?? [];
+ deliveryLines = deliveryLines ?? [];
+ receipts = receipts ?? [];
+ receiptLines = receiptLines ?? [];
+ returns = returns ?? [];
+ returnLines = returnLines ?? [];
+ adjustments = adjustments ?? [];
+ adjustmentLines = adjustmentLines ?? [];
  const itemMap=new Map((items as any[]).map(x=>[x.id,x]));
  const locMap=new Map((locations as any[]).map(x=>[x.id,x]));
  const deliveryMap=new Map((deliveries as any[]).map(x=>[x.id,x]));

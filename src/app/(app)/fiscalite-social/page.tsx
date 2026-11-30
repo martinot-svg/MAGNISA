@@ -105,11 +105,14 @@ export default async function TaxSocial({
     else preview = data;
   }
 
-  const [{ data: tax = [] }, { data: social = [] }, { data: org }] = await Promise.all([
+  const [{ data: taxData }, { data: socialData }, { data: org }] = await Promise.all([
     supabase.from("tax_obligations").select("*").eq("organization_id", organizationId).order("due_date"),
     supabase.from("social_obligations").select("*").eq("organization_id", organizationId).order("due_date"),
     supabase.from("organizations").select("currency").eq("id", organizationId).single(),
   ]);
+  // Supabase peut retourner null même sans erreur : normaliser avant tout accès tableau.
+  const tax = taxData ?? [];
+  const social = socialData ?? [];
   const currency = org?.currency || "MGA";
   const taxPreview: PreviewItem[] = Array.isArray(preview?.tax_obligations) ? preview.tax_obligations : [];
   const socialPreview: PreviewItem[] = Array.isArray(preview?.social_obligations) ? preview.social_obligations : [];

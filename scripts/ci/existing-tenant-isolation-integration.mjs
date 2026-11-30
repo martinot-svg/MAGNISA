@@ -9,8 +9,8 @@ if (!url || !anonKey || !serviceKey) throw new Error("Isolated local Supabase cr
 
 const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 const suffix = randomUUID().slice(0, 10);
-const users = [];
-const organizations = [];
+// This test uses a disposable local Supabase instance. Keep Auth and organization
+// fixtures together; deleting Auth users alone conflicts with immutable audit references.
 const assert = (condition, message) => { if (!condition) throw new Error(message); };
 
 async function createTenant(label) {
@@ -21,13 +21,11 @@ async function createTenant(label) {
   if (error || !data.user) {
     throw error ?? new Error(`Unable to create isolated tenant user ${label}: missing Auth user`);
   }
-  users.push(data.user.id);
   await seedAdultMajorityFixture(admin, data.user.id);
 
   const { data: org, error: orgError } = await admin.from("organizations")
     .insert({ name: `QA existing tenant ${label} ${suffix}` }).select("id").single();
   if (orgError || !org) throw orgError ?? new Error("Tenant fixture creation failed");
-  organizations.push(org.id);
 
   const { error: memberError } = await admin.from("organization_members")
     .insert({ organization_id: org.id, user_id: data.user.id, role: "owner", status: "active" });
@@ -44,9 +42,8 @@ async function createTenant(label) {
   return { client, orgId: org.id, customer };
 }
 
-try {
-  const a = await createTenant("A");
-  const b = await createTenant("B");
+const a = await createTenant("A");
+const b = await createTenant("B");
 
   const { data: visibleA, error: readAError } = await a.client.from("customers").select("id,name");
   if (readAError) throw readAError;
@@ -91,12 +88,3 @@ try {
     "Tenant A did not retain its own isolated persisted rows");
 
   console.log("PASS TENANT ISOLATION: populated tenants, scoped reads, rejected cross-tenant insert/update/delete, preserved tenant B row, allowed own-tenant insert");
-} finally {
-  // The local replay database is disposable. Keep the QA organization records:
-  // immutable audit-log references make deleting these fixtures invalid.
-  // Remove their temporary Auth users; no production project is touched.
-  for (const userId of users) {
-    const { error } = await admin.auth.admin.deleteUser(userId);
-    if (error) console.error("Fixture auth cleanup failed:", error.message);
-  }
-}

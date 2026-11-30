@@ -23,9 +23,9 @@ export default async function Payments({
   const { supabase, organizationId } = ctx;
 
   const [
-    { data: payments = [] },
-    { data: invoices = [] },
-    { data: accounts = [] },
+    { data: paymentsData },
+    { data: invoicesData },
+    { data: accountsData },
     { data: org },
   ] = await Promise.all([
     supabase
@@ -53,6 +53,10 @@ export default async function Payments({
       .single(),
   ]);
 
+  // Les résultats Supabase peuvent être null même en l'absence d'erreur.
+  const payments = paymentsData ?? [];
+  const invoices = invoicesData ?? [];
+  const accounts = accountsData ?? [];
   const currency = org?.currency || "MGA";
 
   // La clé doit rester stable pendant la durée de vie de la modale,

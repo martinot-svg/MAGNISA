@@ -16,9 +16,9 @@ export default async function InventoryCounts({searchParams}:any) {
   const ctx=await requireOrganization();
   await requirePermission(ctx,"accounting.view");
   const [
-    {data:years=[],error:yearsError},
-    {data:counts=[],error:countsError},
-    {data:accounts=[],error:accountsError},
+    {data:yearsData,error:yearsError},
+    {data:countsData,error:countsError},
+    {data:accountsData,error:accountsError},
     {data:organization},
   ]=await Promise.all([
     ctx.supabase.from("accounting_fiscal_years")
@@ -36,14 +36,18 @@ export default async function InventoryCounts({searchParams}:any) {
   if(countsError)throw new Error("Impossible de charger les inventaires : "+countsError.message);
   if(accountsError)throw new Error("Impossible de charger les comptes PCG : "+accountsError.message);
 
+  const years=yearsData??[];
+  const counts=countsData??[];
+  const accounts=accountsData??[];
   const currency=organization?.currency||"MGA";
   const canManage=await hasPermission(ctx,"accounting.manage");
   const count=counts.find((c:any)=>c.id===params?.count)||counts.find((c:any)=>["draft","approved"].includes(c.status))||counts[0]||null;
-  const {data:lines=[],error:linesError}=count
+  const {data:linesData,error:linesError}=count
     ? await ctx.supabase.from("inventory_count_lines")
         .select("id,item_reference,description,unit,account_code,quantity,unit_cost,gross_value,impairment_amount,impairment_account_code,net_value")
         .eq("organization_id",ctx.organizationId).eq("count_id",count.id).order("item_reference")
     : {data:[],error:null};
+  const lines=linesData??[];
   if(linesError)throw new Error("Impossible de charger les lignes d'inventaire : "+linesError.message);
 
   const stockAccounts=accounts.filter((a:any)=>/^3[1-8]/.test(a.code));

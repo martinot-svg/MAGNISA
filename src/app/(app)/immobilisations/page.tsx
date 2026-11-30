@@ -26,17 +26,17 @@ export default async function FixedAssets() {
   const ctx = await requireOrganization();
   await requirePermission(ctx, "accounting.view");
   const [
-    { data: assets = [], error },
+    { data: assetsData, error },
     { data: organization },
-    { data: assetAccounts = [], error: assetAccountsError },
+    { data: assetAccountsData, error: assetAccountsError },
     { data: canManage },
-    { data: depreciationEntries = [] },
-    { data: postedDepreciationEntries = [] },
-    { data: impairmentEntries = [] },
-    { data: commissionings = [], error: commissioningError },
-    { data: ifrsAdjustments = [] },
-    { data: reconciliation = [], error: reconciliationError },
-    { data: supplierInvoices = [] },
+    { data: depreciationEntriesData },
+    { data: postedDepreciationEntriesData },
+    { data: impairmentEntriesData },
+    { data: commissioningsData, error: commissioningError },
+    { data: ifrsAdjustmentsData },
+    { data: reconciliationData, error: reconciliationError },
+    { data: supplierInvoicesData },
   ] = await Promise.all([
     ctx.supabase.from("fixed_assets")
       .select("id,asset_code,name,category,acquisition_date,in_service_date,acquisition_cost,directly_attributable_cost,residual_value,useful_life_months,depreciation_method,pcg_asset_account_code,pcg_acquisition_counterpart_account_code,acquisition_journal_entry_id,source_supplier_invoice_id,supplier_name,invoice_reference,legacy_accounting_origin,parent_asset_id,component_reference,accumulated_depreciation,net_book_value,impairment_loss,status,magnisa_reference,location,custodian")
@@ -70,6 +70,17 @@ export default async function FixedAssets() {
   if (assetAccountsError) throw new Error("Impossible de charger le plan comptable PCG : " + assetAccountsError.message);
   if (reconciliationError) throw new Error("Impossible de charger le rapprochement registre / grand livre : " + reconciliationError.message);
   if (commissioningError) throw new Error("Impossible de charger l’historique des mises en service : " + commissioningError.message);
+  // Supabase peut renvoyer data=null ; les valeurs par défaut du destructuring
+  // ne couvrent que undefined. Normaliser toutes les collections avant usage.
+  const assets = assetsData ?? [];
+  const assetAccounts = assetAccountsData ?? [];
+  const depreciationEntries = depreciationEntriesData ?? [];
+  const postedDepreciationEntries = postedDepreciationEntriesData ?? [];
+  const impairmentEntries = impairmentEntriesData ?? [];
+  const commissionings = commissioningsData ?? [];
+  const ifrsAdjustments = ifrsAdjustmentsData ?? [];
+  const reconciliation = reconciliationData ?? [];
+  const supplierInvoices = supplierInvoicesData ?? [];
   const currency = organization?.currency || "MGA";
   const totalCost = assets.reduce((sum: number, asset: any) => sum + Number(asset.acquisition_cost || 0) + Number(asset.directly_attributable_cost || 0), 0);
   const totalAccumulated = assets.reduce((sum: number, asset: any) => sum + Number(asset.accumulated_depreciation || 0), 0);

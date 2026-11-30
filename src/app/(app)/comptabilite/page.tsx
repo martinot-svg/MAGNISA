@@ -100,6 +100,9 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
     if(entry && lines)reversalPreview={entry,lines};
   }
   const currency = organization?.currency || "MGA";
+  const entryRows = entries ?? [];
+  const anomalyRows = anomalies ?? [];
+  const ledgerRows = ledgerLines ?? [];
   const rows = balance || [];
   const pcgLabels = new Map((chart || []).map((account: any) => [account.code, account.label]));
   const unmapped = rows.filter((r: any) => r.mapping_status === "a_mapper");
@@ -120,7 +123,7 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
         <p>Journal et balance avec correspondance au Plan Comptable General 2005 de Madagascar.</p>
       </div>
     </div>
-    {entries.length === 0 ? (
+    {entryRows.length === 0 ? (
       <EmptyState title="Aucune ecriture comptable"
         description="Les ecritures sont produites par les operations metier validees. Aucun chiffre de demonstration n'est ajoute." />
     ) : <>
@@ -135,7 +138,7 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
         </section>
         <section className="card">
           <div className="muted">Controle de la partie double</div>
-          <div className="metric">{balanced && !anomalies.length ? "Equilibree" : "A verifier"}</div>
+          <div className="metric">{balanced && !anomalyRows.length ? "Equilibree" : "A verifier"}</div>
         </section>
       </div>
       <section className="card section" aria-label="Rapprochement financier">
@@ -158,17 +161,17 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
           </ul>
         </div>}
       </section>
-      {(unmapped.length > 0 || anomalies.length > 0) && (
+      {(unmapped.length > 0 || anomalyRows.length > 0) && (
         <section className="card section" role="alert">
           <h2>Points a regulariser avant une cloture</h2>
           {unmapped.length > 0 && <p>{unmapped.length} rubrique(s) sans correspondance PCG : elles restent classees NON_CLASSE et ne doivent pas etre utilisees dans des etats financiers definitifs.</p>}
-          {anomalies.length > 0 && <p>{anomalies.length} ecriture(s) dont les totaux sont incoherents. Verifier les pieces justificatives et la comptabilisation d'origine.</p>}
+          {anomalyRows.length > 0 && <p>{anomalyRows.length} ecriture(s) dont les totaux sont incoherents. Verifier les pieces justificatives et la comptabilisation d'origine.</p>}
         </section>
       )}
       {canManage && unmapped.length > 0 && <section className="card section">
         <h2>Imputer les comptes non classes</h2>
         <p className="muted">L'imputation manuelle doit reposer sur une piece justificative et sur la nature economique de la charge.</p>
-        {unmapped.map((r: any, index: number) => <FormDialog title="Affecter un compte comptable" buttonLabel="Confirmer l’imputation"><form key={r.account_key + index} action={assignAccountMapping} className="form">
+        {unmapped.map((r: any, index: number) => <FormDialog key={r.account_key + index} title="Affecter un compte comptable" buttonLabel="Confirmer l’imputation"><form action={assignAccountMapping} className="form">
           <input type="hidden" name="legacy_account_key" value={r.account_key} />
           <div className="field"><label>Nom du compte MAGNISA</label><p>{r.account_label || "Compte sans libellé"}</p></div>
           <div className="field"><label>Compte PCG 2005</label><select name="pcg_code" defaultValue={suggestPcgCode(r.account_label || "", r.account_key || "")} required>
@@ -214,15 +217,15 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
       <section className="section">
         <h2>Grand livre - écritures détaillées</h2>
         <p className="muted">Lignes réellement enregistrées, paginées par identifiant unique stable. La balance reste calculée séparément sur toutes les écritures.</p>
-        {ledgerLines.length === 1000 && <p role="alert">Affichage limité à 1 000 lignes : ce tableau n'est pas un grand livre exhaustif. Prévoir une extraction paginée pour les clôtures.</p>}
+        {ledgerRows.length === 1000 && <p role="alert">Affichage limité à 1 000 lignes : ce tableau n'est pas un grand livre exhaustif. Prévoir une extraction paginée pour les clôtures.</p>}
         <form method="get" className="form"><div className="field"><label>Compte interne (facultatif)</label><input name="ledger_account" defaultValue={ledgerAccount} placeholder="Tous les comptes" /></div><button className="button">Filtrer le grand livre</button></form>
         <div className="actions">
           {ledgerPage>1 && <a className="button" href={`/comptabilite?ledger_page=${ledgerPage-1}&ledger_account=${encodeURIComponent(ledgerAccount)}`}>Page précédente</a>}
           {ledgerPage*pageSize<(ledgerCount??0) && <a className="button" href={`/comptabilite?ledger_page=${ledgerPage+1}&ledger_account=${encodeURIComponent(ledgerAccount)}`}>Page suivante</a>}
         </div>
-        {!ledgerLines.length ? <p>Aucune ligne comptable pour cette page.</p> : <div className="tableWrap"><table>
+        {!ledgerRows.length ? <p>Aucune ligne comptable pour cette page.</p> : <div className="tableWrap"><table>
           <thead><tr><th>Date</th><th>Pièce</th><th>Compte</th><th>Libellé</th><th className="right">Débit</th><th className="right">Crédit</th></tr></thead>
-          <tbody>{(ledgerLines as any[]).map((line:any)=>{const entry=Array.isArray(line.journal_entries)?line.journal_entries[0]:line.journal_entries;return <tr key={line.id}>
+          <tbody>{(ledgerRows as any[]).map((line:any)=>{const entry=Array.isArray(line.journal_entries)?line.journal_entries[0]:line.journal_entries;return <tr key={line.id}>
             <td>{entry?.entry_date || ""}</td><td>{entry?.reference || ""}</td><td>{line.account_key}</td><td>{line.account_label || entry?.description || ""}</td><td className="right">{money(line.debit,currency)}</td><td className="right">{money(line.credit,currency)}</td>
           </tr>})}</tbody>
         </table></div>}
@@ -231,7 +234,7 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
         <h2>Journal des operations</h2>
         <div className="tableWrap"><table>
           <thead><tr><th>Date</th><th>Reference</th><th>Description</th><th>Statut</th><th className="right">Debit</th><th className="right">Credit</th></tr></thead>
-          <tbody>{entries.map((entry: any) => (
+          <tbody>{entryRows.map((entry: any) => (
             <tr key={entry.id}><td>{entry.entry_date}</td><td>{entry.reference}</td>
               <td>{entry.description} <a href={`/comptabilite?reversal_id=${entry.id}`}>Prévisualiser contrepassation</a></td><td>{entry.status}</td>
               <td className="right">{money(entry.total_debit, currency)}</td>
