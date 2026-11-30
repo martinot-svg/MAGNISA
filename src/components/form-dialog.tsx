@@ -87,6 +87,12 @@ export function FormDialog({
     requestAnimationFrame(() => openerRef.current?.focus());
   }, [isBusy]);
 
+  const openDialog = useCallback(() => {
+    setError(null);
+    setSuccess(false);
+    setOpen(true);
+  }, []);
+
   const wrapAction = useCallback((action: ServerAction, propagateErrors = false): ServerAction => async (formData) => {
     setErrorReady(false);
     await executeFormDialogAction(action, formData, pendingRef, {
@@ -178,14 +184,11 @@ export function FormDialog({
         type="button"
         className={buttonClassName}
         data-form-dialog-hydrated={hydrated ? "true" : "false"}
-        onClick={() => {
-          // This is a standalone button (type="button"). Do not cancel or
-          // stop the native click: allowing normal event propagation keeps
-          // the opener reliable after hard navigation and client hydration.
-          setError(null);
-          setSuccess(false);
-          setOpen(true);
-        }}
+        // Capture pointer activation as well as click activation. This keeps
+        // the dialog opener reliable when nested server-action forms and
+        // delegated click handlers coexist on hard-navigation routes.
+        onPointerUpCapture={openDialog}
+        onClick={openDialog}
         aria-haspopup="dialog"
         aria-expanded={open}
       >

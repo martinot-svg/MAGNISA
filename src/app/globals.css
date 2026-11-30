@@ -354,3 +354,49 @@
     grid-template-columns:minmax(0,1fr);
   }
 }
+
+
+/* Definitive mobile signup order: target field IDs, not fragile child positions. */
+@media (max-width: 768px) {
+  .auth.authPremium:has(.signup-grid) .signup-grid {
+    display: grid !important;
+    grid-template-columns: repeat(42, minmax(0, 1fr)) !important;
+    grid-auto-flow: row !important;
+    align-items: start;
+  }
+  .auth.authPremium:has(.signup-grid) .signup-country-phone-row,
+  .auth.authPremium:has(.signup-grid) .signup-residence-grid { display: contents !important; }
+  .auth.authPremium:has(.signup-grid) .signup-grid > .field:has(#signup-last-name) {
+    grid-column: 1 / 43 !important; grid-row: 1 !important;
+  }
+  .auth.authPremium:has(.signup-grid) .signup-grid > .field:has(#signup-first-name) {
+    grid-column: 1 / 43 !important; grid-row: 2 !important;
+  }
+  .auth.authPremium:has(.signup-grid) .signup-grid > .field:has(#signup-birth-date) {
+    grid-column: 1 / 22 !important; grid-row: 3 !important;
+  }
+  .auth.authPremium:has(.signup-grid) .signup-residence-country-field {
+    grid-column: 22 / 43 !important; grid-row: 3 !important;
+  }
+  .auth.authPremium:has(.signup-grid) .signup-grid > .field:has(#signup-username) {
+    grid-column: 1 / 43 !important; grid-row: 4 !important;
+  }
+  .auth.authPremium:has(.signup-grid) .signup-grid .signup-phone-field {
+    grid-column: 1 / 43 !important; grid-row: 5 !important;
+  }
+  .auth.authPremium:has(.signup-grid) .signup-residence-grid > .field:has(#signup-region) {
+    grid-column: 1 / 43 !important; grid-row: 6 !important;
+  }
+  .auth.authPremium:has(.signup-grid) .signup-residence-grid > .field:has(#signup-locality) {
+    grid-column: 1 / 43 !important; grid-row: 7 !important;
+  }
+  .auth.authPremium:has(.signup-grid) .signup-grid > .field:has(#signup-email) {
+    grid-column: 1 / 43 !important; grid-row: 8 !important;
+  }
+  .auth.authPremium:has(.signup-grid) .signup-grid > .field:has(.signup-majority-label) {
+    grid-column: 1 / 43 !important; grid-row: 9 !important;
+  }
+  .auth.authPremium:has(.signup-grid) .signup-phone-row-synced {
+    grid-template-columns: minmax(76px, .7fr) minmax(84px, .8fr) minmax(0, 1.7fr);
+  }
+}
