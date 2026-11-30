@@ -187,7 +187,7 @@ export function FormDialog({
         // Capture pointer activation as well as click activation. This keeps
         // the dialog opener reliable when nested server-action forms and
         // delegated click handlers coexist on hard-navigation routes.
-        onPointerDownCapture={openDialog}
+        onPointerUpCapture={openDialog}
         onClick={openDialog}
         aria-haspopup="dialog"
         aria-expanded={open}
