@@ -1,7 +1,6 @@
 "use client";
 
 import { Children, cloneElement, createContext, Fragment, isValidElement, useCallback, useContext, useEffect, useMemo, useRef, useState, useTransition, type ReactElement, type ReactNode } from "react";
-import { flushSync } from "react-dom";
 import { ModalFrame } from "@/components/modal-frame";
 import { useRouter } from "next/navigation";
 import { executeFormDialogAction, type FormDialogServerAction } from "@/lib/form-dialog-action";
@@ -76,24 +75,10 @@ export function FormDialog({
   const openerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    const opener = openerRef.current;
-    if (!opener) return;
-
-    // Bind the opener directly after hydration in the capture phase. This
-    // avoids losing the open action when nested server-action forms or parent
-    // client handlers intercept React's delegated click event.
-    const handleOpen = (event: MouseEvent) => {
-      event.preventDefault();
-      event.stopPropagation();
-      flushSync(() => {
-        setError(null);
-        setSuccess(false);
-        setOpen(true);
-      });
-    };
-    opener.addEventListener("click", handleOpen, true);
+    // Keep an explicit hydration marker for browser tests and assistive
+    // automation. The opener itself uses React's declarative click handler
+    // below, so its behavior is bound to the same rendered button instance.
     setHydrated(true);
-    return () => opener.removeEventListener("click", handleOpen, true);
   }, []);
 
   const close = useCallback(() => {
@@ -193,6 +178,13 @@ export function FormDialog({
         type="button"
         className={buttonClassName}
         data-form-dialog-hydrated={hydrated ? "true" : "false"}
+        onClick={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          setError(null);
+          setSuccess(false);
+          setOpen(true);
+        }}
         aria-haspopup="dialog"
         aria-expanded={open}
       >
