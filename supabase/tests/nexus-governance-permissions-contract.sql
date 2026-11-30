@@ -71,6 +71,20 @@ BEGIN
 END;
 $contract$;
 
+-- The auth.users insert trigger enforces the private signup-age gate.
+-- Stage isolated, valid fixtures so this contract reaches its NEXUS assertions.
+INSERT INTO private.magnisa_signup_age_pending (
+  email, birth_date, majority_confirmed_at, expires_at
+) VALUES
+  ('nexus-blocked-admin@magnisa.test', DATE '1990-01-01', now(), now() + interval '15 minutes'),
+  ('nexus-allowed-admin@magnisa.test', DATE '1990-01-01', now(), now() + interval '15 minutes'),
+  ('nexus-target-admin@magnisa.test', DATE '1990-01-01', now(), now() + interval '15 minutes'),
+  ('nexus-target-sales@magnisa.test', DATE '1990-01-01', now(), now() + interval '15 minutes')
+ON CONFLICT (email) DO UPDATE SET
+  birth_date = EXCLUDED.birth_date,
+  majority_confirmed_at = EXCLUDED.majority_confirmed_at,
+  expires_at = EXCLUDED.expires_at;
+
 INSERT INTO auth.users (
   id, email, email_confirmed_at, created_at, updated_at,
   raw_user_meta_data, raw_app_meta_data
