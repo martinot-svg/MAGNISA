@@ -156,9 +156,12 @@ describe("MAGNISA signup mobile identity layout", () => {
     expect(source).toContain('placeholder="Mandelo"');
   });
 
-  it("keeps birth date and residence country on the same mobile row", () => {
-    expect(styles).toContain(".signup-grid>.field:has(#signup-birth-date){\n    grid-column:1/22;\n    grid-row:2;");
-    expect(styles).toContain(".signup-residence-country-field{\n    grid-column:22/43;\n    grid-row:2;");
+  it("places first name on mobile row two and birth date with residence country on row three", () => {
+    expect(styles).toContain(`.signup-grid>.field:nth-child(2){
+    grid-column:1/43;
+    grid-row:2;`);
+    expect(styles).toContain(".signup-grid>.field:has(#signup-birth-date){\n    grid-column:1/22;\n    grid-row:3;");
+    expect(styles).toContain(".signup-residence-country-field{\n    grid-column:22/43;\n    grid-row:3;");
   });
 
   it("keeps locality search results as full-width vertical rows", () => {
