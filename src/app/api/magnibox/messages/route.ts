@@ -39,13 +39,14 @@ async function syncHistory(
   items: ReturnType<typeof mailSummary>[],
 ) {
   const { supabase, organizationId, user } = ctx;
-  const { data: customers = [] } = await supabase
+  const { data: customerData } = await supabase
     .from("customers")
     .select("id,name,email")
     .eq("organization_id", organizationId)
     .eq("is_active", true)
     .not("email", "is", null);
 
+  const customers = customerData ?? [];
   const customerMap = new Map(
     (customers as Array<{ id: string; name: string; email: string }>).map((c) => [
       String(c.email || "").trim().toLowerCase(),
