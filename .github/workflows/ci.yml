@@ -116,6 +116,15 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
+      - name: ESLint application, scripts and tests
+        run: |
+          set -euo pipefail
+          npm exec --yes --package=eslint@9.39.1 --package=eslint-config-next@15.5.29 -- sh -c '
+            ESLINT_REAL="$(readlink -f "$(command -v eslint)")"
+            export NODE_PATH="$(dirname "$(dirname "$(dirname "$ESLINT_REAL")")")"
+            eslint . --max-warnings=0
+          '
+
       - name: Validate production migration scripts syntax
         run: |
           bash -n scripts/ci/check-production-migration-history.sh
