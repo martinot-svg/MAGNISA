@@ -8,12 +8,14 @@
     "start": "next start",
     "lint": "tsc --noEmit",
     "test": "vitest run",
-    "prebuild": "node scripts/ci/check-next-swc-lockfile.mjs",
+    "prebuild": "npm run audit:production && node scripts/ci/check-next-swc-lockfile.mjs",
     "test:magnibox:integration": "node scripts/magnibox/attachment-worker-integration.mjs",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "db:dev": "prisma migrate dev",
-    "db:seed": "tsx prisma/seed.ts"
+    "db:seed": "tsx prisma/seed.ts",
+    "lint:eslint": "eslint .",
+    "audit:production": "npm audit --omit=dev --audit-level=high"
   },
   "dependencies": {
     "@prisma/client": "^6.19.0",
@@ -40,7 +42,9 @@
     "prisma": "^6.19.0",
     "tsx": "^4.20.6",
     "typescript": "^5.9.2",
-    "vitest": "^4.1.12"
+    "vitest": "^4.1.12",
+    "eslint": "9.39.5",
+    "eslint-config-next": "15.5.29"
   },
   "engines": {
     "node": "22.x"
