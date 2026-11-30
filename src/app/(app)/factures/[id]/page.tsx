@@ -13,12 +13,13 @@ import Link from "next/link";
 
 export default async function InvoiceDetail({params}:{params:Promise<{id:string}>}){
  const {id}=await params;const ctx=await requireOrganization();await requirePermission(ctx,"billing.view");const {supabase,organizationId}=ctx;
- const [{data:i},{data:lines=[]},{data:org},{data:services=[]}]=await Promise.all([
+ const [{data:i},{data:lineData},{data:org},{data:services=[]}]=await Promise.all([
   supabase.from("invoices").select("*,customers(name,email)").eq("organization_id",organizationId).eq("id",id).maybeSingle(),
   supabase.from("invoice_lines").select("*").eq("organization_id",organizationId).eq("invoice_id",id).order("sort_order"),
   supabase.from("organizations").select("currency").eq("id",organizationId).single(),
   supabase.from("services").select("id,name").eq("organization_id",organizationId).eq("is_active",true).order("name")
  ]);
+ const lines = lineData ?? [];
  if(!i)notFound();
  const merchandiseLineIds=(lines as any[]).filter(l=>l.line_kind==="merchandise").map(l=>l.id);
  const [{data:creditNotes=[]},{data:financialAccounts=[]},{data:stockReturnLines=[]}] = await Promise.all([
