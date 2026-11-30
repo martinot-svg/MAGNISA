@@ -117,18 +117,7 @@ jobs:
         run: npm ci --no-audit --no-fund
 
       - name: ESLint application, scripts and tests
-        run: |
-          set -euo pipefail
-          npm exec --yes --package=eslint@9.39.5 --package=eslint-config-next@15.5.29 -- sh -c '
-            ESLINT_REAL="$(readlink -f "$(command -v eslint)")"
-            NPM_EXEC_MODULES="$(dirname "$(dirname "$(dirname "$ESLINT_REAL")")")"
-            export NODE_PATH="$NPM_EXEC_MODULES:$PWD/node_modules"
-            test -e "$PWD/node_modules/eslint" || ln -s "$NPM_EXEC_MODULES/eslint" "$PWD/node_modules/eslint"
-            test -e "$PWD/node_modules/eslint-config-next" || ln -s "$NPM_EXEC_MODULES/eslint-config-next" "$PWD/node_modules/eslint-config-next"
-            echo "NODE_PATH=$NODE_PATH" >> "$GITHUB_ENV"
-            eslint .
-          '
-
+        run: npm run lint:eslint
       - name: Validate production migration scripts syntax
         run: |
           bash -n scripts/ci/check-production-migration-history.sh
