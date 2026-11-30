@@ -288,3 +288,24 @@
   .auth.authPremium:has(.signup-grid){max-width:calc(100% - 28px);padding:24px}
   .auth.authPremium:has(.signup-grid) .signup-grid .field{padding-inline:0}
 }
+
+
+/* Signup mobile: keep international dial code, national prefix and subscriber
+   number on one horizontal line, including narrow phone viewports. */
+@media(max-width:768px){
+  .auth.authPremium:has(.signup-grid) .signup-phone-row-synced{
+    grid-template-columns:minmax(76px,.7fr) minmax(84px,.8fr) minmax(0,1.7fr);
+    gap:8px;align-items:end;
+  }
+  .auth.authPremium:has(.signup-grid) .signup-phone-row-synced>*{min-width:0}
+  .auth.authPremium:has(.signup-grid) .signup-phone-row-synced input,
+  .auth.authPremium:has(.signup-grid) .signup-phone-row-synced select{
+    box-sizing:border-box;width:100%;min-width:0;padding-inline:7px;font-size:13px;
+  }
+  .auth.authPremium:has(.signup-grid) .signup-phone-field-label{
+    font-size:10px;line-height:1.25;min-height:25px;display:flex;align-items:flex-end;
+  }
+  .auth.authPremium:has(.signup-grid) .signup-phone-dial-code output{
+    box-sizing:border-box;width:100%;min-width:0;min-height:42px;padding-inline:7px;font-size:13px;
+  }
+}
