@@ -26,7 +26,7 @@ END $$;
 
 -- FK indexes are validated by their indexed columns, not by generated names.
 -- PostgreSQL/Supabase-generated suffixes can change across clean replays.
-DO $
+DO $$
 DECLARE
   v_uncovered text[];
 BEGIN
@@ -55,7 +55,7 @@ BEGIN
   IF v_uncovered IS NOT NULL THEN
     RAISE EXCEPTION 'Foreign keys lack a valid leading-column index: %', array_to_string(v_uncovered, ', ');
   END IF;
-END $;
+END $$;
 
 -- A referenced unique/primary/exclusion constraint must retain its backing index.
 DO $$
