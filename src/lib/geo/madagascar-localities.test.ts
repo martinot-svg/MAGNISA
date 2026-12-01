@@ -27,6 +27,11 @@ describe("Madagascar national locality suggestions", () => {
     expect(options.every(item => item.ref.startsWith("c:"))).toBe(true);
     expect(suggestMadagascarLocalities("916", "", 20).every(item => item.district !== "Atsimo-Andrefana")).toBe(true);
   });
+  it("sorts initial commune suggestions alphabetically and deterministically", () => {
+    const options = suggestMadagascarLocalities("908", "", 20);
+    const names = options.map(item => item.name);
+    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, "fr")));
+  });
   it("handles accents, one-character searches and bounded initial commune browsing", () => {
     const initial = suggestMadagascarLocalities("908", "", 30);
     expect(initial.length).toBeGreaterThan(0);
