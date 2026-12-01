@@ -26,6 +26,7 @@ export default function Signup() {
   const [regionQuery, setRegionQuery] = useState("");
   const [regionOpen, setRegionOpen] = useState(false);
   const [regionOptions, setRegionOptions] = useState<Array<{ code: string; name: string }>>([]);
+  const [manualRegion, setManualRegion] = useState(false);
   const [locality, setLocality] = useState("");
   const [localityQuery, setLocalityQuery] = useState("");
   const [localityOpen, setLocalityOpen] = useState(false);
@@ -62,6 +63,7 @@ export default function Signup() {
   useEffect(() => {
     if (residenceCountry === "MG") {
       setRegionOptions(REGISTRATION_REGIONS.map(item => ({ code: item.code, name: item.name })));
+      setManualRegion(false);
       return;
     }
     const controller = new AbortController();
@@ -71,7 +73,9 @@ export default function Signup() {
         response.ok ? response.json() : Promise.resolve({ results: [], coverage: false }))
       .then(payload => {
         if (!controller.signal.aborted) {
-          setRegionOptions(Array.isArray(payload.results) ? payload.results : []);
+          const options = Array.isArray(payload.results) ? payload.results : [];
+          setRegionOptions(options);
+          setManualRegion(options.length === 0);
         }
       })
       .catch(() => { if (!controller.signal.aborted) setRegionOptions([]); });
@@ -182,7 +186,7 @@ export default function Signup() {
                   aria-selected={item.iso2 === residenceCountry} key={item.iso2}
                   onClick={() => {
                     const country = item.iso2;
-                    setResidenceCountry(country); setPhonePrefix(getSignupPhonePrefixes(country)[0] || "");
+                    setResidenceCountry(country); setManualRegion(false); setPhonePrefix(getSignupPhonePrefixes(country)[0] || "");
                     setPhoneNational(""); setRegion(""); setLocality(""); setLocalityRef(""); setLocalityQuery(""); setLocalityOpen(false);
                     setSuggestions([]); setResidenceCountryQuery(""); setResidenceCountryOpen(false);
                   }}>
@@ -230,7 +234,7 @@ export default function Signup() {
         <div className="signup-residence-grid">
         <div className="field">
           <label htmlFor="signup-region">Région / Province / État de résidence</label>
-          {(residenceCountry === "MG" || regionOptions.length > 0) ? (
+          {(residenceCountry === "MG" || regionOptions.length > 0) && !manualRegion ? (
             <>
               {residenceCountry === "MG" && <input type="hidden" name="residence_region_code" value={region} />}
               <input type="hidden" name="residence_region_name" value={selectedResidenceRegionName} />
@@ -254,10 +258,13 @@ export default function Signup() {
                       item.name.toLocaleLowerCase("fr").includes(regionQuery.trim().toLocaleLowerCase("fr")))
                       .map(item => <button type="button" role="option" aria-selected={item.code === region}
                         key={item.code} onClick={() => {
-                          setRegion(item.code); setLocality(""); setLocalityRef(""); setLocalityQuery(""); setLocalityOpen(false); setSuggestions([]);
+                          setRegion(item.code); setManualRegion(false); setLocality(""); setLocalityRef(""); setLocalityQuery(""); setLocalityOpen(false); setSuggestions([]);
                           setRegionQuery(""); setRegionOpen(false);
                         }}>{item.name}</button>)}
                   </div>
+                  <button type="button" onClick={() => { setManualRegion(true); setRegion(""); setLocality(""); setLocalityRef(""); setLocalityQuery(""); setLocalityOpen(false); setSuggestions([]); }}>
+                    Saisir une autre région
+                  </button>
                 </div>}
               </div>
             </>
@@ -267,6 +274,9 @@ export default function Signup() {
                 autoComplete="address-level1" value={region} onChange={e => {
                   setRegion(e.target.value); setLocality(""); setLocalityRef(""); setLocalityQuery(""); setLocalityOpen(false); setSuggestions([]);
                 }} placeholder="Saisir votre région, province ou État" />
+              {regionOptions.length > 0 && <button type="button" onClick={() => { setManualRegion(false); setRegion(""); }}>
+                Choisir dans la liste
+              </button>}
             </>
           )}
         </div>
