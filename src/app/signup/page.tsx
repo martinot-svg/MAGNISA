@@ -26,7 +26,6 @@ export default function Signup() {
   const [regionQuery, setRegionQuery] = useState("");
   const [regionOpen, setRegionOpen] = useState(false);
   const [regionOptions, setRegionOptions] = useState<Array<{ code: string; name: string }>>([]);
-  const [regionCoverage, setRegionCoverage] = useState(true);
   const [locality, setLocality] = useState("");
   const [localityQuery, setLocalityQuery] = useState("");
   const [localityOpen, setLocalityOpen] = useState(false);
@@ -63,22 +62,19 @@ export default function Signup() {
   useEffect(() => {
     if (residenceCountry === "MG") {
       setRegionOptions(REGISTRATION_REGIONS.map(item => ({ code: item.code, name: item.name })));
-      setRegionCoverage(true);
       return;
     }
     const controller = new AbortController();
     setRegionOptions([]);
-    setRegionCoverage(false);
     fetch(`/api/geography?kind=regions&country=${encodeURIComponent(residenceCountry)}`, { signal: controller.signal })
       .then((response): Promise<{ results: Array<{ code: string; name: string }>; coverage: boolean }> =>
         response.ok ? response.json() : Promise.resolve({ results: [], coverage: false }))
       .then(payload => {
         if (!controller.signal.aborted) {
           setRegionOptions(Array.isArray(payload.results) ? payload.results : []);
-          setRegionCoverage(payload.coverage === true);
         }
       })
-      .catch(() => { if (!controller.signal.aborted) setRegionCoverage(false); });
+      .catch(() => { if (!controller.signal.aborted) setRegionOptions([]); });
     return () => controller.abort();
   }, [residenceCountry]);
 
@@ -271,7 +267,6 @@ export default function Signup() {
                 autoComplete="address-level1" value={region} onChange={e => {
                   setRegion(e.target.value); setLocality(""); setLocalityRef(""); setLocalityQuery(""); setLocalityOpen(false); setSuggestions([]);
                 }} placeholder="Saisir votre région, province ou État" />
-              {!regionCoverage && <small role="status">Liste de régions indisponible pour ce pays : saisie manuelle possible.</small>}
             </>
           )}
         </div>
