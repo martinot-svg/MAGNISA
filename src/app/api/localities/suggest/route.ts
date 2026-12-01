@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
     ? REGISTRATION_REGIONS.find(item => item.code === regionCode)
     : undefined;
 
-  // Garde 2 — un code de région fourni mais inconnu est une erreur client.
+  // Garde — un code de région fourni mais inconnu est une erreur client.
   if (regionCode && !region) {
     return NextResponse.json({ results: [], coverage: false }, { status: 400 });
   }

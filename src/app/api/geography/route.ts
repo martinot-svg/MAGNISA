@@ -108,6 +108,8 @@ export async function GET(request: NextRequest) {
   // absents du seuil de population de cities500.
   const bundledCities = getCities(country, regionName) || [];
   for (const name of bundledCities) {
+    // On n'utilise le catalogue bundled que si la région a été résolue
+    // canoniquement, sinon on risquerait de mélanger des villes hors région.
     if (selectedRegion && normalize(regionName) !== normalize(selectedRegion) && !regionCode) continue;
     if (needle && !normalize(name).includes(needle)) continue;
     const key = normalize(name);
