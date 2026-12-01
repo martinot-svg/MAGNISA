@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { SIGNUP_PHONE_COUNTRIES } from "@/lib/auth/phone";
 
 type Option = { code: string; name: string };
@@ -37,10 +37,27 @@ export function GeographicAddressFields({
   const [streetAddress, setStreetAddress] = useState(defaultAddress);
   const [suggestions, setSuggestions] = useState<Locality[]>([]);
   const [loading, setLoading] = useState(false);
+  const parsedDefaultAddress = useRef(false);
   const countries = useMemo(() => SIGNUP_PHONE_COUNTRIES.map(item => ({
     ...item, name: new Intl.DisplayNames(["fr"], { type: "region" }).of(item.iso2) || item.iso2,
   })).sort((a,b)=>a.name.localeCompare(b.name,"fr")), []);
   const selectedRegionName = regions.find(item => item.code === region)?.name || region;
+  useEffect(() => {
+    if (parsedDefaultAddress.current || !addressName || !defaultAddress.trim()) return;
+    const parts = defaultAddress.split(",").map(part => part.trim()).filter(Boolean);
+    if (parts.length < 3) return;
+    const countryPart = parts[parts.length - 1];
+    const matchedCountry = countries.find(item =>
+      item.name.localeCompare(countryPart, "fr", { sensitivity: "base" }) === 0 ||
+      item.iso2.localeCompare(countryPart, "fr", { sensitivity: "base" }) === 0
+    );
+    if (!matchedCountry) return;
+    parsedDefaultAddress.current = true;
+    setCountry(matchedCountry.iso2);
+    setRegion(parts[parts.length - 2]);
+    setLocality(parts[parts.length - 3]);
+    setStreetAddress(parts.slice(0, -3).join(", "));
+  }, [addressName, defaultAddress, countries]);
   const selectedCountryName = countries.find(item => item.iso2 === country)?.name || country;
   const combinedAddress = [streetAddress.trim(), locality.trim(), selectedRegionName.trim(), selectedCountryName.trim()]
     .filter(Boolean).join(", ");
@@ -90,8 +107,8 @@ export function GeographicAddressFields({
       </select>
     </div>
     <div className="field">
-      <label htmlFor={addressName ? "geo-address-region" : "geo-region"}>Région / Province / État</label>
-      <input id={addressName ? "geo-address-region-filter" : "geo-region"} type="search" value={regionQuery} disabled={disabled} onChange={e=>setRegionQuery(e.target.value)}
+      <label htmlFor={addressName ? "geo-address-region" : "geo-region-choice"}>Région / Province / État</label>
+      <input id={addressName ? "geo-address-region-filter" : "geo-region-filter"} type="search" aria-label="Filtrer les régions" value={regionQuery} disabled={disabled} onChange={e=>setRegionQuery(e.target.value)}
         placeholder="Filtrer les régions…" />
       {regions.length ? <select id={addressName ? "geo-address-region" : "geo-region-choice"} value={region} required disabled={disabled} onChange={e=>{
         setRegion(e.target.value); setLocality(""); setLocalityQuery(""); setSuggestions([]);
