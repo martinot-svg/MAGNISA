@@ -18,6 +18,7 @@ export function GeographicAddressFields({
   disabled = false,
   onAddressChange,
   onLocalityChange,
+  onRegionChange,
 }: {
   countryName?: string;
   regionName?: string;
@@ -31,6 +32,7 @@ export function GeographicAddressFields({
   disabled?: boolean;
   onAddressChange?: (value: string) => void;
   onLocalityChange?: (value: string) => void;
+  onRegionChange?: (value: string) => void;
 }) {
   const [country, setCountry] = useState(defaultCountry);
   const [region, setRegion] = useState(defaultRegion);
@@ -91,6 +93,10 @@ export function GeographicAddressFields({
   useEffect(() => {
     onLocalityChange?.(locality);
   }, [locality, onLocalityChange]);
+
+  useEffect(() => {
+    onRegionChange?.(selectedRegionName);
+  }, [selectedRegionName, onRegionChange]);
 
   useEffect(() => {
     const controller = new AbortController();
