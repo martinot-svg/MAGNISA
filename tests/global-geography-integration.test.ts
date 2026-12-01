@@ -10,6 +10,18 @@ describe("Worldwide geographic address integration", () => {
   const schema = readFileSync("src/lib/company/onboarding-schema.ts", "utf8");
   const action = readFileSync("src/server/actions/company-onboarding.ts", "utf8");
   const migration = readFileSync("supabase/migrations/20261201100000_global_company_onboarding_geography.sql", "utf8");
+  const geographyRoute = readFileSync("src/app/api/geography/route.ts", "utf8");
+  const signup = readFileSync("src/app/signup/page.tsx", "utf8");
+
+  it("loads the complete country catalogue independently from telephone metadata", () => {
+    expect(geographyRoute).toContain('kind === "countries"');
+    expect(geographyRoute).toContain("getCountries()");
+    expect(fields).toContain('/api/geography?kind=countries');
+    expect(wizard).toContain('/api/geography?kind=countries');
+    expect(signup).toContain('/api/geography?kind=countries');
+    expect(signup).toContain('name="phone_country" value={phoneCountry}');
+    expect(signup).toContain('value={phoneCountry} onChange');
+  });
 
   it("reuses the shared selector for customer create/edit and company settings addresses", () => {
     expect(clients).toContain('<GeographicAddressFields addressName="address"');
