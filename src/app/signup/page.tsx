@@ -118,8 +118,8 @@ export default function Signup() {
     const timeout = setTimeout(() => {
       const endpoint = residenceCountry === "MG" ? "/api/localities/suggest" : "/api/geography";
       const q = new URLSearchParams(residenceCountry === "MG"
-        ? { ...(region ? { region } : {}), q: localityQuery.trim() }
-        : { kind: "cities", country: residenceCountry, ...(region ? { region } : {}), q: localityQuery.trim() });
+        ? { region, q: localityQuery.trim() }
+        : { kind: "cities", country: residenceCountry, region, q: localityQuery.trim() });
       fetch(`${endpoint}?${q}`, { signal: controller.signal })
         .then(response => response.ok ? response.json() : { results: [] as LocalitySuggestion[] })
         .then(payload => { if (!controller.signal.aborted) setSuggestions(Array.isArray(payload.results) ? payload.results : []); })
