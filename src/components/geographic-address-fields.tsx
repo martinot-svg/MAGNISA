@@ -6,9 +6,25 @@ import { SIGNUP_PHONE_COUNTRIES } from "@/lib/auth/phone";
 type Option = { code: string; name: string };
 type Locality = { ref: string; name: string; commune: string; district: string; type: "city" | "commune" | "fokontany" };
 
-export function GeographicAddressFields({ countryName = "residence_country_iso2", regionName = "residence_region_name", localityName = "residence_locality_name", defaultCountry = "MG", defaultRegion = "", defaultLocality = "" }: {
-  countryName?: string; regionName?: string; localityName?: string;
-  defaultCountry?: string; defaultRegion?: string; defaultLocality?: string;
+export function GeographicAddressFields({
+  countryName = "residence_country_iso2",
+  regionName = "residence_region_name",
+  localityName = "residence_locality_name",
+  defaultCountry = "MG",
+  defaultRegion = "",
+  defaultLocality = "",
+  addressName,
+  defaultAddress = "",
+}: {
+  countryName?: string;
+  regionName?: string;
+  localityName?: string;
+  defaultCountry?: string;
+  defaultRegion?: string;
+  defaultLocality?: string;
+  /** When set, persist the structured parts into an existing single address column. */
+  addressName?: string;
+  defaultAddress?: string;
 }) {
   const [country, setCountry] = useState(defaultCountry);
   const [region, setRegion] = useState(defaultRegion);
@@ -16,11 +32,16 @@ export function GeographicAddressFields({ countryName = "residence_country_iso2"
   const [regionQuery, setRegionQuery] = useState("");
   const [locality, setLocality] = useState(defaultLocality);
   const [localityQuery, setLocalityQuery] = useState("");
+  const [streetAddress, setStreetAddress] = useState(defaultAddress);
   const [suggestions, setSuggestions] = useState<Locality[]>([]);
   const [loading, setLoading] = useState(false);
   const countries = useMemo(() => SIGNUP_PHONE_COUNTRIES.map(item => ({
     ...item, name: new Intl.DisplayNames(["fr"], { type: "region" }).of(item.iso2) || item.iso2,
   })).sort((a,b)=>a.name.localeCompare(b.name,"fr")), []);
+  const selectedRegionName = regions.find(item => item.code === region)?.name || region;
+  const selectedCountryName = countries.find(item => item.iso2 === country)?.name || country;
+  const combinedAddress = [streetAddress.trim(), locality.trim(), selectedRegionName.trim(), selectedCountryName.trim()]
+    .filter(Boolean).join(", ");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -59,29 +80,29 @@ export function GeographicAddressFields({ countryName = "residence_country_iso2"
 
   return <div className="form">
     <div className="field">
-      <label htmlFor="geo-country">Pays</label>
-      <select id="geo-country" name={countryName} value={country} required onChange={e => {
+      <label htmlFor={addressName ? "geo-address-country" : "geo-country"}>Pays</label>
+      <select id={addressName ? "geo-address-country" : "geo-country"} name={addressName ? undefined : countryName} value={country} required onChange={e => {
         setCountry(e.target.value); setRegion(""); setLocality(""); setLocalityQuery(""); setSuggestions([]);
       }}>
         {countries.map(item => <option key={item.iso2} value={item.iso2}>{item.name}</option>)}
       </select>
     </div>
     <div className="field">
-      <label htmlFor="geo-region">Région / Province / État</label>
-      <input id="geo-region" type="search" value={regionQuery} onChange={e=>setRegionQuery(e.target.value)}
+      <label htmlFor={addressName ? "geo-address-region" : "geo-region"}>Région / Province / État</label>
+      <input id={addressName ? "geo-address-region-filter" : "geo-region"} type="search" value={regionQuery} onChange={e=>setRegionQuery(e.target.value)}
         placeholder="Filtrer les régions…" />
-      <select id="geo-region-choice" value={region} required onChange={e=>{
+      <select id={addressName ? "geo-address-region" : "geo-region-choice"} name={addressName ? undefined : undefined} value={region} required onChange={e=>{
         setRegion(e.target.value); setLocality(""); setLocalityQuery(""); setSuggestions([]);
       }}>
         <option value="">Sélectionner une région</option>
         {regions.filter(item=>!regionQuery || item.name.toLocaleLowerCase("fr").includes(regionQuery.toLocaleLowerCase("fr")))
           .map(item=><option key={item.code} value={item.code}>{item.name}</option>)}
       </select>
-      <input type="hidden" name={regionName} value={regions.find(item=>item.code===region)?.name || region} />
+      {!addressName && <input type="hidden" name={regionName} value={selectedRegionName} />}
     </div>
     <div className="field">
-      <label htmlFor="geo-locality">Ville / Localité</label>
-      <input id="geo-locality" name={localityName} value={locality} required minLength={2} maxLength={160}
+      <label htmlFor={addressName ? "geo-address-locality" : "geo-locality"}>Ville / Localité</label>
+      <input id={addressName ? "geo-address-locality" : "geo-locality"} name={addressName ? undefined : localityName} value={locality} required minLength={2} maxLength={160}
         disabled={!region} placeholder="Saisir ou rechercher une ville"
         onChange={e=>{setLocality(e.target.value);setLocalityQuery(e.target.value);}}
         onFocus={()=>setLocalityQuery(locality)} />
@@ -98,5 +119,13 @@ export function GeographicAddressFields({ countryName = "residence_country_iso2"
         </div>
       </div>}
     </div>
+    {addressName && <>
+      <div className="field">
+        <label htmlFor="geo-street-address">Adresse / rue / complément</label>
+        <textarea id="geo-street-address" value={streetAddress} maxLength={500}
+          onChange={e=>setStreetAddress(e.target.value)} placeholder="Numéro, rue, quartier, bâtiment…" />
+      </div>
+      <input type="hidden" name={addressName} value={combinedAddress} />
+    </>}
   </div>;
 }
