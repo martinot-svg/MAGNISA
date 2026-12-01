@@ -32,11 +32,11 @@ describe("MAGNISA signup progression", () => {
   });
 
   it("offers country-specific mobile prefix options from the selected country metadata", () => {
-    expect(source).toContain("getSignupPhonePrefixes(residenceCountry)");
+    expect(source).toContain("getSignupPhonePrefixes(phoneCountry)");
     expect(source).toContain('selectedPhoneCountry?.dialCode === "1" ? "Aucun préfixe mobile distinct" : "—"');
     expect(source).toContain('disabled={!selectedPhoneCountry?.mobilePattern}');
     expect(source).toContain("phonePrefixOptions.map(prefix");
-    expect(source).toContain("setPhonePrefix(getSignupPhonePrefixes(country)[0] || \"\")");
+    expect(source).toContain("setPhonePrefix(getSignupPhonePrefixes(nextCountry)[0] || \"\")");
     expect(source).toContain("phonePrefixOptions.length === 0");
     expect(source).not.toContain('disabled={residenceCountry !== "MG"}');
   });
@@ -45,7 +45,7 @@ describe("MAGNISA signup progression", () => {
     expect(source).toContain("selectedResidenceCountryName}");
     expect(source).not.toContain("selectedResidenceCountryName} (+");
     expect(source).not.toContain('<span className="signup-country-iso">+{item.dialCode}</span>');
-    expect(source).toContain("Indicatif</span>");
+    expect(source).toContain('aria-label="Indicatif international"');
     expect(source).not.toContain("<Lock");
     expect(source).not.toContain("lucide-react");
     expect(source).toContain("Préfixe</span>");

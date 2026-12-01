@@ -16,12 +16,23 @@ describe("MAGNISA international residence", () => {
   });
 
   it("filters worldwide locality suggestions by both selected country and administrative region", () => {
-    expect(geographyApi).toContain("getCities(country, region)");
-    expect(geographyApi).toContain("place.country_code?.toUpperCase() !== country");
-    expect(geographyApi).toContain("normalize(place.admin1) !== normalize(region)");
-    expect(geographyApi).toContain("geocoding-api.open-meteo.com/v1/search");
+    expect(geographyApi).toContain("getGeoNamesCities(country)");
+    expect(geographyApi).toContain("getGeoNamesRegions(country)");
+    expect(geographyApi).toContain("place.admin1Code === regionCode");
+    expect(geographyApi).toContain("getCities(country, regionName)");
+    expect(geographyApi).not.toContain("geocoding-api.open-meteo.com");
     expect(geographyApi).not.toContain('query.length < 2 || country === "MG"');
-    expect(geographyApi).toContain('REGISTRATION_REGIONS.find((item) => item.code === selectedRegion)');
+    expect(geographyApi).toContain('REGISTRATION_REGIONS.find(item => item.code === selectedRegion)');
+  });
+
+  it("supplements Madagascar localities with worldwide city suggestions and keeps country/region filters", () => {
+    const localityApi = readFileSync("src/app/api/localities/suggest/route.ts", "utf8");
+    expect(localityApi).toContain('getGeoNamesCities("MG")');
+    expect(localityApi).toContain("normalize(place.admin1Name) !== normalize(region.name)");
+    expect(localityApi).not.toContain("geocoding-api.open-meteo.com");
+    expect(localityApi).toContain("suggestMadagascarLocalities(regionCode, query, 30)");
+    expect(signup).not.toContain("Aucune correspondance dans le catalogue");
+    expect(signup).not.toContain("même si elle n'est pas dans le catalogue");
   });
 
   it("normalizes accented place names without stripping ordinary query letters", () => {
@@ -38,14 +49,14 @@ describe("MAGNISA international residence", () => {
     expect(styles).toContain("flex-direction:column;");
   });
 
-  it("uses exactly one residence-country selector to drive the locked international phone code", () => {
+  it("keeps residence country independent from the selected phone country", () => {
     expect((signup.match(/name="residence_country_iso2"/g) || []).length).toBe(1);
     expect((signup.match(/name="phone_country"/g) || []).length).toBe(1);
-    expect(signup).toContain('name="phone_country" value={residenceCountry}');
-    expect(signup).toContain('getSignupPhoneDialCode(residenceCountry)');
-    expect(signup).toContain('placeholder="Rechercher un pays ou un indicatif…"');
-    expect(signup).not.toMatch(/id="signup-residence-country"/);
-    expect(signup).not.toMatch(/id="signup-phone-country"/);
+    expect(signup).toContain('name="phone_country" value={phoneCountry}');
+    expect(signup).toContain('getSignupPhoneDialCode(phoneCountry)');
+    expect(signup).toContain('getSignupPhonePrefixes(phoneCountry)');
+    expect(signup).toContain('setPhoneCountry(nextCountry)');
+    expect(signup).not.toContain('getSignupPhoneDialCode(residenceCountry)');
   });
 
   it("accepts a user-entered locality without requiring a catalogue reference", () => {
@@ -61,6 +72,14 @@ describe("MAGNISA international residence", () => {
     expect(action).not.toContain('register_magnisa_signup_location');
     expect(migration).toContain("private.magnisa_user_residence");
     expect(migration).toContain("User-editable residence data, separate from immutable private registration origin");
+  });
+
+  it("reuses the shared worldwide geography selector in the editable profile residence form", () => {
+    const fields = readFileSync("src/components/geographic-address-fields.tsx", "utf8");
+    expect(profile).toContain("GeographicAddressFields");
+    expect(fields).toContain("/api/geography?kind=regions");
+    expect(fields).toContain('new URLSearchParams({ kind: "cities", country, region');
+    expect(fields).toContain('new URLSearchParams({ region, q: localityQuery.trim() })');
   });
 
   it("keeps residence private and provides authenticated own-record read/update RPCs", () => {

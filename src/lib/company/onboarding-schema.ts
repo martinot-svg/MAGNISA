@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { ACTIVITY_LABELS, SECTOR_CODES } from "./company-sectors";
-import { REGISTRATION_REGIONS } from "@/lib/auth/magnisa-identity";
 
 const short = z.string().trim().max(160);
 const optional = z.string().trim().max(300).default("");
@@ -25,8 +24,8 @@ export const companyOnboardingSchema = z.object({
   nif: optional,
   stat: optional,
   rcs: optional,
-  country: z.literal("MG"),
-  regionCode: z.string().refine(value => REGISTRATION_REGIONS.some(region => region.code === value), "Région invalide."),
+  country: z.string().regex(/^[A-Z]{2}$/, "Pays invalide."),
+  regionCode: z.string().trim().min(1).max(120, "Région invalide."),
   localityName: z.string().trim().min(2).max(160),
   localityRef: z.string().trim().max(20).default(""),
   address: optional,
