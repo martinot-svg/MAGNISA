@@ -27,7 +27,7 @@ describe("Worldwide geographic address integration", () => {
   });
 
   it("accepts ISO country codes and free-text regional subdivisions for company onboarding", () => {
-    expect(schema).toContain('country: z.string().regex(/^[A-Z]{2}/');
+    expect(schema).toContain('country: z.string().regex(/^[A-Z]{2}$/,');
     expect(schema).toContain('regionCode: z.string().trim().min(1).max(120');
     expect(action).toContain('input.country === "MG" ? resolveLocality(input.localityRef, input.regionCode) : null');
     expect(migration).toContain("v_country !~ '^[A-Z]{2}$'");
