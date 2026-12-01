@@ -9,6 +9,7 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { extractLogoPalette, LOGO_MIME_EXT, validLogoFile } from "@/lib/company/logo-palette";
 import { createCompanyFromForm, saveCompanyOnboardingBranding, type CreateCompanyState } from "@/server/actions/company-onboarding";
 import type { LocalitySuggestion } from "@/lib/geo/madagascar-localities";
+import { InternationalPhoneInput } from "@/components/international-phone-input";
 
 const stages = ["Identité","Situation juridique","Localisation","Fiscalité et comptabilité","Confirmation"];
 type Step = 0|1|2|3|4;
@@ -274,7 +275,7 @@ export function CompanyCreationWizard({year}:{year:number}) {
         <TextField id="co-address" label="Adresse du siège ou de l'activité" value={details.address} max={300}
           onChange={v=>update("address",v)} placeholder="Quartier, rue, repère…"/>
         <div className="grid2">
-          <TextField id="co-phone" label="Téléphone professionnel" value={details.phone} onChange={v=>update("phone",v)}/>
+          <InternationalPhoneInput name="company_phone" label="Téléphone professionnel" defaultCountry="MG" defaultValue={details.phone} onValueChange={v=>update("phone",v)}/>
           <TextField id="co-email" label="E-mail professionnel" value={details.email} type="email" max={254} onChange={v=>update("email",v)}/>
         </div>
       </>}
