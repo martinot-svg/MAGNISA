@@ -325,8 +325,6 @@ export default function Signup() {
                 <strong>{item.name}</strong>
                 <span>{item.type === "city" ? "Ville" : "Commune"} · {item.commune} · {item.district}</span>
               </button>)}
-              {!searching && localityQuery.trim().length >= 2 && localityOptions.length === 0 &&
-                <p className="signup-country-empty">Aucune correspondance dans le catalogue. Vous pouvez conserver votre saisie.</p>}
               {!searching && localityQuery.trim().length < 2 &&
                 <p className="signup-country-empty">Saisissez au moins 2 caractères pour rechercher.</p>}
               {!searching && localityQuery.trim().length >= 2 && (
@@ -338,7 +336,7 @@ export default function Signup() {
                     setLocalityOpen(false);
                   }}>
                   <strong>Utiliser « {localityQuery.trim()} »</strong>
-                  <span>Conserver cette localité saisie, même si elle n'est pas dans le catalogue</span>
+                  <span>Ajouter cette localité à votre adresse</span>
                 </button>
               )}
             </div>
