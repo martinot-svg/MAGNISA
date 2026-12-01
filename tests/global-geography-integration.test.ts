@@ -9,7 +9,7 @@ describe("Worldwide geographic address integration", () => {
   const wizard = readFileSync("src/components/company-creation-wizard.tsx", "utf8");
   const schema = readFileSync("src/lib/company/onboarding-schema.ts", "utf8");
   const action = readFileSync("src/server/actions/company-onboarding.ts", "utf8");
-  const migration = readFileSync("supabase/migrations/20261201090000_global_company_onboarding_geography.sql", "utf8");
+  const migration = readFileSync("supabase/migrations/20261201100000_global_company_onboarding_geography.sql", "utf8");
 
   it("reuses the shared selector for customer create/edit and company settings addresses", () => {
     expect(clients).toContain('<GeographicAddressFields addressName="address"');
