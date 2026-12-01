@@ -1,25 +1,25 @@
-# Référentiel géographique international
+# Référentiel géographique mondial
 
-Le formulaire d'inscription combine deux sources côté serveur pour les pays autres que Madagascar :
+MAGNISA utilise un référentiel mondial à plusieurs sources, interrogé exclusivement côté serveur.
 
-- **countrycitystatejson** (`26.11.1001`) pour les subdivisions administratives et villes embarquées.
-  - Dépôt : https://github.com/khkwan0/countryCityStateJson
-  - Paquet : https://www.npmjs.com/package/countrycitystatejson
-  - Licence du paquet : MIT
-- **Open-Meteo Geocoding API**, dont le gazetteer mondial s'appuie sur GeoNames, pour compléter les villes absentes du catalogue embarqué.
-  - API : https://geocoding-api.open-meteo.com/v1/search
-  - Documentation : https://open-meteo.com/en/docs/geocoding-api
+## Sources
+- **countrycitystatejson** (MIT) : pays, subdivisions administratives et villes embarquées.
+- **Open-Meteo Geocoding API** : gazetteer mondial basé sur GeoNames, utilisé pour compléter les lieux habités.
+- **Catalogue national Madagascar** (madagascar-localities.json, source MIT) : communes et fokontany avec leurs rattachements administratifs.
 
-Les deux sources sont interrogées côté serveur via l'API interne `/api/geography`. Toute suggestion internationale doit correspondre simultanément au code ISO du pays choisi et au nom de la subdivision administrative sélectionnée (`admin1`). Les résultats d'un autre pays ou d'une autre région ne sont jamais proposés. Les requêtes externes sont mises en cache côté serveur.
-
-Madagascar conserve son référentiel local existant afin de préserver les identifiants régionaux et la validation stricte des communes/fokontany.
+## Fonctionnement
+- Les pays sont identifiés par leur code ISO 3166-1 alpha-2.
+- Les régions, provinces et États sont proposés via le catalogue embarqué quand il est disponible.
+- Les villes sont recherchées dans le catalogue embarqué et dans le gazetteer mondial.
+- Les résultats externes sont filtrés par pays et subdivision administrative de premier niveau.
+- Madagascar conserve ses références locales stables et complète les villes par le gazetteer mondial, avec filtre sur le code régional et le nom de région.
+- Les recherches sont mises en cache côté serveur. Aucun résultat d'un autre pays ou d'une autre région ne doit être proposé comme solution de repli.
 
 ## Couverture et limites
+Ce dispositif vise une couverture mondiale étendue, et non une exhaustivité officielle de chaque hameau, village ou commune. Les sources ont des niveaux de couverture variables selon les pays. Les suggestions mondiales sont indicatives ; elles ne constituent pas une preuve administrative de résidence. Les utilisateurs peuvent conserver une localité saisie manuellement, sans afficher de message technique sur les lacunes internes des catalogues.
 
-Le référentiel vise une couverture internationale étendue des villes et lieux habités, mais aucun catalogue public unique ne garantit une liste exhaustive et officielle de toutes les communes, villages et subdivisions de chaque pays. La couverture et les noms de subdivisions peuvent varier selon les sources. MAGNISA ne doit jamais compléter une liste vide par des résultats non filtrés ou inventés.
+## Périmètre d'intégration
+Le point d'entrée de l'inscription utilise les API géographiques. Le profil utilisateur et les formulaires métiers doivent réutiliser ces mêmes API et les mêmes règles de filtrage avant d'être considérés comme intégrés. Tout formulaire contenant une adresse doit être inventorié et couvert par les tests transversaux.
 
-Les suggestions internationales sont des données géographiques indicatives, pas une preuve officielle de résidence. Les données de Madagascar restent validées avec les références locales connues.
-
-## Mise à jour
-
-Avant toute mise à jour, vérifier la disponibilité, les conditions d'utilisation et les exigences d'attribution des sources, ainsi que les changements de couverture et la compatibilité de l'API. Ajouter des corrections locales documentées lorsqu'elles sont nécessaires à la validation métier.
+## Maintenance
+Avant chaque actualisation, contrôler les licences, l'attribution, la disponibilité des sources et les changements de structure. Ne pas importer de volumineux catalogues dans Supabase Free : conserver les sources en lecture côté serveur et utiliser le cache.
