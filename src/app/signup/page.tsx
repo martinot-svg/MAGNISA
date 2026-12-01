@@ -301,7 +301,7 @@ export default function Signup() {
             aria-haspopup="listbox" aria-expanded={localityOpen} aria-controls="locality-suggestions" />
           <input type="hidden" name="residence_locality_ref" value={localityRef} />
           {localityOpen && region && <div className="signup-country-menu signup-locality-menu">
-            <input type="search" autoFocus aria-label="Rechercher une ville ou une commune"
+            <input type="search" aria-label="Rechercher une ville ou une commune"
               placeholder="Rechercher une ville ou une commune…"
               value={localityQuery}
               onChange={event => {
