@@ -111,7 +111,7 @@ export default function Signup() {
     // La liste s'ouvre dès le focus. On ne déclenche la recherche que si une
     // région est sélectionnée et que la requête n'est pas un unique caractère
     // (trop bruité côté API).
-    if (!localityOpen || !region || localityQuery.trim().length === 1) {
+    if (!localityOpen || !region) {
       setSuggestions([]);
       setSearching(false);
       return;
