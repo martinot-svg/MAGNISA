@@ -12,6 +12,71 @@ export type LocalitySuggestion = {
   type: "fokontany" | "commune" | "city";
 };
 const rows = entries as LocalityRow[];
+
+/** Curated major-city overlay supplementing the locality gazetteer. */
+const majorCities: Array<{ name: string; regionCode: string }> = [
+  { name: "Ambatondrazaka", regionCode: "901" },
+  { name: "Moramanga", regionCode: "901" },
+  { name: "Soanierana Ivongo", regionCode: "902" },
+  { name: "Sainte-Marie", regionCode: "902" },
+  { name: "Ambositra", regionCode: "903" },
+  { name: "Fandriana", regionCode: "903" },
+  { name: "Antananarivo", regionCode: "904" },
+  { name: "Ambohidratrimo", regionCode: "904" },
+  { name: "Fenoarivo Atsinanana", regionCode: "905" },
+  { name: "Mananara Nord", regionCode: "905" },
+  { name: "Maroantsetra", regionCode: "905" },
+  { name: "Ambovombe", regionCode: "906" },
+  { name: "Tsihombe", regionCode: "906" },
+  { name: "Tolagnaro", regionCode: "907" },
+  { name: "Amboasary Atsimo", regionCode: "907" },
+  { name: "Toliara", regionCode: "908" },
+  { name: "Sakaraha", regionCode: "908" },
+  { name: "Betioky Atsimo", regionCode: "908" },
+  { name: "Morombe", regionCode: "908" },
+  { name: "Farafangana", regionCode: "909" },
+  { name: "Vangaindrano", regionCode: "909" },
+  { name: "Vondrozo", regionCode: "909" },
+  { name: "Toamasina", regionCode: "910" },
+  { name: "Brickaville", regionCode: "910" },
+  { name: "Vatomandry", regionCode: "910" },
+  { name: "Mahanoro", regionCode: "910" },
+  { name: "Maevatanana", regionCode: "911" },
+  { name: "Mahajanga", regionCode: "912" },
+  { name: "Marovoay", regionCode: "912" },
+  { name: "Tsiroanomandidy", regionCode: "913" },
+  { name: "Fenoarivobe", regionCode: "913" },
+  { name: "Antsiranana", regionCode: "914" },
+  { name: "Ambilobe", regionCode: "914" },
+  { name: "Nosy Be", regionCode: "914" },
+  { name: "Ambanja", regionCode: "914" },
+  { name: "Manakara", regionCode: "915" },
+  { name: "Ikongo", regionCode: "915" },
+  { name: "Fianarantsoa", regionCode: "916" },
+  { name: "Ambalavao", regionCode: "916" },
+  { name: "Ambohimahasoa", regionCode: "916" },
+  { name: "Ihosy", regionCode: "917" },
+  { name: "Iakora", regionCode: "917" },
+  { name: "Miarinarivo", regionCode: "918" },
+  { name: "Arivonimamo", regionCode: "918" },
+  { name: "Maintirano", regionCode: "919" },
+  { name: "Antsalova", regionCode: "919" },
+  { name: "Morondava", regionCode: "920" },
+  { name: "Miandrivazo", regionCode: "920" },
+  { name: "Belo sur Tsiribihina", regionCode: "920" },
+  { name: "Sambava", regionCode: "921" },
+  { name: "Antalaha", regionCode: "921" },
+  { name: "Andapa", regionCode: "921" },
+  { name: "Vohemar", regionCode: "921" },
+  { name: "Antsohihy", regionCode: "922" },
+  { name: "Mandritsara", regionCode: "922" },
+  { name: "Bealanana", regionCode: "922" },
+  { name: "Antsirabe", regionCode: "923" },
+  { name: "Betafo", regionCode: "923" },
+  { name: "Antanifotsy", regionCode: "923" },
+  { name: "Mananjary", regionCode: "924" },
+  { name: "Nosy Varika", regionCode: "924" },
+];
 const normalize = (value: string) => value.normalize("NFD")
   .replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[-']/g," ")
   .replace(/\s+/g," ").trim();
@@ -38,6 +103,16 @@ export function suggestMadagascarLocalities(regionCode: string, query: string, l
   const q = normalize(query.slice(0,80));
   if (q.length < 2) return [];
   const matches: Array<{ value: LocalitySuggestion; rank: number }> = [];
+  for (const city of majorCities) {
+    if (city.regionCode !== regionCode) continue;
+    const cityName = normalize(city.name);
+    if (!cityName.includes(q)) continue;
+    matches.push({
+      value: { ref: "mg-city:" + city.regionCode + ":" + encodeURIComponent(city.name),
+        name: city.name, commune: city.name, district: city.name, type: "city" },
+      rank: cityName === q ? -2 : cityName.startsWith(q) ? -1 : 0,
+    });
+  }
   const seenCommunes = new Set<string>();
   rows.forEach(([name, commune, district, code], index) => {
     if (code !== regionCode) return;
