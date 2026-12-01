@@ -61,6 +61,22 @@ describe("MAGNISA international residence", () => {
     expect(geographyApi).not.toContain('  .replace(/[\\\\u0300-\\\\u036f]/g, "")');
   });
 
+  it("loads the initial locality catalogue when the field opens without text", () => {
+    expect(signup).toContain("if (!localityOpen || !region)");
+    expect(signup).not.toContain("!localityOpen || !region || localityQuery.trim().length < 2");
+    expect(madagascarLocalityApi).not.toContain("if (query.length < 2)");
+    expect(geographyApi).toContain("if (!selectedRegion)");
+    expect(geographyApi).not.toContain("if (!selectedRegion || query.length < 2)");
+    const catalogue = readFileSync("src/lib/geo/madagascar-localities.ts", "utf8");
+    expect(catalogue).toContain("if (!q) {");
+    expect(signup).toContain("Aucune ville ou commune répertoriée pour cette subdivision.");
+  });
+
+  it("allows one-character partial locality searches after the initial list", () => {
+    expect(madagascarLocalityApi).toContain("suggestMadagascarLocalities(regionCode, query, 30)");
+    expect(geographyApi).toContain("(needle && !normalize(place.name).includes(needle))");
+  });
+
   it("keeps locality results in the visible searchable dropdown panel", () => {
     const styles = readFileSync("src/app/globals.css", "utf8");
     expect(styles).toContain(".signup-locality-menu #locality-suggestions");
