@@ -5,6 +5,7 @@ import { createCustomer, setCustomerActive } from "@/server/actions/core";
 import { EmptyState } from "@/components/empty-state";
 import { FormDialog } from "@/components/form-dialog";
 import { InternationalPhoneInput } from "@/components/international-phone-input";
+import { GeographicAddressFields } from "@/components/geographic-address-fields";
 
 type CustomerRow = {
   id: string;
@@ -87,7 +88,7 @@ export default async function Clients({
                 <div className="field"><label>Nom / raison sociale</label><input name="name" required minLength={2} /></div>
                 <div className="field"><label>E-mail</label><input name="email" type="email" /></div>
                 <InternationalPhoneInput name="phone" defaultCountry="MG" />
-                <div className="field"><label>Adresse</label><textarea name="address" /></div>
+                <GeographicAddressFields addressName="address" defaultCountry="MG" />
                 <div className="field"><label>Identifiant fiscal</label><input name="tax_id" /></div>
                 <button className="button primary">Créer le client</button>
               </form>
