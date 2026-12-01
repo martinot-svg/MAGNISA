@@ -125,8 +125,8 @@ export function GeographicAddressFields({
     setLoading(true);
     const timer = setTimeout(() => {
       const params = country === "MG"
-        ? new URLSearchParams({ ...(region ? { region } : {}), q: localityQuery.trim() })
-        : new URLSearchParams({ kind: "cities", country, ...(region ? { region } : {}), q: localityQuery.trim() });
+        ? new URLSearchParams({ region, q: localityQuery.trim() })
+        : new URLSearchParams({ kind: "cities", country, region, q: localityQuery.trim() });
       const endpoint = country === "MG" ? "/api/localities/suggest" : "/api/geography";
       fetch(endpoint + "?" + params, { signal: controller.signal })
         .then(r => r.ok ? r.json() : { results: [] })
