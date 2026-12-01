@@ -20,7 +20,7 @@ export async function createCompanyFromForm(
   }
   const input = parsed.data;
   const { supabase } = await requireUser();
-  const selected = resolveLocality(input.localityRef, input.regionCode);
+  const selected = input.country === "MG" ? resolveLocality(input.localityRef, input.regionCode) : null;
   const exactMatch = selected && selected.name.toLocaleLowerCase("fr") === input.localityName.toLocaleLowerCase("fr");
   const payload = {
     ...input,
