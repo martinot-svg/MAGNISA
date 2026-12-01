@@ -32,7 +32,6 @@ describe("MAGNISA international residence", () => {
     expect(madagascarLocalityApi).toContain('normalize(place.admin1 || "") !== normalize(region.name)');
     expect(madagascarLocalityApi).toContain('type: "city"');
   });
-  });
 
   it("normalizes accented place names without stripping ordinary query letters", () => {
     expect(geographyApi).toContain('  .replace(/[\\u0300-\\u036f]/g, "")');
