@@ -30,6 +30,8 @@ export function GeographicAddressFields({
 }) {
   const [country, setCountry] = useState(defaultCountry);
   const [region, setRegion] = useState(defaultRegion);
+  const regionRef = useRef(defaultRegion);
+  regionRef.current = region;
   const [regions, setRegions] = useState<Option[]>([]);
   const [regionQuery, setRegionQuery] = useState("");
   const [manualRegion, setManualRegion] = useState(false);
@@ -72,8 +74,9 @@ export function GeographicAddressFields({
         if (!controller.signal.aborted) {
           const options = Array.isArray(data.results) ? data.results as Option[] : [];
           setRegions(options);
-          const matched = options.find(item => item.name.toLocaleLowerCase("fr") === region.toLocaleLowerCase("fr"));
-          setManualRegion(options.length === 0 || (!!region && !options.some(item => item.code === region) && !matched));
+          const currentRegion = regionRef.current;
+          const matched = options.find(item => item.name.toLocaleLowerCase("fr") === currentRegion.toLocaleLowerCase("fr"));
+          setManualRegion(options.length === 0 || (!!currentRegion && !options.some(item => item.code === currentRegion) && !matched));
           setRegion(current => options.some(item => item.code === current) ? current :
             options.find(item => item.name.toLocaleLowerCase("fr") === current.toLocaleLowerCase("fr"))?.code || current);
         }
@@ -83,7 +86,7 @@ export function GeographicAddressFields({
   }, [country]);
 
   useEffect(() => {
-    if (!region || localityQuery.trim().length < 2) { setSuggestions([]); return; }
+    if (!region || localityQuery.trim().length < 2) { setSuggestions([]); setLoading(false); return; }
     const controller = new AbortController();
     setLoading(true);
     const timer = setTimeout(() => {
@@ -104,7 +107,7 @@ export function GeographicAddressFields({
     <div className="field">
       <label htmlFor={addressName ? "geo-address-country" : "geo-country"}>Pays</label>
       <select id={addressName ? "geo-address-country" : "geo-country"} name={addressName ? undefined : countryName} value={country} required disabled={disabled} onChange={e => {
-        setCountry(e.target.value); setRegion(""); setManualRegion(false); setLocality(""); setLocalityQuery(""); setSuggestions([]);
+        setCountry(e.target.value); setRegion(""); setRegionQuery(""); setManualRegion(false); setLocality(""); setLocalityQuery(""); setSuggestions([]);
       }}>
         {countries.map(item => <option key={item.iso2} value={item.iso2}>{item.name}</option>)}
       </select>
@@ -144,7 +147,7 @@ export function GeographicAddressFields({
             <button type="button" key={item.ref} onClick={()=>{setLocality(item.name);setLocalityQuery("");}}>
               <strong>{item.name}</strong><span>{item.district}</span>
             </button>)}
-          <button type="button" onClick={()=>setLocality(localityQuery.trim())}>
+          <button type="button" onClick={()=>{setLocality(localityQuery.trim());setLocalityQuery("");setSuggestions([]);}}>
             <strong>Utiliser « {localityQuery.trim()} »</strong>
           </button>
         </div>
