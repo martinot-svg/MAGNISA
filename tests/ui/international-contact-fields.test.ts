@@ -14,11 +14,12 @@ describe("shared international contact fields", () => {
 
   it("does not incorrectly restrict general contact numbers to mobile-only prefixes", () => {
     expect(phone).not.toContain("normalizeSignupPhone");
-    expect(phone).toContain("does not infer whether a number is mobile or landline");
+    expect(phone).toContain("La validation du numéro dépend du pays et de son usage.");
   });
 
   it("preserves disabled permissions and supports composed form state", () => {
     expect(phone).toContain("disabled={disabled}");
+    expect(phone).toContain("maxNationalLength = selected ? Math.max(0, 15 - selected.dialCode.length) : 14");
     expect(phone).toContain("onValueChange?.(");
   });
 
