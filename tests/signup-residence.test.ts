@@ -24,8 +24,8 @@ describe("MAGNISA international residence", () => {
   });
 
   it("normalizes accented place names without stripping ordinary query letters", () => {
-    expect(geographyApi).toContain(String.raw\`  .replace(/[\\u0300-\\u036f]/g, "")\`);
-    expect(geographyApi).not.toContain(String.raw\`  .replace(/[\\\\u0300-\\\\u036f]/g, "")\`);
+    expect(geographyApi).toContain('  .replace(/[\\u0300-\\u036f]/g, "")');
+    expect(geographyApi).not.toContain('  .replace(/[\\\\u0300-\\\\u036f]/g, "")');
   });
 
   it("keeps locality results in the visible searchable dropdown panel", () => {
