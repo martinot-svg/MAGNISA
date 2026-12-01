@@ -27,7 +27,14 @@ export function GeographicAddressFields({ countryName = "residence_country_iso2"
     setRegions([]);
     fetch("/api/geography?kind=regions&country=" + encodeURIComponent(country), { signal: controller.signal })
       .then(r => r.ok ? r.json() : { results: [] })
-      .then(data => { if (!controller.signal.aborted) setRegions(Array.isArray(data.results) ? data.results : []); })
+      .then(data => {
+        if (!controller.signal.aborted) {
+          const options = Array.isArray(data.results) ? data.results as Option[] : [];
+          setRegions(options);
+          setRegion(current => options.some(item => item.code === current) ? current :
+            options.find(item => item.name.toLocaleLowerCase("fr") === current.toLocaleLowerCase("fr"))?.code || current);
+        }
+      })
       .catch(() => { if (!controller.signal.aborted) setRegions([]); });
     return () => controller.abort();
   }, [country]);
