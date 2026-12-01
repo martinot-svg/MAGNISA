@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { gzipSync } from "node:zlib";
 import { unzipSync } from "fflate";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 
 const outputDir = join(process.cwd(), "src/lib/geo/geonames");
 const sources = {
