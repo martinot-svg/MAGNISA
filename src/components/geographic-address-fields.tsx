@@ -119,13 +119,13 @@ export function GeographicAddressFields({
   }, [country]);
 
   useEffect(() => {
-    if (!region || localityQuery.trim().length < 2) { setSuggestions([]); setLoading(false); return; }
+    if (localityQuery.trim().length === 1) { setSuggestions([]); setLoading(false); return; }
     const controller = new AbortController();
     setLoading(true);
     const timer = setTimeout(() => {
       const params = country === "MG"
-        ? new URLSearchParams({ region, q: localityQuery.trim() })
-        : new URLSearchParams({ kind: "cities", country, region, q: localityQuery.trim() });
+        ? new URLSearchParams({ ...(region ? { region } : {}), q: localityQuery.trim() })
+        : new URLSearchParams({ kind: "cities", country, ...(region ? { region } : {}), q: localityQuery.trim() });
       const endpoint = country === "MG" ? "/api/localities/suggest" : "/api/geography";
       fetch(endpoint + "?" + params, { signal: controller.signal })
         .then(r => r.ok ? r.json() : { results: [] })
@@ -169,11 +169,11 @@ export function GeographicAddressFields({
     </div>
     <div className="field">
       <label htmlFor={addressName ? "geo-address-locality" : "geo-locality"}>Ville / Localité</label>
-      <input id={addressName ? "geo-address-locality" : "geo-locality"} name={addressName ? undefined : localityName} value={locality} required disabled={disabled || !region} minLength={2} maxLength={160}
+      <input id={addressName ? "geo-address-locality" : "geo-locality"} name={addressName ? undefined : localityName} value={locality} required disabled={disabled} minLength={2} maxLength={160}
         placeholder="Saisir ou rechercher une ville"
         onChange={e=>{setLocality(e.target.value);setLocalityQuery(e.target.value);}}
         onFocus={()=>setLocalityQuery(locality)} />
-      {region && localityQuery.trim().length >= 2 && <div className="signup-country-menu signup-locality-menu">
+      {<div className="signup-country-menu signup-locality-menu">
         {loading && <small role="status">Recherche en cours…</small>}
         <div className="signup-country-options">
           {suggestions.filter(item=>item.type==="city" || item.type==="commune").map(item=>
