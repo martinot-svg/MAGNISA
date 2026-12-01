@@ -41,11 +41,16 @@ export async function GET(request: NextRequest) {
     }, { headers: { "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400" } });
   }
 
-  const region = (params.get("region") || "").trim().slice(0, 120);
+  const selectedRegion = (params.get("region") || "").trim().slice(0, 120);
   const query = (params.get("q") || "").trim().slice(0, 80);
-  if (!region || query.length < 2 || country === "MG") {
-    return NextResponse.json({ results: [], coverage: country !== "MG" });
+  if (!selectedRegion || query.length < 2) {
+    return NextResponse.json({ results: [], coverage: true });
   }
+  // Madagascar's signup form stores stable internal region codes. Resolve the
+  // code to its display name before consulting external geographic catalogues.
+  const region = country === "MG"
+    ? REGISTRATION_REGIONS.find((item) => item.code === selectedRegion)?.name || selectedRegion
+    : selectedRegion;
 
   // First source: the bundled international country/state/city catalogue.
   const bundledCities = getCities(country, region) || [];
