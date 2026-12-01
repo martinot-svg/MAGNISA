@@ -55,14 +55,8 @@ export async function GET(request: NextRequest) {
   // kind === "cities"
   const selectedRegion = (params.get("region") || "").trim().slice(0, 120);
   const query = (params.get("q") || "").trim().slice(0, 80);
-  if (!selectedRegion) {
-    return NextResponse.json({ results: [], coverage: true });
-  }
 
-  // Résolution de la région : on cherche un code canonique ET un nom affichable.
-  // - Pour MG, la source de vérité est REGISTRATION_REGIONS.
-  // - Pour les autres pays, on tente de matcher le code ou le nom via GeoNames,
-  //   sinon on garde la valeur brute comme nom.
+  // Résolution de la région AVANT la garde : on a besoin du code/nom canonique.
   let regionCode: string | undefined;
   let regionName: string;
 
@@ -80,6 +74,15 @@ export async function GET(request: NextRequest) {
     regionName = matchingRegion?.name || selectedRegion;
   }
 
+  // Garde : sans région sélectionnée, on ne renvoie rien.
+  // On ignore aussi les recherches d'un seul caractère (trop bruitées).
+  if (!selectedRegion) {
+    return NextResponse.json({ results: [], coverage: true });
+  }
+  if (query.length === 1) {
+    return NextResponse.json({ results: [], coverage: true });
+  }
+
   const results = new Map<string, {
     ref: string; name: string; type: "city"; commune: string; district: string;
   }>();
@@ -89,9 +92,9 @@ export async function GET(request: NextRequest) {
   // subdivision administrative de premier niveau. Aucun appel réseau au runtime.
   const geoCities = getGeoNamesCities(country);
   for (const place of geoCities || []) {
-    const belongsToRegion = regionCode
+    const belongsToRegion = !selectedRegion || (regionCode
       ? place.admin1Code === regionCode
-      : normalize(place.admin1Name) === normalize(regionName);
+      : normalize(place.admin1Name) === normalize(regionName));
     if (!belongsToRegion || (needle && !normalize(place.name).includes(needle))) continue;
     const key = normalize(place.name);
     if (!results.has(key)) {
@@ -109,6 +112,7 @@ export async function GET(request: NextRequest) {
   // absents du seuil de population de cities500.
   const bundledCities = getCities(country, regionName) || [];
   for (const name of bundledCities) {
+    if (selectedRegion && normalize(regionName) !== normalize(selectedRegion) && !regionCode) continue;
     if (needle && !normalize(name).includes(needle)) continue;
     const key = normalize(name);
     if (!results.has(key)) {

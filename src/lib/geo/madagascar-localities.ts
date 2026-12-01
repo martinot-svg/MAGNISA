@@ -34,19 +34,22 @@ export function resolveLocality(ref: string, regionCode: string): LocalitySugges
 }
 
 export function suggestMadagascarLocalities(regionCode: string, query: string, limit = 12): LocalitySuggestion[] {
-  if (!REGISTRATION_REGIONS.some(r => r.code === regionCode)) return [];
+  if (regionCode && !REGISTRATION_REGIONS.some(r => r.code === regionCode)) return [];
   const q = normalize(query.slice(0,80));
-
+  if (q.length > 0 && q.length < 2) return [];
   const matches: Array<{ value: LocalitySuggestion; rank: number }> = [];
   const seenCommunes = new Set<string>();
   rows.forEach(([name, commune, district, code], index) => {
-    if (code !== regionCode) return;
+    if (regionCode && code !== regionCode) return;
     const communeKey = normalize(commune + "|" + district);
     const communeName = normalize(commune);
     if (!seenCommunes.has(communeKey)) {
       seenCommunes.add(communeKey);
       if (!q || communeName.includes(q)) matches.push({
         value: { ref:`c:${index}`, name: commune, commune, district, type:"commune" },
+        // Sans requête, on veut les communes listées en premier (rang 0)
+        // pour que la liste s'affiche dès l'ouverture ; avec requête, on
+        // garde la hiérarchie exacte / préfixe / contient.
         rank: !q ? 0 : communeName === q ? 0 : communeName.startsWith(q) ? 1 : 3,
       });
     }
