@@ -20,12 +20,21 @@ describe("Madagascar national locality suggestions", () => {
     expect(resolveLocality("f:9999999","908")).toBeNull();
     expect(suggestMadagascarLocalities("000","Ambahikily")).toEqual([]);
   });
+  it("shows communes immediately for a selected region without a search query", () => {
+    const options = suggestMadagascarLocalities("908", "", 20);
+    expect(options.length).toBeGreaterThan(0);
+    expect(options.every(item => item.type === "commune")).toBe(true);
+    expect(options.every(item => item.ref.startsWith("c:"))).toBe(true);
+    expect(suggestMadagascarLocalities("916", "", 20).every(item => item.district !== "Atsimo-Andrefana")).toBe(true);
+  });
   it("handles accents, one-character searches and bounded initial commune browsing", () => {
     const initial = suggestMadagascarLocalities("908", "", 30);
     expect(initial.length).toBeGreaterThan(0);
     expect(initial.length).toBeLessThanOrEqual(30);
     expect(initial.every(x => x.type === "commune")).toBe(true);
-    expect(suggestMadagascarLocalities("908", "a").length).toBeGreaterThan(0);
+    const oneCharacterMatches = suggestMadagascarLocalities("908", "a", 20);
+    expect(oneCharacterMatches.length).toBeGreaterThan(0);
+    expect(oneCharacterMatches.every(x => x.type === "commune" || x.type === "fokontany")).toBe(true);
     expect(suggestMadagascarLocalities("916", "Ambalaváo").length).toBeGreaterThan(0);
     expect(suggestMadagascarLocalities("908", "Ambahikily").some(x => x.district === "Morombe")).toBe(true);
   });

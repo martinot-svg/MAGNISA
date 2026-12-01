@@ -43,6 +43,7 @@ export function GeographicAddressFields({
   const [manualRegion, setManualRegion] = useState(false);
   const [locality, setLocality] = useState(defaultLocality);
   const [localityQuery, setLocalityQuery] = useState("");
+  const [localityOpen, setLocalityOpen] = useState(false);
   const [streetAddress, setStreetAddress] = useState(defaultAddress);
   const [suggestions, setSuggestions] = useState<Locality[]>([]);
   const [loading, setLoading] = useState(false);
@@ -119,7 +120,7 @@ export function GeographicAddressFields({
   }, [country]);
 
   useEffect(() => {
-    if (!region || localityQuery.trim().length < 2) { setSuggestions([]); setLoading(false); return; }
+    if (!localityOpen) { setSuggestions([]); setLoading(false); return; }
     const controller = new AbortController();
     setLoading(true);
     const timer = setTimeout(() => {
@@ -134,7 +135,7 @@ export function GeographicAddressFields({
         .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     }, 180);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [country, region, localityQuery]);
+  }, [country, region, localityOpen, localityQuery]);
 
   return <div className="form">
     <div className="field">
@@ -169,18 +170,18 @@ export function GeographicAddressFields({
     </div>
     <div className="field">
       <label htmlFor={addressName ? "geo-address-locality" : "geo-locality"}>Ville / Localité</label>
-      <input id={addressName ? "geo-address-locality" : "geo-locality"} name={addressName ? undefined : localityName} value={locality} required disabled={disabled || !region} minLength={2} maxLength={160}
+      <input id={addressName ? "geo-address-locality" : "geo-locality"} name={addressName ? undefined : localityName} value={locality} required disabled={disabled} minLength={2} maxLength={160}
         placeholder="Saisir ou rechercher une ville"
         onChange={e=>{setLocality(e.target.value);setLocalityQuery(e.target.value);}}
-        onFocus={()=>setLocalityQuery(locality)} />
-      {region && localityQuery.trim().length >= 2 && <div className="signup-country-menu signup-locality-menu">
+        onFocus={()=>{setLocalityQuery(locality);setLocalityOpen(true);}} />
+      {localityOpen && <div className="signup-country-menu signup-locality-menu">
         {loading && <small role="status">Recherche en cours…</small>}
         <div className="signup-country-options">
           {suggestions.filter(item=>item.type==="city" || item.type==="commune").map(item=>
-            <button type="button" key={item.ref} onClick={()=>{setLocality(item.name);setLocalityQuery("");}}>
+            <button type="button" key={item.ref} onClick={()=>{setLocality(item.name);setLocalityQuery("");setLocalityOpen(false);}}>
               <strong>{item.name}</strong><span>{item.district}</span>
             </button>)}
-          <button type="button" onClick={()=>{setLocality(localityQuery.trim());setLocalityQuery("");setSuggestions([]);}}>
+          <button type="button" onClick={()=>{setLocality(localityQuery.trim());setLocalityQuery("");setSuggestions([]);setLocalityOpen(false);}}>
             <strong>Utiliser « {localityQuery.trim()} »</strong>
           </button>
         </div>

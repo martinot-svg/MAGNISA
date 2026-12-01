@@ -49,6 +49,9 @@ describe("MAGNISA international residence", () => {
     expect(madagascarLocalityApi).not.toContain("geocoding-api.open-meteo.com");
     expect(madagascarLocalityApi).not.toContain("await fetch(");
     expect(madagascarLocalityApi).toContain('normalize(place.admin1Name) !== normalize(region.name)');
+    expect(madagascarLocalityApi).not.toContain('if (query.length === 1)');
+    expect(geographyApi).not.toContain('if (query.length === 1)');
+    expect(signup).not.toContain('localityQuery.trim().length === 1');
     expect(madagascarLocalityApi).toContain('type: "city"');
 
     // Les anciens textes d'aide trompeurs ont été retirés de l'UI.
