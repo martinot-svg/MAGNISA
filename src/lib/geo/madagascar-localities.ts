@@ -36,7 +36,19 @@ export function resolveLocality(ref: string, regionCode: string): LocalitySugges
 export function suggestMadagascarLocalities(regionCode: string, query: string, limit = 12): LocalitySuggestion[] {
   if (!REGISTRATION_REGIONS.some(r => r.code === regionCode)) return [];
   const q = normalize(query.slice(0,80));
-  if (q.length < 2) return [];
+  if (!q) {
+    const communes = new Map<string, LocalitySuggestion>();
+    rows.forEach(([, commune, district, code], index) => {
+      if (code !== regionCode) return;
+      const key = normalize(commune + "|" + district);
+      if (!communes.has(key)) communes.set(key, {
+        ref: `c:${index}`, name: commune, commune, district, type: "commune",
+      });
+    });
+    return Array.from(communes.values())
+      .sort((a, b) => a.name.localeCompare(b.name, "fr") || a.district.localeCompare(b.district, "fr"))
+      .slice(0, Math.max(1, Math.min(limit, 30)));
+  }
   const matches: Array<{ value: LocalitySuggestion; rank: number }> = [];
   const seenCommunes = new Set<string>();
   rows.forEach(([name, commune, district, code], index) => {
