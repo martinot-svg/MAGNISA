@@ -24,9 +24,14 @@ export async function GET(request: NextRequest) {
   const country = (params.get("country") || "").trim().toUpperCase();
   const kind = params.get("kind");
   if (kind === "countries") {
-    const results = getCountries().map(item => ({ code: item.shortName, name: item.name }))
-      .filter(item => /^[A-Z]{2}$/.test(item.code) && item.name)
-      .sort((a, b) => a.name.localeCompare(b.name, "fr"));
+    const results = getCountries().flatMap(item => {
+      const code = item.shortName;
+      const name = item.name;
+      return typeof code === "string" && /^[A-Z]{2}$/.test(code) &&
+        typeof name === "string" && name.length > 0
+        ? [{ code, name }]
+        : [];
+    }).sort((a, b) => a.name.localeCompare(b.name, "fr"));
     return NextResponse.json({ results, coverage: true }, {
       headers: { "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800" },
     });
