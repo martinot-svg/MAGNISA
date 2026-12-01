@@ -16,6 +16,8 @@ export function GeographicAddressFields({
   addressName,
   defaultAddress = "",
   disabled = false,
+  onAddressChange,
+  onLocalityChange,
 }: {
   countryName?: string;
   regionName?: string;
@@ -27,6 +29,8 @@ export function GeographicAddressFields({
   addressName?: string;
   defaultAddress?: string;
   disabled?: boolean;
+  onAddressChange?: (value: string) => void;
+  onLocalityChange?: (value: string) => void;
 }) {
   const [country, setCountry] = useState(defaultCountry);
   const [region, setRegion] = useState(defaultRegion);
@@ -59,7 +63,7 @@ export function GeographicAddressFields({
 
   const selectedRegionName = regions.find(item => item.code === region)?.name || region;
   useEffect(() => {
-    if (parsedDefaultAddress.current || !addressName || !defaultAddress.trim()) return;
+    if (parsedDefaultAddress.current || (!addressName && !onAddressChange) || !defaultAddress.trim()) return;
     const parts = defaultAddress.split(",").map(part => part.trim()).filter(Boolean);
     if (parts.length < 3) return;
     const countryPart = parts[parts.length - 1];
@@ -73,12 +77,20 @@ export function GeographicAddressFields({
     setRegion(parts[parts.length - 2]);
     setLocality(parts[parts.length - 3]);
     setStreetAddress(parts.slice(0, -3).join(", "));
-  }, [addressName, defaultAddress, countries]);
+  }, [addressName, defaultAddress, countries, onAddressChange]);
   const selectedCountryName = countries.find(item => item.iso2 === country)?.name || country;
   const locationParts = locality.trim() || selectedRegionName.trim()
     ? [locality.trim(), selectedRegionName.trim(), selectedCountryName.trim()]
     : [];
   const combinedAddress = [streetAddress.trim(), ...locationParts].filter(Boolean).join(", ");
+
+  useEffect(() => {
+    onAddressChange?.(combinedAddress);
+  }, [combinedAddress, onAddressChange]);
+
+  useEffect(() => {
+    onLocalityChange?.(locality);
+  }, [locality, onLocalityChange]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -168,13 +180,13 @@ export function GeographicAddressFields({
         </div>
       </div>}
     </div>
-    {addressName && <>
+    {(addressName || onAddressChange) && <>
       <div className="field">
         <label htmlFor="geo-street-address">Adresse / rue / complément</label>
         <textarea id="geo-street-address" value={streetAddress} disabled={disabled} maxLength={500}
           onChange={e=>setStreetAddress(e.target.value)} placeholder="Numéro, rue, quartier, bâtiment…" />
       </div>
-      <input type="hidden" name={addressName} value={combinedAddress} />
+      {addressName && <input type="hidden" name={addressName} value={combinedAddress} />}
     </>}
   </div>;
 }
