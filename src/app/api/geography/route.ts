@@ -55,7 +55,7 @@ export async function GET(request: NextRequest) {
   // kind === "cities"
   const selectedRegion = (params.get("region") || "").trim().slice(0, 120);
   const query = (params.get("q") || "").trim().slice(0, 80);
-  if (!selectedRegion || query.length < 2) {
+  if (!selectedRegion) {
     return NextResponse.json({ results: [], coverage: true });
   }
 
@@ -92,7 +92,7 @@ export async function GET(request: NextRequest) {
     const belongsToRegion = regionCode
       ? place.admin1Code === regionCode
       : normalize(place.admin1Name) === normalize(regionName);
-    if (!belongsToRegion || !normalize(place.name).includes(needle)) continue;
+    if (!belongsToRegion || (needle && !normalize(place.name).includes(needle))) continue;
     const key = normalize(place.name);
     if (!results.has(key)) {
       results.set(key, {
@@ -109,7 +109,7 @@ export async function GET(request: NextRequest) {
   // absents du seuil de population de cities500.
   const bundledCities = getCities(country, regionName) || [];
   for (const name of bundledCities) {
-    if (!normalize(name).includes(needle)) continue;
+    if (needle && !normalize(name).includes(needle)) continue;
     const key = normalize(name);
     if (!results.has(key)) {
       results.set(key, {
@@ -123,7 +123,7 @@ export async function GET(request: NextRequest) {
   }
 
   return NextResponse.json({
-    results: Array.from(results.values()).slice(0, 30),
+    results: Array.from(results.values()).sort((a, b) => a.name.localeCompare(b.name, "fr")).slice(0, 30),
     coverage: (geoCities !== null && geoCities !== undefined) || bundledCities.length > 0,
   }, {
     headers: { "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400" },
