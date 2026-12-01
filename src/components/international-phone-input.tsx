@@ -14,11 +14,7 @@ type Props = {
   onValueChange?: (value: string) => void;
 };
 
-/**
- * Shared international phone field.
- * Stores one E.164 value while keeping the calling code separate in the UI.
- * It intentionally does not infer whether a number is mobile or landline.
- */
+/** Shared international phone field; values are submitted in E.164 format. */
 export function InternationalPhoneInput({
   name,
   defaultValue = "",
@@ -46,17 +42,18 @@ export function InternationalPhoneInput({
       return { country: match.iso2, national: digits.slice(match.dialCode.length) };
     }
     const fallback = countries.find((country) => country.iso2 === defaultCountry);
-    const national = fallback?.iso2 === "MG" && digits.startsWith("0") ? digits.slice(1) : digits;
-    return { country: defaultCountry, national };
+    return {
+      country: defaultCountry,
+      national: fallback?.iso2 === "MG" && digits.startsWith("0") ? digits.slice(1) : digits,
+    };
   }, [defaultValue, defaultCountry, countries]);
 
   const [countryCode, setCountryCode] = useState(initial.country);
   const [nationalNumber, setNationalNumber] = useState(initial.national);
   const selected = countries.find((country) => country.iso2 === countryCode);
-  const normalizedNational = nationalNumber.replace(/\D/g, "").slice(0, 14);
-  const e164 = normalizedNational && selected
-    ? `+${selected.dialCode}${normalizedNational}`.slice(0, 16)
-    : "";
+  const maxNationalLength = selected ? Math.max(0, 15 - selected.dialCode.length) : 14;
+  const normalizedNational = nationalNumber.replace(/\D/g, "").slice(0, maxNationalLength);
+  const e164 = normalizedNational && selected ? `+${selected.dialCode}${normalizedNational}` : "";
 
   return (
     <div className="field">
@@ -70,8 +67,11 @@ export function InternationalPhoneInput({
             onChange={(event) => {
               const nextCountry = event.target.value;
               const next = countries.find((item) => item.iso2 === nextCountry);
+              const nextMax = next ? Math.max(0, 15 - next.dialCode.length) : 14;
+              const nextNational = normalizedNational.slice(0, nextMax);
               setCountryCode(nextCountry);
-              onValueChange?.(normalizedNational && next ? `+${next.dialCode}${normalizedNational}` : "");
+              setNationalNumber(nextNational);
+              onValueChange?.(nextNational && next ? `+${next.dialCode}${nextNational}` : "");
             }}
             aria-label="Pays et indicatif téléphonique"
             disabled={disabled}
@@ -92,7 +92,7 @@ export function InternationalPhoneInput({
             autoComplete="tel-national"
             value={normalizedNational}
             onChange={(event) => {
-              const nextNational = event.target.value.replace(/\D/g, "").slice(0, 14);
+              const nextNational = event.target.value.replace(/\D/g, "").slice(0, maxNationalLength);
               setNationalNumber(nextNational);
               onValueChange?.(nextNational && selected ? `+${selected.dialCode}${nextNational}` : "");
             }}
@@ -104,7 +104,7 @@ export function InternationalPhoneInput({
         </div>
       </div>
       <input type="hidden" name={name} value={e164} disabled={disabled} />
-      <small className="muted">Enregistrement au format international E.164. La validation du numéro dépendra du pays et du contexte d’utilisation.</small>
+      <small className="muted">Format international E.164. La validation du numéro dépend du pays et de son usage.</small>
     </div>
   );
 }
