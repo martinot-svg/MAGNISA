@@ -93,13 +93,15 @@ export function GeographicAddressFields({
       <label htmlFor={addressName ? "geo-address-region" : "geo-region"}>Région / Province / État</label>
       <input id={addressName ? "geo-address-region-filter" : "geo-region"} type="search" value={regionQuery} disabled={disabled} onChange={e=>setRegionQuery(e.target.value)}
         placeholder="Filtrer les régions…" />
-      <select id={addressName ? "geo-address-region" : "geo-region-choice"} value={region} required disabled={disabled} onChange={e=>{
+      {regions.length ? <select id={addressName ? "geo-address-region" : "geo-region-choice"} value={region} required disabled={disabled} onChange={e=>{
         setRegion(e.target.value); setLocality(""); setLocalityQuery(""); setSuggestions([]);
       }}>
         <option value="">Sélectionner une région</option>
         {regions.filter(item=>!regionQuery || item.name.toLocaleLowerCase("fr").includes(regionQuery.toLocaleLowerCase("fr")))
           .map(item=><option key={item.code} value={item.code}>{item.name}</option>)}
-      </select>
+      </select> : <input id={addressName ? "geo-address-region" : "geo-region-choice"} value={region} required maxLength={120}
+        disabled={disabled} placeholder="Saisir la région ou subdivision"
+        onChange={e=>{setRegion(e.target.value);setLocality("");setLocalityQuery("");setSuggestions([]);}} />}
       {!addressName && <input type="hidden" name={regionName} value={selectedRegionName} />}
     </div>
     <div className="field">
