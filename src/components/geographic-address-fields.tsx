@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SIGNUP_PHONE_COUNTRIES } from "@/lib/auth/phone";
 
 type Option = { code: string; name: string };
@@ -41,9 +41,22 @@ export function GeographicAddressFields({
   const [suggestions, setSuggestions] = useState<Locality[]>([]);
   const [loading, setLoading] = useState(false);
   const parsedDefaultAddress = useRef(false);
-  const countries = useMemo(() => SIGNUP_PHONE_COUNTRIES.map(item => ({
-    ...item, name: new Intl.DisplayNames(["fr"], { type: "region" }).of(item.iso2) || item.iso2,
-  })).sort((a,b)=>a.name.localeCompare(b.name,"fr")), []);
+  const [countries, setCountries] = useState(() => SIGNUP_PHONE_COUNTRIES.map(item => ({
+    iso2: item.iso2, name: new Intl.DisplayNames(["fr"], { type: "region" }).of(item.iso2) || item.iso2,
+  })));
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/geography?kind=countries", { signal: controller.signal })
+      .then(response => response.ok ? response.json() : { results: [] })
+      .then(data => {
+        if (!controller.signal.aborted && Array.isArray(data.results) && data.results.length) {
+          setCountries(data.results.map((item: { code: string; name: string }) => ({ iso2: item.code, name: item.name })));
+        }
+      })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, []);
+
   const selectedRegionName = regions.find(item => item.code === region)?.name || region;
   useEffect(() => {
     if (parsedDefaultAddress.current || !addressName || !defaultAddress.trim()) return;
