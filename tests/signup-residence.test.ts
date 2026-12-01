@@ -20,7 +20,8 @@ describe("MAGNISA international residence", () => {
     expect(geographyApi).toContain("place.country_code?.toUpperCase() !== country");
     expect(geographyApi).toContain("normalize(place.admin1) !== normalize(region)");
     expect(geographyApi).toContain("geocoding-api.open-meteo.com/v1/search");
-    expect(geographyApi).toContain('country === "MG"');
+    expect(geographyApi).not.toContain('query.length < 2 || country === "MG"');
+    expect(geographyApi).toContain('REGISTRATION_REGIONS.find((item) => item.code === selectedRegion)');
   });
 
   it("normalizes accented place names without stripping ordinary query letters", () => {
@@ -31,8 +32,10 @@ describe("MAGNISA international residence", () => {
   it("keeps locality results in the visible searchable dropdown panel", () => {
     const styles = readFileSync("src/app/globals.css", "utf8");
     expect(styles).toContain(".signup-locality-menu #locality-suggestions");
-    expect(styles).toContain("position: static !important;");
-    expect(styles).toContain("display: flex !important;");
+    expect(styles).toContain("position:static;");
+    expect(styles).not.toContain("top:calc(100% + 4px);");
+    expect(styles).toContain("display:flex;");
+    expect(styles).toContain("flex-direction:column;");
   });
 
   it("uses exactly one residence-country selector to drive the locked international phone code", () => {
@@ -43,6 +46,14 @@ describe("MAGNISA international residence", () => {
     expect(signup).toContain('placeholder="Rechercher un pays ou un indicatif…"');
     expect(signup).not.toMatch(/id="signup-residence-country"/);
     expect(signup).not.toMatch(/id="signup-phone-country"/);
+  });
+
+  it("accepts a user-entered locality without requiring a catalogue reference", () => {
+    expect(action).toContain('residence_locality_name: z.string().trim().min(2).max(160)');
+    expect(action).toContain('const validated = chosen?.name.toLocaleLowerCase("fr") === normalizedPlace ? chosen : null;');
+    expect(action).toContain('p_locality_name: parsed.data.residence_locality_name');
+    expect(action).toContain('p_locality_ref: validated?.ref || null');
+    expect(action).not.toContain('if (!validated) return');
   });
 
   it("stores residence separately and does not confuse it with immutable registration origin", () => {
