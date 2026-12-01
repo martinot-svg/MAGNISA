@@ -325,7 +325,6 @@ export default function Signup() {
                 <strong>{item.name}</strong>
                 <span>{item.type === "city" ? "Ville" : "Commune"} · {item.commune} · {item.district}</span>
               </button>)}
-              {!searching && localityQuery.trim().length >= 2 && localityOptions.length === 0 &&
               {!searching && localityQuery.trim().length < 2 &&
                 <p className="signup-country-empty">Saisissez au moins 2 caractères pour rechercher.</p>}
               {!searching && localityQuery.trim().length >= 2 && (
