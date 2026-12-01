@@ -22,7 +22,7 @@ describe("MAGNISA international residence", () => {
     expect(geographyApi).toContain("getCities(country, regionName)");
     expect(geographyApi).not.toContain("geocoding-api.open-meteo.com");
     expect(geographyApi).not.toContain('query.length < 2 || country === "MG"');
-    expect(geographyApi).toContain('REGISTRATION_REGIONS.find((item) => item.code === selectedRegion)');
+    expect(geographyApi).toContain('REGISTRATION_REGIONS.find(item => item.code === selectedRegion)');
   });
 
   it("supplements Madagascar localities with worldwide city suggestions and keeps country/region filters", () => {
