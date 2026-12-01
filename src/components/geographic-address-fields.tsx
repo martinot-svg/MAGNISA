@@ -32,6 +32,7 @@ export function GeographicAddressFields({
   const [region, setRegion] = useState(defaultRegion);
   const [regions, setRegions] = useState<Option[]>([]);
   const [regionQuery, setRegionQuery] = useState("");
+  const [manualRegion, setManualRegion] = useState(false);
   const [locality, setLocality] = useState(defaultLocality);
   const [localityQuery, setLocalityQuery] = useState("");
   const [streetAddress, setStreetAddress] = useState(defaultAddress);
@@ -71,6 +72,8 @@ export function GeographicAddressFields({
         if (!controller.signal.aborted) {
           const options = Array.isArray(data.results) ? data.results as Option[] : [];
           setRegions(options);
+          const matched = options.find(item => item.name.toLocaleLowerCase("fr") === region.toLocaleLowerCase("fr"));
+          setManualRegion(options.length === 0 || (!!region && !options.some(item => item.code === region) && !matched));
           setRegion(current => options.some(item => item.code === current) ? current :
             options.find(item => item.name.toLocaleLowerCase("fr") === current.toLocaleLowerCase("fr"))?.code || current);
         }
@@ -101,24 +104,31 @@ export function GeographicAddressFields({
     <div className="field">
       <label htmlFor={addressName ? "geo-address-country" : "geo-country"}>Pays</label>
       <select id={addressName ? "geo-address-country" : "geo-country"} name={addressName ? undefined : countryName} value={country} required disabled={disabled} onChange={e => {
-        setCountry(e.target.value); setRegion(""); setLocality(""); setLocalityQuery(""); setSuggestions([]);
+        setCountry(e.target.value); setRegion(""); setManualRegion(false); setLocality(""); setLocalityQuery(""); setSuggestions([]);
       }}>
         {countries.map(item => <option key={item.iso2} value={item.iso2}>{item.name}</option>)}
       </select>
     </div>
     <div className="field">
       <label htmlFor={addressName ? "geo-address-region" : "geo-region-choice"}>Région / Province / État</label>
-      <input id={addressName ? "geo-address-region-filter" : "geo-region-filter"} type="search" aria-label="Filtrer les régions" value={regionQuery} disabled={disabled} onChange={e=>setRegionQuery(e.target.value)}
-        placeholder="Filtrer les régions…" />
-      {regions.length ? <select id={addressName ? "geo-address-region" : "geo-region-choice"} value={region} required disabled={disabled} onChange={e=>{
-        setRegion(e.target.value); setLocality(""); setLocalityQuery(""); setSuggestions([]);
+      {!manualRegion && regions.length > 0 && <input id={addressName ? "geo-address-region-filter" : "geo-region-filter"} type="search" aria-label="Filtrer les régions" value={regionQuery} disabled={disabled} onChange={e=>setRegionQuery(e.target.value)}
+        placeholder="Filtrer les régions…" />}
+      {regions.length > 0 && !manualRegion ? <select id={addressName ? "geo-address-region" : "geo-region-choice"} value={region} required disabled={disabled} onChange={e=>{
+        if (e.target.value === "__manual__") { setManualRegion(true); setRegion(""); }
+        else { setRegion(e.target.value); setLocality(""); setLocalityQuery(""); setSuggestions([]); }
       }}>
         <option value="">Sélectionner une région</option>
         {regions.filter(item=>!regionQuery || item.name.toLocaleLowerCase("fr").includes(regionQuery.toLocaleLowerCase("fr")))
           .map(item=><option key={item.code} value={item.code}>{item.name}</option>)}
-      </select> : <input id={addressName ? "geo-address-region" : "geo-region-choice"} value={region} required maxLength={120}
-        disabled={disabled} placeholder="Saisir la région ou subdivision"
-        onChange={e=>{setRegion(e.target.value);setLocality("");setLocalityQuery("");setSuggestions([]);}} />}
+        <option value="__manual__">Autre région / saisir manuellement</option>
+      </select> : <div style={{display:"flex",gap:8}}>
+        <input id={addressName ? "geo-address-region" : "geo-region-choice"} value={region} required maxLength={120}
+          disabled={disabled} placeholder="Saisir la région ou subdivision"
+          onChange={e=>{setRegion(e.target.value);setLocality("");setLocalityQuery("");setSuggestions([]);}} />
+        {regions.length > 0 && <button type="button" disabled={disabled} onClick={()=>{setManualRegion(false);setRegion("");}}>
+          Choisir dans la liste
+        </button>}
+      </div>}
       {!addressName && <input type="hidden" name={regionName} value={selectedRegionName} />}
     </div>
     <div className="field">
