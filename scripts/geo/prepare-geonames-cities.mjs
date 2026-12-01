@@ -1,9 +1,21 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import { gzipSync } from "node:zlib";
 import { unzipSync } from "fflate";
 import { join } from "node:path";
 
 const outputDir = join(process.cwd(), "src/lib/geo/geonames");
+if (!process.argv.includes("--refresh")) {
+  try {
+    const manifest = JSON.parse(await readFile(join(outputDir, "manifest.json"), "utf8"));
+    await access(join(outputDir, "regions.json.gz"));
+    if (manifest.cityCount > 0) {
+      console.log(`Using existing GeoNames catalogue: ${manifest.cityCount} places across ${manifest.countryCount} countries.`);
+      process.exit(0);
+    }
+  } catch {
+    // Generate the catalogue when a local checkout has no prepared dataset.
+  }
+}
 const sources = {
   cities: "https://download.geonames.org/export/dump/cities500.zip",
   admin1: "https://download.geonames.org/export/dump/admin1CodesASCII.txt",
