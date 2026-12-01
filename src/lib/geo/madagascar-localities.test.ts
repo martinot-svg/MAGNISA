@@ -13,9 +13,9 @@ describe("Madagascar national locality suggestions", () => {
     expect(supplemental).toHaveLength(1579);
     expect(new Set(supplemental.map(row => row[1])).size).toBe(119);
     expect(supplemental.every(row => row.every(value => typeof value === "string" && value.trim().length > 0))).toBe(true);
-    expect(supplemental.every(row => validRegionCodes.has(row[2])).toBe(true);
+    expect(supplemental.every(row => validRegionCodes.has(row[2]))).toBe(true);
     expect(new Set(supplemental.map(row => JSON.stringify(row))).size).toBe(supplemental.length);
-    expect(legacy.every(row => validRegionCodes.has(row[3])).toBe(true);
+    expect(legacy.every(row => validRegionCodes.has(row[3]))).toBe(true);
     expect(new Set(supplemental.map(row => row[2])).size).toBe(24);
   });
 
