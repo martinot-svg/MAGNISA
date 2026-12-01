@@ -91,10 +91,15 @@ export function CompanyCreationWizard({year}:{year:number}) {
     setRegions([]);
     fetch(`/api/geography?kind=regions&country=${encodeURIComponent(details.country)}`,{signal:controller.signal})
       .then(response=>response.ok?response.json():{results:[]})
-      .then(response=>{if(!controller.signal.aborted){const options=Array.isArray(response.results)?response.results:[];setRegions(options);setManualRegion(options.length===0 || (!!details.regionCode && !options.some((item:{code:string;name:string})=>item.code===details.regionCode || item.name.toLocaleLowerCase("fr")===details.regionCode.toLocaleLowerCase("fr"))));}})
+      .then(response=>{if(!controller.signal.aborted){const options=Array.isArray(response.results)?response.results:[];setRegions(options);setManualRegion(options.length===0);}})
       .catch(()=>{if(!controller.signal.aborted)setRegions([]);});
     return ()=>controller.abort();
   },[step,details.country]);
+
+  useEffect(()=>{
+    if(!regions.length || !details.regionCode)return;
+    if(!regions.some(item=>item.code===details.regionCode))setManualRegion(true);
+  },[regions,details.regionCode]);
 
   useEffect(()=>{
     if(step!==2 || !details.regionCode || details.localityName.trim().length<2 || details.localityRef){
