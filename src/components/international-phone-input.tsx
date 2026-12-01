@@ -61,7 +61,7 @@ export function InternationalPhoneInput({
             id={`${id}-country`}
             value={countryCode}
             onChange={(event) => setCountryCode(event.target.value)}
-            aria-label="Pays et indicatif téléphonique"
+            aria-label="Pays et indicatif téléphonique"\n            disabled={disabled}
           >
             {countries.map((country) => (
               <option key={country.iso2} value={country.iso2}>
@@ -85,7 +85,7 @@ export function InternationalPhoneInput({
           />
         </div>
       </div>
-      <input type="hidden" name={name} value={e164} />
+      <input type="hidden" name={name} value={e164} disabled={disabled} />
       <small className="muted">Enregistrement au format international E.164. La validation du numéro dépendra du pays et du contexte d’utilisation.</small>
     </div>
   );
