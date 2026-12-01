@@ -20,9 +20,13 @@ describe("Madagascar national locality suggestions", () => {
     expect(resolveLocality("f:9999999","908")).toBeNull();
     expect(suggestMadagascarLocalities("000","Ambahikily")).toEqual([]);
   });
-  it("handles accents, two-character searches and disallows unrestricted browsing", () => {
-    expect(suggestMadagascarLocalities("908","a")).toEqual([]);
-    expect(suggestMadagascarLocalities("916","Ambalaváo").length).toBeGreaterThan(0);
-    expect(suggestMadagascarLocalities("908","Ambahikily").some(x => x.district === "Morombe")).toBe(true);
+  it("handles accents, one-character searches and bounded initial commune browsing", () => {
+    const initial = suggestMadagascarLocalities("908", "", 30);
+    expect(initial.length).toBeGreaterThan(0);
+    expect(initial.length).toBeLessThanOrEqual(30);
+    expect(initial.every(x => x.type === "commune")).toBe(true);
+    expect(suggestMadagascarLocalities("908", "a").length).toBeGreaterThan(0);
+    expect(suggestMadagascarLocalities("916", "Ambalaváo").length).toBeGreaterThan(0);
+    expect(suggestMadagascarLocalities("908", "Ambahikily").some(x => x.district === "Morombe")).toBe(true);
   });
 });
