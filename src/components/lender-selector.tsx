@@ -61,12 +61,6 @@ export function LenderSelector({
     [locations, institutionId, city],
   );
   const selectedLocation = availableLocations.find((item) => item.id === locationId);
-  const citySuggestions = useMemo(
-    () => Array.from(new Set(locations
-      .filter((item) => !institutionId || item.institution_id === institutionId)
-      .map((item) => item.city))).sort((a, b) => a.localeCompare(b, "fr")),
-    [locations, institutionId],
-  );
   const lenderName = isCustom ? customName.trim() : selected?.display_name || "";
 
   function changeCategory(value: string) {
