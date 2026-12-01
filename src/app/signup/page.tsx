@@ -108,7 +108,7 @@ export default function Signup() {
   }, [regionOptions, region]);
 
   useEffect(() => {
-    if (!localityOpen || !region || localityQuery.trim().length < 2) {
+    if (!localityOpen || localityQuery.trim().length === 1) {
       setSuggestions([]);
       setSearching(false);
       return;
@@ -315,27 +315,27 @@ export default function Signup() {
           <div className="signup-country-picker">
           <input id="signup-locality" className="signup-country-trigger" type="text" required
             name="residence_locality_name" minLength={2} maxLength={160} autoComplete="address-level2"
-            disabled={!region} value={locality}
-            onFocus={() => { if (region) { setLocalityOpen(true); setLocalityQuery(locality); } }}
+            value={locality}
+            onFocus={() => { setLocalityOpen(true); setLocalityQuery(locality); }}
             onChange={event => {
               const value = event.target.value;
               setLocality(value);
               setLocalityQuery(value);
               setLocalityRef("");
-              setLocalityOpen(Boolean(region));
+              setLocalityOpen(true);
             }}
             onKeyDown={event => {
-              if (event.key === "ArrowDown" && region) {
+              if (event.key === "ArrowDown") {
                 event.preventDefault();
                 setLocalityOpen(true);
                 setLocalityQuery(locality);
               }
               if (event.key === "Escape") setLocalityOpen(false);
             }}
-            placeholder={region ? "Saisir ou rechercher une ville / commune" : "Indiquer d'abord la région"}
+            placeholder="Saisir ou rechercher une ville / commune"
             aria-haspopup="listbox" aria-expanded={localityOpen} aria-controls="locality-suggestions" />
           <input type="hidden" name="residence_locality_ref" value={localityRef} />
-          {localityOpen && region && <div className="signup-country-menu signup-locality-menu">
+          {localityOpen && <div className="signup-country-menu signup-locality-menu">
             <input type="search" aria-label="Rechercher une ville ou une commune"
               placeholder="Rechercher une ville ou une commune…"
               value={localityQuery}
@@ -360,8 +360,10 @@ export default function Signup() {
                 <strong>{item.name}</strong>
                 <span>{item.type === "city" ? "Ville" : "Commune"} · {item.commune} · {item.district}</span>
               </button>)}
-              {!searching && localityQuery.trim().length < 2 &&
-                <p className="signup-country-empty">Saisissez au moins 2 caractères pour rechercher.</p>}
+              {!searching && localityQuery.trim().length === 0 && localityOptions.length > 0 &&
+                <p className="signup-country-empty">Suggestions disponibles · commencez à saisir pour affiner.</p>}
+              {!searching && localityOptions.length === 0 && localityQuery.trim().length === 0 &&
+                <p className="signup-country-empty">Aucune suggestion initiale disponible pour ce pays. Saisissez une localité.</p>}
               {!searching && localityQuery.trim().length >= 2 && (
                 <button type="button" role="option" aria-selected={!localityRef}
                   onClick={() => {

@@ -16,12 +16,12 @@ export async function GET(request: NextRequest) {
   const regionCode = (params.get("region") || "").trim();
   const query = (params.get("q") || "").trim().slice(0, 80);
 
-  if (query.length < 2) {
+  if (query.length === 1) {
     return NextResponse.json({ results: [], coverage: true });
   }
 
-  const region = REGISTRATION_REGIONS.find(item => item.code === regionCode);
-  if (!region) {
+  const region = regionCode ? REGISTRATION_REGIONS.find(item => item.code === regionCode) : undefined;
+  if (regionCode && !region) {
     return NextResponse.json({ results: [], coverage: false }, { status: 400 });
   }
 
@@ -42,8 +42,8 @@ export async function GET(request: NextRequest) {
   // région administrative sélectionnée. Aucun appel réseau.
   const needle = normalize(query);
   for (const place of getGeoNamesCities("MG") || []) {
-    if (normalize(place.admin1Name) !== normalize(region.name) ||
-        !normalize(place.name).includes(needle)) continue;
+    if ((region && normalize(place.admin1Name) !== normalize(region.name)) ||
+        (needle && !normalize(place.name).includes(needle))) continue;
     const key = normalize(place.name);
     if (!results.has(key)) {
       results.set(key, {
