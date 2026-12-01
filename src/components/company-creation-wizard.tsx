@@ -354,7 +354,7 @@ export function CompanyCreationWizard({year}:{year:number}) {
         </div>
         <p className="muted">La création sera réalisée une seule fois. Tu deviendras administrateur principal et pourras compléter les justificatifs, la charte documentaire et les comptes existants ensuite.</p>
         <form action={submit} className="form">
-          <input type="hidden" name="payload" value={JSON.stringify(details)}/>
+          <input type="hidden" name="payload" value={JSON.stringify({ ...details, address: [details.address, details.localityName, regions.find(x=>x.code===details.regionCode)?.name || details.regionCode, new Intl.DisplayNames(["fr"],{type:"region"}).of(details.country) || details.country].filter(Boolean).join(", ") })}/>
           {state.error && <p className="error" role="alert">{state.error}</p>}
           <button type="submit" className="button primary" disabled={pending}>
             {pending?"Création de l'espace…":"Créer mon entreprise"}
