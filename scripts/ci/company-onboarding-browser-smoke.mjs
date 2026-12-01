@@ -55,7 +55,11 @@ try{
   await page.getByRole("button",{name:"Suivant"}).click();
   await page.locator("#co-status").selectOption("pending");
   await page.getByRole("button",{name:"Suivant"}).click();
-  await page.locator("#co-region").selectOption("908");
+  const regionField=page.locator("#co-region");
+  if((await regionField.evaluate(element=>element.tagName))==="SELECT")
+    await regionField.selectOption("908");
+  else
+    await regionField.fill("908");
   await page.locator("#co-locality").fill("Ambahikily");
   const suggestion=page.getByRole("button",{name:/Ambahikily.*Morombe/}).first();
   await suggestion.waitFor({timeout:15000});
