@@ -404,3 +404,48 @@
     grid-template-columns: minmax(76px, .7fr) minmax(84px, .8fr) minmax(0, 1.7fr);
   }
 }
+
+
+/* Signup locality picker: keep the result list inside the open dropdown.
+   Earlier generic absolute-position rules detached it from the search panel. */
+.auth.authPremium:has(.signup-grid) .signup-locality-menu {
+  position: absolute;
+  z-index: 60;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  display: block;
+  max-width: 100%;
+}
+.auth.authPremium:has(.signup-grid) .signup-locality-menu #locality-suggestions {
+  position: static !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch;
+  gap: 2px;
+  width: 100%;
+  max-height: 280px;
+  margin: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: transparent;
+  box-shadow: none;
+}
+.auth.authPremium:has(.signup-grid) .signup-locality-menu #locality-suggestions > [role="option"] {
+  display: flex !important;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  width: 100%;
+  min-height: 46px;
+  margin: 0;
+  padding: 8px 10px;
+  text-align: left;
+  white-space: normal;
+}
+.auth.authPremium:has(.signup-grid) .signup-locality-menu #locality-suggestions > [role="option"] > strong,
+.auth.authPremium:has(.signup-grid) .signup-locality-menu #locality-suggestions > [role="option"] > span {
+  display: block;
+  width: 100%;
+}

@@ -23,6 +23,18 @@ describe("MAGNISA international residence", () => {
     expect(geographyApi).toContain('country === "MG"');
   });
 
+  it("normalizes accented place names without stripping ordinary query letters", () => {
+    expect(geographyApi).toContain('  .replace(/[\\u0300-\\u036f]/g, "")');
+    expect(geographyApi).not.toContain('  .replace(/[\\\\u0300-\\\\u036f]/g, "")');
+  });
+
+  it("keeps locality results in the visible searchable dropdown panel", () => {
+    const styles = readFileSync("src/app/globals.css", "utf8");
+    expect(styles).toContain(".signup-locality-menu #locality-suggestions");
+    expect(styles).toContain("position: static !important;");
+    expect(styles).toContain("display: flex !important;");
+  });
+
   it("uses exactly one residence-country selector to drive the locked international phone code", () => {
     expect((signup.match(/name="residence_country_iso2"/g) || []).length).toBe(1);
     expect((signup.match(/name="phone_country"/g) || []).length).toBe(1);
