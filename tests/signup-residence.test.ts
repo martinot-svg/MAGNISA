@@ -29,11 +29,12 @@ describe("MAGNISA international residence", () => {
     expect(geographyApi).toContain('country === "MG"');
     expect(geographyApi).toContain("REGISTRATION_REGIONS.find(item => item.code === selectedRegion)");
 
-    // Fallback réseau Open-Meteo, qualifié par pays + région.
-    expect(geographyApi).toContain("geocoding-api.open-meteo.com/v1/search");
-    expect(geographyApi).toContain('url.searchParams.set("countryCode", country)');
-    expect(geographyApi).toContain("place.country_code?.toUpperCase() !== country");
-    expect(geographyApi).toContain("regionMatches(place.admin1, regionName)");
+    // Aucune dépendance à un géocodeur réseau au runtime :
+    // les suggestions internationales proviennent des catalogues locaux.
+    expect(geographyApi).not.toContain("geocoding-api.open-meteo.com");
+    expect(geographyApi).not.toContain("await fetch(");
+    expect(geographyApi).toContain("getGeoNamesCities(country)");
+    expect(geographyApi).toContain("getCities(country, regionName)");
   });
 
   it("supplements Madagascar localities with worldwide city suggestions and keeps country/region filters", () => {
@@ -44,10 +45,10 @@ describe("MAGNISA international residence", () => {
     // Catalogue local malgache.
     expect(madagascarLocalityApi).toContain("suggestMadagascarLocalities(regionCode, query, 30)");
 
-    // Fallback réseau conservé (mais qualifié par pays + région).
-    expect(madagascarLocalityApi).toContain("geocoding-api.open-meteo.com/v1/search");
-    expect(madagascarLocalityApi).toContain('url.searchParams.set("countryCode", "MG")');
-    expect(madagascarLocalityApi).toContain('normalize(place.admin1 || "") !== normalize(region.name)');
+    // Le catalogue malgache et GeoNames sont locaux : aucun appel réseau.
+    expect(madagascarLocalityApi).not.toContain("geocoding-api.open-meteo.com");
+    expect(madagascarLocalityApi).not.toContain("await fetch(");
+    expect(madagascarLocalityApi).toContain('normalize(place.admin1Name) !== normalize(region.name)');
     expect(madagascarLocalityApi).toContain('type: "city"');
 
     // Les anciens textes d'aide trompeurs ont été retirés de l'UI.
