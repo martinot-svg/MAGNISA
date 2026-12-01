@@ -63,6 +63,7 @@ export function CompanyCreationWizard({year}:{year:number}) {
   const [colorLogo,setColorLogo] = useState<File|null>(null);
   const [inverseLogo,setInverseLogo] = useState<File|null>(null);
   const [regions,setRegions] = useState<Array<{code:string;name:string}>>([]);
+  const [manualRegion,setManualRegion] = useState(false);
   const [suggestions,setSuggestions] = useState<LocalitySuggestion[]>([]);
   const [searching,setSearching] = useState(false);
   const [uploadStatus,setUploadStatus] = useState<"idle"|"uploading"|"done"|"failed">("idle");
@@ -90,7 +91,7 @@ export function CompanyCreationWizard({year}:{year:number}) {
     setRegions([]);
     fetch(`/api/geography?kind=regions&country=${encodeURIComponent(details.country)}`,{signal:controller.signal})
       .then(response=>response.ok?response.json():{results:[]})
-      .then(response=>{if(!controller.signal.aborted)setRegions(Array.isArray(response.results)?response.results:[]);})
+      .then(response=>{if(!controller.signal.aborted){const options=Array.isArray(response.results)?response.results:[];setRegions(options);setManualRegion(options.length===0 || (!!details.regionCode && !options.some((item:{code:string;name:string})=>item.code===details.regionCode || item.name.toLocaleLowerCase("fr")===details.regionCode.toLocaleLowerCase("fr"))));}})
       .catch(()=>{if(!controller.signal.aborted)setRegions([]);});
     return ()=>controller.abort();
   },[step,details.country]);
@@ -265,7 +266,7 @@ export function CompanyCreationWizard({year}:{year:number}) {
         <div className="grid2">
           <div className="field"><label htmlFor="co-country">Pays *</label>
             <select id="co-country" required value={details.country} onChange={e=>{
-              update("country",e.target.value);update("regionCode","");update("localityName","");update("localityRef","");setSuggestions([]);
+              update("country",e.target.value);update("regionCode","");setManualRegion(false);update("localityName","");update("localityRef","");setSuggestions([]);
             }}>
               {SIGNUP_PHONE_COUNTRIES.map(item=><option key={item.iso2} value={item.iso2}>
                 {new Intl.DisplayNames(["fr"],{type:"region"}).of(item.iso2)||item.iso2}
@@ -273,14 +274,19 @@ export function CompanyCreationWizard({year}:{year:number}) {
             </select>
           </div>
           <div className="field"><label htmlFor="co-region">Région / Province / État *</label>
-            {regions.length ? <select id="co-region" required value={details.regionCode} onChange={e=>{
-              update("regionCode",e.target.value);update("localityName","");update("localityRef","");setSuggestions([]);
+            {regions.length && !manualRegion ? <select id="co-region" required value={details.regionCode} onChange={e=>{
+              if(e.target.value==="__manual__"){setManualRegion(true);update("regionCode","");}
+              else {update("regionCode",e.target.value);update("localityName","");update("localityRef","");setSuggestions([]);}
             }}>
               <option value="">Choisir la région</option>
               {regions.map(r=><option key={r.code} value={r.code}>{r.name}</option>)}
-            </select> : <input id="co-region" required maxLength={120} value={details.regionCode}
-              onChange={e=>{update("regionCode",e.target.value);update("localityName","");update("localityRef","");setSuggestions([]);}}
-              placeholder="Saisir la région ou subdivision"/>}
+              <option value="__manual__">Autre région / saisir manuellement</option>
+            </select> : <div style={{display:"flex",gap:8}}>
+              <input id="co-region" required maxLength={120} value={details.regionCode}
+                onChange={e=>{update("regionCode",e.target.value);update("localityName","");update("localityRef","");setSuggestions([]);}}
+                placeholder="Saisir la région ou subdivision"/>
+              {regions.length>0 && <button type="button" onClick={()=>{setManualRegion(false);update("regionCode","");}}>Choisir dans la liste</button>}
+            </div>}
           </div>
         </div>
         <div className="field"><label htmlFor="co-locality">Ville / Localité *</label>
