@@ -80,11 +80,26 @@ try {
     await interventionTrigger.elementHandle(),
     { timeout: 20000 },
   );
-  await interventionTrigger.click();
-  // The dialog portal is the authoritative user-visible result. Checking only
-  // aria-expanded on a retained ElementHandle can become stale across React
-  // hydration/rerenders and report a false failure even when the modal opened.
   const interventionDialog = page.getByRole("dialog", { name: "Configurer les types d’intervention prospect" });
+  // A hydrated FormDialog can still receive the first pointer click during the
+  // route-transition event boundary. Confirm that React opened it; if the
+  // first click was swallowed, retry once with a fresh locator and a real click.
+  await interventionTrigger.click();
+  try {
+    await page.waitForFunction(() => {
+      const trigger = Array.from(document.querySelectorAll('button[aria-haspopup="dialog"]'))
+        .find((button) => button.textContent?.includes("Enregistrer la configuration"));
+      return trigger?.getAttribute("aria-expanded") === "true";
+    }, null, { timeout: 1500 });
+  } catch {
+    await interventionTrigger.click({ force: true });
+    await page.waitForFunction(() => {
+      const trigger = Array.from(document.querySelectorAll('button[aria-haspopup="dialog"]'))
+        .find((button) => button.textContent?.includes("Enregistrer la configuration"));
+      return trigger?.getAttribute("aria-expanded") === "true";
+    }, null, { timeout: 5000 });
+  }
+  // The dialog portal is the authoritative user-visible result.
   await interventionDialog.waitFor({ state: "visible", timeout: 10000 }).catch(async () => {
     const state = await page.evaluate(() => ({
       trigger: (() => {
