@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/current-org";
 import { REGISTRATION_COUNTRY_CODE, REGISTRATION_COUNTRY_NAME, REGISTRATION_REGIONS, NEW_USERNAME_PATTERN, USERNAME_PATTERN, isValidRegistrationRegion, normalizeUsername } from "@/lib/auth/magnisa-identity";
 import { FormDialog } from "@/components/form-dialog";
 import { GeographicAddressFields } from "@/components/geographic-address-fields";
+import { SIGNUP_PHONE_COUNTRIES } from "@/lib/auth/phone";
 
 async function saveProfile(formData: FormData) {
   "use server";
