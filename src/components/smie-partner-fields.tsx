@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { smiePartners } from "@/lib/payroll/smie-partners";
+import { InternationalPhoneInput } from "@/components/international-phone-input";
 
 type Props = { defaultName?: string | null; defaultContact?: string | null };
 
@@ -77,7 +78,7 @@ export function SmiePartnerFields({ defaultName = "", defaultContact = "" }: Pro
       <textarea id="smie_address" value={address} onChange={(event) => setAddress(event.target.value)} rows={2} maxLength={250} placeholder="Adresse physique de l'organisme" />
     </div>
     <div className="grid2">
-      <div className="field"><label htmlFor="smie_phone">Téléphone</label><input id="smie_phone" value={phone} onChange={(event) => setPhone(event.target.value)} maxLength={50} placeholder="Téléphone" /></div>
+      <InternationalPhoneInput name="smie_phone_component" label="Téléphone" defaultCountry="MG" defaultValue={phone} onValueChange={setPhone} />
       <div className="field"><label htmlFor="smie_email">E-mail</label><input id="smie_email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} maxLength={100} placeholder="Adresse e-mail" /></div>
     </div>
     <textarea name="smie_partner_contact" value={contact} readOnly hidden maxLength={500} aria-hidden="true" />
