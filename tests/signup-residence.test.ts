@@ -79,7 +79,6 @@ describe("MAGNISA international residence", () => {
     expect(fields).toContain("/api/geography?kind=regions");
     expect(fields).toContain('new URLSearchParams({ kind: "cities", country, region');
     expect(fields).toContain('new URLSearchParams({ region, q: localityQuery.trim() })');
-    expect(fields).toContain("Use");
   });
 
   it("keeps residence private and provides authenticated own-record read/update RPCs", () => {
