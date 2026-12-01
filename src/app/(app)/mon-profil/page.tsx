@@ -2,7 +2,7 @@ import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/current-org";
 import { REGISTRATION_COUNTRY_CODE, REGISTRATION_COUNTRY_NAME, REGISTRATION_REGIONS, NEW_USERNAME_PATTERN, USERNAME_PATTERN, isValidRegistrationRegion, normalizeUsername } from "@/lib/auth/magnisa-identity";
 import { FormDialog } from "@/components/form-dialog";
-import { SIGNUP_PHONE_COUNTRIES } from "@/lib/auth/phone";
+import { GeographicAddressFields } from "@/components/geographic-address-fields";
 
 async function saveProfile(formData: FormData) {
   "use server";
@@ -144,24 +144,12 @@ export default async function MyMagnisaProfile() {
           <p><strong>{residence.locality_name}</strong>, {residence.region_name}, {residence.country_name}</p>
         ) : <p className="muted">Aucune résidence enregistrée.</p>}
         <FormDialog title="Modifier ma résidence" buttonLabel={residence ? "Modifier ma résidence" : "Renseigner ma résidence"}>
-          <form action={saveResidence} className="form">
-            <div className="field">
-              <label htmlFor="residence-country-edit">Pays de résidence</label>
-              <select id="residence-country-edit" name="residence_country_iso2" required defaultValue={residence?.country_iso2 || "MG"}>
-                {SIGNUP_PHONE_COUNTRIES.map(item => <option key={item.iso2} value={item.iso2}>
-                  {new Intl.DisplayNames(["fr"], { type: "region" }).of(item.iso2) || item.iso2}
-                </option>)}
-              </select>
-            </div>
-            <div className="field">
-              <label htmlFor="residence-region-edit">Région / Province / État</label>
-              <input id="residence-region-edit" name="residence_region_name" required minLength={1} maxLength={120}
-                defaultValue={residence?.region_name || ""} />
-            </div>
-            <div className="field">
-              <label htmlFor="residence-locality-edit">Ville / Localité</label>
-              <input id="residence-locality-edit" name="residence_locality_name" required minLength={2} maxLength={160}
-                defaultValue={residence?.locality_name || ""} />
+          <form action={saveReside            <GeographicAddressFields
+              defaultCountry={residence?.country_iso2 || "MG"}
+              defaultRegion={residence?.region_name || ""}
+              defaultLocality={residence?.locality_name || ""}
+            />
+ />
             </div>
             <button className="button primary" type="submit">Enregistrer ma résidence</button>
           </form>
