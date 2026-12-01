@@ -43,6 +43,7 @@ describe("Worldwide geographic address integration", () => {
     expect(wizard).toContain('setLocalityOpen(true);');
     expect(wizard).not.toContain('details.localityName.trim().length<2 || details.localityRef');
     expect(geographyRoute).not.toContain('if (query.length === 1)');
+    expect(readFileSync("src/app/api/localities/suggest/route.ts", "utf8")).not.toContain('if (query.length === 1)');
   });
 
   it("builds a locally bundled, licensed GeoNames city catalogue without runtime geocoding calls", () => {
