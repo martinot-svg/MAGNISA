@@ -273,12 +273,14 @@ export function CompanyCreationWizard({year}:{year:number}) {
             </select>
           </div>
           <div className="field"><label htmlFor="co-region">Région / Province / État *</label>
-            <select id="co-region" required value={details.regionCode} onChange={e=>{
+            {regions.length ? <select id="co-region" required value={details.regionCode} onChange={e=>{
               update("regionCode",e.target.value);update("localityName","");update("localityRef","");setSuggestions([]);
             }}>
               <option value="">Choisir la région</option>
               {regions.map(r=><option key={r.code} value={r.code}>{r.name}</option>)}
-            </select>
+            </select> : <input id="co-region" required maxLength={120} value={details.regionCode}
+              onChange={e=>{update("regionCode",e.target.value);update("localityName","");update("localityRef","");setSuggestions([]);}}
+              placeholder="Saisir la région ou subdivision"/>}
           </div>
         </div>
         <div className="field"><label htmlFor="co-locality">Ville / Localité *</label>
