@@ -48,7 +48,7 @@ export async function GET(request: NextRequest) {
       : states.map(name => ({ code: name, name }));
     return NextResponse.json({
       results,
-      coverage: geoRegions.length > 0 || Array.isArray(states),
+      coverage: geoRegions.length > 0 || states.length > 0,
     }, { headers: { "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400" } });
   }
 
