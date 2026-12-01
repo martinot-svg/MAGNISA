@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { COMPANY_SECTORS, ACTIVITY_LABELS } from "@/lib/company/company-sectors";
 import type { CompanyOnboarding } from "@/lib/company/onboarding-schema";
-import { REGISTRATION_REGIONS } from "@/lib/auth/magnisa-identity";
+import { SIGNUP_PHONE_COUNTRIES } from "@/lib/auth/phone";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { extractLogoPalette, LOGO_MIME_EXT, validLogoFile } from "@/lib/company/logo-palette";
 import { createCompanyFromForm, saveCompanyOnboardingBranding, type CreateCompanyState } from "@/server/actions/company-onboarding";
@@ -62,6 +62,7 @@ export function CompanyCreationWizard({year}:{year:number}) {
   const [secondaryDraft,setSecondaryDraft] = useState("");
   const [colorLogo,setColorLogo] = useState<File|null>(null);
   const [inverseLogo,setInverseLogo] = useState<File|null>(null);
+  const [regions,setRegions] = useState<Array<{code:string;name:string}>>([]);
   const [suggestions,setSuggestions] = useState<LocalitySuggestion[]>([]);
   const [searching,setSearching] = useState(false);
   const [uploadStatus,setUploadStatus] = useState<"idle"|"uploading"|"done"|"failed">("idle");
@@ -84,21 +85,35 @@ export function CompanyCreationWizard({year}:{year:number}) {
     : true;
 
   useEffect(()=>{
+    if(step!==2){return;}
+    const controller=new AbortController();
+    setRegions([]);
+    fetch(`/api/geography?kind=regions&country=${encodeURIComponent(details.country)}`,{signal:controller.signal})
+      .then(response=>response.ok?response.json():{results:[]})
+      .then(response=>{if(!controller.signal.aborted)setRegions(Array.isArray(response.results)?response.results:[]);})
+      .catch(()=>{if(!controller.signal.aborted)setRegions([]);});
+    return ()=>controller.abort();
+  },[step,details.country]);
+
+  useEffect(()=>{
     if(step!==2 || !details.regionCode || details.localityName.trim().length<2 || details.localityRef){
       setSuggestions([]);setSearching(false);return;
     }
     const controller=new AbortController();
     const timer=setTimeout(()=>{
       setSearching(true);
-      const qs=new URLSearchParams({region:details.regionCode,q:details.localityName});
-      fetch(`/api/localities/suggest?${qs}`,{signal:controller.signal})
+      const qs=details.country==="MG"
+        ? new URLSearchParams({region:details.regionCode,q:details.localityName})
+        : new URLSearchParams({kind:"cities",country:details.country,region:details.regionCode,q:details.localityName});
+      const endpoint=details.country==="MG"?"/api/localities/suggest":"/api/geography";
+      fetch(`${endpoint}?${qs}`,{signal:controller.signal})
         .then(response=>response.ok?response.json():{results:[] as LocalitySuggestion[]})
         .then(response=>{if(!controller.signal.aborted)setSuggestions(response.results||[]);})
         .catch(()=>{if(!controller.signal.aborted)setSuggestions([]);})
         .finally(()=>{if(!controller.signal.aborted)setSearching(false);});
     },200);
     return ()=>{clearTimeout(timer);controller.abort();};
-  },[step,details.regionCode,details.localityName,details.localityRef]);
+  },[step,details.country,details.regionCode,details.localityName,details.localityRef]);
 
   const uploadBranding=async (organizationId:string) => {
     if(!colorLogo && !inverseLogo){setUploadStatus("done");return;}
@@ -248,29 +263,37 @@ export function CompanyCreationWizard({year}:{year:number}) {
       </>}
       {step===2 && <>
         <div className="grid2">
-          <div className="field"><label>Pays *</label><input value="Madagascar" readOnly/></div>
-          <div className="field"><label htmlFor="co-region">Région *</label>
+          <div className="field"><label htmlFor="co-country">Pays *</label>
+            <select id="co-country" required value={details.country} onChange={e=>{
+              update("country",e.target.value);update("regionCode","");update("localityName","");update("localityRef","");setSuggestions([]);
+            }}>
+              {SIGNUP_PHONE_COUNTRIES.map(item=><option key={item.iso2} value={item.iso2}>
+                {new Intl.DisplayNames(["fr"],{type:"region"}).of(item.iso2)||item.iso2}
+              </option>)}
+            </select>
+          </div>
+          <div className="field"><label htmlFor="co-region">Région / Province / État *</label>
             <select id="co-region" required value={details.regionCode} onChange={e=>{
               update("regionCode",e.target.value);update("localityName","");update("localityRef","");setSuggestions([]);
             }}>
               <option value="">Choisir la région</option>
-              {REGISTRATION_REGIONS.map(r=><option key={r.code} value={r.code}>{r.name}</option>)}
+              {regions.map(r=><option key={r.code} value={r.code}>{r.name}</option>)}
             </select>
           </div>
         </div>
-        <div className="field"><label htmlFor="co-locality">Ville, commune, fokontany ou village *</label>
+        <div className="field"><label htmlFor="co-locality">Ville / Localité *</label>
           <input id="co-locality" required minLength={2} maxLength={160} disabled={!details.regionCode}
             value={details.localityName} onChange={e=>{update("localityName",e.target.value);update("localityRef","");}}
-            placeholder="Commencer à saisir le nom de la localité"/>
+            placeholder="Saisir ou rechercher une ville"/>
           {searching && <small role="status">Recherche de suggestions…</small>}
           {suggestions.length>0 && <div style={{maxHeight:210,overflow:"auto",border:"1px solid #dde1e6",borderRadius:8}}>
             {suggestions.map(s=><button key={s.ref} type="button" onClick={()=>{
               update("localityName",s.name);update("localityRef",s.ref);setSuggestions([]);
             }} style={{display:"block",width:"100%",textAlign:"left",padding:10,border:0,background:"transparent"}}>
-              {s.name} <small>— {s.commune}, district de {s.district}</small>
+              {s.name} <small>— {s.commune}, {s.district}</small>
             </button>)}
           </div>}
-          <small>Si le village n'apparaît pas, conserve le nom saisi. L'adresse de l'entreprise est indépendante de ta résidence personnelle.</small>
+          <small>Tu peux saisir directement le nom de la localité et poursuivre, même sans suggestion.</small>
         </div>
         <TextField id="co-address" label="Adresse du siège ou de l'activité" value={details.address} max={300}
           onChange={v=>update("address",v)} placeholder="Quartier, rue, repère…"/>
@@ -318,7 +341,8 @@ export function CompanyCreationWizard({year}:{year:number}) {
             <strong>Activité :</strong> {details.primaryActivity}</p>
           <p><strong>Forme :</strong> {labels[details.legalForm]}<br/>
             <strong>Statut :</strong> {details.registrationStatus==="registered"?"Immatriculée":"En cours de formalisation"}<br/>
-            <strong>Région :</strong> {REGISTRATION_REGIONS.find(x=>x.code===details.regionCode)?.name}<br/>
+            <strong>Pays :</strong> {new Intl.DisplayNames(["fr"],{type:"region"}).of(details.country)||details.country}<br/>
+            <strong>Région :</strong> {regions.find(x=>x.code===details.regionCode)?.name||details.regionCode}<br/>
             <strong>Localité :</strong> {details.localityName}</p>
           <p><strong>Régime :</strong> {details.taxRegime||"Non renseigné"}<br/>
             <strong>TVA :</strong> {details.vatStatus}<br/>
