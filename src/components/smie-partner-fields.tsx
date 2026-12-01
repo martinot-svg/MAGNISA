@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { smiePartners } from "@/lib/payroll/smie-partners";
+import { InternationalPhoneInput } from "@/components/international-phone-input";
+import { GeographicAddressFields } from "@/components/geographic-address-fields";
 
 type Props = { defaultName?: string | null; defaultContact?: string | null };
 
@@ -21,6 +23,7 @@ export function SmiePartnerFields({ defaultName = "", defaultContact = "" }: Pro
   const initialPartner = smiePartners.find((item) => item.name === (defaultName ?? "") && item.city === initial.city);
   const [name, setName] = useState(defaultName ?? "");
   const [address, setAddress] = useState(initial.address);
+  const [city, setCity] = useState(initial.city);
   const [phone, setPhone] = useState(initial.phone);
   const [email, setEmail] = useState(initial.email);
   const [selectedId, setSelectedId] = useState(initialPartner?.id ?? "");
@@ -38,6 +41,7 @@ export function SmiePartnerFields({ defaultName = "", defaultContact = "" }: Pro
       if (id === "__custom" || id === "") {
         setName("");
         setAddress("");
+        setCity("");
         setPhone("");
         setEmail("");
       }
@@ -45,6 +49,7 @@ export function SmiePartnerFields({ defaultName = "", defaultContact = "" }: Pro
     }
     setName(partner.name);
     setAddress(partner.address);
+    setCity(partner.city);
     setPhone(partner.phone);
     setEmail(partner.email);
     setSourceNote(partner.sourceNote);
@@ -56,7 +61,7 @@ export function SmiePartnerFields({ defaultName = "", defaultContact = "" }: Pro
     `Adresse : ${address}`,
     `Téléphone : ${phone}`,
     `E-mail : ${email}`,
-    `Ville : ${smiePartners.find((item) => item.id === selectedId)?.city ?? initial.city}`,
+    `Ville : ${city}`,
   ].join("\n");
 
   return <>
@@ -72,12 +77,19 @@ export function SmiePartnerFields({ defaultName = "", defaultContact = "" }: Pro
       <input type="hidden" name="smie_partner_name" value={name} />
       {sourceNote ? <p className="muted">Fiabilité : {verification === "official" ? "site officiel" : verification === "institutional" ? "source institutionnelle" : verification === "directory" ? "annuaire professionnel" : verification === "historical" ? "source historique" : "localisation uniquement"}. Source : {sourceNote}. {sourceUrl ? <a href={sourceUrl} target="_blank" rel="noreferrer">Consulter la source</a> : null} Vérifie les informations auprès de l'organisme avant une première affiliation.</p> : <p className="muted">Les coordonnées non publiées ou non recoupées restent vides. Tu peux les compléter manuellement.</p>}
     </div>
-    <div className="field">
-      <label htmlFor="smie_address">Coordonnées de la SMIE - Adresse</label>
-      <textarea id="smie_address" value={address} onChange={(event) => setAddress(event.target.value)} rows={2} maxLength={250} placeholder="Adresse physique de l'organisme" />
-    </div>
+    <GeographicAddressFields
+      key={selectedId}
+      countryName="smie_country_iso2"
+      regionName="smie_region_name"
+      localityName="smie_locality_name"
+      defaultCountry="MG"
+      defaultLocality={city}
+      defaultAddress={address}
+      onAddressChange={setAddress}
+      onLocalityChange={setCity}
+    />
     <div className="grid2">
-      <div className="field"><label htmlFor="smie_phone">Téléphone</label><input id="smie_phone" value={phone} onChange={(event) => setPhone(event.target.value)} maxLength={50} placeholder="Téléphone" /></div>
+      <InternationalPhoneInput name="smie_phone_component" label="Téléphone" defaultCountry="MG" defaultValue={phone} onValueChange={setPhone} />
       <div className="field"><label htmlFor="smie_email">E-mail</label><input id="smie_email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} maxLength={100} placeholder="Adresse e-mail" /></div>
     </div>
     <textarea name="smie_partner_contact" value={contact} readOnly hidden maxLength={500} aria-hidden="true" />

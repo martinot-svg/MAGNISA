@@ -9,7 +9,8 @@ import { createHmac } from "node:crypto";
 import { resolveLocality } from "@/lib/geo/madagascar-localities";
 import { headers } from "next/headers";
 import { isAtLeast18, isValidBirthDate } from "@/lib/auth/majority";
-import { normalizeSignupPhone, SIGNUP_PHONE_COUNTRIES } from "@/lib/auth/phone";
+import { normalizeSignupPhone } from "@/lib/auth/phone";
+import { getCountriesShort } from "countrycitystatejson";
 
 const signupSchema = z.object({
   email: z.string().email(),
@@ -49,8 +50,9 @@ export async function signUp(formData: FormData) {
   if (!NEW_USERNAME_PATTERN.test(username)) {
     return { error: "Le nom d’utilisateur doit comporter de 3 à 10 lettres minuscules après @." };
   }
-  const residenceCountry = SIGNUP_PHONE_COUNTRIES.find(item => item.iso2 === parsed.data.residence_country_iso2);
-  if (!residenceCountry) return { error: "Sélectionne un pays de résidence valide." };
+  if (!getCountriesShort().includes(parsed.data.residence_country_iso2)) {
+    return { error: "Sélectionne un pays de résidence valide." };
+  }
   const displayCountryName = new Intl.DisplayNames(["fr"], { type: "region" }).of(parsed.data.residence_country_iso2);
   if (!displayCountryName ||
       (displayCountryName !== parsed.data.residence_country_iso2 &&

@@ -32,11 +32,11 @@ describe("MAGNISA signup progression", () => {
   });
 
   it("offers country-specific mobile prefix options from the selected country metadata", () => {
-    expect(source).toContain("getSignupPhonePrefixes(residenceCountry)");
+    expect(source).toContain("getSignupPhonePrefixes(phoneCountry)");
     expect(source).toContain('selectedPhoneCountry?.dialCode === "1" ? "Aucun préfixe mobile distinct" : "—"');
     expect(source).toContain('disabled={!selectedPhoneCountry?.mobilePattern}');
     expect(source).toContain("phonePrefixOptions.map(prefix");
-    expect(source).toContain("setPhonePrefix(getSignupPhonePrefixes(country)[0] || \"\")");
+    expect(source).toContain("setPhonePrefix(getSignupPhonePrefixes(nextCountry)[0] || \"\")");
     expect(source).toContain("phonePrefixOptions.length === 0");
     expect(source).not.toContain('disabled={residenceCountry !== "MG"}');
   });
@@ -45,7 +45,7 @@ describe("MAGNISA signup progression", () => {
     expect(source).toContain("selectedResidenceCountryName}");
     expect(source).not.toContain("selectedResidenceCountryName} (+");
     expect(source).not.toContain('<span className="signup-country-iso">+{item.dialCode}</span>');
-    expect(source).toContain("Indicatif</span>");
+    expect(source).toContain('aria-label="Indicatif international"');
     expect(source).not.toContain("<Lock");
     expect(source).not.toContain("lucide-react");
     expect(source).toContain("Préfixe</span>");
@@ -107,19 +107,23 @@ describe("MAGNISA signup progression", () => {
     expect(styles).toContain(".signup-country-options>[role=option]{display:flex;");
     expect(styles).toContain("box-sizing:border-box;width:100%;min-height:38px;margin:0");
     expect(styles).toContain("text-align:left;white-space:nowrap");
-    expect(styles).toContain("#locality-suggestions{\n  display:block;");
-    expect(styles).toContain("#locality-suggestions>[role=option]{\n  display:block;");
-    expect(styles).toContain("box-sizing:border-box;\n  width:100%;\n  margin:0;");
+    expect(styles).toContain(".signup-locality-menu #locality-suggestions");
+    expect(styles).toContain("position:static;");
+    expect(styles).toContain("display:flex;");
+    expect(styles).toContain("flex-direction:column;");
+    expect(styles).toContain("box-sizing:border-box;width:100%;min-height:46px;margin:0");
     expect(styles).not.toContain(".signup-country-options{display:grid");
     expect(styles).not.toContain(".signup-country-options{display:flex");
   });
 
-  it("uses a searchable city and commune dropdown instead of a free-text locality field", () => {
+  it("allows a free-text locality when the catalogue has no matching city or commune", () => {
     expect(source).toContain('<label htmlFor="signup-locality">Ville / Commune</label>');
     expect(source).toContain('aria-label="Rechercher une ville ou une commune"');
     expect(source).toContain('aria-haspopup="listbox" aria-expanded={localityOpen}');
     expect(source).toContain('name="residence_locality_name"');
-    expect(source).toContain('setLocalityOpen(false)');
+    expect(source).not.toMatch(/id="signup-locality"[^>]*readOnly/);
+    expect(source).toContain('setLocality(value)');
+    expect(source).toContain('Utiliser « {localityQuery.trim()} »');
     expect(source).toContain('localityQuery.trim().length >= 2');
     expect(source).toContain('kind: "cities", country: residenceCountry, region, q: localityQuery.trim()');
     expect(source).toContain('const localityOptions = suggestions.filter(item => item.type === "city" || item.type === "commune")');

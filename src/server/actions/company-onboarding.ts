@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/current-org";
 import { companyOnboardingSchema } from "@/lib/company/onboarding-schema";
 import { resolveLocality } from "@/lib/geo/madagascar-localities";
+import { getCountriesShort } from "countrycitystatejson";
 
 export type CreateCompanyState = { error: string | null; organizationId: string | null };
 const invalidState = (error: string): CreateCompanyState => ({ error, organizationId:null });
@@ -19,8 +20,9 @@ export async function createCompanyFromForm(
     return invalidState(parsed.error.issues[0]?.message || "Vérifie les informations de l'entreprise.");
   }
   const input = parsed.data;
+  if (!getCountriesShort().includes(input.country)) return invalidState("Sélectionne un pays valide.");
   const { supabase } = await requireUser();
-  const selected = resolveLocality(input.localityRef, input.regionCode);
+  const selected = input.country === "MG" ? resolveLocality(input.localityRef, input.regionCode) : null;
   const exactMatch = selected && selected.name.toLocaleLowerCase("fr") === input.localityName.toLocaleLowerCase("fr");
   const payload = {
     ...input,

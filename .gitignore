@@ -36,6 +36,10 @@ Thumbs.db
 # Tests / coverage
 coverage/
 
+# Build-time GeoNames catalogue (downloaded from the official source)
+src/lib/geo/geonames/*.json.gz
+src/lib/geo/geonames/manifest.json
+
 # TypeScript
 *.tsbuildinfo
 next-env.d.ts

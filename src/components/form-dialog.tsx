@@ -93,6 +93,17 @@ export function FormDialog({
     setOpen(true);
   }, []);
 
+  // Bind the opener directly to its DOM node. This keeps the shared dialog
+  // trigger reliable across hard App Router navigations and Motion presence
+  // transitions, where the CRM browser smoke exposed a hydrated button whose
+  // React click delegation did not update its state.
+  useEffect(() => {
+    const opener = openerRef.current;
+    if (!opener) return;
+    opener.addEventListener("click", openDialog);
+    return () => opener.removeEventListener("click", openDialog);
+  }, [openDialog]);
+
   const wrapAction = useCallback((action: ServerAction, propagateErrors = false): ServerAction => async (formData) => {
     setErrorReady(false);
     await executeFormDialogAction(action, formData, pendingRef, {
@@ -184,14 +195,6 @@ export function FormDialog({
         type="button"
         className={buttonClassName}
         data-form-dialog-hydrated={hydrated ? "true" : "false"}
-        onClick={() => {
-          // Keep the opener on the click event only. Opening on pointer-up as
-          // well can race the browser's synthesized click after a hard route
-          // navigation and leave the shared dialog closed in authenticated UI flows.
-          setError(null);
-          setSuccess(false);
-          setOpen(true);
-        }}
         aria-haspopup="dialog"
         aria-expanded={open}
       >

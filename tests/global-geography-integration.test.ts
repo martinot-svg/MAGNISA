@@ -1,0 +1,69 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+describe("Worldwide geographic address integration", () => {
+  const fields = readFileSync("src/components/geographic-address-fields.tsx", "utf8");
+  const clients = readFileSync("src/app/(app)/clients/page.tsx", "utf8");
+  const client = readFileSync("src/app/(app)/clients/[id]/page.tsx", "utf8");
+  const settings = readFileSync("src/app/(app)/parametres/page.tsx", "utf8");
+  const wizard = readFileSync("src/components/company-creation-wizard.tsx", "utf8");
+  const schema = readFileSync("src/lib/company/onboarding-schema.ts", "utf8");
+  const action = readFileSync("src/server/actions/company-onboarding.ts", "utf8");
+  const migration = readFileSync("supabase/migrations/20261201100000_global_company_onboarding_geography.sql", "utf8");
+  const geographyRoute = readFileSync("src/app/api/geography/route.ts", "utf8");
+  const signup = readFileSync("src/app/signup/page.tsx", "utf8");
+
+  it("loads the complete country catalogue independently from telephone metadata", () => {
+    expect(geographyRoute).toContain('kind === "countries"');
+    expect(geographyRoute).toContain("getCountries()");
+    expect(fields).toContain('/api/geography?kind=countries');
+    expect(wizard).toContain('/api/geography?kind=countries');
+    expect(signup).toContain('/api/geography?kind=countries');
+    expect(signup).toContain('name="phone_country" value={phoneCountry}');
+    expect(signup).toContain('value={phoneCountry} onChange');
+  });
+
+  it("reuses the shared selector for customer create/edit and company settings addresses", () => {
+    expect(clients).toContain('<GeographicAddressFields addressName="address"');
+    expect(client).toContain('<GeographicAddressFields addressName="address"');
+    expect(settings).toContain('<GeographicAddressFields addressName="address"');
+    expect(fields).toContain('name={addressName} value={combinedAddress}');
+    expect(fields).toContain("defaultAddress");
+  });
+
+  it("loads country-specific regions and searches localities constrained to country and region", () => {
+    expect(wizard).toContain('/api/geography?kind=regions&country=');
+    expect(wizard).toContain('new URLSearchParams({kind:"cities",country:details.country,region:details.regionCode');
+    expect(wizard).toContain('details.country==="MG"?"/api/localities/suggest":"/api/geography"');
+    expect(fields).toContain('new URLSearchParams({ kind: "cities", country, region');
+  });
+
+  it("builds a locally bundled, licensed GeoNames city catalogue without runtime geocoding calls", () => {
+    const builder = readFileSync("scripts/geo/prepare-geonames-cities.mjs", "utf8");
+    const catalog = readFileSync("src/lib/geo/geonames-catalog.ts", "utf8");
+    const localityRoute = readFileSync("src/app/api/localities/suggest/route.ts", "utf8");
+    expect(builder).toContain("cities500.zip");
+    expect(builder).toContain("admin1CodesASCII.txt");
+    expect(builder).toContain("CC BY 4.0");
+    expect(catalog).toContain("cities-${code}.json.gz");
+    expect(geographyRoute).toContain("getGeoNamesCities(country)");
+    expect(geographyRoute).toContain("place.admin1Code === regionCode");
+    expect(localityRoute).toContain('getGeoNamesCities("MG")');
+    expect(geographyRoute).not.toContain("geocoding-api.open-meteo.com");
+    expect(localityRoute).not.toContain("geocoding-api.open-meteo.com");
+  });
+
+  it("accepts ISO country codes and free-text regional subdivisions for company onboarding", () => {
+    expect(schema).toContain('country: z.string().regex(/^[A-Z]{2}$/,');
+    expect(schema).toContain('regionCode: z.string().trim().min(1).max(120');
+    expect(action).toContain('input.country === "MG" ? resolveLocality(input.localityRef, input.regionCode) : null');
+    expect(migration).toContain("v_country !~ '^[A-Z]{2}$'");
+    expect(migration).toContain("length(v_region) not between 1 and 120");
+    expect(migration).not.toContain("coalesce(p_payload->>'country','') <> 'MG'");
+  });
+
+  it("stores the selected country, region and locality in the company address", () => {
+    expect(wizard).toContain('address: [details.address, details.localityName');
+    expect(wizard).toContain('new Intl.DisplayNames(["fr"],{type:"region"}).of(details.country)');
+  });
+});

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { GeographicAddressFields } from "@/components/geographic-address-fields";
 
 type Institution = {
   id: string;
@@ -60,12 +61,6 @@ export function LenderSelector({
     [locations, institutionId, city],
   );
   const selectedLocation = availableLocations.find((item) => item.id === locationId);
-  const citySuggestions = useMemo(
-    () => Array.from(new Set(locations
-      .filter((item) => !institutionId || item.institution_id === institutionId)
-      .map((item) => item.city))).sort((a, b) => a.localeCompare(b, "fr")),
-    [locations, institutionId],
-  );
   const lenderName = isCustom ? customName.trim() : selected?.display_name || "";
 
   function changeCategory(value: string) {
@@ -101,8 +96,6 @@ export function LenderSelector({
     setCity(value);
     setLocationId("");
     setManualBranch("");
-    setManualRegion("");
-    setManualAddress("");
   }
 
   function changeLocation(value: string) {
@@ -149,11 +142,19 @@ export function LenderSelector({
       {category && (
         <div className="section">
           <p className="eyebrow">Localisation du prêteur</p>
-          <label htmlFor="lender_city">Ville d'implantation</label>
-          <input id="lender_city" list="lender_city_suggestions" value={city} onChange={(event) => changeCity(event.target.value)} placeholder="Ex. Antananarivo, Toliara, Toamasina..." maxLength={100} required />
-          <datalist id="lender_city_suggestions">
-            {citySuggestions.map((item) => <option key={item} value={item} />)}
-          </datalist>
+          {!selectedLocation && <GeographicAddressFields
+            key={locationId || "manual-lender-location"}
+            countryName="lender_country_iso2"
+            regionName="lender_region"
+            localityName="lender_city"
+            defaultCountry="MG"
+            defaultRegion={manualRegion}
+            defaultLocality={city}
+            defaultAddress={manualAddress}
+            onLocalityChange={changeCity}
+            onRegionChange={setManualRegion}
+            onAddressChange={setManualAddress}
+          />}
 
           {!isCustom && institutionId && availableLocations.length > 0 && (
             <>
@@ -175,10 +176,7 @@ export function LenderSelector({
             <>
               <label htmlFor="lender_branch_name">Nom de l'agence (facultatif)</label>
               <input id="lender_branch_name" value={manualBranch} onChange={(event) => setManualBranch(event.target.value)} placeholder="Ex. Agence Analakely" maxLength={160} />
-              <label htmlFor="lender_region">Région (facultatif)</label>
-              <input id="lender_region" value={manualRegion} onChange={(event) => setManualRegion(event.target.value)} placeholder="Ex. Analamanga" maxLength={100} />
-              <label htmlFor="lender_address">Adresse (facultatif)</label>
-              <input id="lender_address" value={manualAddress} onChange={(event) => setManualAddress(event.target.value)} placeholder="Adresse ou quartier de l'agence" maxLength={240} />
+              <input type="hidden" name="lender_address" value={manualAddress} />
             </>
           )}
         </div>
@@ -189,10 +187,12 @@ export function LenderSelector({
       <input type="hidden" name="financial_institution_id" value={selected && !isCustom ? selected.id : ""} />
       <input type="hidden" name="register_new_lender" value={isCustom ? "true" : "false"} />
       <input type="hidden" name="lender_location_id" value={selectedLocation?.id || ""} />
-      <input type="hidden" name="lender_city" value={city.trim()} />
-      <input type="hidden" name="lender_region" value={selectedLocation?.region || manualRegion.trim()} />
+      {selectedLocation && <>
+        <input type="hidden" name="lender_city" value={selectedLocation.city} />
+        <input type="hidden" name="lender_region" value={selectedLocation.region || ""} />
+        <input type="hidden" name="lender_address" value={selectedLocation.address || ""} />
+      </>}
       <input type="hidden" name="lender_branch_name" value={selectedLocation?.branch_name || manualBranch.trim()} />
-      <input type="hidden" name="lender_address" value={selectedLocation?.address || manualAddress.trim()} />
       {selected?.verification_status === "reference" && <p className="muted">Entrée de référence : vérifie la dénomination exacte sur le contrat de prêt.</p>}
     </div>
   );

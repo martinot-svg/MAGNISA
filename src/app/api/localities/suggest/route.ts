@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { REGISTRATION_REGIONS } from "@/lib/auth/magnisa-identity";
 import { suggestMadagascarLocalities } from "@/lib/geo/madagascar-localities";
+import { getGeoNamesCities } from "@/lib/geo/geonames-catalog";
 
 export const runtime = "nodejs";
 
@@ -23,9 +24,14 @@ export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
   const regionCode = (params.get("region") || "").trim();
   const query = (params.get("q") || "").trim().slice(0, 80);
-  const region = REGISTRATION_REGIONS.find((item) => item.code === regionCode);
-  if (!region || query.length < 2) {
-    return NextResponse.json({ results: [] });
+
+  if (query.length < 2) {
+    return NextResponse.json({ results: [], coverage: true });
+  }
+
+  const region = REGISTRATION_REGIONS.find(item => item.code === regionCode);
+  if (!region) {
+    return NextResponse.json({ results: [], coverage: false }, { status: 400 });
   }
 
   const results = new Map<string, {
@@ -35,14 +41,33 @@ export async function GET(request: NextRequest) {
     district: string;
     type: "fokontany" | "commune" | "city";
   }>();
-  for (const item of suggestMadagascarLocalities(regionCode, query, 20)) {
-    if (item.type === "commune" || item.type === "city") {
-      results.set(normalize(item.name), item);
+
+  // Source 1 — Catalogue local malgache (fokontany, communes, villes).
+  for (const item of suggestMadagascarLocalities(regionCode, query, 30)) {
+    results.set(normalize(item.name), item);
+  }
+
+  // Source 2 — Gazetteer GeoNames local, strictement restreint à MG et à la
+  // région administrative sélectionnée. Aucun appel réseau.
+  const needle = normalize(query);
+  for (const place of getGeoNamesCities("MG") || []) {
+    if (normalize(place.admin1Name) !== normalize(region.name) ||
+        !normalize(place.name).includes(needle)) continue;
+    const key = normalize(place.name);
+    if (!results.has(key)) {
+      results.set(key, {
+        ref: `geonames:${place.id}`,
+        name: place.name,
+        commune: place.name,
+        district: place.admin1Name,
+        type: "city",
+      });
     }
   }
 
-  // The bundled 2018 Madagascar catalogue omits major urban centres in some
-  // regions. Supplement it with country- and region-scoped GeoNames results.
+  // Source 3 — Fallback Open-Meteo (GeoNames) : le catalogue 2018 omet certains
+  // grands centres urbains. On qualifie la recherche par région + pays pour
+  // éviter les homonymes d'autres régions/pays.
   try {
     const url = new URL("https://geocoding-api.open-meteo.com/v1/search");
     const searches = [`${query}, ${region.name}`, query];
@@ -62,7 +87,8 @@ export async function GET(request: NextRequest) {
       for (const place of payload.results || []) {
         if (place.country_code?.toUpperCase() !== "MG" ||
             normalize(place.admin1 || "") !== normalize(region.name) ||
-            !place.name || (place.feature_code && !place.feature_code.startsWith("PPL"))) continue;
+            !place.name ||
+            (place.feature_code && !place.feature_code.startsWith("PPL"))) continue;
         const key = normalize(place.name);
         if (!results.has(key)) {
           results.set(key, {
@@ -77,10 +103,13 @@ export async function GET(request: NextRequest) {
       if (results.size > 0) break;
     }
   } catch {
-    // Retain catalogue results if the global geocoder is temporarily unavailable.
+    // Conserver les résultats du catalogue si le géocodeur global est indisponible.
   }
 
-  return NextResponse.json({ results: Array.from(results.values()).slice(0, 30) }, {
-    headers: { "Cache-Control": "public, max-age=60, stale-while-revalidate=900" },
+  return NextResponse.json({
+    results: Array.from(results.values()).slice(0, 30),
+    coverage: true,
+  }, {
+    headers: { "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400" },
   });
 }

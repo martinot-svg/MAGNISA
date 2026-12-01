@@ -17,20 +17,42 @@ describe("MAGNISA international residence", () => {
   });
 
   it("filters worldwide locality suggestions by both selected country and administrative region", () => {
-    expect(geographyApi).toContain("getCities(country, rawRegion)");
-    expect(geographyApi).toContain("place.country_code?.toUpperCase() !== country");
-    expect(geographyApi).toContain("regionMatches(place.admin1, region)");
-    expect(geographyApi).toContain('url.searchParams.set("countryCode", country)');
-    expect(geographyApi).toContain("geocoding-api.open-meteo.com/v1/search");
+    // Sources locales (gazetteer GeoNames) — toujours présentes.
+    expect(geographyApi).toContain("getGeoNamesCities(country)");
+    expect(geographyApi).toContain("getGeoNamesRegions(country)");
+    expect(geographyApi).toContain("place.admin1Code === regionCode");
+
+    // Catalogue bundled en dernier recours.
+    expect(geographyApi).toContain("getCities(country, regionName)");
+
+    // Cas Madagascar résolu via REGISTRATION_REGIONS.
     expect(geographyApi).toContain('country === "MG"');
+    expect(geographyApi).toContain("REGISTRATION_REGIONS.find(item => item.code === selectedRegion)");
+
+    // Fallback réseau Open-Meteo, qualifié par pays + région.
+    expect(geographyApi).toContain("geocoding-api.open-meteo.com/v1/search");
+    expect(geographyApi).toContain('url.searchParams.set("countryCode", country)');
+    expect(geographyApi).toContain("place.country_code?.toUpperCase() !== country");
+    expect(geographyApi).toContain("regionMatches(place.admin1, regionName)");
   });
 
-  it("supplements Madagascar's bundled locality catalogue with region-filtered city results", () => {
-    expect(madagascarLocalityApi).toContain("REGISTRATION_REGIONS.find((item) => item.code === regionCode)");
-    expect(madagascarLocalityApi).toContain("suggestMadagascarLocalities(regionCode, query, 20)");
+  it("supplements Madagascar localities with worldwide city suggestions and keeps country/region filters", () => {
+    // Source locale GeoNames filtrée par région administrative.
+    expect(madagascarLocalityApi).toContain('getGeoNamesCities("MG")');
+    expect(madagascarLocalityApi).toContain("normalize(place.admin1Name) !== normalize(region.name)");
+
+    // Catalogue local malgache.
+    expect(madagascarLocalityApi).toContain("suggestMadagascarLocalities(regionCode, query, 30)");
+
+    // Fallback réseau conservé (mais qualifié par pays + région).
+    expect(madagascarLocalityApi).toContain("geocoding-api.open-meteo.com/v1/search");
     expect(madagascarLocalityApi).toContain('url.searchParams.set("countryCode", "MG")');
     expect(madagascarLocalityApi).toContain('normalize(place.admin1 || "") !== normalize(region.name)');
     expect(madagascarLocalityApi).toContain('type: "city"');
+
+    // Les anciens textes d'aide trompeurs ont été retirés de l'UI.
+    expect(signup).not.toContain("Aucune correspondance dans le catalogue");
+    expect(signup).not.toContain("même si elle n'est pas dans le catalogue");
   });
 
   it("normalizes accented place names without stripping ordinary query letters", () => {
@@ -41,18 +63,28 @@ describe("MAGNISA international residence", () => {
   it("keeps locality results in the visible searchable dropdown panel", () => {
     const styles = readFileSync("src/app/globals.css", "utf8");
     expect(styles).toContain(".signup-locality-menu #locality-suggestions");
-    expect(styles).toContain("position: static !important;");
-    expect(styles).toContain("display: flex !important;");
+    expect(styles).toContain("position:static;");
+    expect(styles).not.toContain("top:calc(100% + 4px);");
+    expect(styles).toContain("display:flex;");
+    expect(styles).toContain("flex-direction:column;");
   });
 
-  it("uses exactly one residence-country selector to drive the locked international phone code", () => {
+  it("keeps residence country independent from the selected phone country", () => {
     expect((signup.match(/name="residence_country_iso2"/g) || []).length).toBe(1);
     expect((signup.match(/name="phone_country"/g) || []).length).toBe(1);
-    expect(signup).toContain('name="phone_country" value={residenceCountry}');
-    expect(signup).toContain('getSignupPhoneDialCode(residenceCountry)');
-    expect(signup).toContain('placeholder="Rechercher un pays ou un indicatif…"');
-    expect(signup).not.toMatch(/id="signup-residence-country"/);
-    expect(signup).not.toMatch(/id="signup-phone-country"/);
+    expect(signup).toContain('name="phone_country" value={phoneCountry}');
+    expect(signup).toContain('getSignupPhoneDialCode(phoneCountry)');
+    expect(signup).toContain('getSignupPhonePrefixes(phoneCountry)');
+    expect(signup).toContain('setPhoneCountry(nextCountry)');
+    expect(signup).not.toContain('getSignupPhoneDialCode(residenceCountry)');
+  });
+
+  it("accepts a user-entered locality without requiring a catalogue reference", () => {
+    expect(action).toContain('residence_locality_name: z.string().trim().min(2).max(160)');
+    expect(action).toContain('const validated = chosen?.name.toLocaleLowerCase("fr") === normalizedPlace ? chosen : null;');
+    expect(action).toContain('p_locality_name: parsed.data.residence_locality_name');
+    expect(action).toContain('p_locality_ref: validated?.ref || null');
+    expect(action).not.toContain('if (!validated) return');
   });
 
   it("stores residence separately and does not confuse it with immutable registration origin", () => {
@@ -60,6 +92,14 @@ describe("MAGNISA international residence", () => {
     expect(action).not.toContain('register_magnisa_signup_location');
     expect(migration).toContain("private.magnisa_user_residence");
     expect(migration).toContain("User-editable residence data, separate from immutable private registration origin");
+  });
+
+  it("reuses the shared worldwide geography selector in the editable profile residence form", () => {
+    const fields = readFileSync("src/components/geographic-address-fields.tsx", "utf8");
+    expect(profile).toContain("GeographicAddressFields");
+    expect(fields).toContain("/api/geography?kind=regions");
+    expect(fields).toContain('new URLSearchParams({ kind: "cities", country, region');
+    expect(fields).toContain('new URLSearchParams({ region, q: localityQuery.trim() })');
   });
 
   it("keeps residence private and provides authenticated own-record read/update RPCs", () => {
