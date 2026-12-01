@@ -6,7 +6,7 @@ import { getGeoNamesCities, getGeoNamesRegions } from "@/lib/geo/geonames-catalo
 export const runtime = "nodejs";
 
 const normalize = (value: string) => value.normalize("NFD")
-  .replace(/[\\u0300-\\u036f]/g, "")
+  .replace(/[\u0300-\u036f]/g, "")
   .toLocaleLowerCase("en")
   .replace(/[^a-z0-9]+/g, " ")
   .trim();
