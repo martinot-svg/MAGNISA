@@ -16,11 +16,6 @@ export async function GET(request: NextRequest) {
   const regionCode = (params.get("region") || "").trim();
   const query = (params.get("q") || "").trim().slice(0, 80);
 
-  // Garde 1 — une recherche d'un seul caractère est trop bruitée.
-  if (query.length === 1) {
-    return NextResponse.json({ results: [], coverage: true });
-  }
-
   // Résolution de la région : obligatoire uniquement si un code est fourni.
   const region = regionCode
     ? REGISTRATION_REGIONS.find(item => item.code === regionCode)
