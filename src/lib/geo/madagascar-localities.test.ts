@@ -20,7 +20,14 @@ describe("Madagascar national locality suggestions", () => {
     expect(resolveLocality("f:9999999","908")).toBeNull();
     expect(suggestMadagascarLocalities("000","Ambahikily")).toEqual([]);
   });
-  it("handles accents, two-character searches and disallows unrestricted browsing", () => {
+  it("shows communes immediately for a selected region without a search query", () => {
+    const options = suggestMadagascarLocalities("908", "", 20);
+    expect(options.length).toBeGreaterThan(0);
+    expect(options.every(item => item.type === "commune")).toBe(true);
+    expect(options.every(item => item.ref.startsWith("c:"))).toBe(true);
+    expect(suggestMadagascarLocalities("916", "", 20).every(item => item.district !== "Atsimo-Andrefana")).toBe(true);
+  });
+  it("handles accents and two-character searches", () => {
     expect(suggestMadagascarLocalities("908","a")).toEqual([]);
     expect(suggestMadagascarLocalities("916","Ambalaváo").length).toBeGreaterThan(0);
     expect(suggestMadagascarLocalities("908","Ambahikily").some(x => x.district === "Morombe")).toBe(true);
