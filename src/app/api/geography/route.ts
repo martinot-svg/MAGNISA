@@ -23,7 +23,7 @@ function regionMatches(actual: string | undefined, expected: string): boolean {
   if (!actual) return false;
   const a = normalize(actual);
   const e = normalize(expected);
-  return a === e || (a.length > 2 && e.length > 2 && (a.includes(e) || e.includes(a)));
+  return a === e;
 }
 
 export async function GET(request: NextRequest) {
@@ -77,17 +77,19 @@ export async function GET(request: NextRequest) {
   // or countries from leaking into the dropdown.
   try {
     const url = new URL("https://geocoding-api.open-meteo.com/v1/search");
-    url.searchParams.set("name", `${query}, ${region}`);
-    url.searchParams.set("count", "100");
-    url.searchParams.set("language", "en");
-    url.searchParams.set("format", "json");
-    url.searchParams.set("countryCode", country);
-    const response = await fetch(url, {
-      signal: request.signal,
-      headers: { Accept: "application/json" },
-      next: { revalidate: 1800 },
-    });
-    if (response.ok) {
+    const searches = [`${query}, ${region}`, query];
+    for (const search of searches) {
+      url.searchParams.set("name", search);
+      url.searchParams.set("count", "100");
+      url.searchParams.set("language", "en");
+      url.searchParams.set("format", "json");
+      url.searchParams.set("countryCode", country);
+      const response = await fetch(url, {
+        signal: request.signal,
+        headers: { Accept: "application/json" },
+        next: { revalidate: 1800 },
+      });
+      if (!response.ok) continue;
       const payload = await response.json() as { results?: GlobalGeocodingResult[] };
       for (const place of payload.results || []) {
         if (place.country_code?.toUpperCase() !== country ||
@@ -104,6 +106,7 @@ export async function GET(request: NextRequest) {
           });
         }
       }
+      if (results.size > 0) break;
     }
   } catch {
     // Keep bundled results available when the external gazetteer is unavailable.
