@@ -48,6 +48,14 @@ describe("MAGNISA international residence", () => {
     expect(signup).not.toMatch(/id="signup-phone-country"/);
   });
 
+  it("accepts a user-entered locality without requiring a catalogue reference", () => {
+    expect(action).toContain('residence_locality_name: z.string().trim().min(2).max(160)');
+    expect(action).toContain('const validated = chosen?.name.toLocaleLowerCase("fr") === normalizedPlace ? chosen : null;');
+    expect(action).toContain('p_locality_name: parsed.data.residence_locality_name');
+    expect(action).toContain('p_locality_ref: validated?.ref || null');
+    expect(action).not.toContain('if (!validated) return');
+  });
+
   it("stores residence separately and does not confuse it with immutable registration origin", () => {
     expect(action).toContain('register_magnisa_signup_residence');
     expect(action).not.toContain('register_magnisa_signup_location');
