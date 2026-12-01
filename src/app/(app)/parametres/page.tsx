@@ -9,6 +9,7 @@ import {FEATURE_CATALOG} from "@/lib/features";
 import {resolveOrganizationLogoUrl} from "@/lib/storage/organization-logo";
 import {CompanyBrandingUploader} from "@/components/company-branding-uploader";
 import {InternationalPhoneInput} from "@/components/international-phone-input";
+import {GeographicAddressFields} from "@/components/geographic-address-fields";
 
 const adminRoles=new Set(["owner","admin"]);
 function assertAdmin(role:string){if(!adminRoles.has(role))throw new Error("Seul un administrateur peut modifier cette configuration.")}
