@@ -20,6 +20,11 @@ export default function Signup() {
   const [username, setUsername] = useState("");
   const [customized, setCustomized] = useState(false);
   const [residenceCountry, setResidenceCountry] = useState("MG");
+  const [phoneCountry, setPhoneCountry] = useState("MG");
+  const [residenceCountryOptions, setResidenceCountryOptions] = useState(() => SIGNUP_PHONE_COUNTRIES.map(item => ({
+    iso2: item.iso2, dialCode: item.dialCode,
+    name: new Intl.DisplayNames(["fr"], { type: "region" }).of(item.iso2) || item.iso2,
+  })));
   const [residenceCountryQuery, setResidenceCountryQuery] = useState("");
   const [residenceCountryOpen, setResidenceCountryOpen] = useState(false);
   const [region, setRegion] = useState("");
@@ -41,7 +46,7 @@ export default function Signup() {
   })).sort((a, b) => a.iso2 === "MG" ? -1 : b.iso2 === "MG" ? 1 : a.name.localeCompare(b.name, "fr"));
   const residenceQuery = residenceCountryQuery.trim().toLocaleLowerCase("fr");
   const residenceQueryDigits = residenceQuery.replace(/\D/g, "");
-  const filteredResidenceCountries = phoneCountryOptions.filter(item =>
+  const filteredResidenceCountries = residenceCountryOptions.filter(item =>
     !residenceQuery || item.name.toLocaleLowerCase("fr").includes(residenceQuery) ||
     item.iso2.toLowerCase().includes(residenceQuery) ||
     (residenceQueryDigits.length > 0 && item.dialCode.includes(residenceQueryDigits)) ||
@@ -52,14 +57,29 @@ export default function Signup() {
   const selectedResidenceRegionName = residenceCountry === "MG"
     ? REGISTRATION_REGIONS.find(item => item.code === region)?.name || ""
     : region.trim();
-  const selectedPhoneCountry = getSignupPhoneCountry(residenceCountry);
+  const selectedPhoneCountry = getSignupPhoneCountry(phoneCountry);
   const nationalLengthOptions = selectedPhoneCountry?.mobileLengths || [];
-  const phonePrefixOptions = getSignupPhonePrefixes(residenceCountry);
+  const phonePrefixOptions = getSignupPhonePrefixes(phoneCountry);
   const remainingMobileLengths = nationalLengthOptions
     .filter(length => length > phonePrefix.length)
     .map(length => length - phonePrefix.length);
   const nationalMinLength = remainingMobileLengths.length ? Math.min(...remainingMobileLengths) : 4;
   const nationalMaxLength = remainingMobileLengths.length ? Math.max(...remainingMobileLengths) : 14;
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/geography?kind=countries", { signal: controller.signal })
+      .then(response => response.ok ? response.json() : { results: [] })
+      .then(payload => {
+        if (!controller.signal.aborted && Array.isArray(payload.results) && payload.results.length) {
+          setResidenceCountryOptions(payload.results.map((item: { code: string; name: string }) => ({
+            iso2: item.code, name: item.name, dialCode: getSignupPhoneCountry(item.code)?.dialCode || "",
+          })));
+        }
+      })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, []);
+
   useEffect(() => {
     if (residenceCountry === "MG") {
       setRegionOptions(REGISTRATION_REGIONS.map(item => ({ code: item.code, name: item.name })));
@@ -169,7 +189,7 @@ export default function Signup() {
           <label htmlFor="signup-residence-country-display">Pays de résidence</label>
           <input type="hidden" name="residence_country_iso2" value={residenceCountry} />
           <input type="hidden" name="residence_country_name" value={selectedResidenceCountryName} />
-          <input type="hidden" name="phone_country" value={residenceCountry} />
+          <input type="hidden" name="phone_country" value={phoneCountry} />
           <div className="signup-country-picker">
             <img className="signup-country-selected-flag" src={`https://flagcdn.com/${residenceCountry.toLowerCase()}.svg`} alt="" aria-hidden="true" width="24" height="18" />
             <input type="text" id="signup-residence-country-display" className="signup-country-trigger"
@@ -191,8 +211,7 @@ export default function Signup() {
                   aria-selected={item.iso2 === residenceCountry} key={item.iso2}
                   onClick={() => {
                     const country = item.iso2;
-                    setResidenceCountry(country); setManualRegion(false); setPhonePrefix(getSignupPhonePrefixes(country)[0] || "");
-                    setPhoneNational(""); setRegion(""); setLocality(""); setLocalityRef(""); setLocalityQuery(""); setLocalityOpen(false);
+                    setResidenceCountry(country); setManualRegion(false); setRegion(""); setLocality(""); setLocalityRef(""); setLocalityQuery(""); setLocalityOpen(false);
                     setSuggestions([]); setResidenceCountryQuery(""); setResidenceCountryOpen(false);
                   }}>
                   <img className="signup-country-option-flag" src={`https://flagcdn.com/${item.iso2.toLowerCase()}.svg`} alt="" aria-hidden="true" width="20" height="15" /><span>{item.name}</span>
@@ -206,8 +225,14 @@ export default function Signup() {
           <label htmlFor="signup-phone-national">Téléphone mobile</label>
           <div className="signup-phone-row signup-phone-row-synced">
             <div className="signup-phone-dial-code">
-              <span className="signup-phone-field-label">Indicatif</span>
-              <output aria-live="polite" aria-label="Indicatif international">+{getSignupPhoneDialCode(residenceCountry)}</output>
+              <span className="signup-phone-field-label">Pays du numéro</span>
+              <select aria-label="Pays du numéro mobile" value={phoneCountry} onChange={e => {
+                const nextCountry = e.target.value; setPhoneCountry(nextCountry);
+                setPhonePrefix(getSignupPhonePrefixes(nextCountry)[0] || ""); setPhoneNational("");
+              }}>
+                {phoneCountryOptions.map(item => <option key={item.iso2} value={item.iso2}>{item.name} (+{item.dialCode})</option>)}
+              </select>
+              <output aria-live="polite" aria-label="Indicatif international">+{getSignupPhoneDialCode(phoneCountry)}</output>
             </div>
             <div className="signup-phone-prefix">
               <span className="signup-phone-field-label">Préfixe</span>
@@ -215,7 +240,7 @@ export default function Signup() {
                 onChange={e => { setPhonePrefix(e.target.value); setPhoneNational(""); }} required={phonePrefixOptions.length > 0}
                 disabled={phonePrefixOptions.length === 0}>
                 {phonePrefixOptions.map(prefix => <option key={prefix} value={prefix}>
-                  {residenceCountry === "MG" ? `0${prefix}` : prefix}
+                  {phoneCountry === "MG" ? `0${prefix}` : prefix}
                 </option>)}
                 {phonePrefixOptions.length === 0 && <option value="">{selectedPhoneCountry?.dialCode === "1" ? "Aucun préfixe mobile distinct" : "—"}</option>}
               </select>
