@@ -60,7 +60,7 @@ export function InternationalPhoneInput({
           <select
             id={`${id}-country`}
             value={countryCode}
-            onChange={(event) => setCountryCode(event.target.value)}
+            onChange={(event) => {\n              const nextCountry = event.target.value;\n              const next = countries.find((item) => item.iso2 === nextCountry);\n              setCountryCode(nextCountry);\n              onValueChange?.(normalizedNational && next ? `+${next.dialCode}${normalizedNational}` : "");\n            }}
             aria-label="Pays et indicatif téléphonique"\n            disabled={disabled}
           >
             {countries.map((country) => (
