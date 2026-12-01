@@ -38,6 +38,21 @@ describe("Worldwide geographic address integration", () => {
     expect(fields).toContain('new URLSearchParams({ kind: "cities", country, region');
   });
 
+  it("builds a locally bundled, licensed GeoNames city catalogue without runtime geocoding calls", () => {
+    const builder = readFileSync("scripts/geo/prepare-geonames-cities.mjs", "utf8");
+    const catalog = readFileSync("src/lib/geo/geonames-catalog.ts", "utf8");
+    const localityRoute = readFileSync("src/app/api/localities/suggest/route.ts", "utf8");
+    expect(builder).toContain("cities500.zip");
+    expect(builder).toContain("admin1CodesASCII.txt");
+    expect(builder).toContain("CC BY 4.0");
+    expect(catalog).toContain("cities-${code}.json.gz");
+    expect(geographyRoute).toContain("getGeoNamesCities(country)");
+    expect(geographyRoute).toContain("place.admin1Code === regionCode");
+    expect(localityRoute).toContain('getGeoNamesCities("MG")');
+    expect(geographyRoute).not.toContain("geocoding-api.open-meteo.com");
+    expect(localityRoute).not.toContain("geocoding-api.open-meteo.com");
+  });
+
   it("accepts ISO country codes and free-text regional subdivisions for company onboarding", () => {
     expect(schema).toContain('country: z.string().regex(/^[A-Z]{2}$/,');
     expect(schema).toContain('regionCode: z.string().trim().min(1).max(120');
