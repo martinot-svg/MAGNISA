@@ -66,6 +66,7 @@ export function CompanyCreationWizard({year}:{year:number}) {
   const [regions,setRegions] = useState<Array<{code:string;name:string}>>([]);
   const [manualRegion,setManualRegion] = useState(false);
   const [suggestions,setSuggestions] = useState<LocalitySuggestion[]>([]);
+  const [localityOpen,setLocalityOpen] = useState(false);
   const [searching,setSearching] = useState(false);
   const [uploadStatus,setUploadStatus] = useState<"idle"|"uploading"|"done"|"failed">("idle");
   const [uploadError,setUploadError] = useState("");
@@ -114,7 +115,7 @@ export function CompanyCreationWizard({year}:{year:number}) {
   },[regions,details.regionCode]);
 
   useEffect(()=>{
-    if(step!==2 || !details.regionCode || details.localityName.trim().length<2 || details.localityRef){
+    if(step!==2 || !details.regionCode || !localityOpen || details.localityRef){
       setSuggestions([]);setSearching(false);return;
     }
     const controller=new AbortController();
@@ -131,7 +132,7 @@ export function CompanyCreationWizard({year}:{year:number}) {
         .finally(()=>{if(!controller.signal.aborted)setSearching(false);});
     },200);
     return ()=>{clearTimeout(timer);controller.abort();};
-  },[step,details.country,details.regionCode,details.localityName,details.localityRef]);
+  },[step,details.country,details.regionCode,details.localityName,details.localityRef,localityOpen]);
 
   const uploadBranding=async (organizationId:string) => {
     if(!colorLogo && !inverseLogo){setUploadStatus("done");return;}
@@ -306,15 +307,18 @@ export function CompanyCreationWizard({year}:{year:number}) {
         </div>
         <div className="field"><label htmlFor="co-locality">Ville / Localité *</label>
           <input id="co-locality" required minLength={2} maxLength={160} disabled={!details.regionCode}
-            value={details.localityName} onChange={e=>{update("localityName",e.target.value);update("localityRef","");}}
+            value={details.localityName} onFocus={()=>setLocalityOpen(true)}
+            onChange={e=>{update("localityName",e.target.value);update("localityRef","");setLocalityOpen(true);}}
             placeholder="Saisir ou rechercher une ville"/>
-          {searching && <small role="status">Recherche de suggestions…</small>}
-          {suggestions.length>0 && <div style={{maxHeight:210,overflow:"auto",border:"1px solid #dde1e6",borderRadius:8}}>
+          {localityOpen && details.regionCode && <div style={{maxHeight:210,overflow:"auto",border:"1px solid #dde1e6",borderRadius:8,marginTop:6}}>
+            {searching && <small role="status" style={{display:"block",padding:8}}>Recherche de suggestions…</small>}
+            {!searching && suggestions.length===0 && <small style={{display:"block",padding:8}}>Aucune suggestion pour cette région. Tu peux conserver la localité saisie.</small>}
             {suggestions.map(s=><button key={s.ref} type="button" onClick={()=>{
-              update("localityName",s.name);update("localityRef",s.ref);setSuggestions([]);
+              update("localityName",s.name);update("localityRef",s.ref);setSuggestions([]);setLocalityOpen(false);
             }} style={{display:"block",width:"100%",textAlign:"left",padding:10,border:0,background:"transparent"}}>
               {s.name} <small>— {s.commune}, {s.district}</small>
             </button>)}
+            <button type="button" onClick={()=>setLocalityOpen(false)} style={{display:"block",width:"100%",textAlign:"left",padding:10,border:0,background:"transparent"}}>Fermer les suggestions</button>
           </div>}
           <small>Tu peux saisir directement le nom de la localité et poursuivre, même sans suggestion.</small>
         </div>
