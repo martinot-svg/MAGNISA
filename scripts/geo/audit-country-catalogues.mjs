@@ -7,7 +7,7 @@ const root = process.cwd();
 const dataDir = join(root, "src/lib/geo/geonames");
 const outputDir = join(root, "artifacts");
 const normalize = value => String(value || "").normalize("NFD")
-  .replace(/[\\u0300-\\u036f]/g, "")
+  .replace(/[\u0300-\u036f]/g, "")
   .toLocaleLowerCase("en")
   .replace(/[^a-z0-9]+/g, " ")
   .trim();
@@ -105,7 +105,7 @@ for (const country of countries) {
       geoCitiesWithoutKnownAdmin1 > 0 ||
       geoRegions.length === 0 ||
       bundledRegions.length === 0 ||
-      !geoCities ||
+      (!geoCities || geoCities.length === 0) ||
       bundledCityCount === 0,
   });
 }
