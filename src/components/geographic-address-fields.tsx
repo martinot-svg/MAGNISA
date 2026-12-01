@@ -1,0 +1,95 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { SIGNUP_PHONE_COUNTRIES } from "@/lib/auth/phone";
+
+type Option = { code: string; name: string };
+type Locality = { ref: string; name: string; commune: string; district: string; type: "city" | "commune" | "fokontany" };
+
+export function GeographicAddressFields({ countryName = "residence_country_iso2", regionName = "residence_region_name", localityName = "residence_locality_name", defaultCountry = "MG", defaultRegion = "", defaultLocality = "" }: {
+  countryName?: string; regionName?: string; localityName?: string;
+  defaultCountry?: string; defaultRegion?: string; defaultLocality?: string;
+}) {
+  const [country, setCountry] = useState(defaultCountry);
+  const [region, setRegion] = useState(defaultRegion);
+  const [regions, setRegions] = useState<Option[]>([]);
+  const [regionQuery, setRegionQuery] = useState("");
+  const [locality, setLocality] = useState(defaultLocality);
+  const [localityQuery, setLocalityQuery] = useState("");
+  const [suggestions, setSuggestions] = useState<Locality[]>([]);
+  const [loading, setLoading] = useState(false);
+  const countries = useMemo(() => SIGNUP_PHONE_COUNTRIES.map(item => ({
+    ...item, name: new Intl.DisplayNames(["fr"], { type: "region" }).of(item.iso2) || item.iso2,
+  })).sort((a,b)=>a.name.localeCompare(b.name,"fr")), []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setRegions([]);
+    fetch("/api/geography?kind=regions&country=" + encodeURIComponent(country), { signal: controller.signal })
+      .then(r => r.ok ? r.json() : { results: [] })
+      .then(data => { if (!controller.signal.aborted) setRegions(Array.isArray(data.results) ? data.results : []); })
+      .catch(() => { if (!controller.signal.aborted) setRegions([]); });
+    return () => controller.abort();
+  }, [country]);
+
+  useEffect(() => {
+    if (!region || localityQuery.trim().length < 2) { setSuggestions([]); return; }
+    const controller = new AbortController();
+    setLoading(true);
+    const timer = setTimeout(() => {
+      const params = country === "MG"
+        ? new URLSearchParams({ region, q: localityQuery.trim() })
+        : new URLSearchParams({ kind: "cities", country, region, q: localityQuery.trim() });
+      const endpoint = country === "MG" ? "/api/localities/suggest" : "/api/geography";
+      fetch(endpoint + "?" + params, { signal: controller.signal })
+        .then(r => r.ok ? r.json() : { results: [] })
+        .then(data => { if (!controller.signal.aborted) setSuggestions(Array.isArray(data.results) ? data.results : []); })
+        .catch(() => { if (!controller.signal.aborted) setSuggestions([]); })
+        .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    }, 180);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [country, region, localityQuery]);
+
+  return <div className="form">
+    <div className="field">
+      <label htmlFor="geo-country">Pays</label>
+      <select id="geo-country" name={countryName} value={country} required onChange={e => {
+        setCountry(e.target.value); setRegion(""); setLocality(""); setLocalityQuery(""); setSuggestions([]);
+      }}>
+        {countries.map(item => <option key={item.iso2} value={item.iso2}>{item.name}</option>)}
+      </select>
+    </div>
+    <div className="field">
+      <label htmlFor="geo-region">Région / Province / État</label>
+      <input id="geo-region" type="search" value={regionQuery} onChange={e=>setRegionQuery(e.target.value)}
+        placeholder="Filtrer les régions…" />
+      <select id="geo-region-choice" value={region} required onChange={e=>{
+        setRegion(e.target.value); setLocality(""); setLocalityQuery(""); setSuggestions([]);
+      }}>
+        <option value="">Sélectionner une région</option>
+        {regions.filter(item=>!regionQuery || item.name.toLocaleLowerCase("fr").includes(regionQuery.toLocaleLowerCase("fr")))
+          .map(item=><option key={item.code} value={item.code}>{item.name}</option>)}
+      </select>
+      <input type="hidden" name={regionName} value={regions.find(item=>item.code===region)?.name || region} />
+    </div>
+    <div className="field">
+      <label htmlFor="geo-locality">Ville / Localité</label>
+      <input id="geo-locality" name={localityName} value={locality} required minLength={2} maxLength={160}
+        disabled={!region} placeholder="Saisir ou rechercher une ville"
+        onChange={e=>{setLocality(e.target.value);setLocalityQuery(e.target.value);}}
+        onFocus={()=>setLocalityQuery(locality)} />
+      {region && localityQuery.trim().length >= 2 && <div className="signup-country-menu signup-locality-menu">
+        {loading && <small role="status">Recherche en cours…</small>}
+        <div className="signup-country-options">
+          {suggestions.filter(item=>item.type==="city" || item.type==="commune").map(item=>
+            <button type="button" key={item.ref} onClick={()=>{setLocality(item.name);setLocalityQuery("");}}>
+              <strong>{item.name}</strong><span>{item.district}</span>
+            </button>)}
+          <button type="button" onClick={()=>setLocality(localityQuery.trim())}>
+            <strong>Utiliser « {localityQuery.trim()} »</strong>
+          </button>
+        </div>
+      </div>}
+    </div>
+  </div>;
+}
