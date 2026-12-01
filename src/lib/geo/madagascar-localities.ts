@@ -84,7 +84,7 @@ export function suggestMadagascarLocalities(regionCode: string, query: string, l
   });
 
   matches.sort((a, b) => a.rank - b.rank ||
-    a.value.name.localeCompare(a.value.name, "fr") ||
-    a.value.district.localeCompare(a.value.district, "fr"));
+    a.value.name.localeCompare(b.value.name, "fr") ||
+    a.value.district.localeCompare(b.value.district, "fr"));
   return matches.slice(0, Math.max(1, Math.min(limit, 20))).map(row => row.value);
 }
