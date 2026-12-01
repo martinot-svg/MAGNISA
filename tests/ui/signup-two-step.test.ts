@@ -111,7 +111,7 @@ describe("MAGNISA signup progression", () => {
     expect(styles).toContain("position:static;");
     expect(styles).toContain("display:flex;");
     expect(styles).toContain("flex-direction:column;");
-    expect(styles).toContain("box-sizing:border-box;\n  width:100%;\n  margin:0;");
+    expect(styles).toContain("box-sizing:border-box;width:100%;min-height:46px;margin:0");
     expect(styles).not.toContain(".signup-country-options{display:grid");
     expect(styles).not.toContain(".signup-country-options{display:flex");
   });
