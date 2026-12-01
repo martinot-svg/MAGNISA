@@ -55,7 +55,7 @@ export async function GET(request: NextRequest) {
   // kind === "cities"
   const selectedRegion = (params.get("region") || "").trim().slice(0, 120);
   const query = (params.get("q") || "").trim().slice(0, 80);
-  if (!selectedRegion || query.length < 2) {
+  if (query.length === 1) {
     return NextResponse.json({ results: [], coverage: true });
   }
 
@@ -89,10 +89,10 @@ export async function GET(request: NextRequest) {
   // subdivision administrative de premier niveau. Aucun appel réseau au runtime.
   const geoCities = getGeoNamesCities(country);
   for (const place of geoCities || []) {
-    const belongsToRegion = regionCode
+    const belongsToRegion = !selectedRegion || (regionCode
       ? place.admin1Code === regionCode
-      : normalize(place.admin1Name) === normalize(regionName);
-    if (!belongsToRegion || !normalize(place.name).includes(needle)) continue;
+      : normalize(place.admin1Name) === normalize(regionName));
+    if (!belongsToRegion || (needle && !normalize(place.name).includes(needle))) continue;
     const key = normalize(place.name);
     if (!results.has(key)) {
       results.set(key, {
@@ -109,7 +109,8 @@ export async function GET(request: NextRequest) {
   // absents du seuil de population de cities500.
   const bundledCities = getCities(country, regionName) || [];
   for (const name of bundledCities) {
-    if (!normalize(name).includes(needle)) continue;
+    if (selectedRegion && normalize(regionName) !== normalize(selectedRegion) && !regionCode) continue;
+    if (needle && !normalize(name).includes(needle)) continue;
     const key = normalize(name);
     if (!results.has(key)) {
       results.set(key, {
