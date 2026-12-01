@@ -145,13 +145,12 @@ export default async function MyMagnisaProfile() {
           <p><strong>{residence.locality_name}</strong>, {residence.region_name}, {residence.country_name}</p>
         ) : <p className="muted">Aucune résidence enregistrée.</p>}
         <FormDialog title="Modifier ma résidence" buttonLabel={residence ? "Modifier ma résidence" : "Renseigner ma résidence"}>
-          <form action={saveReside            <GeographicAddressFields
+          <form action={saveResidence} className="form">
+            <GeographicAddressFields
               defaultCountry={residence?.country_iso2 || "MG"}
               defaultRegion={residence?.region_name || ""}
               defaultLocality={residence?.locality_name || ""}
             />
- />
-            </div>
             <button className="button primary" type="submit">Enregistrer ma résidence</button>
           </form>
         </FormDialog>
