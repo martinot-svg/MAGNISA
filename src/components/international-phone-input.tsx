@@ -97,7 +97,7 @@ export function InternationalPhoneInput({
               onValueChange?.(nextNational && selected ? `+${selected.dialCode}${nextNational}` : "");
             }}
             placeholder="Numéro sans indicatif"
-            maxLength={14}
+            maxLength={maxNationalLength}
             required={required}
             disabled={disabled}
           />
