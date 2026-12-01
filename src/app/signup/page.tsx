@@ -108,7 +108,7 @@ export default function Signup() {
   }, [regionOptions, region]);
 
   useEffect(() => {
-    if (!localityOpen || !region || localityQuery.trim().length < 2) {
+    if (!localityOpen || !region) {
       setSuggestions([]);
       setSearching(false);
       return;
@@ -360,8 +360,8 @@ export default function Signup() {
                 <strong>{item.name}</strong>
                 <span>{item.type === "city" ? "Ville" : "Commune"} · {item.commune} · {item.district}</span>
               </button>)}
-              {!searching && localityQuery.trim().length < 2 &&
-                <p className="signup-country-empty">Saisissez au moins 2 caractères pour rechercher.</p>}
+              {!searching && localityOptions.length === 0 && localityQuery.trim().length === 0 &&
+                <p className="signup-country-empty">Aucune ville ou commune répertoriée pour cette subdivision.</p>}
               {!searching && localityQuery.trim().length >= 2 && (
                 <button type="button" role="option" aria-selected={!localityRef}
                   onClick={() => {
