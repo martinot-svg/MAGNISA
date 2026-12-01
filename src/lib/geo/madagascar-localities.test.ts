@@ -1,7 +1,24 @@
+import entries from "@/data/madagascar-localities.json";
+import supplementalEntries from "@/data/madagascar-communes-supplement.json";
+import { REGISTRATION_REGIONS } from "@/lib/auth/magnisa-identity";
 import { describe, expect, it } from "vitest";
 import { resolveLocality, suggestMadagascarLocalities } from "./madagascar-localities";
 
 describe("Madagascar national locality suggestions", () => {
+  it("contains all 24 registration regions and the complete 1,579-row supplementary commune catalogue", () => {
+    const supplemental = supplementalEntries as [string, string, string][];
+    const legacy = entries as [string, string, string, string][];
+    const validRegionCodes = new Set(REGISTRATION_REGIONS.map(region => region.code));
+    expect(REGISTRATION_REGIONS).toHaveLength(24);
+    expect(supplemental).toHaveLength(1579);
+    expect(new Set(supplemental.map(row => row[1])).size).toBe(119);
+    expect(supplemental.every(row => row.every(value => typeof value === "string" && value.trim().length > 0))).toBe(true);
+    expect(supplemental.every(row => validRegionCodes.has(row[2])).toBe(true);
+    expect(new Set(supplemental.map(row => JSON.stringify(row))).size).toBe(supplemental.length);
+    expect(legacy.every(row => validRegionCodes.has(row[3])).toBe(true);
+    expect(new Set(supplemental.map(row => row[2])).size).toBe(24);
+  });
+
   it("finds Ambahikily in Morombe without redirecting to Toliara", () => {
     const options = suggestMadagascarLocalities("908","Ambahikily",20);
     const result = options.find(x => x.name === "Ambahikily" && x.district === "Morombe");
