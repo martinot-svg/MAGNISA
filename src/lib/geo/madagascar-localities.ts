@@ -36,7 +36,7 @@ export function resolveLocality(ref: string, regionCode: string): LocalitySugges
 export function suggestMadagascarLocalities(regionCode: string, query: string, limit = 12): LocalitySuggestion[] {
   if (!REGISTRATION_REGIONS.some(r => r.code === regionCode)) return [];
   const q = normalize(query.slice(0,80));
-  if (q.length < 2) return [];
+
   const matches: Array<{ value: LocalitySuggestion; rank: number }> = [];
   const seenCommunes = new Set<string>();
   rows.forEach(([name, commune, district, code], index) => {
@@ -45,13 +45,13 @@ export function suggestMadagascarLocalities(regionCode: string, query: string, l
     const communeName = normalize(commune);
     if (!seenCommunes.has(communeKey)) {
       seenCommunes.add(communeKey);
-      if (communeName.includes(q)) matches.push({
+      if (!q || communeName.includes(q)) matches.push({
         value: { ref:`c:${index}`, name: commune, commune, district, type:"commune" },
-        rank: communeName === q ? 0 : communeName.startsWith(q) ? 1 : 3,
+        rank: !q ? 0 : communeName === q ? 0 : communeName.startsWith(q) ? 1 : 3,
       });
     }
     const placeName = normalize(name);
-    if (placeName.includes(q)) matches.push({
+    if (q && placeName.includes(q)) matches.push({
       value: { ref:`f:${index}`, name, commune, district, type:"fokontany" },
       rank: placeName === q ? 0 : placeName.startsWith(q) ? 2 : 4,
     });
