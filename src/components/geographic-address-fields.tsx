@@ -15,6 +15,7 @@ export function GeographicAddressFields({
   defaultLocality = "",
   addressName,
   defaultAddress = "",
+  disabled = false,
 }: {
   countryName?: string;
   regionName?: string;
@@ -25,6 +26,7 @@ export function GeographicAddressFields({
   /** When set, persist the structured parts into an existing single address column. */
   addressName?: string;
   defaultAddress?: string;
+  disabled?: boolean;
 }) {
   const [country, setCountry] = useState(defaultCountry);
   const [region, setRegion] = useState(defaultRegion);
@@ -81,7 +83,7 @@ export function GeographicAddressFields({
   return <div className="form">
     <div className="field">
       <label htmlFor={addressName ? "geo-address-country" : "geo-country"}>Pays</label>
-      <select id={addressName ? "geo-address-country" : "geo-country"} name={addressName ? undefined : countryName} value={country} required onChange={e => {
+      <select id={addressName ? "geo-address-country" : "geo-country"} name={addressName ? undefined : countryName} value={country} required disabled={disabled} onChange={e => {
         setCountry(e.target.value); setRegion(""); setLocality(""); setLocalityQuery(""); setSuggestions([]);
       }}>
         {countries.map(item => <option key={item.iso2} value={item.iso2}>{item.name}</option>)}
@@ -89,9 +91,9 @@ export function GeographicAddressFields({
     </div>
     <div className="field">
       <label htmlFor={addressName ? "geo-address-region" : "geo-region"}>Région / Province / État</label>
-      <input id={addressName ? "geo-address-region-filter" : "geo-region"} type="search" value={regionQuery} onChange={e=>setRegionQuery(e.target.value)}
+      <input id={addressName ? "geo-address-region-filter" : "geo-region"} type="search" value={regionQuery} disabled={disabled} onChange={e=>setRegionQuery(e.target.value)}
         placeholder="Filtrer les régions…" />
-      <select id={addressName ? "geo-address-region" : "geo-region-choice"} name={addressName ? undefined : undefined} value={region} required onChange={e=>{
+      <select id={addressName ? "geo-address-region" : "geo-region-choice"} value={region} required disabled={disabled} onChange={e=>{
         setRegion(e.target.value); setLocality(""); setLocalityQuery(""); setSuggestions([]);
       }}>
         <option value="">Sélectionner une région</option>
@@ -102,8 +104,8 @@ export function GeographicAddressFields({
     </div>
     <div className="field">
       <label htmlFor={addressName ? "geo-address-locality" : "geo-locality"}>Ville / Localité</label>
-      <input id={addressName ? "geo-address-locality" : "geo-locality"} name={addressName ? undefined : localityName} value={locality} required minLength={2} maxLength={160}
-        disabled={!region} placeholder="Saisir ou rechercher une ville"
+      <input id={addressName ? "geo-address-locality" : "geo-locality"} name={addressName ? undefined : localityName} value={locality} required disabled={disabled || !region} minLength={2} maxLength={160}
+        placeholder="Saisir ou rechercher une ville"
         onChange={e=>{setLocality(e.target.value);setLocalityQuery(e.target.value);}}
         onFocus={()=>setLocalityQuery(locality)} />
       {region && localityQuery.trim().length >= 2 && <div className="signup-country-menu signup-locality-menu">
@@ -122,7 +124,7 @@ export function GeographicAddressFields({
     {addressName && <>
       <div className="field">
         <label htmlFor="geo-street-address">Adresse / rue / complément</label>
-        <textarea id="geo-street-address" value={streetAddress} maxLength={500}
+        <textarea id="geo-street-address" value={streetAddress} disabled={disabled} maxLength={500}
           onChange={e=>setStreetAddress(e.target.value)} placeholder="Numéro, rue, quartier, bâtiment…" />
       </div>
       <input type="hidden" name={addressName} value={combinedAddress} />
