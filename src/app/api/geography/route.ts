@@ -4,6 +4,21 @@ import { REGISTRATION_REGIONS } from "@/lib/auth/magnisa-identity";
 
 export const runtime = "nodejs";
 
+type GlobalGeocodingResult = {
+  id: number;
+  name: string;
+  country_code?: string;
+  admin1?: string;
+  admin2?: string;
+  feature_code?: string;
+};
+
+const normalize = (value: string) => value.normalize("NFD")
+  .replace(/[\\u0300-\\u036f]/g, "")
+  .toLocaleLowerCase("en")
+  .replace(/[^a-z0-9]+/g, " ")
+  .trim();
+
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
   const country = (params.get("country") || "").trim().toUpperCase();
@@ -31,16 +46,62 @@ export async function GET(request: NextRequest) {
   if (!region || query.length < 2 || country === "MG") {
     return NextResponse.json({ results: [], coverage: country !== "MG" });
   }
-  const cities = getCities(country, region);
-  if (cities === null) {
-    return NextResponse.json({ results: [], coverage: false });
+
+  // First source: the bundled international country/state/city catalogue.
+  const bundledCities = getCities(country, region) || [];
+  const results = new Map<string, {
+    ref: string; name: string; type: "city"; commune: string; district: string;
+  }>();
+  const needle = normalize(query);
+  for (const name of bundledCities) {
+    if (!normalize(name).includes(needle)) continue;
+    const key = normalize(name);
+    if (!results.has(key)) {
+      results.set(key, { ref: `global:${country}:${encodeURIComponent(region)}:${encodeURIComponent(name)}`,
+        name, type: "city", commune: name, district: region });
+    }
   }
-  const needle = query.toLocaleLowerCase();
-  const results = cities
-    .filter((name) => name.toLocaleLowerCase().includes(needle))
-    .slice(0, 30)
-    .map((name) => ({ ref: "global", name, type: "city", commune: name, district: region }));
-  return NextResponse.json({ results, coverage: true }, {
-    headers: { "Cache-Control": "public, max-age=300, stale-while-revalidate=1800" },
+
+  // Second source: Open-Meteo's worldwide GeoNames-based gazetteer. Always
+  // constrain matches by BOTH ISO country and first-level administrative area.
+  // Never fall back to unfiltered worldwide results when the region is unknown.
+  try {
+    const url = new URL("https://geocoding-api.open-meteo.com/v1/search");
+    url.searchParams.set("name", query);
+    url.searchParams.set("count", "100");
+    url.searchParams.set("language", "en");
+    url.searchParams.set("format", "json");
+    const response = await fetch(url, {
+      signal: request.signal,
+      headers: { Accept: "application/json" },
+      next: { revalidate: 1800 },
+    });
+    if (response.ok) {
+      const payload = await response.json() as { results?: GlobalGeocodingResult[] };
+      for (const place of payload.results || []) {
+        if (place.country_code?.toUpperCase() !== country ||
+            !place.admin1 || normalize(place.admin1) !== normalize(region) ||
+            !place.name || (place.feature_code && !place.feature_code.startsWith("PPL"))) continue;
+        const key = normalize(place.name);
+        if (!results.has(key)) {
+          results.set(key, {
+            ref: `geonames:${place.id}`,
+            name: place.name,
+            type: "city",
+            commune: place.admin2 || place.name,
+            district: place.admin2 || region,
+          });
+        }
+      }
+    }
+  } catch {
+    // Keep bundled results available when the external gazetteer is unavailable.
+  }
+
+  return NextResponse.json({
+    results: Array.from(results.values()).slice(0, 30),
+    coverage: true,
+  }, {
+    headers: { "Cache-Control": "public, max-age=120, stale-while-revalidate=900" },
   });
 }
