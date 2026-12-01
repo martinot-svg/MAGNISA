@@ -24,6 +24,16 @@ describe("MAGNISA international residence", () => {
     expect(geographyApi).toContain('REGISTRATION_REGIONS.find((item) => item.code === selectedRegion)');
   });
 
+  it("supplements Madagascar localities with worldwide city suggestions and keeps country/region filters", () => {
+    const localityApi = readFileSync("src/app/api/localities/suggest/route.ts", "utf8");
+    expect(localityApi).toContain('place.country_code?.toUpperCase() !== "MG"');
+    expect(localityApi).toContain('normalize(place.admin1) !== normalize(region.name)');
+    expect(localityApi).toContain("geocoding-api.open-meteo.com/v1/search");
+    expect(localityApi).toContain("suggestMadagascarLocalities(regionCode, query, 20)");
+    expect(signup).not.toContain("Aucune correspondance dans le catalogue");
+    expect(signup).not.toContain("même si elle n'est pas dans le catalogue");
+  });
+
   it("normalizes accented place names without stripping ordinary query letters", () => {
     expect(geographyApi).toContain('  .replace(/[\\u0300-\\u036f]/g, "")');
     expect(geographyApi).not.toContain('  .replace(/[\\\\u0300-\\\\u036f]/g, "")');
