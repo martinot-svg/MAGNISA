@@ -20,7 +20,8 @@ describe("MAGNISA international residence", () => {
     expect(geographyApi).toContain("place.country_code?.toUpperCase() !== country");
     expect(geographyApi).toContain("normalize(place.admin1) !== normalize(region)");
     expect(geographyApi).toContain("geocoding-api.open-meteo.com/v1/search");
-    expect(geographyApi).toContain('country === "MG"');
+    expect(geographyApi).not.toContain('query.length < 2 || country === "MG"');
+    expect(geographyApi).toContain('REGISTRATION_REGIONS.find((item) => item.code === selectedRegion)');
   });
 
   it("normalizes accented place names without stripping ordinary query letters", () => {
@@ -31,6 +32,8 @@ describe("MAGNISA international residence", () => {
   it("keeps locality results in the visible searchable dropdown panel", () => {
     const styles = readFileSync("src/app/globals.css", "utf8");
     expect(styles).toContain(".signup-locality-menu #locality-suggestions");
+    expect(styles).toContain("position:static;");
+    expect(styles).not.toContain("top:calc(100% + 4px);");
     expect(styles).toContain("position: static !important;");
     expect(styles).toContain("display: flex !important;");
   });
