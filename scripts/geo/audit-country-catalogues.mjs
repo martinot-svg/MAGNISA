@@ -98,7 +98,7 @@ for (const country of countries) {
       .map(region => region.name),
     countrycitystateRegionsWithoutCities: bundledRegions
       .filter(region => !(bundledCitiesByRegion.get(region) || []).length),
-    geoNamesCitiesWithoutKnownAdmin1,
+    geoNamesCitiesWithoutKnownAdmin1: geoCitiesWithoutKnownAdmin1,
     regionComparisons,
     reviewRequired: unmatchedGeoRegions.length > 0 ||
       unmatchedBundledRegions.length > 0 ||
