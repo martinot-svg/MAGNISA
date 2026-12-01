@@ -73,6 +73,15 @@ describe("MAGNISA international residence", () => {
     expect(migration).toContain("User-editable residence data, separate from immutable private registration origin");
   });
 
+  it("reuses the shared worldwide geography selector in the editable profile residence form", () => {
+    const fields = readFileSync("src/components/geographic-address-fields.tsx", "utf8");
+    expect(profile).toContain("GeographicAddressFields");
+    expect(fields).toContain("/api/geography?kind=regions");
+    expect(fields).toContain('new URLSearchParams({ kind: "cities", country, region');
+    expect(fields).toContain('new URLSearchParams({ region, q: localityQuery.trim() })');
+    expect(fields).toContain("Use");
+  });
+
   it("keeps residence private and provides authenticated own-record read/update RPCs", () => {
     expect(migration).toContain("enable row level security");
     expect(migration).toContain("get_magnisa_user_residence");
