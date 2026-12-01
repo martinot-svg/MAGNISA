@@ -1,25 +1,26 @@
 # Référentiel géographique mondial
 
-MAGNISA utilise un référentiel mondial à plusieurs sources, interrogé exclusivement côté serveur.
+MAGNISA fournit un catalogue géographique côté serveur, sans importer les villes dans Supabase. Les données de villes sont préparées pendant le build puis embarquées dans la sortie Next.js autonome.
 
-## Sources
-- **countrycitystatejson** (MIT) : pays, subdivisions administratives et villes embarquées.
-- **Open-Meteo Geocoding API** : gazetteer mondial basé sur GeoNames, utilisé pour compléter les lieux habités.
-- **Catalogue national Madagascar** (madagascar-localities.json, source MIT) : communes et fokontany avec leurs rattachements administratifs.
+## Sources et licences
+- **GeoNames cities500** : lieux habités ayant une population supérieure à 500 habitants ou étant des sièges administratifs jusqu'au niveau PPLA4. Données sous licence **CC BY 4.0**, avec attribution GeoNames.
+- **GeoNames admin1CodesASCII** : noms des subdivisions administratives de premier niveau, utilisés pour rattacher chaque ville à son pays et à sa région.
+- **countrycitystatejson** (MIT) : catalogue complémentaire de pays, régions et villes, utilisé en repli pour les localités absentes du jeu cities500.
+- **Catalogue national Madagascar** : conserve les codes régionaux MAGNISA et les communes/fokontany locaux déjà référencés.
 
-## Fonctionnement
-- Les pays sont identifiés par leur code ISO 3166-1 alpha-2.
-- Les régions, provinces et États sont proposés via le catalogue embarqué quand il est disponible.
-- Les villes sont recherchées dans le catalogue embarqué et dans le gazetteer mondial.
-- Les résultats externes sont filtrés par pays et subdivision administrative de premier niveau.
-- Madagascar conserve ses références locales stables et complète les villes par le gazetteer mondial, avec filtre sur le code régional et le nom de région.
-- Les recherches sont mises en cache côté serveur. Aucun résultat d'un autre pays ou d'une autre région ne doit être proposé comme solution de repli.
+Le service Open-Meteo n'est pas utilisé comme source de données de MAGNISA : ses conditions de données géographiques sont non commerciales et ne conviennent pas à l'usage SaaS commercial.
 
-## Couverture et limites
-Ce dispositif vise une couverture mondiale étendue, et non une exhaustivité officielle de chaque hameau, village ou commune. Les sources ont des niveaux de couverture variables selon les pays. Les suggestions mondiales sont indicatives ; elles ne constituent pas une preuve administrative de résidence. Les utilisateurs peuvent conserver une localité saisie manuellement, sans afficher de message technique sur les lacunes internes des catalogues.
+## Construction et fonctionnement
+- `npm run build` prépare automatiquement les fichiers GeoNames depuis les téléchargements officiels.
+- Le script `scripts/geo/prepare-geonames-cities.mjs` vérifie les sources, extrait les subdivisions et génère des fichiers JSON compressés par pays.
+- Les régions sont proposées avec des identifiants administratifs GeoNames quand ils sont disponibles.
+- Les villes sont recherchées dans le catalogue local en filtrant strictement par code ISO du pays et code de région.
+- Les données sont embarquées dans la fonction API Next.js ; aucune table volumineuse ni aucun stockage supplémentaire Supabase n'est requis.
+- Le catalogue MIT sert de complément quand une localité n'est pas présente dans GeoNames cities500.
+- La saisie manuelle reste disponible si une ville ou une subdivision n'est pas proposée.
 
-## Périmètre d'intégration
-Le point d'entrée de l'inscription utilise les API géographiques. Le profil utilisateur et les formulaires métiers doivent réutiliser ces mêmes API et les mêmes règles de filtrage avant d'être considérés comme intégrés. Tout formulaire contenant une adresse doit être inventorié et couvert par les tests transversaux.
+## Couverture et limites vérifiables
+GeoNames cities500 est un catalogue mondial substantiel, mais son seuil de population signifie qu'il ne recense pas chaque petit village, hameau ou fokontany. MAGNISA ne doit donc pas annoncer une exhaustivité officielle de toutes les localités. Le catalogue national de Madagascar et la source MIT complètent cette couverture. La présence d'une suggestion ne constitue pas une preuve administrative de résidence.
 
 ## Maintenance
-Avant chaque actualisation, contrôler les licences, l'attribution, la disponibilité des sources et les changements de structure. Ne pas importer de volumineux catalogues dans Supabase Free : conserver les sources en lecture côté serveur et utiliser le cache.
+La génération est reproductible à partir des fichiers officiels GeoNames. Chaque build enregistre la date de génération, le nombre de pays et le nombre de lieux dans `src/lib/geo/geonames/manifest.json`. Les données ne sont pas stockées dans Supabase Free. Toute mise à jour doit conserver l'attribution GeoNames et vérifier les licences et la structure des sources.
