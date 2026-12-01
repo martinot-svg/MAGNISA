@@ -1,0 +1,42 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+describe("Worldwide geographic address integration", () => {
+  const fields = readFileSync("src/components/geographic-address-fields.tsx", "utf8");
+  const clients = readFileSync("src/app/(app)/clients/page.tsx", "utf8");
+  const client = readFileSync("src/app/(app)/clients/[id]/page.tsx", "utf8");
+  const settings = readFileSync("src/app/(app)/parametres/page.tsx", "utf8");
+  const wizard = readFileSync("src/components/company-creation-wizard.tsx", "utf8");
+  const schema = readFileSync("src/lib/company/onboarding-schema.ts", "utf8");
+  const action = readFileSync("src/server/actions/company-onboarding.ts", "utf8");
+  const migration = readFileSync("supabase/migrations/20261201090000_global_company_onboarding_geography.sql", "utf8");
+
+  it("reuses the shared selector for customer create/edit and company settings addresses", () => {
+    expect(clients).toContain('<GeographicAddressFields addressName="address"');
+    expect(client).toContain('<GeographicAddressFields addressName="address"');
+    expect(settings).toContain('<GeographicAddressFields addressName="address"');
+    expect(fields).toContain('name={addressName} value={combinedAddress}');
+    expect(fields).toContain("defaultAddress");
+  });
+
+  it("loads country-specific regions and searches localities constrained to country and region", () => {
+    expect(wizard).toContain('/api/geography?kind=regions&country=');
+    expect(wizard).toContain('new URLSearchParams({kind:"cities",country:details.country,region:details.regionCode');
+    expect(wizard).toContain('details.country==="MG"?"/api/localities/suggest":"/api/geography"');
+    expect(fields).toContain('new URLSearchParams({ kind: "cities", country, region');
+  });
+
+  it("accepts ISO country codes and free-text regional subdivisions for company onboarding", () => {
+    expect(schema).toContain('country: z.string().regex(/^[A-Z]{2}/');
+    expect(schema).toContain('regionCode: z.string().trim().min(1).max(120');
+    expect(action).toContain('input.country === "MG" ? resolveLocality(input.localityRef, input.regionCode) : null');
+    expect(migration).toContain("v_country !~ '^[A-Z]{2}$'");
+    expect(migration).toContain("length(v_region) not between 1 and 120");
+    expect(migration).not.toContain("coalesce(p_payload->>'country','') <> 'MG'");
+  });
+
+  it("stores the selected country, region and locality in the company address", () => {
+    expect(wizard).toContain('address: [details.address, details.localityName');
+    expect(wizard).toContain('new Intl.DisplayNames(["fr"],{type:"region"}).of(details.country)');
+  });
+});
