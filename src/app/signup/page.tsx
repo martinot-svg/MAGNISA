@@ -108,7 +108,10 @@ export default function Signup() {
   }, [regionOptions, region]);
 
   useEffect(() => {
-    if (!localityOpen || localityQuery.trim().length === 1) {
+    // La liste s'ouvre dès le focus. On ne déclenche la recherche que si une
+    // région est sélectionnée et que la requête n'est pas un unique caractère
+    // (trop bruité côté API).
+    if (!localityOpen || !region) {
       setSuggestions([]);
       setSearching(false);
       return;
@@ -362,8 +365,8 @@ export default function Signup() {
               </button>)}
               {!searching && localityQuery.trim().length === 0 && localityOptions.length > 0 &&
                 <p className="signup-country-empty">Suggestions disponibles · commencez à saisir pour affiner.</p>}
-              {!searching && localityOptions.length === 0 && localityQuery.trim().length === 0 &&
-                <p className="signup-country-empty">Aucune suggestion initiale disponible pour ce pays. Saisissez une localité.</p>}
+              {!searching && localityOptions.length === 0 &&
+                <p className="signup-country-empty">Aucune ville ou commune trouvée pour cette région.</p>}
               {!searching && localityQuery.trim().length >= 2 && (
                 <button type="button" role="option" aria-selected={!localityRef}
                   onClick={() => {

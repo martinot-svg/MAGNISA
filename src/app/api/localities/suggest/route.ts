@@ -16,11 +16,12 @@ export async function GET(request: NextRequest) {
   const regionCode = (params.get("region") || "").trim();
   const query = (params.get("q") || "").trim().slice(0, 80);
 
-  if (query.length === 1) {
-    return NextResponse.json({ results: [], coverage: true });
-  }
+  // Résolution de la région : obligatoire uniquement si un code est fourni.
+  const region = regionCode
+    ? REGISTRATION_REGIONS.find(item => item.code === regionCode)
+    : undefined;
 
-  const region = regionCode ? REGISTRATION_REGIONS.find(item => item.code === regionCode) : undefined;
+  // Garde 2 — un code de région fourni mais inconnu est une erreur client.
   if (regionCode && !region) {
     return NextResponse.json({ results: [], coverage: false }, { status: 400 });
   }

@@ -55,14 +55,8 @@ export async function GET(request: NextRequest) {
   // kind === "cities"
   const selectedRegion = (params.get("region") || "").trim().slice(0, 120);
   const query = (params.get("q") || "").trim().slice(0, 80);
-  if (query.length === 1) {
-    return NextResponse.json({ results: [], coverage: true });
-  }
 
-  // Résolution de la région : on cherche un code canonique ET un nom affichable.
-  // - Pour MG, la source de vérité est REGISTRATION_REGIONS.
-  // - Pour les autres pays, on tente de matcher le code ou le nom via GeoNames,
-  //   sinon on garde la valeur brute comme nom.
+  // Résolution de la région AVANT la garde : on a besoin du code/nom canonique.
   let regionCode: string | undefined;
   let regionName: string;
 
@@ -78,6 +72,11 @@ export async function GET(request: NextRequest) {
     );
     regionCode = matchingRegion?.code;
     regionName = matchingRegion?.name || selectedRegion;
+  }
+
+  // Garde : sans région sélectionnée, on ne renvoie rien.
+  if (!selectedRegion) {
+    return NextResponse.json({ results: [], coverage: true });
   }
 
   const results = new Map<string, {
@@ -124,7 +123,7 @@ export async function GET(request: NextRequest) {
   }
 
   return NextResponse.json({
-    results: Array.from(results.values()).slice(0, 30),
+    results: Array.from(results.values()).sort((a, b) => a.name.localeCompare(b.name, "fr")).slice(0, 30),
     coverage: (geoCities !== null && geoCities !== undefined) || bundledCities.length > 0,
   }, {
     headers: { "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400" },
