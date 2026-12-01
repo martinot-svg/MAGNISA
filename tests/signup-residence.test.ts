@@ -48,6 +48,14 @@ describe("MAGNISA international residence", () => {
     expect(signup).not.toMatch(/id="signup-phone-country"/);
   });
 
+  it("offers major Madagascar cities including Toliara without exposing catalogue gaps", () => {
+    const localityCatalogue = readFileSync("src/lib/geo/madagascar-localities.ts", "utf8");
+    expect(localityCatalogue).toContain('{ name: "Toliara", regionCode: "908" }');
+    expect(localityCatalogue).toContain('type: "city"');
+    expect(signup).not.toContain("Aucune correspondance dans le catalogue");
+    expect(signup).not.toContain("même si elle n'est pas dans le catalogue");
+  });
+
   it("accepts a user-entered locality without requiring a catalogue reference", () => {
     expect(action).toContain('residence_locality_name: z.string().trim().min(2).max(160)');
     expect(action).toContain('const validated = chosen?.name.toLocaleLowerCase("fr") === normalizedPlace ? chosen : null;');
