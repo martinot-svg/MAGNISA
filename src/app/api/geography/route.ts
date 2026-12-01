@@ -58,13 +58,14 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ results: [], coverage: true });
   }
 
-  const regionName = country === "MG"
+  const requestedRegionName = country === "MG"
     ? REGISTRATION_REGIONS.find(item => item.code === selectedRegion)?.name || selectedRegion
     : selectedRegion;
   const geoRegions = getGeoNamesRegions(country);
   const matchingRegion = geoRegions.find(item =>
-    item.code === selectedRegion || normalize(item.name) === normalize(regionName)
+    item.code === selectedRegion || normalize(item.name) === normalize(requestedRegionName)
   );
+  const regionName = matchingRegion?.name || requestedRegionName;
   const regionCode = matchingRegion?.code;
   const results = new Map<string, {
     ref: string; name: string; type: "city"; commune: string; district: string;
