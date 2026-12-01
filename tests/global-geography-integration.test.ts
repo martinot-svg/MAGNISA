@@ -36,6 +36,13 @@ describe("Worldwide geographic address integration", () => {
     expect(wizard).toContain('new URLSearchParams({kind:"cities",country:details.country,region:details.regionCode');
     expect(wizard).toContain('details.country==="MG"?"/api/localities/suggest":"/api/geography"');
     expect(fields).toContain('new URLSearchParams({ kind: "cities", country, region');
+    expect(fields).toContain('if (!localityOpen) { setSuggestions([]); setLoading(false); return; }');
+    expect(fields).not.toContain('localityQuery.trim().length === 1');
+    expect(wizard).toContain('const [localityOpen,setLocalityOpen] = useState(false);');
+    expect(wizard).toContain('onFocus={()=>setLocalityOpen(true)}');
+    expect(wizard).toContain('setLocalityOpen(true);');
+    expect(wizard).not.toContain('details.localityName.trim().length<2 || details.localityRef');
+    expect(geographyRoute).not.toContain('if (query.length === 1)');
   });
 
   it("builds a locally bundled, licensed GeoNames city catalogue without runtime geocoding calls", () => {
