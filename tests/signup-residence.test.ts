@@ -6,12 +6,21 @@ describe("MAGNISA international residence", () => {
   const action = readFileSync("src/server/actions/auth.ts", "utf8");
   const migration = readFileSync("supabase/migrations/20261130090000_private_user_residence.sql", "utf8");
   const profile = readFileSync("src/app/(app)/mon-profil/page.tsx", "utf8");
+  const geographyApi = readFileSync("src/app/api/geography/route.ts", "utf8");
 
   it("offers a searchable international country selector and separate region/locality fields", () => {
     expect(signup).toContain('name="residence_country_iso2"');
     expect(signup).toContain("filteredResidenceCountries");
     expect(signup).toContain('name="residence_region_name"');
     expect(signup).toContain('name="residence_locality_name"');
+  });
+
+  it("filters worldwide locality suggestions by both selected country and administrative region", () => {
+    expect(geographyApi).toContain("getCities(country, region)");
+    expect(geographyApi).toContain("place.country_code?.toUpperCase() !== country");
+    expect(geographyApi).toContain("normalize(place.admin1) !== normalize(region)");
+    expect(geographyApi).toContain("geocoding-api.open-meteo.com/v1/search");
+    expect(geographyApi).toContain('country === "MG"');
   });
 
   it("uses exactly one residence-country selector to drive the locked international phone code", () => {
