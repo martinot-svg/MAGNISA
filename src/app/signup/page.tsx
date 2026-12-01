@@ -262,7 +262,7 @@ export default function Signup() {
                           setRegionQuery(""); setRegionOpen(false);
                         }}>{item.name}</button>)}
                   </div>
-                  <button type="button" onClick={() => { setManualRegion(true); setRegion(""); setLocality(""); setLocalityRef(""); setLocalityQuery(""); setLocalityOpen(false); setSuggestions([]); }}>
+                  <button type="button" onClick={() => { setManualRegion(true); setRegionOpen(false); setRegion(""); setLocality(""); setLocalityRef(""); setLocalityQuery(""); setLocalityOpen(false); setSuggestions([]); }}>
                     Saisir une autre région
                   </button>
                 </div>}
