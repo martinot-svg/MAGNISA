@@ -11,8 +11,8 @@ describe("GET /api/localities/suggest", () => {
 
     expect(response.status).toBe(200);
     expect(fiadanana.map((item: { district: string }) => item.district).sort()).toEqual([
-      "Ankazobe",
       "Ambohidratrimo",
+      "Ankazobe",
     ]);
     expect(new Set(fiadanana.map((item: { ref: string }) => item.ref)).size).toBe(2);
   });
