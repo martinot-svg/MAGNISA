@@ -34,8 +34,8 @@ describe("MAGNISA international residence", () => {
     expect(styles).toContain(".signup-locality-menu #locality-suggestions");
     expect(styles).toContain("position:static;");
     expect(styles).not.toContain("top:calc(100% + 4px);");
-    expect(styles).toContain("position: static !important;");
-    expect(styles).toContain("display: flex !important;");
+    expect(styles).toContain("display:flex;");
+    expect(styles).toContain("flex-direction:column;");
   });
 
   it("uses exactly one residence-country selector to drive the locked international phone code", () => {
