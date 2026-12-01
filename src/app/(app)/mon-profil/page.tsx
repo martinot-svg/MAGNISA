@@ -3,7 +3,7 @@ import { requireUser } from "@/lib/current-org";
 import { REGISTRATION_COUNTRY_CODE, REGISTRATION_COUNTRY_NAME, REGISTRATION_REGIONS, NEW_USERNAME_PATTERN, USERNAME_PATTERN, isValidRegistrationRegion, normalizeUsername } from "@/lib/auth/magnisa-identity";
 import { FormDialog } from "@/components/form-dialog";
 import { GeographicAddressFields } from "@/components/geographic-address-fields";
-import { SIGNUP_PHONE_COUNTRIES } from "@/lib/auth/phone";
+import { getCountriesShort } from "countrycitystatejson";
 
 async function saveProfile(formData: FormData) {
   "use server";
@@ -46,11 +46,10 @@ async function saveResidence(formData: FormData) {
   "use server";
   const { supabase } = await requireUser();
   const countryIso2 = String(formData.get("residence_country_iso2") || "").toUpperCase();
-  const country = SIGNUP_PHONE_COUNTRIES.find(item => item.iso2 === countryIso2);
   const countryName = new Intl.DisplayNames(["fr"], { type: "region" }).of(countryIso2) || countryIso2;
   const regionName = String(formData.get("residence_region_name") || "").trim();
   const localityName = String(formData.get("residence_locality_name") || "").trim();
-  if (!country || regionName.length < 1 || regionName.length > 120 ||
+  if (!getCountriesShort().includes(countryIso2) || regionName.length < 1 || regionName.length > 120 ||
       localityName.length < 2 || localityName.length > 160) {
     throw new Error("Pays, région ou localité de résidence invalide.");
   }
