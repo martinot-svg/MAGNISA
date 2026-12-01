@@ -75,11 +75,7 @@ export async function GET(request: NextRequest) {
   }
 
   // Garde : sans région sélectionnée, on ne renvoie rien.
-  // On ignore aussi les recherches d'un seul caractère (trop bruitées).
   if (!selectedRegion) {
-    return NextResponse.json({ results: [], coverage: true });
-  }
-  if (query.length === 1) {
     return NextResponse.json({ results: [], coverage: true });
   }
 
