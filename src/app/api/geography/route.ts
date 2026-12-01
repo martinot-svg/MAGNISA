@@ -14,7 +14,7 @@ type GlobalGeocodingResult = {
 };
 
 const normalize = (value: string) => value.normalize("NFD")
-  .replace(/[\\u0300-\\u036f]/g, "")
+  .replace(/[\u0300-\u036f]/g, "")
   .toLocaleLowerCase("en")
   .replace(/[^a-z0-9]+/g, " ")
   .trim();
