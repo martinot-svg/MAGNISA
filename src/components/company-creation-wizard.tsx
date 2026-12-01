@@ -62,6 +62,7 @@ export function CompanyCreationWizard({year}:{year:number}) {
   const [secondaryDraft,setSecondaryDraft] = useState("");
   const [colorLogo,setColorLogo] = useState<File|null>(null);
   const [inverseLogo,setInverseLogo] = useState<File|null>(null);
+  const [countries,setCountries] = useState<Array<{iso2:string;name:string}>>(()=>SIGNUP_PHONE_COUNTRIES.map(item=>({iso2:item.iso2,name:new Intl.DisplayNames(["fr"],{type:"region"}).of(item.iso2)||item.iso2})));
   const [regions,setRegions] = useState<Array<{code:string;name:string}>>([]);
   const [manualRegion,setManualRegion] = useState(false);
   const [suggestions,setSuggestions] = useState<LocalitySuggestion[]>([]);
@@ -84,6 +85,17 @@ export function CompanyCreationWizard({year}:{year:number}) {
      : step===3 ? !!details.vatStatus &&
       details.fiscalStart.length===10 && details.fiscalEnd>details.fiscalStart
     : true;
+
+  useEffect(()=>{
+    const controller=new AbortController();
+    fetch("/api/geography?kind=countries",{signal:controller.signal})
+      .then(response=>response.ok?response.json():{results:[]})
+      .then(response=>{if(!controller.signal.aborted && Array.isArray(response.results) && response.results.length){
+        setCountries(response.results.map((item:{code:string;name:string})=>({iso2:item.code,name:item.name})));
+      }})
+      .catch(()=>undefined);
+    return ()=>controller.abort();
+  },[]);
 
   useEffect(()=>{
     if(step!==2){return;}
@@ -273,9 +285,7 @@ export function CompanyCreationWizard({year}:{year:number}) {
             <select id="co-country" required value={details.country} onChange={e=>{
               update("country",e.target.value);update("regionCode","");setManualRegion(false);update("localityName","");update("localityRef","");setSuggestions([]);
             }}>
-              {SIGNUP_PHONE_COUNTRIES.map(item=><option key={item.iso2} value={item.iso2}>
-                {new Intl.DisplayNames(["fr"],{type:"region"}).of(item.iso2)||item.iso2}
-              </option>)}
+              {countries.map(item=><option key={item.iso2} value={item.iso2}>{item.name}</option>)}
             </select>
           </div>
           <div className="field"><label htmlFor="co-region">Région / Province / État *</label>
