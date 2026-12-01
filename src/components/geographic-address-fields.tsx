@@ -120,7 +120,7 @@ export function GeographicAddressFields({
   }, [country]);
 
   useEffect(() => {
-    if (!localityOpen || localityQuery.trim().length === 1) { setSuggestions([]); setLoading(false); return; }
+    if (!localityOpen) { setSuggestions([]); setLoading(false); return; }
     const controller = new AbortController();
     setLoading(true);
     const timer = setTimeout(() => {
