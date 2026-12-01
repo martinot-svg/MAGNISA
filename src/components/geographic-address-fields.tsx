@@ -62,8 +62,10 @@ export function GeographicAddressFields({
     setStreetAddress(parts.slice(0, -3).join(", "));
   }, [addressName, defaultAddress, countries]);
   const selectedCountryName = countries.find(item => item.iso2 === country)?.name || country;
-  const combinedAddress = [streetAddress.trim(), locality.trim(), selectedRegionName.trim(), selectedCountryName.trim()]
-    .filter(Boolean).join(", ");
+  const locationParts = locality.trim() || selectedRegionName.trim()
+    ? [locality.trim(), selectedRegionName.trim(), selectedCountryName.trim()]
+    : [];
+  const combinedAddress = [streetAddress.trim(), ...locationParts].filter(Boolean).join(", ");
 
   useEffect(() => {
     const controller = new AbortController();
