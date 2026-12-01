@@ -16,10 +16,6 @@ export async function GET(request: NextRequest) {
   const regionCode = (params.get("region") || "").trim();
   const query = (params.get("q") || "").trim().slice(0, 80);
 
-  if (query.length < 2) {
-    return NextResponse.json({ results: [], coverage: true });
-  }
-
   const region = REGISTRATION_REGIONS.find(item => item.code === regionCode);
   if (!region) {
     return NextResponse.json({ results: [], coverage: false }, { status: 400 });
