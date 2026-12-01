@@ -14,10 +14,17 @@ type GlobalGeocodingResult = {
 };
 
 const normalize = (value: string) => value.normalize("NFD")
-  .replace(/[\u0300-\u036f]/g, "")
+  .replace(/[\\u0300-\\u036f]/g, "")
   .toLocaleLowerCase("en")
   .replace(/[^a-z0-9]+/g, " ")
   .trim();
+
+function regionMatches(actual: string | undefined, expected: string): boolean {
+  if (!actual) return false;
+  const a = normalize(actual);
+  const e = normalize(expected);
+  return a === e || (a.length > 2 && e.length > 2 && (a.includes(e) || e.includes(a)));
+}
 
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
@@ -41,14 +48,17 @@ export async function GET(request: NextRequest) {
     }, { headers: { "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400" } });
   }
 
-  const region = (params.get("region") || "").trim().slice(0, 120);
+  const rawRegion = (params.get("region") || "").trim().slice(0, 120);
+  const region = country === "MG"
+    ? REGISTRATION_REGIONS.find((item) => item.code === rawRegion)?.name || ""
+    : rawRegion;
   const query = (params.get("q") || "").trim().slice(0, 80);
-  if (!region || query.length < 2 || country === "MG") {
-    return NextResponse.json({ results: [], coverage: country !== "MG" });
+  if (!region || query.length < 2) {
+    return NextResponse.json({ results: [], coverage: Boolean(region) });
   }
 
-  // First source: the bundled international country/state/city catalogue.
-  const bundledCities = getCities(country, region) || [];
+  // First source: bundled international catalogue where available.
+  const bundledCities = country === "MG" ? [] : (getCities(country, rawRegion) || []);
   const results = new Map<string, {
     ref: string; name: string; type: "city"; commune: string; district: string;
   }>();
@@ -62,15 +72,16 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  // Second source: Open-Meteo's worldwide GeoNames-based gazetteer. Always
-  // constrain matches by BOTH ISO country and first-level administrative area.
-  // Never fall back to unfiltered worldwide results when the region is unknown.
+  // Global GeoNames-backed fallback. Qualifying the search with the selected
+  // region and countryCode prevents similarly named places in other regions
+  // or countries from leaking into the dropdown.
   try {
     const url = new URL("https://geocoding-api.open-meteo.com/v1/search");
-    url.searchParams.set("name", query);
+    url.searchParams.set("name", `${query}, ${region}`);
     url.searchParams.set("count", "100");
     url.searchParams.set("language", "en");
     url.searchParams.set("format", "json");
+    url.searchParams.set("countryCode", country);
     const response = await fetch(url, {
       signal: request.signal,
       headers: { Accept: "application/json" },
@@ -80,7 +91,7 @@ export async function GET(request: NextRequest) {
       const payload = await response.json() as { results?: GlobalGeocodingResult[] };
       for (const place of payload.results || []) {
         if (place.country_code?.toUpperCase() !== country ||
-            !place.admin1 || normalize(place.admin1) !== normalize(region) ||
+            !regionMatches(place.admin1, region) ||
             !place.name || (place.feature_code && !place.feature_code.startsWith("PPL"))) continue;
         const key = normalize(place.name);
         if (!results.has(key)) {
