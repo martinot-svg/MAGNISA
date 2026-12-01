@@ -83,6 +83,11 @@ export default function Signup() {
   }, [residenceCountry]);
 
   useEffect(() => {
+    if (!regionOptions.length || !region) return;
+    if (!regionOptions.some(item => item.code === region)) setManualRegion(true);
+  }, [regionOptions, region]);
+
+  useEffect(() => {
     if (!localityOpen || !region || localityQuery.trim().length < 2) {
       setSuggestions([]);
       setSearching(false);
