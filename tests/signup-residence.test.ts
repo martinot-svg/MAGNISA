@@ -7,6 +7,7 @@ describe("MAGNISA international residence", () => {
   const migration = readFileSync("supabase/migrations/20261130090000_private_user_residence.sql", "utf8");
   const profile = readFileSync("src/app/(app)/mon-profil/page.tsx", "utf8");
   const geographyApi = readFileSync("src/app/api/geography/route.ts", "utf8");
+  const madagascarLocalityApi = readFileSync("src/app/api/localities/suggest/route.ts", "utf8");
 
   it("offers a searchable international country selector and separate region/locality fields", () => {
     expect(signup).toContain('name="residence_country_iso2"');
@@ -16,11 +17,21 @@ describe("MAGNISA international residence", () => {
   });
 
   it("filters worldwide locality suggestions by both selected country and administrative region", () => {
-    expect(geographyApi).toContain("getCities(country, region)");
+    expect(geographyApi).toContain("getCities(country, rawRegion)");
     expect(geographyApi).toContain("place.country_code?.toUpperCase() !== country");
-    expect(geographyApi).toContain("normalize(place.admin1) !== normalize(region)");
+    expect(geographyApi).toContain("regionMatches(place.admin1, region)");
+    expect(geographyApi).toContain('url.searchParams.set("countryCode", country)');
     expect(geographyApi).toContain("geocoding-api.open-meteo.com/v1/search");
     expect(geographyApi).toContain('country === "MG"');
+  });
+
+  it("supplements Madagascar's bundled locality catalogue with region-filtered city results", () => {
+    expect(madagascarLocalityApi).toContain("REGISTRATION_REGIONS.find((item) => item.code === regionCode)");
+    expect(madagascarLocalityApi).toContain("suggestMadagascarLocalities(regionCode, query, 20)");
+    expect(madagascarLocalityApi).toContain('url.searchParams.set("countryCode", "MG")');
+    expect(madagascarLocalityApi).toContain('normalize(place.admin1 || "") !== normalize(region.name)');
+    expect(madagascarLocalityApi).toContain('type: "city"');
+  });
   });
 
   it("normalizes accented place names without stripping ordinary query letters", () => {
