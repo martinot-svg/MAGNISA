@@ -45,17 +45,19 @@ export async function GET(request: NextRequest) {
   // regions. Supplement it with country- and region-scoped GeoNames results.
   try {
     const url = new URL("https://geocoding-api.open-meteo.com/v1/search");
-    url.searchParams.set("name", `${query}, ${region.name}`);
-    url.searchParams.set("count", "100");
-    url.searchParams.set("language", "en");
-    url.searchParams.set("format", "json");
-    url.searchParams.set("countryCode", "MG");
-    const response = await fetch(url, {
-      signal: request.signal,
-      headers: { Accept: "application/json" },
-      next: { revalidate: 1800 },
-    });
-    if (response.ok) {
+    const searches = [`${query}, ${region.name}`, query];
+    for (const search of searches) {
+      url.searchParams.set("name", search);
+      url.searchParams.set("count", "100");
+      url.searchParams.set("language", "en");
+      url.searchParams.set("format", "json");
+      url.searchParams.set("countryCode", "MG");
+      const response = await fetch(url, {
+        signal: request.signal,
+        headers: { Accept: "application/json" },
+        next: { revalidate: 1800 },
+      });
+      if (!response.ok) continue;
       const payload = await response.json() as { results?: GlobalPlace[] };
       for (const place of payload.results || []) {
         if (place.country_code?.toUpperCase() !== "MG" ||
@@ -72,6 +74,7 @@ export async function GET(request: NextRequest) {
           });
         }
       }
+      if (results.size > 0) break;
     }
   } catch {
     // Retain catalogue results if the global geocoder is temporarily unavailable.
