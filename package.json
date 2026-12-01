@@ -16,7 +16,8 @@
     "db:dev": "prisma migrate dev",
     "db:seed": "tsx prisma/seed.ts",
     "lint:eslint": "eslint .",
-    "audit:production": "npm audit --omit=dev --audit-level=high"
+    "audit:production": "npm audit --omit=dev --audit-level=high",
+    "audit:geo:countries": "node scripts/geo/audit-country-catalogues.mjs"
   },
   "dependencies": {
     "@prisma/client": "^6.19.0",
