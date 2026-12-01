@@ -10,6 +10,8 @@ type Props = {
   label?: string;
   required?: boolean;
   id?: string;
+  disabled?: boolean;
+  onValueChange?: (value: string) => void;
 };
 
 /**
@@ -24,8 +26,13 @@ export function InternationalPhoneInput({
   label = "Téléphone",
   required = false,
   id = "international-phone",
+  disabled = false,
+  onValueChange,
 }: Props) {
-  const countries = useMemo(() => [...SIGNUP_PHONE_COUNTRIES].sort((a, b) => a.iso2.localeCompare(b.iso2)), []);
+  const countries = useMemo(
+    () => [...SIGNUP_PHONE_COUNTRIES].sort((a, b) => a.iso2.localeCompare(b.iso2)),
+    [],
+  );
   const names = useMemo(() => new Intl.DisplayNames(["fr"], { type: "region" }), []);
   const initial = useMemo(() => {
     const raw = String(defaultValue || "").trim();
@@ -60,8 +67,14 @@ export function InternationalPhoneInput({
           <select
             id={`${id}-country`}
             value={countryCode}
-            onChange={(event) => {\n              const nextCountry = event.target.value;\n              const next = countries.find((item) => item.iso2 === nextCountry);\n              setCountryCode(nextCountry);\n              onValueChange?.(normalizedNational && next ? `+${next.dialCode}${normalizedNational}` : "");\n            }}
-            aria-label="Pays et indicatif téléphonique"\n            disabled={disabled}
+            onChange={(event) => {
+              const nextCountry = event.target.value;
+              const next = countries.find((item) => item.iso2 === nextCountry);
+              setCountryCode(nextCountry);
+              onValueChange?.(normalizedNational && next ? `+${next.dialCode}${normalizedNational}` : "");
+            }}
+            aria-label="Pays et indicatif téléphonique"
+            disabled={disabled}
           >
             {countries.map((country) => (
               <option key={country.iso2} value={country.iso2}>
@@ -78,10 +91,15 @@ export function InternationalPhoneInput({
             inputMode="numeric"
             autoComplete="tel-national"
             value={normalizedNational}
-            onChange={(event) => setNationalNumber(event.target.value.replace(/\D/g, "").slice(0, 14))}
+            onChange={(event) => {
+              const nextNational = event.target.value.replace(/\D/g, "").slice(0, 14);
+              setNationalNumber(nextNational);
+              onValueChange?.(nextNational && selected ? `+${selected.dialCode}${nextNational}` : "");
+            }}
             placeholder="Numéro sans indicatif"
             maxLength={14}
             required={required}
+            disabled={disabled}
           />
         </div>
       </div>
