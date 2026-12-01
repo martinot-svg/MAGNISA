@@ -27,8 +27,10 @@ describe("Madagascar national locality suggestions", () => {
     expect(options.every(item => item.ref.startsWith("c:"))).toBe(true);
     expect(suggestMadagascarLocalities("916", "", 20).every(item => item.district !== "Atsimo-Andrefana")).toBe(true);
   });
-  it("handles accents and two-character searches", () => {
-    expect(suggestMadagascarLocalities("908","a")).toEqual([]);
+  it("handles accents and partial searches from the first character", () => {
+    const oneCharacterMatches = suggestMadagascarLocalities("908","a",20);
+    expect(oneCharacterMatches.length).toBeGreaterThan(0);
+    expect(oneCharacterMatches.every(x => x.type === "commune" || x.type === "fokontany")).toBe(true);
     expect(suggestMadagascarLocalities("916","Ambalaváo").length).toBeGreaterThan(0);
     expect(suggestMadagascarLocalities("908","Ambahikily").some(x => x.district === "Morombe")).toBe(true);
   });
