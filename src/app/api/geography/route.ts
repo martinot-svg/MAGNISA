@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
     const states = getStatesByShort(country);
     return NextResponse.json({
       results: (states || []).map((name) => ({ code: name, name })),
-      coverage: states !== null,
+      coverage: Array.isArray(states),
     }, { headers: { "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400" } });
   }
 
