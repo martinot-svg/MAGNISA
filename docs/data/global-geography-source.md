@@ -1,20 +1,25 @@
 # Référentiel géographique international
 
-Le formulaire d'inscription utilise le paquet **countrycitystatejson** (`26.11.1001`) pour proposer des subdivisions administratives et des villes lorsque le référentiel dispose de ces données.
+Le formulaire d'inscription combine deux sources côté serveur pour les pays autres que Madagascar :
 
-- Dépôt source : https://github.com/khkwan0/countryCityStateJson
-- Paquet : https://www.npmjs.com/package/countrycitystatejson
-- Licence du paquet : MIT
-- Périmètre : pays, régions/provinces/États et villes disponibles dans le jeu de données.
-- Utilisation : chargement côté serveur uniquement, via l'API interne `/api/geography`.
-- Madagascar conserve son référentiel local existant pour préserver les identifiants régionaux et la validation stricte des communes/fokontany.
+- **countrycitystatejson** (`26.11.1001`) pour les subdivisions administratives et villes embarquées.
+  - Dépôt : https://github.com/khkwan0/countryCityStateJson
+  - Paquet : https://www.npmjs.com/package/countrycitystatejson
+  - Licence du paquet : MIT
+- **Open-Meteo Geocoding API**, dont le gazetteer mondial s'appuie sur GeoNames, pour compléter les villes absentes du catalogue embarqué.
+  - API : https://geocoding-api.open-meteo.com/v1/search
+  - Documentation : https://open-meteo.com/en/docs/geocoding-api
 
-## Limites de couverture
+Les deux sources sont interrogées côté serveur via l'API interne `/api/geography`. Toute suggestion internationale doit correspondre simultanément au code ISO du pays choisi et au nom de la subdivision administrative sélectionnée (`admin1`). Les résultats d'un autre pays ou d'une autre région ne sont jamais proposés. Les requêtes externes sont mises en cache côté serveur.
 
-Le référentiel est communautaire et sa couverture varie selon les pays et les subdivisions. Une liste vide ne signifie pas qu'un pays ne possède aucune région ou ville. Dans ce cas, MAGNISA permet une saisie manuelle plutôt que d'afficher des données inventées. Les suggestions de villes sont filtrées par pays et subdivision sélectionnés.
+Madagascar conserve son référentiel local existant afin de préserver les identifiants régionaux et la validation stricte des communes/fokontany.
 
-Les noms proposés sont des suggestions de saisie, pas une preuve officielle de résidence ni un registre administratif exhaustif. Les données de Madagascar restent validées côté serveur avec les références locales connues.
+## Couverture et limites
+
+Le référentiel vise une couverture internationale étendue des villes et lieux habités, mais aucun catalogue public unique ne garantit une liste exhaustive et officielle de toutes les communes, villages et subdivisions de chaque pays. La couverture et les noms de subdivisions peuvent varier selon les sources. MAGNISA ne doit jamais compléter une liste vide par des résultats non filtrés ou inventés.
+
+Les suggestions internationales sont des données géographiques indicatives, pas une preuve officielle de résidence. Les données de Madagascar restent validées avec les références locales connues.
 
 ## Mise à jour
 
-Avant toute mise à jour du paquet, vérifier la version, la licence MIT, les changements de couverture et la compatibilité de l'API. Ajouter les corrections utiles au référentiel local lorsqu'elles sont nécessaires à la validation métier.
+Avant toute mise à jour, vérifier la disponibilité, les conditions d'utilisation et les exigences d'attribution des sources, ainsi que les changements de couverture et la compatibilité de l'API. Ajouter des corrections locales documentées lorsqu'elles sont nécessaires à la validation métier.
