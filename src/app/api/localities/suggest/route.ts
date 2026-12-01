@@ -6,10 +6,16 @@ import { getGeoNamesCities } from "@/lib/geo/geonames-catalog";
 export const runtime = "nodejs";
 
 const normalize = (value: string) => value.normalize("NFD")
-  .replace(/[\u0300-\u036f]/g, "")
+  .replace(/[\\u0300-\\u036f]/g, "")
   .toLocaleLowerCase("en")
   .replace(/[^a-z0-9]+/g, " ")
   .trim();
+
+// A locality name is not globally unique: several districts (and regions)
+// legitimately contain places with the same name. Keep the administrative
+// context in the key so one homonym cannot overwrite another.
+const localityKey = (name: string, district: string) =>
+  `${normalize(name)}|${normalize(district)}`;
 
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
@@ -36,7 +42,7 @@ export async function GET(request: NextRequest) {
 
   // Source 1 — Catalogue local malgache (fokontany, communes, villes).
   for (const item of suggestMadagascarLocalities(regionCode, query, 30)) {
-    results.set(normalize(item.name), item);
+    results.set(localityKey(item.name, item.district), item);
   }
 
   // Source 2 — Gazetteer GeoNames local, strictement restreint à MG et à la
@@ -45,7 +51,7 @@ export async function GET(request: NextRequest) {
   for (const place of getGeoNamesCities("MG") || []) {
     if ((region && normalize(place.admin1Name) !== normalize(region.name)) ||
         (needle && !normalize(place.name).includes(needle))) continue;
-    const key = normalize(place.name);
+    const key = localityKey(place.name, place.admin1Name);
     if (!results.has(key)) {
       results.set(key, {
         ref: `geonames:${place.id}`,
