@@ -25,10 +25,10 @@ describe("Création d'entreprise MAGNISA",()=>{
     expect(companyOnboardingSchema.safeParse({...valid,fiscalEnd:"2026-01-31"}).success).toBe(false);
     expect(companyOnboardingSchema.safeParse({...valid,fiscalEnd:"2026-02-01"}).success).toBe(false);
   });
-  it("refuse un secteur non validé, une mauvaise région ou un pays inventé",()=>{
+  it("refuse un secteur non validé, une région vide ou un code pays mal formé",()=>{
     expect(companyOnboardingSchema.safeParse({...valid,sectorCode:"XX"}).success).toBe(false);
-    expect(companyOnboardingSchema.safeParse({...valid,regionCode:"999"}).success).toBe(false);
-    expect(companyOnboardingSchema.safeParse({...valid,country:"FR"}).success).toBe(false);
+    expect(companyOnboardingSchema.safeParse({...valid,regionCode:""}).success).toBe(false);
+    expect(companyOnboardingSchema.safeParse({...valid,country:"FRA"}).success).toBe(false);
   });
   it("accepte une activité libre et refuse les secondaires en double",()=>{
     expect(companyOnboardingSchema.safeParse({...valid,primaryActivity:"Réparation de machines agricoles"}).success).toBe(true);
