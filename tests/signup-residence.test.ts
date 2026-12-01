@@ -7,6 +7,7 @@ describe("MAGNISA international residence", () => {
   const migration = readFileSync("supabase/migrations/20261130090000_private_user_residence.sql", "utf8");
   const profile = readFileSync("src/app/(app)/mon-profil/page.tsx", "utf8");
   const geographyApi = readFileSync("src/app/api/geography/route.ts", "utf8");
+  const madagascarLocalityApi = readFileSync("src/app/api/localities/suggest/route.ts", "utf8");
 
   it("offers a searchable international country selector and separate region/locality fields", () => {
     expect(signup).toContain('name="residence_country_iso2"');
@@ -16,21 +17,41 @@ describe("MAGNISA international residence", () => {
   });
 
   it("filters worldwide locality suggestions by both selected country and administrative region", () => {
+    // Sources locales (gazetteer GeoNames) — toujours présentes.
     expect(geographyApi).toContain("getGeoNamesCities(country)");
     expect(geographyApi).toContain("getGeoNamesRegions(country)");
     expect(geographyApi).toContain("place.admin1Code === regionCode");
+
+    // Catalogue bundled en dernier recours.
     expect(geographyApi).toContain("getCities(country, regionName)");
+
+    // Cas Madagascar résolu via REGISTRATION_REGIONS.
+    expect(geographyApi).toContain('country === "MG"');
+    expect(geographyApi).toContain("REGISTRATION_REGIONS.find(item => item.code === selectedRegion)");
+
+    // Aucune dépendance à un géocodeur réseau au runtime :
+    // les suggestions internationales proviennent des catalogues locaux.
     expect(geographyApi).not.toContain("geocoding-api.open-meteo.com");
-    expect(geographyApi).not.toContain('query.length < 2 || country === "MG"');
-    expect(geographyApi).toContain('REGISTRATION_REGIONS.find(item => item.code === selectedRegion)');
+    expect(geographyApi).not.toContain("await fetch(");
+    expect(geographyApi).toContain("getGeoNamesCities(country)");
+    expect(geographyApi).toContain("getCities(country, regionName)");
   });
 
   it("supplements Madagascar localities with worldwide city suggestions and keeps country/region filters", () => {
-    const localityApi = readFileSync("src/app/api/localities/suggest/route.ts", "utf8");
-    expect(localityApi).toContain('getGeoNamesCities("MG")');
-    expect(localityApi).toContain("normalize(place.admin1Name) !== normalize(region.name)");
-    expect(localityApi).not.toContain("geocoding-api.open-meteo.com");
-    expect(localityApi).toContain("suggestMadagascarLocalities(regionCode, query, 30)");
+    // Source locale GeoNames filtrée par région administrative.
+    expect(madagascarLocalityApi).toContain('getGeoNamesCities("MG")');
+    expect(madagascarLocalityApi).toContain("normalize(place.admin1Name) !== normalize(region.name)");
+
+    // Catalogue local malgache.
+    expect(madagascarLocalityApi).toContain("suggestMadagascarLocalities(regionCode, query, 30)");
+
+    // Le catalogue malgache et GeoNames sont locaux : aucun appel réseau.
+    expect(madagascarLocalityApi).not.toContain("geocoding-api.open-meteo.com");
+    expect(madagascarLocalityApi).not.toContain("await fetch(");
+    expect(madagascarLocalityApi).toContain('normalize(place.admin1Name) !== normalize(region.name)');
+    expect(madagascarLocalityApi).toContain('type: "city"');
+
+    // Les anciens textes d'aide trompeurs ont été retirés de l'UI.
     expect(signup).not.toContain("Aucune correspondance dans le catalogue");
     expect(signup).not.toContain("même si elle n'est pas dans le catalogue");
   });

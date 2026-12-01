@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { suggestMadagascarLocalities } from "@/lib/geo/madagascar-localities";
 import { REGISTRATION_REGIONS } from "@/lib/auth/magnisa-identity";
+import { suggestMadagascarLocalities } from "@/lib/geo/madagascar-localities";
 import { getGeoNamesCities } from "@/lib/geo/geonames-catalog";
 
 export const runtime = "nodejs";
@@ -15,17 +15,31 @@ export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
   const regionCode = (params.get("region") || "").trim();
   const query = (params.get("q") || "").trim().slice(0, 80);
-  if (query.length < 2) return NextResponse.json({ results: [], coverage: true });
-  const region = REGISTRATION_REGIONS.find(item => item.code === regionCode);
-  if (!region) return NextResponse.json({ results: [], coverage: false }, { status: 400 });
 
-  const results = new Map<string, ReturnType<typeof suggestMadagascarLocalities>[number]>();
+  if (query.length < 2) {
+    return NextResponse.json({ results: [], coverage: true });
+  }
+
+  const region = REGISTRATION_REGIONS.find(item => item.code === regionCode);
+  if (!region) {
+    return NextResponse.json({ results: [], coverage: false }, { status: 400 });
+  }
+
+  const results = new Map<string, {
+    ref: string;
+    name: string;
+    commune: string;
+    district: string;
+    type: "fokontany" | "commune" | "city";
+  }>();
+
+  // Source 1 — Catalogue local malgache (fokontany, communes, villes).
   for (const item of suggestMadagascarLocalities(regionCode, query, 30)) {
     results.set(normalize(item.name), item);
   }
 
-  // Add the locally packaged GeoNames gazetteer, strictly constrained to MG
-  // and the selected first-level administrative region.
+  // Source 2 — Gazetteer GeoNames local, strictement restreint à MG et à la
+  // région administrative sélectionnée. Aucun appel réseau.
   const needle = normalize(query);
   for (const place of getGeoNamesCities("MG") || []) {
     if (normalize(place.admin1Name) !== normalize(region.name) ||
@@ -45,5 +59,7 @@ export async function GET(request: NextRequest) {
   return NextResponse.json({
     results: Array.from(results.values()).slice(0, 30),
     coverage: true,
-  }, { headers: { "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400" } });
+  }, {
+    headers: { "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400" },
+  });
 }

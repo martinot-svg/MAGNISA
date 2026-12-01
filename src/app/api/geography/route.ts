@@ -52,28 +52,41 @@ export async function GET(request: NextRequest) {
     }, { headers: { "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400" } });
   }
 
+  // kind === "cities"
   const selectedRegion = (params.get("region") || "").trim().slice(0, 120);
   const query = (params.get("q") || "").trim().slice(0, 80);
   if (!selectedRegion || query.length < 2) {
     return NextResponse.json({ results: [], coverage: true });
   }
 
-  const requestedRegionName = country === "MG"
-    ? REGISTRATION_REGIONS.find(item => item.code === selectedRegion)?.name || selectedRegion
-    : selectedRegion;
-  const geoRegions = getGeoNamesRegions(country);
-  const matchingRegion = geoRegions.find(item =>
-    item.code === selectedRegion || normalize(item.name) === normalize(requestedRegionName)
-  );
-  const regionName = matchingRegion?.name || requestedRegionName;
-  const regionCode = matchingRegion?.code;
+  // Résolution de la région : on cherche un code canonique ET un nom affichable.
+  // - Pour MG, la source de vérité est REGISTRATION_REGIONS.
+  // - Pour les autres pays, on tente de matcher le code ou le nom via GeoNames,
+  //   sinon on garde la valeur brute comme nom.
+  let regionCode: string | undefined;
+  let regionName: string;
+
+  if (country === "MG") {
+    const mgRegion = REGISTRATION_REGIONS.find(item => item.code === selectedRegion);
+    regionCode = mgRegion?.code;
+    regionName = mgRegion?.name || selectedRegion;
+  } else {
+    const geoRegions = getGeoNamesRegions(country);
+    const matchingRegion = geoRegions.find(item =>
+      item.code === selectedRegion ||
+      normalize(item.name) === normalize(selectedRegion)
+    );
+    regionCode = matchingRegion?.code;
+    regionName = matchingRegion?.name || selectedRegion;
+  }
+
   const results = new Map<string, {
     ref: string; name: string; type: "city"; commune: string; district: string;
   }>();
   const needle = normalize(query);
 
-  // Primary catalogue: locally packaged GeoNames cities500, indexed by ISO country
-  // and first-level administrative subdivision. No third-party request at runtime.
+  // Source 1 — Catalogue GeoNames local (cities500), indexé par pays et
+  // subdivision administrative de premier niveau. Aucun appel réseau au runtime.
   const geoCities = getGeoNamesCities(country);
   for (const place of geoCities || []) {
     const belongsToRegion = regionCode
@@ -92,8 +105,8 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  // Keep the MIT bundled country/state/city catalogue as a fallback for places
-  // that are not represented in the GeoNames cities500 population threshold.
+  // Source 2 — Catalogue bundled (countrycitystatejson), utile pour les lieux
+  // absents du seuil de population de cities500.
   const bundledCities = getCities(country, regionName) || [];
   for (const name of bundledCities) {
     if (!normalize(name).includes(needle)) continue;
@@ -111,7 +124,7 @@ export async function GET(request: NextRequest) {
 
   return NextResponse.json({
     results: Array.from(results.values()).slice(0, 30),
-    coverage: geoCities !== null || bundledCities.length > 0,
+    coverage: (geoCities !== null && geoCities !== undefined) || bundledCities.length > 0,
   }, {
     headers: { "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400" },
   });
