@@ -5,27 +5,11 @@ import { getGeoNamesCities, getGeoNamesRegions } from "@/lib/geo/geonames-catalo
 
 export const runtime = "nodejs";
 
-type GlobalGeocodingResult = {
-  id: number;
-  name: string;
-  country_code?: string;
-  admin1?: string;
-  admin2?: string;
-  feature_code?: string;
-};
-
 const normalize = (value: string) => value.normalize("NFD")
   .replace(/[\u0300-\u036f]/g, "")
   .toLocaleLowerCase("en")
   .replace(/[^a-z0-9]+/g, " ")
   .trim();
-
-function regionMatches(actual: string | undefined, expected: string): boolean {
-  if (!actual) return false;
-  const a = normalize(actual);
-  const e = normalize(expected);
-  return a === e;
-}
 
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
@@ -121,47 +105,7 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  // Source 2 — Fallback global Open-Meteo (GeoNames). On qualifie la recherche
-  // par la région + le pays pour éviter les fuites d'homonymes.
-  try {
-    const url = new URL("https://geocoding-api.open-meteo.com/v1/search");
-    const searches = [`${query}, ${regionName}`, query];
-    for (const search of searches) {
-      url.searchParams.set("name", search);
-      url.searchParams.set("count", "100");
-      url.searchParams.set("language", "en");
-      url.searchParams.set("format", "json");
-      url.searchParams.set("countryCode", country);
-      const response = await fetch(url, {
-        signal: request.signal,
-        headers: { Accept: "application/json" },
-        next: { revalidate: 1800 },
-      });
-      if (!response.ok) continue;
-      const payload = await response.json() as { results?: GlobalGeocodingResult[] };
-      for (const place of payload.results || []) {
-        if (place.country_code?.toUpperCase() !== country ||
-            !regionMatches(place.admin1, regionName) ||
-            !place.name ||
-            (place.feature_code && !place.feature_code.startsWith("PPL"))) continue;
-        const key = normalize(place.name);
-        if (!results.has(key)) {
-          results.set(key, {
-            ref: `geonames:${place.id}`,
-            name: place.name,
-            type: "city",
-            commune: place.admin2 || place.name,
-            district: place.admin2 || regionName,
-          });
-        }
-      }
-      if (results.size > 0) break;
-    }
-  } catch {
-    // Erreur réseau : on continue avec les sources locales.
-  }
-
-  // Source 3 — Catalogue bundled (countrycitystatejson), utile pour les lieux
+  // Source 2 — Catalogue bundled (countrycitystatejson), utile pour les lieux
   // absents du seuil de population de cities500.
   const bundledCities = getCities(country, regionName) || [];
   for (const name of bundledCities) {
