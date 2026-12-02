@@ -5,12 +5,21 @@ import { join } from "node:path";
 import { getCountries } from "countrycitystatejson";
 
 const outputDir = join(process.cwd(), "src/lib/geo/geonames");
+const countryCodes = [...new Set(getCountries()
+  .map(country => country.shortName)
+  .filter(code => /^[A-Z]{2}$/.test(code || "")))].sort();
+
 if (!process.argv.includes("--refresh")) {
   try {
     const manifest = JSON.parse(await readFile(join(outputDir, "manifest.json"), "utf8"));
     await access(join(outputDir, "regions.json.gz"));
-    if (manifest.cityCount > 0) {
-      console.log(`Using existing GeoNames catalogue: ${manifest.cityCount} places across ${manifest.countryCount} countries.`);
+    const catalogueFiles = await Promise.all(countryCodes.map(country =>
+      access(join(outputDir, `cities-${country}.json.gz`)).then(() => true, () => false)
+    ));
+    const cataloguesComplete = manifest.cityCatalogueFileCount === countryCodes.length &&
+      catalogueFiles.every(Boolean);
+    if (cataloguesComplete) {
+      console.log(`Using existing GeoNames catalogue: ${manifest.cityCount} places across ${manifest.countryCount} countries (${manifest.cityCatalogueFileCount} country catalogues).`);
       process.exit(0);
     }
   } catch {
@@ -109,9 +118,6 @@ let totalCities = 0;
 // Emit an explicit catalogue for every ISO country, including [] when the
 // cities500 source contains no qualifying populated place for that country.
 // This distinguishes a verified empty result from a missing generated file.
-const countryCodes = [...new Set(getCountries()
-  .map(country => country.shortName)
-  .filter(code => /^[A-Z]{2}$/.test(code || "")))].sort();
 for (const country of countryCodes) {
   const cities = citiesByCountry.get(country) || [];
   cities.sort((a, b) => a.name.localeCompare(b.name, "en") || b.population - a.population);
