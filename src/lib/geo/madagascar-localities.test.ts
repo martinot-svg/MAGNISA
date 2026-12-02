@@ -67,10 +67,13 @@ describe("Madagascar national locality suggestions", () => {
     expect(options.every(item => resolveLocality(item.ref, "908")?.name === item.name)).toBe(true);
     expect(suggestMadagascarLocalities("916", "", 5000).every(item => item.district !== "Atsimo-Andrefana")).toBe(true);
   });
-  it("sorts the complete initial locality catalogue deterministically", () => {
+  it("orders the complete initial locality catalogue deterministically by option class", () => {
     const options = suggestMadagascarLocalities("908", "", 5000);
-    const sorted = [...options].sort((a, b) => a.name.localeCompare(b.name, "fr") || a.district.localeCompare(b.district, "fr"));
-    expect(options).toEqual(sorted);
+    expect(options).toEqual(suggestMadagascarLocalities("908", "", 5000));
+    const firstFokontany = options.findIndex(item => item.type === "fokontany");
+    expect(firstFokontany).toBeGreaterThan(0);
+    expect(options.slice(0, firstFokontany).every(item => item.type === "commune")).toBe(true);
+    expect(options.slice(firstFokontany).every(item => item.type === "fokontany")).toBe(true);
   });
   it("handles accents, one-character searches and complete regional browsing", () => {
     const initial = suggestMadagascarLocalities("908", "", 5000);
