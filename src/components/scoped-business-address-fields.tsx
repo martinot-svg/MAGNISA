@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 type GeographyOption = { code: string; name: string };
 type LocalityOption = { ref?: string; name: string; commune?: string; district?: string; type?: string };
@@ -28,6 +28,7 @@ export function ScopedBusinessAddressFields({
   const [suggestions, setSuggestions] = useState<LocalityOption[]>([]);
   const [localityOpen, setLocalityOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const parsedDefault = useRef(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -41,6 +42,49 @@ export function ScopedBusinessAddressFields({
       .catch(() => undefined);
     return () => controller.abort();
   }, []);
+
+  useEffect(() => {
+    if (parsedDefault.current || !defaultAddress.trim() || countries.length === 0) return;
+    const segments = defaultAddress.split(" · ").map(part => part.trim()).filter(Boolean);
+    const labeled = new Map(segments.map(part => {
+      const split = part.indexOf(" : ");
+      return split > 0 ? [part.slice(0, split), part.slice(split + 3)] as const : ["", part] as const;
+    }));
+    const countryValue = labeled.get("Pays");
+    const regionValue = labeled.get("Région");
+    const localityValue = labeled.get("Ville / Localité");
+    const neighborhoodValue = labeled.get("Quartier");
+    const detailValue = labeled.get("Adresse détaillée");
+    if (countryValue || regionValue || localityValue || neighborhoodValue || detailValue) {
+      const match = countries.find(item => item.code === countryValue || item.name.localeCompare(countryValue || "", "fr", { sensitivity: "base" }) === 0);
+      if (match) setCountry(match.code);
+      if (regionValue) setRegion(regionValue);
+      if (localityValue) setLocality(localityValue);
+      if (neighborhoodValue) setNeighborhood(neighborhoodValue);
+      if (detailValue) setDetailedAddress(detailValue);
+      parsedDefault.current = true;
+      return;
+    }
+    const legacy = defaultAddress.split(",").map(part => part.trim()).filter(Boolean);
+    if (legacy.length >= 3) {
+      const countryPart = legacy[legacy.length - 1];
+      const match = countries.find(item => item.code.localeCompare(countryPart, "fr", { sensitivity: "base" }) === 0 ||
+        item.name.localeCompare(countryPart, "fr", { sensitivity: "base" }) === 0);
+      if (match) {
+        setCountry(match.code);
+        setRegion(legacy[legacy.length - 2]);
+        setLocality(legacy[legacy.length - 3]);
+        setDetailedAddress(legacy.slice(0, -3).join(", "));
+      }
+    }
+    parsedDefault.current = true;
+  }, [countries, defaultAddress]);
+
+  useEffect(() => {
+    if (!region || !regions.length) return;
+    const match = regions.find(item => item.code === region || item.name.localeCompare(region, "fr", { sensitivity: "base" }) === 0);
+    if (match && match.code !== region) setRegion(match.code);
+  }, [regions, region]);
 
   useEffect(() => {
     const controller = new AbortController();
