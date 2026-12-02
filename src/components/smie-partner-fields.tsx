@@ -65,7 +65,7 @@ export function SmiePartnerFields({ defaultName = "", defaultContact = "", defau
     `Ville : ${city}`,
   ].join("\n");
 
-  return <ResidenceCountryProvider initialCountry="MG">
+  return <ResidenceCountryProvider initialCountry={defaultCountry || "MG"}>
     <div className="field">
       <label htmlFor="smie_partner_choice">SMIE partenaire de l'entreprise</label>
       <select id="smie_partner_choice" value={selectedId} onChange={(event) => selectPartner(event.target.value)}>
@@ -91,7 +91,7 @@ export function SmiePartnerFields({ defaultName = "", defaultContact = "", defau
       onLocalityChange={setCity}
     />
     <div className="grid2">
-      <InternationalPhoneInput name="smie_phone_component" label="Téléphone" defaultCountry="MG" defaultValue={phone} onValueChange={setPhone} />
+      <InternationalPhoneInput name="smie_phone_component" label="Téléphone" defaultCountry={defaultCountry || "MG"} defaultValue={phone} onValueChange={setPhone} />
       <div className="field"><label htmlFor="smie_email">E-mail</label><input id="smie_email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} maxLength={100} placeholder="Adresse e-mail" /></div>
     </div>
     <textarea name="smie_partner_contact" value={contact} readOnly hidden maxLength={500} aria-hidden="true" />
