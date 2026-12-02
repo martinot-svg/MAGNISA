@@ -53,6 +53,8 @@ describe("Worldwide geographic address integration", () => {
     const localityRoute = readFileSync("src/app/api/localities/suggest/route.ts", "utf8");
     expect(builder).toContain("cities500.zip");
     expect(builder).toContain("admin1CodesASCII.txt");
+    expect(builder).toContain("latitude: Number(latitude)");
+    expect(builder).toContain("longitude: Number(longitude)");
     expect(builder).toContain("CC BY 4.0");
     expect(catalog).toContain("cities-${code}.json.gz");
     expect(geographyRoute).toContain("getGeoNamesCities(country)");
@@ -78,6 +80,9 @@ describe("Worldwide geographic address integration", () => {
     expect(geographyAudit).toContain("absentFromCurrentRegionCatalogue: true");
     expect(geographyAudit).toContain("countryHasNoCurrentAdmin1Regions: geoRegions.length === 0");
     expect(geographyAudit).toContain('city.admin1Code !== "00"');
+    expect(geographyAudit).toContain("latitude: city.latitude");
+    expect(geographyAudit).toContain("longitude: city.longitude");
+    expect(geographyAudit).toContain("auditVersion: 4");
   });
 
   it("stores the selected country, region and locality in the company address", () => {
