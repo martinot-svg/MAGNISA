@@ -92,7 +92,7 @@ describe("Worldwide geographic address integration", () => {
     expect(catalog).toContain("longitude?: number");
     expect(audit).toContain("latitude: city.latitude");
     expect(audit).toContain("longitude: city.longitude");
-    expect(audit).toContain("auditVersion: 4");
+    expect(audit).toContain("auditVersion: 5");
   });
 
   it("accepts ISO country codes and free-text regional subdivisions for company onboarding", () => {
@@ -113,7 +113,7 @@ describe("Worldwide geographic address integration", () => {
     expect(geographyAudit).toContain('city.admin1Code !== "00"');
     expect(geographyAudit).toContain("latitude: city.latitude");
     expect(geographyAudit).toContain("longitude: city.longitude");
-    expect(geographyAudit).toContain("auditVersion: 4");
+    expect(geographyAudit).toContain("auditVersion: 5");
   });
 
   it("documents why the remaining admin1 references are not automatically remapped", () => {
