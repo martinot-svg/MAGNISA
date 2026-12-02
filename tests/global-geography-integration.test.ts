@@ -47,6 +47,22 @@ describe("Worldwide geographic address integration", () => {
     expect(readFileSync("supabase/migrations/20261202110000_employee_business_address.sql", "utf8")).toContain("add column if not exists address text");
   });
 
+  it("persists SMIE country, region and locality on create, edit and duplicate", () => {
+    const smie = readFileSync("src/components/smie-partner-fields.tsx", "utf8");
+    const payrollSettings = readFileSync("src/app/(app)/paie/parametres/page.tsx", "utf8");
+    const migration = readFileSync("supabase/migrations/20261202130000_payroll_rule_sets_smie_geography.sql", "utf8");
+    expect(smie).toContain('countryName="smie_country_iso2"');
+    expect(smie).toContain('regionName="smie_region_name"');
+    expect(smie).toContain('localityName="smie_locality_name"');
+    expect(payrollSettings).toContain("smie_country_iso2:2");
+    expect(payrollSettings).toContain("smie_region_name:120");
+    expect(payrollSettings).toContain("smie_locality_name:160");
+    expect(payrollSettings).toContain('"smie_country_iso2","smie_region_name","smie_locality_name"');
+    expect(migration).toContain("add column if not exists smie_country_iso2 text");
+    expect(migration).toContain("add column if not exists smie_region_name text");
+    expect(migration).toContain("add column if not exists smie_locality_name text");
+  });
+
   it("loads country-specific regions and searches localities constrained to country and region", () => {
     expect(wizard).toContain('/api/geography?kind=regions&country=');
     expect(wizard).toContain('new URLSearchParams({kind:"cities",country:details.country,region:details.regionCode');
