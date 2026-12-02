@@ -135,7 +135,7 @@ export async function GET(request: NextRequest) {
   const coverage = regionExists && (geoRegionCities.length > 0 || bundledCities.length > 0);
 
   return NextResponse.json({
-    results: Array.from(results.values()).sort((a, b) => a.name.localeCompare(b.name, "fr")).slice(0, 30),
+    results: Array.from(results.values()).sort((a, b) => a.name.localeCompare(b.name, "fr")),
     coverage,
   }, {
     headers: { "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400" },
