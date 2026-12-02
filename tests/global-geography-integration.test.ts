@@ -54,6 +54,10 @@ describe("Worldwide geographic address integration", () => {
     expect(smie).toContain('countryName="smie_country_iso2"');
     expect(smie).toContain('regionName="smie_region_name"');
     expect(smie).toContain('localityName="smie_locality_name"');
+    expect(smie).toContain("defaultRegion={defaultRegion || \"\"}");
+    expect(smie).toContain("defaultCountry={defaultCountry || \"MG\"}");
+    expect(payrollSettings).toContain("defaultRegion={r.smie_region_name||\"\"}");
+    expect(payrollSettings).toContain("defaultLocality={r.smie_locality_name||\"\"}");
     expect(payrollSettings).toContain("smie_country_iso2:2");
     expect(payrollSettings).toContain("smie_region_name:120");
     expect(payrollSettings).toContain("smie_locality_name:160");
