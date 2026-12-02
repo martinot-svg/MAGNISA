@@ -90,8 +90,10 @@ for (const country of countries) {
   });
 
   const citiesWithoutAdmin1 = geoCities.filter(city => !city.admin1Code).length;
+  // GeoNames reserves admin1Code "00" for general/countrywide features; it is not an unknown region.
+  const citiesWithGeneralAdmin1 = geoCities.filter(city => city.admin1Code === "00").length;
   const citiesWithUnknownAdmin1 = geoCities.filter(city =>
-    city.admin1Code && !geoRegionCodes.has(city.admin1Code)
+    city.admin1Code && city.admin1Code !== "00" && !geoRegionCodes.has(city.admin1Code)
   );
   const bundledCityCount = [...bundledCitiesByRegion.values()]
     .reduce((total, names) => total + names.length, 0);
@@ -155,6 +157,7 @@ for (const country of countries) {
     countrycitystateRegionsWithoutCities: bundledRegions
       .filter(region => !(bundledCitiesByRegion.get(region) || []).length),
     geoNamesCitiesWithoutAdmin1: citiesWithoutAdmin1,
+    geoNamesCitiesWithGeneralAdmin1: citiesWithGeneralAdmin1,
     geoNamesCitiesWithUnknownAdmin1: citiesWithUnknownAdmin1.length,
     geoNamesUnknownAdmin1Codes: [...new Set(citiesWithUnknownAdmin1.map(city => city.admin1Code))].sort(),
     regionComparisons,
@@ -171,6 +174,7 @@ const summary = {
     emptyDoesNotMeanAvailable: "Missing or empty source data is explicitly reported and must never be represented as confirmed coverage.",
     regionMatching: "Region names are compared after Unicode accent folding, case folding and punctuation normalization; unmatched names require review.",
     cityMatching: "City-name comparison is per matched region and uses normalized names. Counts are not a claim that two datasets have identical scope.",
+    geoNamesAdmin1Codes: "The GeoNames admin1 code 00 is a general/countrywide assignment, not an unknown subdivision. Empty codes and non-00 codes absent from the region catalogue are reported separately.",
   },
   sources: {
     geoNames: "GeoNames cities500 + admin1CodesASCII",
@@ -187,6 +191,9 @@ const summary = {
   ).map(country => country.countryCode),
   countriesWithMissingGeoNamesCityFiles: report.filter(country =>
     !country.geoNamesCityFilePresent
+  ).map(country => country.countryCode),
+  countriesWithGeneralGeoNamesAdmin1: report.filter(country =>
+    country.geoNamesCitiesWithGeneralAdmin1 > 0
   ).map(country => country.countryCode),
   countriesWithUnknownGeoNamesAdmin1: report.filter(country =>
     country.geoNamesCitiesWithUnknownAdmin1 > 0
