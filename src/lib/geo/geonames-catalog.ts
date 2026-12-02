@@ -6,8 +6,8 @@ export type GeoNamesRegion = { code: string; name: string };
 export type GeoNamesCity = {
   id: number;
   name: string;
-  latitude: number;
-  longitude: number;
+  latitude?: number;
+  longitude?: number;
   admin1Code: string;
   admin1Name: string;
   admin2Code: string;
