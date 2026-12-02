@@ -47,9 +47,11 @@ function parseOvertimePremiumRules(raw:string):Array<Record<string,unknown>> {
 }
 
 function smieFields(fd:FormData){
- const limits={smie_partner_name:160,smie_partner_contact:500,smie_affiliation_number:120,smie_contract_reference:200} as const;
+ const limits={smie_partner_name:160,smie_partner_contact:500,smie_affiliation_number:120,smie_contract_reference:200,smie_country_iso2:2,smie_region_name:120,smie_locality_name:160} as const;
  const result:Record<string,string|null>={};
  for(const [key,max] of Object.entries(limits)){const value=String(fd.get(key)||"").trim();if(value.length>max)throw new Error("Information SMIE trop longue : "+key);result[key]=value||null;}
+ const country=result.smie_country_iso2;
+ if(country && !/^[A-Z]{2}$/.test(country))throw new Error("Code pays SMIE invalide.");
  return result;
 }
 
@@ -125,7 +127,7 @@ async function executeRuleAction(fd:FormData){
   const newFrom=String(fd.get("new_effective_from")||"");
   const newName=String(fd.get("new_name")||"").trim();
   if(!/^\d{4}-\d{2}-\d{2}$/.test(newFrom)||!newName||newFrom<=current.effective_from)throw new Error("Nouvelle date ou nom de version invalide.");
-  const copiedFields=["cnaps_employee_rate","cnaps_employer_rate","health_employee_rate","health_employer_rate","fmfp_employer_rate","irsa_health_deduction_rate","irsa_pension_deduction_rate","cnaps_monthly_ceiling","health_monthly_ceiling","irsa_brackets","irsa_minimum","irsa_dependant_reduction","irsa_dependant_threshold","rounding_policy","legal_reference","irsa_compensation_rules","overtime_premium_rules","smie_partner_name","smie_partner_contact","smie_affiliation_number","smie_contract_reference"] as const;
+  const copiedFields=["cnaps_employee_rate","cnaps_employer_rate","health_employee_rate","health_employer_rate","fmfp_employer_rate","irsa_health_deduction_rate","irsa_pension_deduction_rate","cnaps_monthly_ceiling","health_monthly_ceiling","irsa_brackets","irsa_minimum","irsa_dependant_reduction","irsa_dependant_threshold","rounding_policy","legal_reference","irsa_compensation_rules","overtime_premium_rules","smie_partner_name","smie_partner_contact","smie_affiliation_number","smie_contract_reference","smie_country_iso2","smie_region_name","smie_locality_name"] as const;
   const copy:Record<string,unknown>={organization_id:ctx.organizationId,name:newName,effective_from:newFrom,effective_to:null,status:"pending_review"};
   for(const key of copiedFields)copy[key]=current[key];
   copy.legal_reference="À vérifier pour la nouvelle période. Référence précédente : "+String(current.legal_reference||"Non renseignée");
