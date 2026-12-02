@@ -564,7 +564,18 @@
   overflow-x: hidden;
   overflow-y: hidden;
 }
-.signup-locality-menu,
+.signup-locality-menu {
+  position: absolute;
+  z-index: 60;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  padding: 8px;
+  border: 1px solid var(--line2, #dde1e6);
+  border-radius: 12px;
+  background: var(--surface, #fff);
+  box-shadow: 0 16px 40px rgba(20, 35, 70, .16);
+}
 .geo-dropdown-panel {
   left: 0;
   right: 0;
