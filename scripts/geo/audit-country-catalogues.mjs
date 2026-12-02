@@ -190,6 +190,8 @@ const summary = {
     regionMatching: "Region names are compared after Unicode accent folding, case folding and punctuation normalization; unmatched names require review.",
     cityMatching: "City-name comparison is per matched region and uses normalized names. Counts are not a claim that two datasets have identical scope.",
     geoNamesAdmin1Codes: "The GeoNames admin1 code 00 is a general/countrywide assignment, not an unknown subdivision. Empty codes and non-00 codes absent from the region catalogue are reported separately.",
+    administrativeIntegrity: "Unknown non-00 admin1 references are separated from coverage differences; city-level records are included so each unresolved reference can be investigated without inventing a region.",
+    reviewClassification: "Administrative-integrity review and source-coverage review are independent signals. A country can require either or both; reviewRequired remains the backward-compatible union.",
   },
   sources: {
     geoNames: "GeoNames cities500 + admin1CodesASCII",
@@ -234,4 +236,6 @@ console.log(JSON.stringify({
   countriesWithoutAnyCities: summary.countriesWithoutAnyCities,
   countriesWithMissingGeoNamesCityFiles: summary.countriesWithMissingGeoNamesCityFiles,
   countriesWithUnknownGeoNamesAdmin1: summary.countriesWithUnknownGeoNamesAdmin1,
+  countriesWithAdministrativeIntegrityIssues: summary.countriesWithAdministrativeIntegrityIssues,
+  countriesRequiringCoverageReview: summary.countriesRequiringCoverageReview,
 }, null, 2));
