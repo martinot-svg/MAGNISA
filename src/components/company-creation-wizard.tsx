@@ -310,15 +310,17 @@ export function CompanyCreationWizard({year}:{year:number}) {
             value={details.localityName} onFocus={()=>setLocalityOpen(true)}
             onChange={e=>{update("localityName",e.target.value);update("localityRef","");setLocalityOpen(true);}}
             placeholder="Saisir ou rechercher une ville"/>
-          {localityOpen && details.regionCode && <div style={{maxHeight:210,overflow:"auto",border:"1px solid #dde1e6",borderRadius:8,marginTop:6}}>
+          {localityOpen && details.regionCode && <div className="geo-dropdown-panel">
             {searching && <small role="status" style={{display:"block",padding:8}}>Recherche de suggestions…</small>}
+            <div className="geo-dropdown-list">
             {!searching && suggestions.length===0 && <small style={{display:"block",padding:8}}>Aucune suggestion pour cette région. Tu peux conserver la localité saisie.</small>}
             {suggestions.map(s=><button key={s.ref} type="button" onClick={()=>{
               update("localityName",s.name);update("localityRef",s.ref);setSuggestions([]);setLocalityOpen(false);
             }} style={{display:"block",width:"100%",textAlign:"left",padding:10,border:0,background:"transparent"}}>
               {s.name} <small>— {s.commune}, {s.district}</small>
             </button>)}
-            <button type="button" onClick={()=>setLocalityOpen(false)} style={{display:"block",width:"100%",textAlign:"left",padding:10,border:0,background:"transparent"}}>Fermer les suggestions</button>
+            <button type="button" onClick={()=>setLocalityOpen(false)}>Fermer les suggestions</button>
+            </div>
           </div>}
           <small>Tu peux saisir directement le nom de la localité et poursuivre, même sans suggestion.</small>
         </div>
