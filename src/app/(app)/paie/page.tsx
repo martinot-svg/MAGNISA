@@ -501,6 +501,7 @@ export default async function Payroll({searchParams}:{searchParams:Promise<{draf
                 <label>E-mail</label>
                 <input name="email" type="email" />
               </div>
+              <ScopedBusinessAddressFields addressName="employee_address" defaultCountry="MG"/>
               <div className="field">
                 <label>Mode de paiement</label>
                 <select name="payment_method">
