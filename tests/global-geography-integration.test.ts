@@ -14,14 +14,16 @@ describe("Worldwide geographic address integration", () => {
   const signup = readFileSync("src/app/signup/page.tsx", "utf8");
   const geographyAudit = readFileSync("scripts/geo/audit-country-catalogues.mjs", "utf8");
 
-  it("loads the complete country catalogue independently from telephone metadata", () => {
+  it("loads the complete country catalogue and synchronizes phone metadata with residence country", () => {
     expect(geographyRoute).toContain('kind === "countries"');
     expect(geographyRoute).toContain("getCountries()");
     expect(fields).toContain('/api/geography?kind=countries');
     expect(wizard).toContain('/api/geography?kind=countries');
     expect(signup).toContain('/api/geography?kind=countries');
-    expect(signup).toContain('name="phone_country" value={phoneCountry}');
-    expect(signup).toContain('value={phoneCountry} onChange');
+    expect(signup).toContain('name="phone_country" value={residenceCountry}');
+    expect(signup).toContain('getSignupPhoneDialCode(residenceCountry)');
+    expect(signup).toContain('getSignupPhonePrefixes(residenceCountry)');
+    expect(signup).not.toContain('value={phoneCountry} onChange');
   });
 
   it("reuses the shared selector for customer create/edit and company settings addresses", () => {
