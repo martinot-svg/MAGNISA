@@ -12,6 +12,47 @@ const normalize = value => String(value || "").normalize("NFD")
   .replace(/[^a-z0-9]+/g, " ")
   .trim();
 
+const geoNamesAdmin1ReviewNotes = {
+  CI: {
+    status: "candidate_region_not_proven_for_exact_locality",
+    summary: "Kobadukrom is reported near the Koun-Fao area, and an Ivorian government CIES report documents Koun-Fao within the Gontougo region and Gontougo within Zanzan District. The report does not identify Kobadukrom itself or establish its exact administrative containment. Do not remap to Zanzan District until the official locality register or validated boundary polygon confirms the point.",
+    affectedGeoNamesIds: [11752397],
+    evidence: [
+      { source: "https://www.gouv.ci/doc/1722342806Constat-d-Impact-Environnemental-et-Social-CIES-Rapport-final-Tome-1-Juin-2024.pdf", supports: "Official Ivorian report documents Gontougo, the Koun-Fao department, and the current district/region hierarchy; it does not name Kobadukrom." },
+      { source: "https://salb.un.org/en/data/civ", supports: "UN SALB identifies BNETD as Côte d’Ivoire’s national geospatial information authority and lists validated administrative boundary data." }
+    ]
+  },
+  EH: {
+    status: "territorial_status_requires_explicit_country_policy",
+    summary: "Dakhla is catalogued by GeoNames under EH but also appears with Morocco as an alternate country. Moroccan official sources describe Dakhla-Oued Ed-Dahab as an administrative region under MA. This does not authorize assigning an EH record to an MA admin1 code. Preserve the original EH reference until MAGNISA defines and documents its territorial-country policy.",
+    affectedGeoNamesIds: [2463447],
+    evidence: [
+      { source: "https://www.collectivites-territoriales.gov.ma/sites/default/files/pnct/2021-01/MONOGRAPHIE%20DE%20LA%20REGION%20DE%20DAKHLA_OUED%20EDDAHAB%20FR.pdf", supports: "Moroccan official monograph describes the Dakhla-Oued Ed-Dahab region and its provinces." },
+      { source: "https://www.geonames.org/11281886/dakhla-oued-ed-dahab.html", supports: "GeoNames identifies Dakhla-Oued Ed-Dahab as ADM1 under MA and records EH as an alternate country." }
+    ]
+  },
+  MO: {
+    status: "legacy_code_not_equivalent_to_current_parish_catalogue",
+    summary: "Macau's GeoNames city record carries admin1Code 02, introduced in its GeoNames edit history in 2010. GeoNames' current Macao subdivision page lists eight parish-like geographic entries without ISO subdivision codes; the 2026 Macao Yearbook describes the SAR and its principal geographical areas. No evidence reviewed establishes that legacy code 02 equals a current first-level administrative unit. Do not convert it to a parish or invent an ADM1 region.",
+    affectedGeoNamesIds: [1821274],
+    evidence: [
+      { source: "https://www.geonames.org/history/1821274", supports: "GeoNames edit history records the admin1 value 02 being added in 2010." },
+      { source: "https://www.geonames.org/MO/administrative-division-macao.html", supports: "GeoNames currently lists eight Macao parish entries, with no ISO-3166-2 subdivision codes." },
+      { source: "https://yearbook.gcs.gov.mo/yearbook_pdf/2026/myb2026e.pdf", supports: "Official Macao Yearbook describes the SAR's principal geographical areas and government structure." }
+    ]
+  },
+  SG: {
+    status: "legacy_cdc_codes_not_verified_against_current_locality_boundaries",
+    summary: "The 21 affected records carry legacy codes 01–05. GeoNames labels these Central Singapore, North East, North West, South East and South West, which correspond to CDC district naming. Singapore's URA separately defines five planning regions and planning areas. The official CDC page lists constituencies under each CDC, not all 21 GeoNames locality points. Do not equate CDC districts with URA planning regions or remap the 21 places by name alone; verify each coordinate against authoritative current boundaries first.",
+    affectedGeoNamesIds: [7289766, 1882033, 7289746, 7289740, 1880131, 1884365, 7281987, 1880348, 7289760, 1884737, 1882778, 1880469, 1880226, 1882316, 1880137, 1882155, 1884382, 1880723, 1881952, 1884367, 1881953],
+    evidence: [
+      { source: "https://www.cdc.gov.sg/about-us/five-districts/", supports: "Singapore government lists five CDC districts and their constituencies." },
+      { source: "https://www.ura.gov.sg/land-planning/master-plan/master-plan-2025/regional-plans/", supports: "URA describes the current planning regions and regional plans." },
+      { source: "https://data.gov.sg/datasets/d_4765db0e87b9c86336792efe8a1f7a66/view", supports: "URA planning-area boundary dataset exposes planning-area polygons and REGION_N/REGION_C attributes." }
+    ]
+  }
+};
+
 function readGzipJson(filename) {
   const path = join(dataDir, filename);
   if (!existsSync(path)) return { present: false, data: null, error: null };
@@ -200,6 +241,7 @@ for (const country of countries) {
       : geoRegions.length === 0
         ? "unresolved_references_country_has_no_current_admin1_catalogue"
         : "unresolved_references_absent_from_current_admin1_catalogue",
+    geoNamesAdmin1ReferenceReviewNotes: geoNamesAdmin1ReviewNotes[code] || null,
     regionComparisons,
     issues,
     administrativeIntegrityReviewRequired: citiesWithUnknownAdmin1.length > 0,
@@ -214,7 +256,7 @@ for (const country of countries) {
 
 const summary = {
   generatedAt: new Date().toISOString(),
-  auditVersion: 4,
+  auditVersion: 5,
   interpretation: {
     populatedDoesNotMeanComplete: "A populated source is not proof of exhaustive geographic coverage.",
     emptyDoesNotMeanAvailable: "Missing or empty source data is explicitly reported and must never be represented as confirmed coverage.",
@@ -258,6 +300,9 @@ const summary = {
   ).map(country => country.countryCode),
   countriesWithUnknownGeoNamesAdmin1: report.filter(country =>
     country.geoNamesCitiesWithUnknownAdmin1 > 0
+  ).map(country => country.countryCode),
+  countriesWithDocumentedAdmin1ReviewNotes: report.filter(country =>
+    country.geoNamesAdmin1ReferenceReviewNotes
   ).map(country => country.countryCode),
   countries: report,
 };
