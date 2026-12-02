@@ -6,7 +6,7 @@ describe("shared international contact fields", () => {
   const metadata = readFileSync("src/lib/auth/phone.ts", "utf8");
 
   it("uses the international country metadata and stores a normalized E.164 value", () => {
-    expect(phone).toContain('import { SIGNUP_PHONE_COUNTRIES } from "@/lib/auth/phone"');
+    expect(phone).toContain('import { SIGNUP_PHONE_COUNTRIES, getSignupPhoneDialCode } from "@/lib/auth/phone"');
     expect(phone).toContain('`+${selected.dialCode}${normalizedNational}`');
     expect(phone).toContain('name={name} value={e164}');
     expect(metadata).toContain("SIGNUP_PHONE_COUNTRIES");
