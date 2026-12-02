@@ -68,7 +68,7 @@ describe("Worldwide geographic address integration", () => {
     const builder = readFileSync("scripts/geo/prepare-geonames-cities.mjs", "utf8");
     const audit = readFileSync("scripts/geo/audit-country-catalogues.mjs", "utf8");
     const catalog = readFileSync("src/lib/geo/geonames-catalog.ts", "utf8");
-    for (const id of ["13608014", "13608505", "11048860", "11048861", "3422683", "179965", "7729812", "787444", "1566960"]) {
+    for (const id of ["13608014", "13608505", "11048860", "11048861", "3422683", "179965", "7729812", "787444", "789963", "1566960"]) {
       expect(builder).toContain(`[${id},`);
     }
     expect(builder).toContain("verifiedAdmin1Overrides");
