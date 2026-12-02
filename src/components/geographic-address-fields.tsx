@@ -187,7 +187,7 @@ export function GeographicAddressFields({
       {localityOpen && <div className="signup-country-menu signup-locality-menu">
         {loading && <small role="status">Recherche en cours…</small>}
         <div className="signup-country-options">
-          {suggestions.filter(item=>item.type==="city" || item.type==="commune").map(item=>
+          {suggestions.map(item=>
             <button type="button" key={item.ref} onClick={()=>{setLocality(item.name);setLocalityQuery("");setLocalityOpen(false);}}>
               <strong>{item.name}</strong><span>{item.district}</span>
             </button>)}
