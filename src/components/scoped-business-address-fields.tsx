@@ -26,6 +26,7 @@ export function ScopedBusinessAddressFields({
   const setCountry = residenceCountry?.setCountry ?? setLocalCountry;
   const [regions, setRegions] = useState<GeographyOption[]>([]);
   const [region, setRegion] = useState("");
+  const [manualRegion, setManualRegion] = useState(false);
   const [locality, setLocality] = useState("");
   const [neighborhood, setNeighborhood] = useState("");
   const [detailedAddress, setDetailedAddress] = useState(defaultAddress);
@@ -145,7 +146,7 @@ export function ScopedBusinessAddressFields({
       <div className="field">
         <label htmlFor={addressName + "-country"}>Pays</label>
         <select id={addressName + "-country"} value={country} disabled={disabled} required={required} onChange={event => {
-          setCountry(event.target.value); setRegion(""); setLocality(""); setSuggestions([]);
+          setCountry(event.target.value); setRegion(""); setManualRegion(false); setLocality(""); setSuggestions([]);
         }}>
           {countries.map(item => <option key={item.code} value={item.code}>{item.name}</option>)}
         </select>
