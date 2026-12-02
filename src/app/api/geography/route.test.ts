@@ -85,8 +85,19 @@ describe("GET /api/geography", () => {
     const response = await GET(request);
     const body = await response.json();
 
-    expect(body.results).toHaveLength(1);
-    expect(body.results[0].name).toBe("Los Angeles");
+    // The endpoint merges GeoNames with countrycitystatejson supplements.
+    // Keep the canonical GeoNames record assertion without rejecting valid additions.
+    expect(body.results).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        ref: "geonames:5368361",
+        name: "Los Angeles",
+        district: "California",
+      }),
+    ]));
+    expect(body.results.length).toBeGreaterThanOrEqual(1);
+    expect(body.results.every((city: { name: string }) =>
+      city.name.toLocaleLowerCase("en").includes("los")
+    )).toBe(true);
     expect(body.coverage).toBe(true);
   });
 });
