@@ -25,6 +25,22 @@ BEGIN
     RAISE EXCEPTION 'automation due-job index is missing';
   END IF;
 
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema='public' AND table_name='orbit_action_tasks'
+      AND column_name='automation_job_id' AND data_type='uuid'
+  ) THEN
+    RAISE EXCEPTION 'Orbit tasks must retain their originating automation job id';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_indexes
+    WHERE schemaname='public' AND tablename='orbit_action_tasks'
+      AND indexname='orbit_action_tasks_automation_job_uidx'
+  ) THEN
+    RAISE EXCEPTION 'Orbit task automation idempotency index is missing';
+  END IF;
+
   v_function := 'public.enqueue_automation_job(uuid,text,text,text,jsonb,text,integer)'::regprocedure;
   IF NOT has_function_privilege('authenticated',v_function,'EXECUTE')
     OR has_function_privilege('anon',v_function,'EXECUTE') THEN
