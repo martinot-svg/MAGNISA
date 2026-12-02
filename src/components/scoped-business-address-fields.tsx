@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useResidenceCountry } from "@/components/residence-country-context";
 
 type GeographyOption = { code: string; name: string };
 type LocalityOption = { ref?: string; name: string; commune?: string; district?: string; type?: string };
@@ -19,7 +20,10 @@ export function ScopedBusinessAddressFields({
   required?: boolean;
 }) {
   const [countries, setCountries] = useState<GeographyOption[]>([]);
-  const [country, setCountry] = useState(defaultCountry);
+  const [localCountry, setLocalCountry] = useState(defaultCountry);
+  const residenceCountry = useResidenceCountry();
+  const country = residenceCountry?.country ?? localCountry;
+  const setCountry = residenceCountry?.setCountry ?? setLocalCountry;
   const [regions, setRegions] = useState<GeographyOption[]>([]);
   const [region, setRegion] = useState("");
   const [locality, setLocality] = useState("");
