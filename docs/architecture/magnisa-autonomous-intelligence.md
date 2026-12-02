@@ -85,7 +85,7 @@ Move MAGNISA from user-triggered workflows to tenant-scoped, observable and poli
 
 The worker's `task.create` action previously inserted a new Orbit task on every retry. A worker can successfully insert the task and then lose its lease or fail to persist job completion; a retry would create a duplicate task.
 
-The first implementation adds `orbit_action_tasks.automation_job_id`, a unique partial index, and an upsert keyed by the job ID. This makes task creation idempotent for retries without changing existing manually created tasks.
+The first implementation adds `orbit_action_tasks.automation_job_id`, a unique index, and an upsert keyed by the job ID. This makes task creation idempotent for retries without changing existing manually created tasks.
 
 ## Release gates
 
