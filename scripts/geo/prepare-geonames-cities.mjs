@@ -57,7 +57,7 @@ for (const line of cityText.split(/\r?\n/)) {
   if (!line) continue;
   const fields = line.split("\t");
   if (fields.length < 19) continue;
-  const [id, name, , , , , featureClass, featureCode, countryCode, , admin1Code, admin2Code, , , population] = fields;
+  const [id, name, , , latitude, longitude, featureClass, featureCode, countryCode, , admin1Code, admin2Code, , , population] = fields;
   const country = (countryCode || "").toUpperCase();
   if (!/^([A-Z]{2})$/.test(country) || featureClass !== "P" ||
       !featureCode?.startsWith("PPL") || featureCode === "PPLX" || !name) continue;
@@ -69,6 +69,8 @@ for (const line of cityText.split(/\r?\n/)) {
   citiesByCountry.get(country).push({
     id: Number(id),
     name,
+    latitude: Number(latitude),
+    longitude: Number(longitude),
     admin1Code,
     admin1Name: admin1Name || "",
     admin2Code: admin2Code || "",
