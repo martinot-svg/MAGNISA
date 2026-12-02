@@ -61,7 +61,7 @@ describe("Worldwide geographic address integration", () => {
     expect(payrollSettings).toContain("smie_country_iso2:2");
     expect(payrollSettings).toContain("smie_region_name:120");
     expect(payrollSettings).toContain("smie_locality_name:160");
-    expect(payrollSettings).toContain("!/^\\\\d{4}-\\\\d{2}-\\\\d{2}$/");
+    expect(payrollSettings).toContain("!/^\\d{4}-\\d{2}-\\d{2}$/");
     expect(payrollSettings).toContain('"smie_country_iso2","smie_region_name","smie_locality_name"');
     expect(migration).toContain("add column if not exists smie_country_iso2 text");
     expect(migration).toContain("add column if not exists smie_region_name text");
