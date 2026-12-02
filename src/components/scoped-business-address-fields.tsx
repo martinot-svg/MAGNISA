@@ -10,11 +10,13 @@ export function ScopedBusinessAddressFields({
   defaultAddress = "",
   defaultCountry = "MG",
   disabled = false,
+  required = true,
 }: {
   addressName?: string;
   defaultAddress?: string;
   defaultCountry?: string;
   disabled?: boolean;
+  required?: boolean;
 }) {
   const [countries, setCountries] = useState<GeographyOption[]>([]);
   const [country, setCountry] = useState(defaultCountry);
@@ -78,13 +80,17 @@ export function ScopedBusinessAddressFields({
 
   const countryLabel = countries.find(item => item.code === country)?.name || country;
   const regionLabel = regions.find(item => item.code === region)?.name || region;
-  const combinedAddress = useMemo(() => [
-    countryLabel && "Pays : " + countryLabel,
-    regionLabel && "Région : " + regionLabel,
-    locality.trim() && "Ville / Localité : " + locality.trim(),
-    neighborhood.trim() && "Quartier : " + neighborhood.trim(),
-    detailedAddress.trim() && "Adresse détaillée : " + detailedAddress.trim(),
-  ].filter(Boolean).join(" · "), [countryLabel, regionLabel, locality, neighborhood, detailedAddress]);
+  const combinedAddress = useMemo(() => {
+    const hasAddress = Boolean(regionLabel || locality.trim() || neighborhood.trim() || detailedAddress.trim());
+    if (!hasAddress) return "";
+    return [
+      countryLabel && "Pays : " + countryLabel,
+      regionLabel && "Région : " + regionLabel,
+      locality.trim() && "Ville / Localité : " + locality.trim(),
+      neighborhood.trim() && "Quartier : " + neighborhood.trim(),
+      detailedAddress.trim() && "Adresse détaillée : " + detailedAddress.trim(),
+    ].filter(Boolean).join(" · ");
+  }, [countryLabel, regionLabel, locality, neighborhood, detailedAddress]);
 
   return (
     <div className="form">
@@ -92,7 +98,7 @@ export function ScopedBusinessAddressFields({
         <label htmlFor={addressName + "-country"}>Pays</label>
         <select id={addressName + "-country"} value={country} disabled={disabled} required={required} onChange={event => {
           setCountry(event.target.value); setRegion(""); setLocality(""); setSuggestions([]);
-        }} required>
+        }}>
           {countries.map(item => <option key={item.code} value={item.code}>{item.name}</option>)}
         </select>
       </div>
@@ -106,7 +112,7 @@ export function ScopedBusinessAddressFields({
             {regions.map(item => <option key={item.code} value={item.code}>{item.name}</option>)}
           </select>
         ) : (
-          <input id={addressName + "-region"} value={region} disabled={disabled} required={required} onChange={event => setRegion(event.target.value)} placeholder="Saisir la région ou subdivision" required maxLength={120}/>
+          <input id={addressName + "-region"} value={region} disabled={disabled} required={required} onChange={event => setRegion(event.target.value)} placeholder="Saisir la région ou subdivision" maxLength={120}/>
         )}
       </div>
       <div className="field" style={{ position: "relative" }}>
