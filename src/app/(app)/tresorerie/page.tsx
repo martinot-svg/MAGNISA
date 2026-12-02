@@ -39,7 +39,7 @@ async function createAccount(fd: FormData) {
     const bankType=field("bank_type"),holder=field("holder"),accountNumber=field("account_number");
     if(!bank||!holder||!accountNumber||!["current","savings","term","other"].includes(bankType)) throw new Error("Informations bancaires incomplètes.");
     name=bank;
-    Object.assign(details,{bank,bank_type:bankType,holder,account_number:accountNumber,branch:field("branch"),rib:field("rib"),description:field("description")});
+    Object.assign(details,{bank,bank_type:bankType,holder,account_number:accountNumber,branch:field("branch"),address:field("bank_address"),rib:field("rib"),description:field("description")});
   }else if(type==="cash"){
     if(!name||!field("responsible")||!["main","secondary","petty","sales","other"].includes(field("cash_type"))) throw new Error("Informations de caisse incomplètes.");
     Object.assign(details,{cash_type:field("cash_type"),responsible:field("responsible"),location:field("location"),description:field("description")});
