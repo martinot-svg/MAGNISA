@@ -107,7 +107,7 @@ export function ScopedBusinessAddressFields({
         {regions.length ? (
           <select id={addressName + "-region"} value={region} disabled={disabled} required={required} onChange={event => {
             setRegion(event.target.value); setLocality(""); setSuggestions([]);
-          }} required>
+          }}>
             <option value="">Sélectionner une région</option>
             {regions.map(item => <option key={item.code} value={item.code}>{item.name}</option>)}
           </select>
