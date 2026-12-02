@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { requireOrganization } from "@/lib/current-org";
 import { hasPermission, requirePermission } from "@/lib/permissions";
 import { setCustomerActive, updateCustomer } from "@/server/actions/core";
-import { GeographicAddressFields } from "@/components/geographic-address-fields";
+import { ScopedBusinessAddressFields } from "@/components/scoped-business-address-fields";
 
 export default async function ClientDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -124,7 +124,7 @@ export default async function ClientDetail({ params }: { params: Promise<{ id: s
                 <div className="field"><label>Nom / raison sociale</label><input name="name" defaultValue={customer.name} required minLength={2} /></div>
                 <div className="field"><label>E-mail</label><input name="email" type="email" defaultValue={customer.email || ""} /></div>
                 <div className="field"><label>Téléphone</label><input name="phone" defaultValue={customer.phone || ""} /></div>
-                <GeographicAddressFields addressName="address" defaultCountry="MG" defaultAddress={customer.address || ""} />
+                <ScopedBusinessAddressFields addressName="address" defaultCountry="MG" defaultAddress={customer.address || ""} />
                 <div className="field"><label>Identifiant fiscal</label><input name="tax_id" defaultValue={customer.tax_id || ""} /></div>
                 <button className="button primary">Enregistrer les modifications</button>
               </form></FormDialog>
