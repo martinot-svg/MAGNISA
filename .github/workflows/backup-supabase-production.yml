@@ -234,6 +234,31 @@ jobs:
           docker run --rm --network host postgres:17 \
             psql "$RESTORE_DB_URL" -v ON_ERROR_STOP=1 \
               -c "CREATE SCHEMA IF NOT EXISTS extensions; CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions; CREATE EXTENSION IF NOT EXISTS btree_gist WITH SCHEMA extensions"
+
+          # pg_dump may restore pgcrypto as already installed in a different
+          # schema. CREATE EXTENSION IF NOT EXISTS ... WITH SCHEMA does not
+          # relocate an existing extension, so explicitly normalize its schema
+          # before the migration-ledger checksum verifier calls extensions.digest.
+          docker run --rm --network host postgres:17 \
+            psql "$RESTORE_DB_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          DO $
+          DECLARE
+            installed_schema text;
+          BEGIN
+            SELECT n.nspname INTO installed_schema
+            FROM pg_extension e
+            JOIN pg_namespace n ON n.oid = e.extnamespace
+            WHERE e.extname = 'pgcrypto';
+
+            IF installed_schema IS NULL THEN
+              RAISE EXCEPTION 'pgcrypto is not installed in the disposable restore database';
+            ELSIF installed_schema <> 'extensions' THEN
+              EXECUTE 'ALTER EXTENSION pgcrypto SET SCHEMA extensions';
+            END IF;
+          END
+          $;
+          SQL
+
           docker run --rm --network host postgres:17 \
             psql "$RESTORE_DB_URL" -v ON_ERROR_STOP=1 -At \
               -c "select 1 from pg_extension e join pg_namespace n on n.oid=e.extnamespace where e.extname='pgcrypto' and n.nspname='extensions' and to_regprocedure('extensions.digest(bytea,text)') is not null" | grep -qx '1'
