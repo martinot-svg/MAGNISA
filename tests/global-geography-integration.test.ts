@@ -73,7 +73,12 @@ describe("Worldwide geographic address integration", () => {
     const localityTests = readFileSync("src/lib/geo/madagascar-localities.test.ts", "utf8");
     const scoped = readFileSync("src/components/scoped-business-address-fields.tsx", "utf8");
     const styles = readFileSync("src/app/globals.css", "utf8");
+    const localityRoute = readFileSync("src/app/api/localities/suggest/route.ts", "utf8");
     expect(localityCatalog).toContain('if (!q || placeName.includes(q))');
+    expect(localityCatalog).toContain("limit = Number.MAX_SAFE_INTEGER");
+    expect(localityRoute).toContain("suggestMadagascarLocalities(regionCode, query)");
+    expect(localityRoute).not.toContain("suggestMadagascarLocalities(regionCode, query, 5000)");
+    expect(styles).not.toContain("\\n\\n/* Final shared picker constraints");
     expect(fields).toContain("suggestions.map(item=>");
     expect(fields).not.toContain('suggestions.filter(item=>item.type==="city" || item.type==="commune")');
     expect(scoped).toContain("suggestions.map((item, index) => (");
