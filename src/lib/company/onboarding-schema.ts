@@ -29,7 +29,7 @@ export const companyOnboardingSchema = z.object({
   localityName: z.string().trim().min(2).max(160),
   localityRef: z.string().trim().max(20).default(""),
   neighborhood: z.string().trim().max(160).default(""),
-  address: z.string().trim().max(900).default(""),
+  address: z.string().trim().max(1500).default(""),
   phone: optional,
   email: email,
   currency: z.enum(["MGA","EUR","USD"]),
