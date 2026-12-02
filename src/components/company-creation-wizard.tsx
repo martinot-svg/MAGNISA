@@ -325,7 +325,7 @@ export function CompanyCreationWizard({year}:{year:number}) {
         <TextField id="co-address" label="Adresse du siège ou de l'activité" value={details.address} max={300}
           onChange={v=>update("address",v)} placeholder="Quartier, rue, repère…"/>
         <div className="grid2">
-          <InternationalPhoneInput name="company_phone" label="Téléphone professionnel" defaultCountry="MG" defaultValue={details.phone} onValueChange={v=>update("phone",v)}/>
+          <InternationalPhoneInput name="company_phone" label="Téléphone professionnel" defaultCountry="MG" countryCode={details.country} defaultValue={details.phone} onValueChange={v=>update("phone",v)}/>
           <TextField id="co-email" label="E-mail professionnel" value={details.email} type="email" max={254} onChange={v=>update("email",v)}/>
         </div>
       </>}
