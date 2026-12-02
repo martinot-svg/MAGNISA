@@ -178,7 +178,7 @@ export function ScopedBusinessAddressFields({
           <div className="geo-dropdown-panel">
             {loading && <small role="status" style={{ padding: 8 }}>Recherche de localités…</small>}
             <div className="geo-dropdown-list">
-              {suggestions.filter(item => !item.type || item.type === "city" || item.type === "commune").map((item, index) => (
+              {suggestions.map((item, index) => (
                 <button type="button" key={item.ref || item.name + index} onClick={() => { setLocality(item.name); setLocalityOpen(false); }}>
                   <strong>{item.name}</strong>
                   {(item.commune || item.district) && <small>{[item.commune, item.district].filter(Boolean).join(" · ")}</small>}
