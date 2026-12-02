@@ -41,7 +41,7 @@ export async function GET(request: NextRequest) {
   }>();
 
   // Source 1 — Catalogue local malgache (fokontany, communes, villes).
-  for (const item of suggestMadagascarLocalities(regionCode, query, 30)) {
+  for (const item of suggestMadagascarLocalities(regionCode, query, 5000)) {
     results.set(localityKey(item.name, item.district), item);
   }
 
@@ -64,7 +64,7 @@ export async function GET(request: NextRequest) {
   }
 
   return NextResponse.json({
-    results: Array.from(results.values()).slice(0, 30),
+    results: Array.from(results.values()).sort((a, b) => a.name.localeCompare(b.name, "fr") || a.district.localeCompare(b.district, "fr")),
     coverage: true,
   }, {
     headers: { "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400" },
