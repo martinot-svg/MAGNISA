@@ -12,6 +12,7 @@ describe("Worldwide geographic address integration", () => {
   const migration = readFileSync("supabase/migrations/20261201100000_global_company_onboarding_geography.sql", "utf8");
   const geographyRoute = readFileSync("src/app/api/geography/route.ts", "utf8");
   const signup = readFileSync("src/app/signup/page.tsx", "utf8");
+  const geographyAudit = readFileSync("scripts/geo/audit-country-catalogues.mjs", "utf8");
 
   it("loads the complete country catalogue independently from telephone metadata", () => {
     expect(geographyRoute).toContain('kind === "countries"');
@@ -52,6 +53,8 @@ describe("Worldwide geographic address integration", () => {
     const localityRoute = readFileSync("src/app/api/localities/suggest/route.ts", "utf8");
     expect(builder).toContain("cities500.zip");
     expect(builder).toContain("admin1CodesASCII.txt");
+    expect(builder).toContain("latitude: Number(latitude)");
+    expect(builder).toContain("longitude: Number(longitude)");
     expect(builder).toContain("CC BY 4.0");
     expect(catalog).toContain("cities-${code}.json.gz");
     expect(geographyRoute).toContain("getGeoNamesCities(country)");
@@ -61,6 +64,19 @@ describe("Worldwide geographic address integration", () => {
     expect(localityRoute).not.toContain("geocoding-api.open-meteo.com");
   });
 
+  it("retains typed GeoNames coordinates for future administrative containment checks", () => {
+    const builder = readFileSync("scripts/geo/prepare-geonames-cities.mjs", "utf8");
+    const catalog = readFileSync("src/lib/geo/geonames-catalog.ts", "utf8");
+    const audit = readFileSync("scripts/geo/audit-country-catalogues.mjs", "utf8");
+    expect(builder).toContain("latitude: Number(latitude)");
+    expect(builder).toContain("longitude: Number(longitude)");
+    expect(catalog).toContain("latitude?: number");
+    expect(catalog).toContain("longitude?: number");
+    expect(audit).toContain("latitude: city.latitude");
+    expect(audit).toContain("longitude: city.longitude");
+    expect(audit).toContain("auditVersion: 4");
+  });
+
   it("accepts ISO country codes and free-text regional subdivisions for company onboarding", () => {
     expect(schema).toContain('country: z.string().regex(/^[A-Z]{2}$/,');
     expect(schema).toContain('regionCode: z.string().trim().min(1).max(120');
@@ -68,6 +84,18 @@ describe("Worldwide geographic address integration", () => {
     expect(migration).toContain("v_country !~ '^[A-Z]{2}$'");
     expect(migration).toContain("length(v_region) not between 1 and 120");
     expect(migration).not.toContain("coalesce(p_payload->>'country','') <> 'MG'");
+  });
+
+  it("classifies unresolved GeoNames admin1 references without implying they exist in the current catalogue", () => {
+    expect(geographyAudit).toContain('"all_references_resolve"');
+    expect(geographyAudit).toContain('"unresolved_references_absent_from_current_admin1_catalogue"');
+    expect(geographyAudit).toContain('"unresolved_references_country_has_no_current_admin1_catalogue"');
+    expect(geographyAudit).toContain("absentFromCurrentRegionCatalogue: true");
+    expect(geographyAudit).toContain("countryHasNoCurrentAdmin1Regions: geoRegions.length === 0");
+    expect(geographyAudit).toContain('city.admin1Code !== "00"');
+    expect(geographyAudit).toContain("latitude: city.latitude");
+    expect(geographyAudit).toContain("longitude: city.longitude");
+    expect(geographyAudit).toContain("auditVersion: 4");
   });
 
   it("stores the selected country, region and locality in the company address", () => {
