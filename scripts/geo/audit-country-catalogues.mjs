@@ -157,24 +157,41 @@ for (const country of countries) {
     countrycitystateRegionsWithoutCities: bundledRegions
       .filter(region => !(bundledCitiesByRegion.get(region) || []).length),
     geoNamesCitiesWithoutAdmin1: citiesWithoutAdmin1,
+    geoNamesCitiesWithoutAdmin1Details: geoCities
+      .filter(city => !city.admin1Code)
+      .map(city => ({ id: city.id, name: city.name, featureCode: city.featureCode })),
     geoNamesCitiesWithGeneralAdmin1: citiesWithGeneralAdmin1,
     geoNamesCitiesWithUnknownAdmin1: citiesWithUnknownAdmin1.length,
     geoNamesUnknownAdmin1Codes: [...new Set(citiesWithUnknownAdmin1.map(city => city.admin1Code))].sort(),
+    geoNamesCitiesWithUnknownAdmin1Details: citiesWithUnknownAdmin1.map(city => ({
+      id: city.id,
+      name: city.name,
+      admin1Code: city.admin1Code,
+      admin1Name: city.admin1Name || null,
+      featureCode: city.featureCode,
+    })),
     regionComparisons,
     issues,
+    administrativeIntegrityReviewRequired: citiesWithUnknownAdmin1.length > 0,
+    coverageReviewRequired: issues.some(issue => ![
+      "geonames_cities_with_unknown_admin1",
+      "geonames_cities_without_admin1",
+    ].includes(issue)),
     reviewRequired: issues.length > 0,
   });
 }
 
 const summary = {
   generatedAt: new Date().toISOString(),
-  auditVersion: 2,
+  auditVersion: 3,
   interpretation: {
     populatedDoesNotMeanComplete: "A populated source is not proof of exhaustive geographic coverage.",
     emptyDoesNotMeanAvailable: "Missing or empty source data is explicitly reported and must never be represented as confirmed coverage.",
     regionMatching: "Region names are compared after Unicode accent folding, case folding and punctuation normalization; unmatched names require review.",
     cityMatching: "City-name comparison is per matched region and uses normalized names. Counts are not a claim that two datasets have identical scope.",
     geoNamesAdmin1Codes: "The GeoNames admin1 code 00 is a general/countrywide assignment, not an unknown subdivision. Empty codes and non-00 codes absent from the region catalogue are reported separately.",
+    administrativeIntegrity: "Unknown non-00 admin1 references are separated from coverage differences; city-level records are included so each unresolved reference can be investigated without inventing a region.",
+    reviewClassification: "Administrative-integrity review and source-coverage review are independent signals. A country can require either or both; reviewRequired remains the backward-compatible union.",
   },
   sources: {
     geoNames: "GeoNames cities500 + admin1CodesASCII",
@@ -183,6 +200,12 @@ const summary = {
   geoNamesManifest: manifest,
   countryCount: report.length,
   countriesRequiringReview: report.filter(country => country.reviewRequired).length,
+  countriesWithAdministrativeIntegrityIssues: report.filter(country =>
+    country.administrativeIntegrityReviewRequired
+  ).map(country => country.countryCode),
+  countriesRequiringCoverageReview: report.filter(country =>
+    country.coverageReviewRequired
+  ).map(country => country.countryCode),
   countriesWithoutAnyRegions: report.filter(country =>
     country.geoNamesRegionCount === 0 && country.countrycitystateRegionCount === 0
   ).map(country => country.countryCode),
@@ -213,4 +236,6 @@ console.log(JSON.stringify({
   countriesWithoutAnyCities: summary.countriesWithoutAnyCities,
   countriesWithMissingGeoNamesCityFiles: summary.countriesWithMissingGeoNamesCityFiles,
   countriesWithUnknownGeoNamesAdmin1: summary.countriesWithUnknownGeoNamesAdmin1,
+  countriesWithAdministrativeIntegrityIssues: summary.countriesWithAdministrativeIntegrityIssues,
+  countriesRequiringCoverageReview: summary.countriesRequiringCoverageReview,
 }, null, 2));
