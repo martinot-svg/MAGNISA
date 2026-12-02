@@ -256,7 +256,7 @@ for (const country of countries) {
 
 const summary = {
   generatedAt: new Date().toISOString(),
-  auditVersion: 4,
+  auditVersion: 5,
   interpretation: {
     populatedDoesNotMeanComplete: "A populated source is not proof of exhaustive geographic coverage.",
     emptyDoesNotMeanAvailable: "Missing or empty source data is explicitly reported and must never be represented as confirmed coverage.",
