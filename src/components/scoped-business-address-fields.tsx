@@ -153,15 +153,20 @@ export function ScopedBusinessAddressFields({
       </div>
       <div className="field">
         <label htmlFor={addressName + "-region"}>Région / Province / État</label>
-        {regions.length ? (
+        {regions.length > 0 && !manualRegion ? (
           <select id={addressName + "-region"} value={region} disabled={disabled} required={required} onChange={event => {
-            setRegion(event.target.value); setLocality(""); setSuggestions([]);
+            if (event.target.value === "__manual__") { setManualRegion(true); setRegion(""); }
+            else { setRegion(event.target.value); setLocality(""); setSuggestions([]); }
           }}>
             <option value="">Sélectionner une région</option>
             {regions.map(item => <option key={item.code} value={item.code}>{item.name}</option>)}
+            <option value="__manual__">Autre région / saisir manuellement</option>
           </select>
         ) : (
-          <input id={addressName + "-region"} value={region} disabled={disabled} required={required} onChange={event => setRegion(event.target.value)} placeholder="Saisir la région ou subdivision" maxLength={120}/>
+          <div style={{ display: "flex", gap: 8 }}>
+            <input id={addressName + "-region"} value={region} disabled={disabled} required={required} onChange={event => setRegion(event.target.value)} placeholder="Saisir la région ou subdivision" maxLength={120}/>
+            {regions.length > 0 && <button type="button" disabled={disabled} onClick={() => { setManualRegion(false); setRegion(""); }}>Choisir dans la liste</button>}
+          </div>
         )}
       </div>
       <div className="field" style={{ position: "relative" }}>
