@@ -205,6 +205,9 @@ jobs:
       - name: Production build
         run: npm run build
 
+      - name: Audit worldwide geography catalogues country by country
+        run: npm run audit:geo:countries
+
       - name: Unit tests (Vitest)
         run: npm test
 
@@ -237,6 +240,7 @@ jobs:
           name: magnisa-verification-evidence
           path: |
             npm-audit.json
+            artifacts/geography-country-audit.json
             test-results/interaction-registry.json
             test-results/document-presets-pdf.json
             test-results/pdf/*.pdf
