@@ -92,6 +92,7 @@ for (const country of countries) {
   const citiesWithoutAdmin1 = geoCities.filter(city => !city.admin1Code).length;
   // GeoNames reserves admin1Code "00" for general/countrywide features; it is not an unknown region.
   const citiesWithGeneralAdmin1 = geoCities.filter(city => city.admin1Code === "00").length;
+  const citiesWithVerifiedAdmin1Overrides = geoCities.filter(city => city.admin1OverrideSource);
   const citiesWithUnknownAdmin1 = geoCities.filter(city =>
     city.admin1Code && city.admin1Code !== "00" && !geoRegionCodes.has(city.admin1Code)
   );
@@ -161,6 +162,15 @@ for (const country of countries) {
       .filter(city => !city.admin1Code)
       .map(city => ({ id: city.id, name: city.name, latitude: city.latitude, longitude: city.longitude, featureCode: city.featureCode })),
     geoNamesCitiesWithGeneralAdmin1: citiesWithGeneralAdmin1,
+    geoNamesCitiesWithVerifiedAdmin1Overrides: citiesWithVerifiedAdmin1Overrides.length,
+    geoNamesVerifiedAdmin1OverrideDetails: citiesWithVerifiedAdmin1Overrides.map(city => ({
+      id: city.id,
+      name: city.name,
+      sourceAdmin1Code: city.admin1SourceCode,
+      resolvedAdmin1Code: city.admin1Code,
+      resolvedAdmin1Name: city.admin1Name,
+      evidence: city.admin1OverrideSource,
+    })),
     geoNamesCitiesWithUnknownAdmin1: citiesWithUnknownAdmin1.length,
     geoNamesUnknownAdmin1Codes: [...new Set(citiesWithUnknownAdmin1.map(city => city.admin1Code))].sort(),
     geoNamesCitiesWithUnknownAdmin1Details: citiesWithUnknownAdmin1.map(city => ({
@@ -243,6 +253,9 @@ const summary = {
   countriesWithGeneralGeoNamesAdmin1: report.filter(country =>
     country.geoNamesCitiesWithGeneralAdmin1 > 0
   ).map(country => country.countryCode),
+  countriesWithVerifiedGeoNamesAdmin1Overrides: report.filter(country =>
+    country.geoNamesCitiesWithVerifiedAdmin1Overrides > 0
+  ).map(country => country.countryCode),
   countriesWithUnknownGeoNamesAdmin1: report.filter(country =>
     country.geoNamesCitiesWithUnknownAdmin1 > 0
   ).map(country => country.countryCode),
@@ -261,6 +274,7 @@ console.log(JSON.stringify({
   countriesWithoutAnyCities: summary.countriesWithoutAnyCities,
   countriesWithMissingGeoNamesCityFiles: summary.countriesWithMissingGeoNamesCityFiles,
   countriesWithUnknownGeoNamesAdmin1: summary.countriesWithUnknownGeoNamesAdmin1,
+  countriesWithVerifiedGeoNamesAdmin1Overrides: summary.countriesWithVerifiedGeoNamesAdmin1Overrides,
   countriesWithAdministrativeIntegrityIssues: summary.countriesWithAdministrativeIntegrityIssues,
   countriesRequiringCoverageReview: summary.countriesRequiringCoverageReview,
 }, null, 2));
