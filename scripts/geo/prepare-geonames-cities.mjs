@@ -33,6 +33,7 @@ const verifiedAdmin1Overrides = new Map([
   [179965, { admin1Code: "34", admin1Name: "Marsabit", source: "https://maarifa.cog.go.ke/sites/default/files/2026-02/2015-County-Statistical-Abstracts-Marsabit.pdf" }],
   [7729812, { admin1Code: "10", admin1Name: "Baringo", source: "https://kmhfr.health.go.ke/public/facilities/d83261dd-a428-4127-a671-ef87f0e589e6" }],
   [787444, { admin1Code: "D7", admin1Name: "Kumanovo", source: "https://ipard.gov.mk/wp-content/uploads/2019/03/Annex-5_List-of-local-administrative-units-eligible-under-Investments-in-rural-public-infrastructure-measure.pdf" }],
+  [789963, { admin1Code: "C9", admin1Name: "Chashka", source: "https://caska.gov.mk/%D0%BE%D1%81%D0%BD%D0%BE%D0%B2%D0%BD%D0%B8-%D0%BF%D0%BE%D0%B4%D0%B0%D1%82%D0%BE%D1%86%D0%B8/" }],
   [1566960, { admin1Code: "48", admin1Name: "Da Nang City", source: "https://www.vietnamplus.vn/94-don-vi-hanh-chinh-cap-xa-cua-thanh-pho-da-nang-nam-2025-post1045464.vnp" }],
 ]);
 
