@@ -56,10 +56,15 @@ try{
   await page.locator("#co-status").selectOption("pending");
   await page.getByRole("button",{name:"Suivant"}).click();
   const regionField=page.locator("#co-region");
-  if((await regionField.evaluate(element=>element.tagName))==="SELECT")
-    await regionField.selectOption("908");
-  else
+  await regionField.waitFor({state:"visible",timeout:10000});
+  const regionIsNativeSelect = await regionField.evaluate(
+    element => element instanceof HTMLSelectElement
+  );
+  if (regionIsNativeSelect) {
+    await regionField.selectOption({ value: "908" });
+  } else {
     await regionField.fill("908");
+  }
   await page.locator("#co-locality").fill("Ambahikily");
   const suggestion=page.getByRole("button",{name:/Ambahikily.*Morombe/}).first();
   await suggestion.waitFor({timeout:15000});
