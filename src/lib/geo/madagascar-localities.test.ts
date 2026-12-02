@@ -33,7 +33,7 @@ describe("Madagascar national locality suggestions", () => {
         !knownCommunes.has(normalize(row[0] + "|" + row[1]))
       ).length;
       const expected = regionalLegacy.length + knownCommunes.size + additionalCommunes;
-      const actual = suggestMadagascarLocalities(region.code, "", 5000);
+      const actual = suggestMadagascarLocalities(region.code, "");
       expect(actual).toHaveLength(expected);
       expect(actual.every(item => resolveLocality(item.ref, region.code)?.name === item.name)).toBe(true);
     }
@@ -58,14 +58,12 @@ describe("Madagascar national locality suggestions", () => {
     expect(suggestMadagascarLocalities("000","Ambahikily")).toEqual([]);
   });
   it("exposes every commune and fokontany immediately without requiring a search", () => {
-    const options = suggestMadagascarLocalities("908", "", 5000);
-    const legacy = entries as [string, string, string, string][];
-    const supplemental = supplementalEntries as [string, string, string][];
+    const options = suggestMadagascarLocalities("908", "");
     expect(options.length).toBeGreaterThan(1000);
     expect(options.some(item => item.type === "fokontany")).toBe(true);
     expect(options.some(item => item.type === "commune")).toBe(true);
     expect(options.every(item => resolveLocality(item.ref, "908")?.name === item.name)).toBe(true);
-    expect(suggestMadagascarLocalities("916", "", 5000).every(item => item.district !== "Atsimo-Andrefana")).toBe(true);
+    expect(suggestMadagascarLocalities("916", "").every(item => item.district !== "Atsimo-Andrefana")).toBe(true);
   });
   it("orders the complete initial locality catalogue deterministically by option class", () => {
     const options = suggestMadagascarLocalities("908", "", 5000);
