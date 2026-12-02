@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { SIGNUP_PHONE_COUNTRIES } from "@/lib/auth/phone";
+import { useResidenceCountry } from "@/components/residence-country-context";
 
 type Option = { code: string; name: string };
 type Locality = { ref: string; name: string; commune: string; district: string; type: "city" | "commune" | "fokontany" };
@@ -34,7 +35,10 @@ export function GeographicAddressFields({
   onLocalityChange?: (value: string) => void;
   onRegionChange?: (value: string) => void;
 }) {
-  const [country, setCountry] = useState(defaultCountry);
+  const residenceCountry = useResidenceCountry();
+  const [localCountry, setLocalCountry] = useState(defaultCountry);
+  const country = residenceCountry?.country ?? localCountry;
+  const setCountry = residenceCountry?.setCountry ?? setLocalCountry;
   const [region, setRegion] = useState(defaultRegion);
   const regionRef = useRef(defaultRegion);
   regionRef.current = region;
@@ -140,6 +144,9 @@ export function GeographicAddressFields({
   return <div className="form" onFocusCapture={event => {
     const target = event.target as HTMLElement;
     if (!target.closest(".signup-locality-menu")) setLocalityOpen(false);
+  }} onBlurCapture={event => {
+    const next = event.relatedTarget as HTMLElement | null;
+    if (!next || !event.currentTarget.contains(next)) setLocalityOpen(false);
   }}>
     <div className="field">
       <label htmlFor={addressName ? "geo-address-country" : "geo-country"}>Pays</label>

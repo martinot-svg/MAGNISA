@@ -6,7 +6,7 @@ describe("shared international contact fields", () => {
   const metadata = readFileSync("src/lib/auth/phone.ts", "utf8");
 
   it("uses the international country metadata and stores a normalized E.164 value", () => {
-    expect(phone).toContain('import { SIGNUP_PHONE_COUNTRIES } from "@/lib/auth/phone"');
+    expect(phone).toContain('import { SIGNUP_PHONE_COUNTRIES, getSignupPhoneDialCode } from "@/lib/auth/phone"');
     expect(phone).toContain('`+${selected.dialCode}${normalizedNational}`');
     expect(phone).toContain('name={name} value={e164}');
     expect(metadata).toContain("SIGNUP_PHONE_COUNTRIES");
@@ -21,6 +21,25 @@ describe("shared international contact fields", () => {
     expect(phone).toContain("disabled={disabled}");
     expect(phone).toContain("maxNationalLength = selected ? Math.max(0, 15 - selected.dialCode.length) : 14");
     expect(phone).toContain("onValueChange?.(");
+  });
+
+  it("shares the selected residence country between address and phone fields", () => {
+    const context = readFileSync("src/components/residence-country-context.tsx", "utf8");
+    const address = readFileSync("src/components/geographic-address-fields.tsx", "utf8");
+    const clients = readFileSync("src/app/(app)/clients/page.tsx", "utf8");
+    const settings = readFileSync("src/app/(app)/parametres/page.tsx", "utf8");
+    const smie = readFileSync("src/components/smie-partner-fields.tsx", "utf8");
+    const wizard = readFileSync("src/components/company-creation-wizard.tsx", "utf8");
+    expect(context).toContain("ResidenceCountryProvider");
+    expect(phone).toContain("useResidenceCountry()");
+    expect(phone).toContain("isResidenceSynced");
+    expect(phone).toContain('aria-label="Indicatif international"');
+    expect(address).toContain("useResidenceCountry()");
+    expect(address).toContain("onBlurCapture={event =>");
+    expect(clients).toContain("<ResidenceCountryProvider initialCountry=\"MG\">");
+    expect(settings).toContain("<ResidenceCountryProvider initialCountry=\"MG\">");
+    expect(smie).toContain("<ResidenceCountryProvider initialCountry=\"MG\">");
+    expect(wizard).toContain("countryCode={details.country}");
   });
 
   it("is reused by client, prospect, company settings, company onboarding and SMIE forms", () => {
