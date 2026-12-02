@@ -68,6 +68,26 @@ describe("Worldwide geographic address integration", () => {
     expect(migration).toContain("add column if not exists smie_locality_name text");
   });
 
+  it("keeps geography dropdowns vertical and exposes all locality types without mandatory search", () => {
+    const localityCatalog = readFileSync("src/lib/geo/madagascar-localities.ts", "utf8");
+    const localityTests = readFileSync("src/lib/geo/madagascar-localities.test.ts", "utf8");
+    const scoped = readFileSync("src/components/scoped-business-address-fields.tsx", "utf8");
+    const styles = readFileSync("src/app/globals.css", "utf8");
+    expect(localityCatalog).toContain('if (!q || placeName.includes(q))');
+    expect(fields).toContain("suggestions.map(item=>");
+    expect(fields).not.toContain('suggestions.filter(item=>item.type==="city" || item.type==="commune")');
+    expect(scoped).toContain("suggestions.map((item, index) => (");
+    expect(scoped).not.toContain('suggestions.filter(item => !item.type || item.type === "city" || item.type === "commune")');
+    expect(wizard).toContain('onFocus={()=>setLocalityOpen(true)}');
+    expect(wizard).toContain('style={{ position: "relative", minWidth: 0 }}');
+    expect(fields).toContain('style={{ position: "relative", minWidth: 0 }}');
+    expect(styles).toContain("overflow-x: hidden");
+    expect(styles).toContain("overflow-y: auto");
+    expect(styles).toContain("touch-action: pan-y");
+    expect(styles).toContain("overscroll-behavior-x: none");
+    expect(localityTests).toContain("returns the complete catalogue for every one of the 24 regions");
+  });
+
   it("loads country-specific regions and searches localities constrained to country and region", () => {
     expect(wizard).toContain('/api/geography?kind=regions&country=');
     expect(wizard).toContain('new URLSearchParams({kind:"cities",country:details.country,region:details.regionCode');
