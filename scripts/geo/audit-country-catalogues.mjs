@@ -187,7 +187,7 @@ for (const country of countries) {
       ? "all_references_resolve"
       : geoRegions.length === 0
         ? "unresolved_references_country_has_no_current_admin1_catalogue"
-        : "unresolved_references_in_current_admin1_catalogue",
+        : "unresolved_references_absent_from_current_admin1_catalogue",
     regionComparisons,
     issues,
     administrativeIntegrityReviewRequired: citiesWithUnknownAdmin1.length > 0,
