@@ -14,21 +14,25 @@ const normalize = value => String(value || "").normalize("NFD")
 
 function readGzipJson(filename) {
   const path = join(dataDir, filename);
-  if (!existsSync(path)) return null;
+  if (!existsSync(path)) return { present: false, data: null, error: null };
   try {
-    return JSON.parse(gunzipSync(readFileSync(path)).toString("utf8"));
+    return { present: true, data: JSON.parse(gunzipSync(readFileSync(path)).toString("utf8")), error: null };
   } catch (error) {
-    throw new Error(`Cannot read ${filename}: ${error.message}`);
+    return { present: true, data: null, error: error.message };
   }
 }
 
 const manifestPath = join(dataDir, "manifest.json");
-if (!existsSync(manifestPath) || !existsSync(join(dataDir, "regions.json.gz"))) {
-  throw new Error("GeoNames catalogue is not prepared. Run: node scripts/geo/prepare-geonames-cities.mjs --refresh");
+if (!existsSync(manifestPath)) {
+  throw new Error("GeoNames manifest is missing. Run: node scripts/geo/prepare-geonames-cities.mjs --refresh");
 }
-
 const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
-const geoRegionsByCountry = readGzipJson("regions.json.gz") || {};
+const regionFile = readGzipJson("regions.json.gz");
+if (regionFile.error) throw new Error(`Cannot read regions.json.gz: ${regionFile.error}`);
+if (!regionFile.present || !regionFile.data || typeof regionFile.data !== "object") {
+  throw new Error("GeoNames regions catalogue is missing or invalid.");
+}
+const geoRegionsByCountry = regionFile.data;
 const countries = getCountries();
 const report = [];
 
@@ -36,82 +40,138 @@ for (const country of countries) {
   const code = country.shortName;
   if (!/^[A-Z]{2}$/.test(code || "")) continue;
 
-  const geoRegions = geoRegionsByCountry[code] || [];
+  const geoRegions = Array.isArray(geoRegionsByCountry[code]) ? geoRegionsByCountry[code] : [];
   const bundledRegions = getStatesByShort(code) || [];
-  const geoCities = readGzipJson(`cities-${code}.json.gz`);
-  const bundledCitiesByRegion = new Map(
-    bundledRegions.map(region => [region, getCities(code, region) || []])
-  );
+  const cityFile = readGzipJson(`cities-${code}.json.gz`);
+  if (cityFile.error) throw new Error(`Cannot read cities-${code}.json.gz: ${cityFile.error}`);
+  const geoCities = Array.isArray(cityFile.data) ? cityFile.data : [];
   const geoRegionCodes = new Set(geoRegions.map(region => region.code));
   const geoRegionNames = new Set(geoRegions.map(region => normalize(region.name)));
   const bundledRegionNames = new Set(bundledRegions.map(normalize));
+  const bundledCitiesByRegion = new Map(
+    bundledRegions.map(region => [region, getCities(code, region) || []])
+  );
 
+  const geoRegionByName = new Map(geoRegions.map(region => [normalize(region.name), region]));
+  const bundledRegionByName = new Map(bundledRegions.map(region => [normalize(region), region]));
+  const allRegionNames = new Set([...geoRegionByName.keys(), ...bundledRegionByName.keys()]);
+
+  const regionComparisons = [...allRegionNames].sort().map(normalizedName => {
+    const geoRegion = geoRegionByName.get(normalizedName) || null;
+    const bundledRegion = bundledRegionByName.get(normalizedName) || null;
+    const geoNames = geoRegion
+      ? geoCities.filter(city => city.admin1Code === geoRegion.code).map(city => city.name)
+      : null;
+    const bundledNames = bundledRegion
+      ? (bundledCitiesByRegion.get(bundledRegion) || [])
+      : null;
+    const geoNameSet = new Set((geoNames || []).map(normalize));
+    const bundledNameSet = new Set((bundledNames || []).map(normalize));
+    const shared = [...geoNameSet].filter(name => bundledNameSet.has(name)).length;
+    return {
+      normalizedRegionName: normalizedName,
+      geoNamesRegionCode: geoRegion?.code ?? null,
+      geoNamesRegion: geoRegion?.name ?? null,
+      countrycitystateRegion: bundledRegion,
+      presentInGeoNames: Boolean(geoRegion),
+      presentInCountrycitystatejson: Boolean(bundledRegion),
+      geoNamesCityCount: geoNames?.length ?? null,
+      countrycitystateCityCount: bundledNames?.length ?? null,
+      sharedNormalizedCityNameCount: shared,
+      geoNamesOnlyCityNameCount: geoNames === null ? null : [...geoNameSet].filter(name => !bundledNameSet.has(name)).length,
+      countrycitystateOnlyCityNameCount: bundledNames === null ? null : [...bundledNameSet].filter(name => !geoNameSet.has(name)).length,
+      cityCatalogueStatus: geoNames === null ? "not_comparable_geo_region_missing"
+        : bundledNames === null ? "not_comparable_package_region_missing"
+        : geoNames.length === 0 && bundledNames.length === 0 ? "empty_in_both"
+        : geoNames.length === 0 ? "empty_in_geonames"
+        : bundledNames.length === 0 ? "empty_in_countrycitystatejson"
+        : "populated_in_both",
+    };
+  });
+
+  const citiesWithoutAdmin1 = geoCities.filter(city => !city.admin1Code).length;
+  const citiesWithUnknownAdmin1 = geoCities.filter(city =>
+    city.admin1Code && !geoRegionCodes.has(city.admin1Code)
+  );
+  const bundledCityCount = [...bundledCitiesByRegion.values()]
+    .reduce((total, names) => total + names.length, 0);
+  const geoCityFileStatus = !cityFile.present ? "file_missing"
+    : geoCities.length === 0 ? "file_present_but_empty" : "populated";
+  const geoRegionStatus = geoRegions.length === 0 ? "no_regions" : "populated";
+  const bundledRegionStatus = bundledRegions.length === 0 ? "no_regions" : "populated";
+  const geoCityStatus = !cityFile.present ? "catalogue_missing"
+    : geoCities.length === 0 ? "catalogue_empty" : "populated";
+  const bundledCityStatus = bundledCityCount === 0 ? "catalogue_empty" : "populated";
   const unmatchedGeoRegions = geoRegions
     .filter(region => !bundledRegionNames.has(normalize(region.name)))
     .map(region => ({ code: region.code, name: region.name }));
   const unmatchedBundledRegions = bundledRegions
     .filter(region => !geoRegionNames.has(normalize(region)));
 
-  const geoCitiesByAdmin1 = new Map();
-  for (const city of geoCities || []) {
-    if (!geoCitiesByAdmin1.has(city.admin1Code)) geoCitiesByAdmin1.set(city.admin1Code, []);
-    geoCitiesByAdmin1.get(city.admin1Code).push(city.name);
-  }
+  const regionAvailability = geoRegions.length > 0 && bundledRegions.length > 0
+    ? unmatchedGeoRegions.length === 0 && unmatchedBundledRegions.length === 0 ? "regions_match_by_normalized_name" : "regions_differ"
+    : geoRegions.length > 0 ? "geonames_only"
+    : bundledRegions.length > 0 ? "countrycitystatejson_only" : "missing_in_both";
+  const cityAvailability = geoCities.length > 0 && bundledCityCount > 0 ? "cities_populated_in_both"
+    : geoCities.length > 0 ? "geonames_only"
+    : bundledCityCount > 0 ? "countrycitystatejson_only"
+    : !cityFile.present ? "geonames_file_missing_and_package_empty" : "empty_in_both";
 
-  const regionComparisons = geoRegions.map(region => {
-    const bundledRegion = bundledRegions.find(name => normalize(name) === normalize(region.name)) || null;
-    const geoNames = geoCitiesByAdmin1.get(region.code) || [];
-    const bundledNames = bundledRegion ? (bundledCitiesByRegion.get(bundledRegion) || []) : [];
-    const geoNameSet = new Set(geoNames.map(normalize));
-    const bundledNameSet = new Set(bundledNames.map(normalize));
-    const sharedCityNames = [...geoNameSet].filter(name => bundledNameSet.has(name)).length;
-    return {
-      geoNamesRegionCode: region.code,
-      geoNamesRegion: region.name,
-      countrycitystateRegion: bundledRegion,
-      geoNamesCityCount: geoNames.length,
-      countrycitystateCityCount: bundledNames.length,
-      sharedNormalizedCityNameCount: sharedCityNames,
-      geoNamesOnlyCityNameCount: [...geoNameSet].filter(name => !bundledNameSet.has(name)).length,
-      countrycitystateOnlyCityNameCount: [...bundledNameSet].filter(name => !geoNameSet.has(name)).length,
-      regionNameMatched: Boolean(bundledRegion),
-    };
-  });
-
-  const geoCitiesWithoutKnownAdmin1 = (geoCities || [])
-    .filter(city => !geoRegionCodes.has(city.admin1Code)).length;
-  const bundledCityCount = [...bundledCitiesByRegion.values()]
-    .reduce((total, names) => total + names.length, 0);
+  const issues = [];
+  if (!geoRegions.length && !bundledRegions.length) issues.push("no_regions_in_either_source");
+  if (!cityFile.present) issues.push("geonames_city_file_missing");
+  if (cityFile.present && !geoCities.length) issues.push("geonames_city_file_empty");
+  if (!bundledCityCount) issues.push("countrycitystate_city_catalogue_empty");
+  if (unmatchedGeoRegions.length) issues.push("regions_only_in_geonames");
+  if (unmatchedBundledRegions.length) issues.push("regions_only_in_countrycitystatejson");
+  if (citiesWithoutAdmin1) issues.push("geonames_cities_without_admin1");
+  if (citiesWithUnknownAdmin1.length) issues.push("geonames_cities_with_unknown_admin1");
+  if (regionComparisons.some(region => region.cityCatalogueStatus === "empty_in_both")) issues.push("regions_empty_in_both_city_sources");
+  if (regionComparisons.some(region => region.cityCatalogueStatus === "empty_in_geonames")) issues.push("regions_empty_in_geonames");
+  if (regionComparisons.some(region => region.cityCatalogueStatus === "empty_in_countrycitystatejson")) issues.push("regions_empty_in_countrycitystatejson");
 
   report.push({
     countryCode: code,
     countryName: country.name,
+    sourceStatus: {
+      geoNamesRegions: geoRegionStatus,
+      countrycitystateRegions: bundledRegionStatus,
+      geoNamesCities: geoCityStatus,
+      geoNamesCityFile: geoCityFileStatus,
+      countrycitystateCities: bundledCityStatus,
+    },
     geoNamesRegionCount: geoRegions.length,
     countrycitystateRegionCount: bundledRegions.length,
-    geoNamesCityCount: (geoCities || []).length,
-    geoNamesCityFilePresent: geoCities !== null,
+    geoNamesCityCount: geoCities.length,
+    geoNamesCityFilePresent: cityFile.present,
     countrycitystateCityCount: bundledCityCount,
+    regionAvailability,
+    cityAvailability,
     regionNamesOnlyInGeoNames: unmatchedGeoRegions,
     regionNamesOnlyInCountrycitystatejson: unmatchedBundledRegions,
     geoNamesRegionsWithoutCities: geoRegions
-      .filter(region => !(geoCitiesByAdmin1.get(region.code) || []).length)
-      .map(region => region.name),
+      .filter(region => !geoCities.some(city => city.admin1Code === region.code))
+      .map(region => ({ code: region.code, name: region.name })),
     countrycitystateRegionsWithoutCities: bundledRegions
       .filter(region => !(bundledCitiesByRegion.get(region) || []).length),
-    geoNamesCitiesWithoutKnownAdmin1: geoCitiesWithoutKnownAdmin1,
+    geoNamesCitiesWithoutAdmin1: citiesWithoutAdmin1,
+    geoNamesCitiesWithUnknownAdmin1: citiesWithUnknownAdmin1.length,
+    geoNamesUnknownAdmin1Codes: [...new Set(citiesWithUnknownAdmin1.map(city => city.admin1Code))].sort(),
     regionComparisons,
-    reviewRequired: unmatchedGeoRegions.length > 0 ||
-      unmatchedBundledRegions.length > 0 ||
-      geoCitiesWithoutKnownAdmin1 > 0 ||
-      geoRegions.length === 0 ||
-      bundledRegions.length === 0 ||
-      (!geoCities || geoCities.length === 0) ||
-      bundledCityCount === 0,
+    issues,
+    reviewRequired: issues.length > 0,
   });
 }
 
 const summary = {
   generatedAt: new Date().toISOString(),
+  auditVersion: 2,
+  interpretation: {
+    populatedDoesNotMeanComplete: "A populated source is not proof of exhaustive geographic coverage.",
+    emptyDoesNotMeanAvailable: "Missing or empty source data is explicitly reported and must never be represented as confirmed coverage.",
+    regionMatching: "Region names are compared after Unicode accent folding, case folding and punctuation normalization; unmatched names require review.",
+    cityMatching: "City-name comparison is per matched region and uses normalized names. Counts are not a claim that two datasets have identical scope.",
+  },
   sources: {
     geoNames: "GeoNames cities500 + admin1CodesASCII",
     countrycitystatejson: "Pinned dependency version from package-lock.json",
@@ -125,6 +185,12 @@ const summary = {
   countriesWithoutAnyCities: report.filter(country =>
     country.geoNamesCityCount === 0 && country.countrycitystateCityCount === 0
   ).map(country => country.countryCode),
+  countriesWithMissingGeoNamesCityFiles: report.filter(country =>
+    !country.geoNamesCityFilePresent
+  ).map(country => country.countryCode),
+  countriesWithUnknownGeoNamesAdmin1: report.filter(country =>
+    country.geoNamesCitiesWithUnknownAdmin1 > 0
+  ).map(country => country.countryCode),
   countries: report,
 };
 
@@ -133,8 +199,11 @@ const outputPath = join(outputDir, "geography-country-audit.json");
 writeFileSync(outputPath, JSON.stringify(summary, null, 2) + "\n");
 console.log(JSON.stringify({
   output: outputPath,
+  auditVersion: summary.auditVersion,
   countryCount: summary.countryCount,
   countriesRequiringReview: summary.countriesRequiringReview,
   countriesWithoutAnyRegions: summary.countriesWithoutAnyRegions,
   countriesWithoutAnyCities: summary.countriesWithoutAnyCities,
+  countriesWithMissingGeoNamesCityFiles: summary.countriesWithMissingGeoNamesCityFiles,
+  countriesWithUnknownGeoNamesAdmin1: summary.countriesWithUnknownGeoNamesAdmin1,
 }, null, 2));
