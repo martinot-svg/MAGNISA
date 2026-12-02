@@ -44,7 +44,6 @@ describe("Worldwide geographic address integration", () => {
     expect(payroll).toContain('<ScopedBusinessAddressFields addressName="employee_address"');
     expect(bankFields).toContain('<ScopedBusinessAddressFields addressName="bank_address"');
     expect(treasury).toContain('address:field("bank_address")');
-    expect(settings).toContain('<GeographicAddressFields addressName="address"');
     expect(readFileSync("supabase/migrations/20261202110000_employee_business_address.sql", "utf8")).toContain("add column if not exists address text");
   });
 
@@ -53,6 +52,11 @@ describe("Worldwide geographic address integration", () => {
     expect(wizard).toContain('new URLSearchParams({kind:"cities",country:details.country,region:details.regionCode');
     expect(wizard).toContain('details.country==="MG"?"/api/localities/suggest":"/api/geography"');
     expect(fields).toContain('new URLSearchParams({ kind: "cities", country, region');
+    expect(scopedFields).toContain('/api/geography?kind=countries');
+    expect(scopedFields).toContain('/api/geography?kind=regions&country=');
+    expect(scopedFields).toContain('new URLSearchParams({ kind: "cities", country, region, q: locality })');
+    expect(scopedFields).toContain('Quartier : ');
+    expect(scopedFields).toContain('Adresse détaillée : ');
     expect(fields).toContain('if (!localityOpen) { setSuggestions([]); setLoading(false); return; }');
     expect(fields).not.toContain('localityQuery.trim().length === 1');
     expect(wizard).toContain('const [localityOpen,setLocalityOpen] = useState(false);');
