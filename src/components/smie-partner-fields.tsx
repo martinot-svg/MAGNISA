@@ -4,6 +4,7 @@ import { useState } from "react";
 import { smiePartners } from "@/lib/payroll/smie-partners";
 import { InternationalPhoneInput } from "@/components/international-phone-input";
 import { GeographicAddressFields } from "@/components/geographic-address-fields";
+import { ResidenceCountryProvider } from "@/components/residence-country-context";
 
 type Props = { defaultName?: string | null; defaultContact?: string | null };
 
