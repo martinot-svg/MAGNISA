@@ -12,6 +12,7 @@ describe("Worldwide geographic address integration", () => {
   const migration = readFileSync("supabase/migrations/20261201100000_global_company_onboarding_geography.sql", "utf8");
   const geographyRoute = readFileSync("src/app/api/geography/route.ts", "utf8");
   const signup = readFileSync("src/app/signup/page.tsx", "utf8");
+  const geographyAudit = readFileSync("scripts/geo/audit-country-catalogues.mjs", "utf8");
 
   it("loads the complete country catalogue independently from telephone metadata", () => {
     expect(geographyRoute).toContain('kind === "countries"');
@@ -68,6 +69,15 @@ describe("Worldwide geographic address integration", () => {
     expect(migration).toContain("v_country !~ '^[A-Z]{2}$'");
     expect(migration).toContain("length(v_region) not between 1 and 120");
     expect(migration).not.toContain("coalesce(p_payload->>'country','') <> 'MG'");
+  });
+
+  it("classifies unresolved GeoNames admin1 references without implying they exist in the current catalogue", () => {
+    expect(geographyAudit).toContain('"all_references_resolve"');
+    expect(geographyAudit).toContain('"unresolved_references_absent_from_current_admin1_catalogue"');
+    expect(geographyAudit).toContain('"unresolved_references_country_has_no_current_admin1_catalogue"');
+    expect(geographyAudit).toContain("absentFromCurrentRegionCatalogue: true");
+    expect(geographyAudit).toContain("countryHasNoCurrentAdmin1Regions: geoRegions.length === 0");
+    expect(geographyAudit).toContain('city.admin1Code !== "00"');
   });
 
   it("stores the selected country, region and locality in the company address", () => {
