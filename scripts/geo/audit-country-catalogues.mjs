@@ -159,13 +159,15 @@ for (const country of countries) {
     geoNamesCitiesWithoutAdmin1: citiesWithoutAdmin1,
     geoNamesCitiesWithoutAdmin1Details: geoCities
       .filter(city => !city.admin1Code)
-      .map(city => ({ id: city.id, name: city.name, featureCode: city.featureCode })),
+      .map(city => ({ id: city.id, name: city.name, latitude: city.latitude, longitude: city.longitude, featureCode: city.featureCode })),
     geoNamesCitiesWithGeneralAdmin1: citiesWithGeneralAdmin1,
     geoNamesCitiesWithUnknownAdmin1: citiesWithUnknownAdmin1.length,
     geoNamesUnknownAdmin1Codes: [...new Set(citiesWithUnknownAdmin1.map(city => city.admin1Code))].sort(),
     geoNamesCitiesWithUnknownAdmin1Details: citiesWithUnknownAdmin1.map(city => ({
       id: city.id,
       name: city.name,
+      latitude: city.latitude,
+      longitude: city.longitude,
       admin1Code: city.admin1Code,
       admin1Name: city.admin1Name || null,
       featureCode: city.featureCode,
@@ -202,7 +204,7 @@ for (const country of countries) {
 
 const summary = {
   generatedAt: new Date().toISOString(),
-  auditVersion: 3,
+  auditVersion: 4,
   interpretation: {
     populatedDoesNotMeanComplete: "A populated source is not proof of exhaustive geographic coverage.",
     emptyDoesNotMeanAvailable: "Missing or empty source data is explicitly reported and must never be represented as confirmed coverage.",
