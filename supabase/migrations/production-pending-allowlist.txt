@@ -53,3 +53,5 @@
 # Reviewed additive address and SMIE geography schema required by the merged business-form release.
 20261202110000
 20261202130000
+# Narrow forward fix: restore the authenticated majority-check RPC used by onboarding.
+20261202160000
