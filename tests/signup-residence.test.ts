@@ -43,7 +43,7 @@ describe("MAGNISA international residence", () => {
     expect(madagascarLocalityApi).toContain("normalize(place.admin1Name) !== normalize(region.name)");
 
     // Catalogue local malgache.
-    expect(madagascarLocalityApi).toContain("suggestMadagascarLocalities(regionCode, query, 30)");
+    expect(madagascarLocalityApi).toContain("suggestMadagascarLocalities(regionCode, query, 5000)");
 
     // Le catalogue malgache et GeoNames sont locaux : aucun appel réseau.
     expect(madagascarLocalityApi).not.toContain("geocoding-api.open-meteo.com");
@@ -76,7 +76,7 @@ describe("MAGNISA international residence", () => {
   });
 
   it("allows one-character partial locality searches after the initial list", () => {
-    expect(madagascarLocalityApi).toContain("suggestMadagascarLocalities(regionCode, query, 30)");
+    expect(madagascarLocalityApi).toContain("suggestMadagascarLocalities(regionCode, query, 5000)");
     expect(geographyApi).toContain("(needle && !normalize(place.name).includes(needle))");
   });
 
