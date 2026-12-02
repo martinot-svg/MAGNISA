@@ -114,7 +114,15 @@ export async function GET(request: NextRequest) {
   }
 
   // Source 2 — countrycitystatejson supplements places missing from cities500.
-  const bundledCities = getCities(country, regionName) || [];
+  // Use the exact bundled state label when available: GeoNames and the package
+  // can name the same subdivision differently, so querying with the GeoNames
+  // label alone can silently hide the package's complete city list.
+  const bundledRegionName = country === "MG"
+    ? regionName
+    : (getStatesByShort(country) || []).find(name =>
+      normalize(name) === normalize(selectedRegion)
+    ) || regionName;
+  const bundledCities = getCities(country, bundledRegionName) || [];
   for (const name of bundledCities) {
     if (!regionExists || (needle && !normalize(name).includes(needle))) continue;
     const key = normalize(name);
