@@ -38,8 +38,8 @@ function parseOvertimePremiumRules(raw:string):Array<Record<string,unknown>> {
     !Number.isFinite(Number(item.premiumPercent)) || Number(item.premiumPercent)<0 || Number(item.premiumPercent)>500 ||
     typeof item.legalReference!=="string" || !item.legalReference.trim() ||
     typeof item.ruleVersion!=="string" || !item.ruleVersion.trim() ||
-    !/^\\d{4}-\\d{2}-\\d{2}$/.test(String(item.effectiveFrom||"")) ||
-    item.effectiveTo && !/^\\d{4}-\\d{2}-\\d{2}$/.test(String(item.effectiveTo))){
+    !/^\d{4}-\d{2}-\d{2}$/.test(String(item.effectiveFrom||"")) ||
+    item.effectiveTo && !/^\d{4}-\d{2}-\d{2}$/.test(String(item.effectiveTo))){
    throw new Error("Chaque majoration doit préciser catégorie, taux en %, référence officielle, version et période d'effet.");
   }
  }
