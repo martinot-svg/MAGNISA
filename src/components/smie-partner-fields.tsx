@@ -6,7 +6,7 @@ import { InternationalPhoneInput } from "@/components/international-phone-input"
 import { GeographicAddressFields } from "@/components/geographic-address-fields";
 import { ResidenceCountryProvider } from "@/components/residence-country-context";
 
-type Props = { defaultName?: string | null; defaultContact?: string | null };
+type Props = { defaultName?: string | null; defaultContact?: string | null; defaultCountry?: string | null; defaultRegion?: string | null; defaultLocality?: string | null };
 
 function parseContact(value: string) {
   const lines = value.split("\n");
@@ -19,12 +19,12 @@ function parseContact(value: string) {
   };
 }
 
-export function SmiePartnerFields({ defaultName = "", defaultContact = "" }: Props) {
+export function SmiePartnerFields({ defaultName = "", defaultContact = "", defaultCountry = "MG", defaultRegion = "", defaultLocality = "" }: Props) {
   const initial = parseContact(defaultContact ?? "");
   const initialPartner = smiePartners.find((item) => item.name === (defaultName ?? "") && item.city === initial.city);
   const [name, setName] = useState(defaultName ?? "");
   const [address, setAddress] = useState(initial.address);
-  const [city, setCity] = useState(initial.city);
+  const [city, setCity] = useState(defaultLocality || initial.city);
   const [phone, setPhone] = useState(initial.phone);
   const [email, setEmail] = useState(initial.email);
   const [selectedId, setSelectedId] = useState(initialPartner?.id ?? "");
@@ -83,7 +83,8 @@ export function SmiePartnerFields({ defaultName = "", defaultContact = "" }: Pro
       countryName="smie_country_iso2"
       regionName="smie_region_name"
       localityName="smie_locality_name"
-      defaultCountry="MG"
+      defaultCountry={defaultCountry || "MG"}
+      defaultRegion={defaultRegion || ""}
       defaultLocality={city}
       defaultAddress={address}
       onAddressChange={setAddress}
