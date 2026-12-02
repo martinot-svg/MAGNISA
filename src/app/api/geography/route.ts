@@ -66,12 +66,14 @@ export async function GET(request: NextRequest) {
 
   let regionCode: string | undefined;
   let regionName = selectedRegion;
+  let bundledRegionName = selectedRegion;
   let regionExists = false;
 
   if (country === "MG") {
     const mgRegion = REGISTRATION_REGIONS.find(item => item.code === selectedRegion);
     regionCode = mgRegion?.code;
     regionName = mgRegion?.name || selectedRegion;
+    bundledRegionName = regionName;
     regionExists = Boolean(mgRegion);
   } else {
     const geoRegions = getGeoNamesRegions(country);
@@ -81,10 +83,11 @@ export async function GET(request: NextRequest) {
       normalize(item.name) === normalize(selectedRegion)
     );
     const matchingBundledRegion = states.find(name =>
-      normalize(name) === normalize(selectedRegion)
-    );
+      normalize(name) === normalize(matchingRegion?.name || selectedRegion)
+    ) || states.find(name => normalize(name) === normalize(selectedRegion));
     regionCode = matchingRegion?.code;
     regionName = matchingRegion?.name || matchingBundledRegion || selectedRegion;
+    bundledRegionName = matchingBundledRegion || regionName;
     regionExists = Boolean(matchingRegion || matchingBundledRegion);
   }
 
@@ -117,11 +120,6 @@ export async function GET(request: NextRequest) {
   // Use the exact bundled state label when available: GeoNames and the package
   // can name the same subdivision differently, so querying with the GeoNames
   // label alone can silently hide the package's complete city list.
-  const bundledRegionName = country === "MG"
-    ? regionName
-    : (getStatesByShort(country) || []).find(name =>
-      normalize(name) === normalize(selectedRegion)
-    ) || regionName;
   const bundledCities = getCities(country, bundledRegionName) || [];
   for (const name of bundledCities) {
     if (!regionExists || (needle && !normalize(name).includes(needle))) continue;
