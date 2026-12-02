@@ -16,7 +16,7 @@ type Step = 0|1|2|3|4;
 const DEFAULT: CompanyOnboarding = {
   legalName:"",tradeName:"",slogan:"",sectorCode:"",primaryActivity:"",secondaryActivities:[],
   legalForm:"EI",registrationStatus:"pending",nif:"",stat:"",rcs:"",
-  country:"MG",regionCode:"",localityName:"",localityRef:"",address:"",phone:"",email:"",
+  country:"MG",regionCode:"",localityName:"",localityRef:"",neighborhood:"",address:"",phone:"",email:"",
   currency:"MGA",taxRegime:"",vatStatus:"A_VERIFIER",
   fiscalStart:"",fiscalEnd:"",hasExistingAccounts:false,
 };
@@ -324,8 +324,10 @@ export function CompanyCreationWizard({year}:{year:number}) {
           </div>}
           <small>Tu peux saisir directement le nom de la localité et poursuivre, même sans suggestion.</small>
         </div>
-        <TextField id="co-address" label="Adresse du siège ou de l'activité" value={details.address} max={300}
-          onChange={v=>update("address",v)} placeholder="Quartier, rue, repère…"/>
+        <TextField id="co-neighborhood" label="Quartier" value={details.neighborhood} max={160}
+          onChange={v=>update("neighborhood",v)} placeholder="Ex. : Tsianaloky"/>
+        <div className="field"><label htmlFor="co-address">Adresse détaillée</label><textarea id="co-address" value={details.address} maxLength={700}
+          onChange={e=>update("address",e.target.value)} placeholder="Rue : Besarety, Bâtiment : Immeuble Trimobe, Repère : En face de Score Be"/></div>
         <div className="grid2">
           <InternationalPhoneInput name="company_phone" label="Téléphone professionnel" defaultCountry="MG" countryCode={details.country} defaultValue={details.phone} onValueChange={v=>update("phone",v)}/>
           <TextField id="co-email" label="E-mail professionnel" value={details.email} type="email" max={254} onChange={v=>update("email",v)}/>
@@ -372,7 +374,9 @@ export function CompanyCreationWizard({year}:{year:number}) {
             <strong>Statut :</strong> {details.registrationStatus==="registered"?"Immatriculée":"En cours de formalisation"}<br/>
             <strong>Pays :</strong> {new Intl.DisplayNames(["fr"],{type:"region"}).of(details.country)||details.country}<br/>
             <strong>Région :</strong> {regions.find(x=>x.code===details.regionCode)?.name||details.regionCode}<br/>
-            <strong>Localité :</strong> {details.localityName}</p>
+            <strong>Localité :</strong> {details.localityName}<br/>
+            <strong>Quartier :</strong> {details.neighborhood||"Non renseigné"}<br/>
+            <strong>Adresse :</strong> {details.address||"Non renseignée"}</p>
           <p><strong>Régime :</strong> {details.taxRegime||"Non renseigné"}<br/>
             <strong>TVA :</strong> {details.vatStatus}<br/>
             <strong>Exercice :</strong> {details.fiscalStart} au {details.fiscalEnd}<br/>
@@ -383,7 +387,7 @@ export function CompanyCreationWizard({year}:{year:number}) {
         </div>
         <p className="muted">La création sera réalisée une seule fois. Tu deviendras administrateur principal et pourras compléter les justificatifs, la charte documentaire et les comptes existants ensuite.</p>
         <form action={submit} className="form">
-          <input type="hidden" name="payload" value={JSON.stringify({ ...details, address: [details.address, details.localityName, regions.find(x=>x.code===details.regionCode)?.name || details.regionCode, new Intl.DisplayNames(["fr"],{type:"region"}).of(details.country) || details.country].filter(Boolean).join(", ") })}/>
+          <input type="hidden" name="payload" value={JSON.stringify({ ...details, address: [details.neighborhood ? "Quartier : " + details.neighborhood : "", details.address ? "Adresse détaillée : " + details.address : "", details.localityName, regions.find(x=>x.code===details.regionCode)?.name || details.regionCode, new Intl.DisplayNames(["fr"],{type:"region"}).of(details.country) || details.country].filter(Boolean).join(", ") })}/>
           {state.error && <p className="error" role="alert">{state.error}</p>}
           <button type="submit" className="button primary" disabled={pending}>
             {pending?"Création de l'espace…":"Créer mon entreprise"}
