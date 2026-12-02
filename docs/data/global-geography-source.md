@@ -24,3 +24,7 @@ GeoNames cities500 est un catalogue mondial substantiel, mais son seuil de popul
 
 ## Maintenance
 La génération est reproductible à partir des fichiers officiels GeoNames. Chaque build enregistre la date de génération, le nombre de pays et le nombre de lieux dans `src/lib/geo/geonames/manifest.json`. Les données ne sont pas stockées dans Supabase Free. Toute mise à jour doit conserver l'attribution GeoNames et vérifier les licences et la structure des sources.
+
+## Corrections administratives vérifiées
+
+Certains enregistrements GeoNames conservent des codes admin1 historiques qui ne figurent plus dans le référentiel courant. Le générateur applique uniquement des correspondances ponctuelles documentées par identifiant GeoNames, lorsque la subdivision actuelle et l'appartenance de la localité sont vérifiées par une source administrative ou territoriale. Le code source d'origine, le code corrigé et l'URL de preuve sont conservés dans chaque enregistrement et dans le rapport d'audit. Une correspondance non vérifiée reste non résolue : aucun rattachement n'est déduit du seul nom d'une localité.
