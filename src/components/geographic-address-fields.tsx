@@ -144,6 +144,9 @@ export function GeographicAddressFields({
   return <div className="form" onFocusCapture={event => {
     const target = event.target as HTMLElement;
     if (!target.closest(".signup-locality-menu")) setLocalityOpen(false);
+  }} onBlurCapture={event => {
+    const next = event.relatedTarget as HTMLElement | null;
+    if (!next || !event.currentTarget.contains(next)) setLocalityOpen(false);
   }}>
     <div className="field">
       <label htmlFor={addressName ? "geo-address-country" : "geo-country"}>Pays</label>
