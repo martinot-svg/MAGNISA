@@ -124,7 +124,7 @@ export function GeographicAddressFields({
   }, [country]);
 
   useEffect(() => {
-    if (!localityOpen) { setSuggestions([]); setLoading(false); return; }
+    if (!localityOpen || !region) { setSuggestions([]); setLoading(false); return; }
     const controller = new AbortController();
     setLoading(true);
     const timer = setTimeout(() => {

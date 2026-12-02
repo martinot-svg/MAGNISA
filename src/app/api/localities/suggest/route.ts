@@ -22,13 +22,12 @@ export async function GET(request: NextRequest) {
   const regionCode = (params.get("region") || "").trim();
   const query = (params.get("q") || "").trim().slice(0, 80);
 
-  // Résolution de la région : obligatoire uniquement si un code est fourni.
-  const region = regionCode
-    ? REGISTRATION_REGIONS.find(item => item.code === regionCode)
-    : undefined;
+  // Les suggestions sont toujours limitées à une région administrative.
+  // Sans région, le catalogue GeoNames national ne doit jamais être renvoyé
+  // en bloc : cela alourdirait le formulaire et mélangerait les homonymes.
+  const region = REGISTRATION_REGIONS.find(item => item.code === regionCode);
 
-  // Garde — un code de région fourni mais inconnu est une erreur client.
-  if (regionCode && !region) {
+  if (!region) {
     return NextResponse.json({ results: [], coverage: false }, { status: 400 });
   }
 

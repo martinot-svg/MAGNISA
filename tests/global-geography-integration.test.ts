@@ -103,7 +103,7 @@ describe("Worldwide geographic address integration", () => {
     expect(scopedFields).toContain('new URLSearchParams({ kind: "cities", country, region, q: locality })');
     expect(scopedFields).toContain('Quartier : ');
     expect(scopedFields).toContain('Adresse détaillée : ');
-    expect(fields).toContain('if (!localityOpen) { setSuggestions([]); setLoading(false); return; }');
+    expect(fields).toContain('if (!localityOpen || !region) { setSuggestions([]); setLoading(false); return; }');
     expect(fields).not.toContain('localityQuery.trim().length === 1');
     expect(wizard).toContain('const [localityOpen,setLocalityOpen] = useState(false);');
     expect(wizard).toContain('onFocus={()=>setLocalityOpen(true)}');

@@ -3,6 +3,13 @@ import { describe, expect, it } from "vitest";
 import { GET } from "./route";
 
 describe("GET /api/localities/suggest", () => {
+  it("requires a region before returning locality suggestions", async () => {
+    const request = new NextRequest("http://localhost/api/localities/suggest?q=Ambahikily");
+    const response = await GET(request);
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ results: [], coverage: false });
+  });
   it("preserves same-named localities when they belong to different districts", async () => {
     const request = new NextRequest("http://localhost/api/localities/suggest?region=904&q=Fiadanana");
     const response = await GET(request);
