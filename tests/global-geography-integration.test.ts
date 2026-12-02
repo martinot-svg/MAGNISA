@@ -129,6 +129,8 @@ describe("Worldwide geographic address integration", () => {
     expect(catalog).toContain("cities-${code}.json.gz");
     expect(geographyRoute).toContain("getGeoNamesCities(country)");
     expect(geographyRoute).toContain("place.admin1Code === regionCode");
+    expect(geographyRoute).toContain("normalize(matchingRegion?.name || selectedRegion)");
+    expect(geographyRoute).toContain("getCities(country, bundledRegionName)");
     expect(localityRoute).toContain('getGeoNamesCities("MG")');
     expect(geographyRoute).not.toContain("geocoding-api.open-meteo.com");
     expect(localityRoute).not.toContain("geocoding-api.open-meteo.com");
