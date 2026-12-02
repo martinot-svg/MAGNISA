@@ -90,7 +90,7 @@ export function ScopedBusinessAddressFields({
     <div className="form">
       <div className="field">
         <label htmlFor={addressName + "-country"}>Pays</label>
-        <select id={addressName + "-country"} value={country} disabled={disabled} onChange={event => {
+        <select id={addressName + "-country"} value={country} disabled={disabled} required={required} onChange={event => {
           setCountry(event.target.value); setRegion(""); setLocality(""); setSuggestions([]);
         }} required>
           {countries.map(item => <option key={item.code} value={item.code}>{item.name}</option>)}
@@ -99,19 +99,19 @@ export function ScopedBusinessAddressFields({
       <div className="field">
         <label htmlFor={addressName + "-region"}>Région / Province / État</label>
         {regions.length ? (
-          <select id={addressName + "-region"} value={region} disabled={disabled} onChange={event => {
+          <select id={addressName + "-region"} value={region} disabled={disabled} required={required} onChange={event => {
             setRegion(event.target.value); setLocality(""); setSuggestions([]);
           }} required>
             <option value="">Sélectionner une région</option>
             {regions.map(item => <option key={item.code} value={item.code}>{item.name}</option>)}
           </select>
         ) : (
-          <input id={addressName + "-region"} value={region} disabled={disabled} onChange={event => setRegion(event.target.value)} placeholder="Saisir la région ou subdivision" required maxLength={120}/>
+          <input id={addressName + "-region"} value={region} disabled={disabled} required={required} onChange={event => setRegion(event.target.value)} placeholder="Saisir la région ou subdivision" required maxLength={120}/>
         )}
       </div>
       <div className="field" style={{ position: "relative" }}>
         <label htmlFor={addressName + "-locality"}>Ville / Localité</label>
-        <input id={addressName + "-locality"} value={locality} disabled={disabled} required minLength={2} maxLength={160}
+        <input id={addressName + "-locality"} value={locality} disabled={disabled} required={required} minLength={required ? 2 : undefined} maxLength={160}
           onChange={event => { setLocality(event.target.value); setLocalityOpen(true); }}
           onFocus={() => setLocalityOpen(true)} placeholder="Saisir ou rechercher une ville"/>
         {localityOpen && !disabled && region && (
