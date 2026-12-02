@@ -13,6 +13,7 @@ import { classifyIrsaCompensation, calculateOvertimeIrsa } from "@/lib/payroll/i
 import { compensationOptions, customCompensationCode } from "@/lib/payroll/compensation-options";
 import { OtherEarningsTypeField } from "@/components/other-earnings-type-field";
 import { FormDialog } from "@/components/form-dialog";
+import { ScopedBusinessAddressFields } from "@/components/scoped-business-address-fields";
 
 async function createEmployee(fd: FormData) {
   "use server";
@@ -36,6 +37,7 @@ async function createEmployee(fd: FormData) {
     last_name: last,
     email: String(fd.get("email") || "") || null,
     phone: String(fd.get("phone") || "") || null,
+    address: String(fd.get("employee_address") || "") || null,
     job_title: String(fd.get("job_title") || "") || null,
     contract_type: String(fd.get("contract_type") || "") || null,
     hire_date: String(fd.get("hire_date") || "") || null,
