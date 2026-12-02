@@ -551,4 +551,42 @@
 }
 .geo-dropdown-list > button:hover {
   background: #f0f4ff;
+}\n
+/* Final shared picker constraints: keep menus within their field and allow
+   vertical browsing only, with long labels wrapping instead of widening UI. */
+.signup-country-menu,
+.geo-dropdown-panel {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  overflow-y: hidden;
+}
+.signup-locality-menu,
+.geo-dropdown-panel {
+  left: 0;
+  right: 0;
+}
+.signup-country-options,
+.geo-dropdown-list {
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-x: none;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y;
+}
+.signup-country-options > button,
+.signup-country-options > [role="option"],
+.geo-dropdown-list > button,
+.geo-dropdown-list > [role="option"] {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
