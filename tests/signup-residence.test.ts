@@ -89,15 +89,16 @@ describe("MAGNISA international residence", () => {
     expect(styles).toContain("flex-direction:column;");
   });
 
-  it("keeps residence country independent from the selected phone country", () => {
+  it("synchronizes the mobile phone country and dial code with residence country", () => {
     expect((signup.match(/name="residence_country_iso2"/g) || []).length).toBe(1);
     expect((signup.match(/name="phone_country"/g) || []).length).toBe(1);
-    expect(signup).toContain('name="phone_country" value={phoneCountry}');
-    expect(signup).toContain('getSignupPhoneDialCode(phoneCountry)');
-    expect(signup).toContain('getSignupPhonePrefixes(phoneCountry)');
-    expect(signup).toContain('setPhoneCountry(nextCountry)');
-    expect(signup).not.toContain('getSignupPhoneDialCode(residenceCountry)');
+    expect(signup).toContain('name="phone_country" value={residenceCountry}');
+    expect(signup).toContain('getSignupPhoneDialCode(residenceCountry)');
+    expect(signup).toContain('getSignupPhonePrefixes(residenceCountry)');
+    expect(signup).not.toContain('Pays du numéro');
+    expect(signup).not.toContain('setPhoneCountry');
   });
+
 
   it("accepts a user-entered locality without requiring a catalogue reference", () => {
     expect(action).toContain('residence_locality_name: z.string().trim().min(2).max(160)');
