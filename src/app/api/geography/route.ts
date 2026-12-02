@@ -66,12 +66,14 @@ export async function GET(request: NextRequest) {
 
   let regionCode: string | undefined;
   let regionName = selectedRegion;
+  let bundledRegionName = selectedRegion;
   let regionExists = false;
 
   if (country === "MG") {
     const mgRegion = REGISTRATION_REGIONS.find(item => item.code === selectedRegion);
     regionCode = mgRegion?.code;
     regionName = mgRegion?.name || selectedRegion;
+    bundledRegionName = regionName;
     regionExists = Boolean(mgRegion);
   } else {
     const geoRegions = getGeoNamesRegions(country);
@@ -81,10 +83,11 @@ export async function GET(request: NextRequest) {
       normalize(item.name) === normalize(selectedRegion)
     );
     const matchingBundledRegion = states.find(name =>
-      normalize(name) === normalize(selectedRegion)
-    );
+      normalize(name) === normalize(matchingRegion?.name || selectedRegion)
+    ) || states.find(name => normalize(name) === normalize(selectedRegion));
     regionCode = matchingRegion?.code;
     regionName = matchingRegion?.name || matchingBundledRegion || selectedRegion;
+    bundledRegionName = matchingBundledRegion || regionName;
     regionExists = Boolean(matchingRegion || matchingBundledRegion);
   }
 
@@ -114,7 +117,10 @@ export async function GET(request: NextRequest) {
   }
 
   // Source 2 — countrycitystatejson supplements places missing from cities500.
-  const bundledCities = getCities(country, regionName) || [];
+  // Use the exact bundled state label when available: GeoNames and the package
+  // can name the same subdivision differently, so querying with the GeoNames
+  // label alone can silently hide the package's complete city list.
+  const bundledCities = getCities(country, bundledRegionName) || [];
   for (const name of bundledCities) {
     if (!regionExists || (needle && !normalize(name).includes(needle))) continue;
     const key = normalize(name);
@@ -135,7 +141,7 @@ export async function GET(request: NextRequest) {
   const coverage = regionExists && (geoRegionCities.length > 0 || bundledCities.length > 0);
 
   return NextResponse.json({
-    results: Array.from(results.values()).sort((a, b) => a.name.localeCompare(b.name, "fr")).slice(0, 30),
+    results: Array.from(results.values()).sort((a, b) => a.name.localeCompare(b.name, "fr")),
     coverage,
   }, {
     headers: { "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400" },

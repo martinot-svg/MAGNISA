@@ -3,6 +3,11 @@ import { describe, expect, it } from "vitest";
 
 describe("Worldwide geographic address integration", () => {
   const fields = readFileSync("src/components/geographic-address-fields.tsx", "utf8");
+  const scopedFields = readFileSync("src/components/scoped-business-address-fields.tsx", "utf8");
+  const suppliers = readFileSync("src/app/(app)/fournisseurs/page.tsx", "utf8");
+  const payroll = readFileSync("src/app/(app)/paie/page.tsx", "utf8");
+  const bankFields = readFileSync("src/components/financial-account-creation-fields.tsx", "utf8");
+  const treasury = readFileSync("src/app/(app)/tresorerie/page.tsx", "utf8");
   const clients = readFileSync("src/app/(app)/clients/page.tsx", "utf8");
   const client = readFileSync("src/app/(app)/clients/[id]/page.tsx", "utf8");
   const settings = readFileSync("src/app/(app)/parametres/page.tsx", "utf8");
@@ -26,12 +31,66 @@ describe("Worldwide geographic address integration", () => {
     expect(signup).not.toContain('value={phoneCountry} onChange');
   });
 
-  it("reuses the shared selector for customer create/edit and company settings addresses", () => {
-    expect(clients).toContain('<GeographicAddressFields addressName="address"');
-    expect(client).toContain('<GeographicAddressFields addressName="address"');
+  it("uses isolated address controls for scoped business forms and preserves out-of-scope settings", () => {
+    expect(clients).toContain('<ScopedBusinessAddressFields addressName="address"');
+    expect(client).toContain('<ScopedBusinessAddressFields addressName="address"');
     expect(settings).toContain('<GeographicAddressFields addressName="address"');
     expect(fields).toContain('name={addressName} value={combinedAddress}');
     expect(fields).toContain("defaultAddress");
+    expect(scopedFields).toContain("Quartier");
+    expect(scopedFields).toContain("Adresse détaillée");
+    expect(scopedFields).toContain("Rue : Besarety, Bâtiment : Immeuble Trimobe, Repère");
+    expect(suppliers).toContain('<ScopedBusinessAddressFields addressName="address"');
+    expect(payroll).toContain('<ScopedBusinessAddressFields addressName="employee_address"');
+    expect(bankFields).toContain('<ScopedBusinessAddressFields addressName="bank_address"');
+    expect(treasury).toContain('address:field("bank_address")');
+    expect(readFileSync("supabase/migrations/20261202110000_employee_business_address.sql", "utf8")).toContain("add column if not exists address text");
+  });
+
+  it("persists SMIE country, region and locality on create, edit and duplicate", () => {
+    const smie = readFileSync("src/components/smie-partner-fields.tsx", "utf8");
+    const payrollSettings = readFileSync("src/app/(app)/paie/parametres/page.tsx", "utf8");
+    const migration = readFileSync("supabase/migrations/20261202130000_payroll_rule_sets_smie_geography.sql", "utf8");
+    expect(smie).toContain('countryName="smie_country_iso2"');
+    expect(smie).toContain('regionName="smie_region_name"');
+    expect(smie).toContain('localityName="smie_locality_name"');
+    expect(smie).toContain("defaultRegion={defaultRegion || \"\"}");
+    expect(smie).toContain("defaultCountry={defaultCountry || \"MG\"}");
+    expect(payrollSettings).toContain("defaultRegion={r.smie_region_name||\"\"}");
+    expect(payrollSettings).toContain("defaultLocality={r.smie_locality_name||\"\"}");
+    expect(payrollSettings).toContain("smie_country_iso2:2");
+    expect(payrollSettings).toContain("smie_region_name:120");
+    expect(payrollSettings).toContain("smie_locality_name:160");
+    expect(payrollSettings).toContain("!/^\\d{4}-\\d{2}-\\d{2}$/");
+    expect(payrollSettings).toContain('"smie_country_iso2","smie_region_name","smie_locality_name"');
+    expect(migration).toContain("add column if not exists smie_country_iso2 text");
+    expect(migration).toContain("add column if not exists smie_region_name text");
+    expect(migration).toContain("add column if not exists smie_locality_name text");
+  });
+
+  it("keeps geography dropdowns vertical and exposes all locality types without mandatory search", () => {
+    const localityCatalog = readFileSync("src/lib/geo/madagascar-localities.ts", "utf8");
+    const localityTests = readFileSync("src/lib/geo/madagascar-localities.test.ts", "utf8");
+    const scoped = readFileSync("src/components/scoped-business-address-fields.tsx", "utf8");
+    const styles = readFileSync("src/app/globals.css", "utf8");
+    const localityRoute = readFileSync("src/app/api/localities/suggest/route.ts", "utf8");
+    expect(localityCatalog).toContain('if (!q || placeName.includes(q))');
+    expect(localityCatalog).toContain("limit = Number.MAX_SAFE_INTEGER");
+    expect(localityRoute).toContain("suggestMadagascarLocalities(regionCode, query)");
+    expect(localityRoute).not.toContain("suggestMadagascarLocalities(regionCode, query, 5000)");
+    expect(styles).not.toContain("\\n\\n/* Final shared picker constraints");
+    expect(fields).toContain("suggestions.map(item=>");
+    expect(fields).not.toContain('suggestions.filter(item=>item.type==="city" || item.type==="commune")');
+    expect(scoped).toContain("suggestions.map((item, index) => (");
+    expect(scoped).not.toContain('suggestions.filter(item => !item.type || item.type === "city" || item.type === "commune")');
+    expect(wizard).toContain('onFocus={()=>setLocalityOpen(true)}');
+    expect(wizard).toContain('style={{ position: "relative", minWidth: 0 }}');
+    expect(fields).toContain('style={{ position: "relative", minWidth: 0 }}');
+    expect(styles).toContain("overflow-x: hidden");
+    expect(styles).toContain("overflow-y: auto");
+    expect(styles).toContain("touch-action: pan-y");
+    expect(styles).toContain("overscroll-behavior-x: none");
+    expect(localityTests).toContain("returns the complete catalogue for every one of the 24 regions");
   });
 
   it("loads country-specific regions and searches localities constrained to country and region", () => {
@@ -39,6 +98,11 @@ describe("Worldwide geographic address integration", () => {
     expect(wizard).toContain('new URLSearchParams({kind:"cities",country:details.country,region:details.regionCode');
     expect(wizard).toContain('details.country==="MG"?"/api/localities/suggest":"/api/geography"');
     expect(fields).toContain('new URLSearchParams({ kind: "cities", country, region');
+    expect(scopedFields).toContain('/api/geography?kind=countries');
+    expect(scopedFields).toContain('/api/geography?kind=regions&country=');
+    expect(scopedFields).toContain('new URLSearchParams({ kind: "cities", country, region, q: locality })');
+    expect(scopedFields).toContain('Quartier : ');
+    expect(scopedFields).toContain('Adresse détaillée : ');
     expect(fields).toContain('if (!localityOpen) { setSuggestions([]); setLoading(false); return; }');
     expect(fields).not.toContain('localityQuery.trim().length === 1');
     expect(wizard).toContain('const [localityOpen,setLocalityOpen] = useState(false);');
@@ -65,6 +129,8 @@ describe("Worldwide geographic address integration", () => {
     expect(catalog).toContain("cities-${code}.json.gz");
     expect(geographyRoute).toContain("getGeoNamesCities(country)");
     expect(geographyRoute).toContain("place.admin1Code === regionCode");
+    expect(geographyRoute).toContain("normalize(matchingRegion?.name || selectedRegion)");
+    expect(geographyRoute).toContain("getCities(country, bundledRegionName)");
     expect(localityRoute).toContain('getGeoNamesCities("MG")');
     expect(geographyRoute).not.toContain("geocoding-api.open-meteo.com");
     expect(localityRoute).not.toContain("geocoding-api.open-meteo.com");
@@ -102,6 +168,7 @@ describe("Worldwide geographic address integration", () => {
   it("accepts ISO country codes and free-text regional subdivisions for company onboarding", () => {
     expect(schema).toContain('country: z.string().regex(/^[A-Z]{2}$/,');
     expect(schema).toContain('regionCode: z.string().trim().min(1).max(120');
+    expect(schema).toContain('neighborhood: z.string().trim().max(160).default("")');
     expect(action).toContain('input.country === "MG" ? resolveLocality(input.localityRef, input.regionCode) : null');
     expect(migration).toContain("v_country !~ '^[A-Z]{2}$'");
     expect(migration).toContain("length(v_region) not between 1 and 120");
@@ -134,7 +201,7 @@ describe("Worldwide geographic address integration", () => {
   });
 
   it("stores the selected country, region and locality in the company address", () => {
-    expect(wizard).toContain('address: [details.address, details.localityName');
+    expect(wizard).toContain('address: [details.neighborhood ? "Quartier : " + details.neighborhood');
     expect(wizard).toContain('new Intl.DisplayNames(["fr"],{type:"region"}).of(details.country)');
   });
 });

@@ -19,6 +19,26 @@ describe("Madagascar national locality suggestions", () => {
     expect(new Set(supplemental.map(row => row[2])).size).toBe(24);
   });
 
+  it("returns the complete catalogue for every one of the 24 regions", () => {
+    const legacy = entries as [string, string, string, string][];
+    const supplemental = supplementalEntries as [string, string, string][];
+    for (const region of REGISTRATION_REGIONS) {
+      const regionalLegacy = legacy.filter(row => row[3] === region.code);
+      const regionalSupplemental = supplemental.filter(row => row[2] === region.code);
+      const normalize = (value: string) => value.normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[-']/g, " ")
+        .replace(/\s+/g, " ").trim();
+      const knownCommunes = new Set(regionalLegacy.map(row => normalize(row[1] + "|" + row[2])));
+      const additionalCommunes = regionalSupplemental.filter(row =>
+        !knownCommunes.has(normalize(row[0] + "|" + row[1]))
+      ).length;
+      const expected = regionalLegacy.length + knownCommunes.size + additionalCommunes;
+      const actual = suggestMadagascarLocalities(region.code, "");
+      expect(actual).toHaveLength(expected);
+      expect(actual.every(item => resolveLocality(item.ref, region.code)?.name === item.name)).toBe(true);
+    }
+  });
+
   it("finds Ambahikily in Morombe without redirecting to Toliara", () => {
     const options = suggestMadagascarLocalities("908","Ambahikily",20);
     const result = options.find(x => x.name === "Ambahikily" && x.district === "Morombe");
@@ -37,23 +57,27 @@ describe("Madagascar national locality suggestions", () => {
     expect(resolveLocality("f:9999999","908")).toBeNull();
     expect(suggestMadagascarLocalities("000","Ambahikily")).toEqual([]);
   });
-  it("shows communes immediately for a selected region without a search query", () => {
-    const options = suggestMadagascarLocalities("908", "", 20);
-    expect(options.length).toBeGreaterThan(0);
-    expect(options.every(item => item.type === "commune")).toBe(true);
-    expect(options.every(item => item.ref.startsWith("c:"))).toBe(true);
-    expect(suggestMadagascarLocalities("916", "", 20).every(item => item.district !== "Atsimo-Andrefana")).toBe(true);
+  it("exposes every commune and fokontany immediately without requiring a search", () => {
+    const options = suggestMadagascarLocalities("908", "");
+    expect(options.length).toBeGreaterThan(1000);
+    expect(options.some(item => item.type === "fokontany")).toBe(true);
+    expect(options.some(item => item.type === "commune")).toBe(true);
+    expect(options.every(item => resolveLocality(item.ref, "908")?.name === item.name)).toBe(true);
+    expect(suggestMadagascarLocalities("916", "").every(item => item.district !== "Atsimo-Andrefana")).toBe(true);
   });
-  it("sorts initial commune suggestions alphabetically and deterministically", () => {
-    const options = suggestMadagascarLocalities("908", "", 20);
-    const names = options.map(item => item.name);
-    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, "fr")));
+  it("orders the complete initial locality catalogue deterministically by option class", () => {
+    const options = suggestMadagascarLocalities("908", "");
+    expect(options).toEqual(suggestMadagascarLocalities("908", ""));
+    const firstFokontany = options.findIndex(item => item.type === "fokontany");
+    expect(firstFokontany).toBeGreaterThan(0);
+    expect(options.slice(0, firstFokontany).every(item => item.type === "commune")).toBe(true);
+    expect(options.slice(firstFokontany).every(item => item.type === "fokontany")).toBe(true);
   });
-  it("handles accents, one-character searches and bounded initial commune browsing", () => {
-    const initial = suggestMadagascarLocalities("908", "", 30);
-    expect(initial.length).toBeGreaterThan(0);
-    expect(initial.length).toBeLessThanOrEqual(30);
-    expect(initial.every(x => x.type === "commune")).toBe(true);
+  it("handles accents, one-character searches and complete regional browsing", () => {
+    const initial = suggestMadagascarLocalities("908", "");
+    expect(initial.length).toBeGreaterThan(1000);
+    expect(initial.length).toBeLessThan(5000);
+    expect(initial.some(x => x.type === "fokontany")).toBe(true);
     const oneCharacterMatches = suggestMadagascarLocalities("908", "a", 20);
     expect(oneCharacterMatches.length).toBeGreaterThan(0);
     expect(oneCharacterMatches.every(x => x.type === "commune" || x.type === "fokontany")).toBe(true);

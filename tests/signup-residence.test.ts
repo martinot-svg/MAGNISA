@@ -23,7 +23,9 @@ describe("MAGNISA international residence", () => {
     expect(geographyApi).toContain("place.admin1Code === regionCode");
 
     // Catalogue bundled en dernier recours.
-    expect(geographyApi).toContain("getCities(country, regionName)");
+    expect(geographyApi).toContain("getCities(country, bundledRegionName)");
+    expect(geographyApi).toContain("bundledRegionName = matchingBundledRegion || regionName");
+    expect(geographyApi).toContain("normalize(name) === normalize(matchingRegion?.name || selectedRegion)");
 
     // Cas Madagascar résolu via REGISTRATION_REGIONS.
     expect(geographyApi).toContain('country === "MG"');
@@ -34,7 +36,9 @@ describe("MAGNISA international residence", () => {
     expect(geographyApi).not.toContain("geocoding-api.open-meteo.com");
     expect(geographyApi).not.toContain("await fetch(");
     expect(geographyApi).toContain("getGeoNamesCities(country)");
-    expect(geographyApi).toContain("getCities(country, regionName)");
+    expect(geographyApi).toContain("getCities(country, bundledRegionName)");
+    expect(geographyApi).toContain("bundledRegionName = matchingBundledRegion || regionName");
+    expect(geographyApi).toContain("normalize(name) === normalize(matchingRegion?.name || selectedRegion)");
   });
 
   it("supplements Madagascar localities with worldwide city suggestions and keeps country/region filters", () => {
@@ -43,7 +47,8 @@ describe("MAGNISA international residence", () => {
     expect(madagascarLocalityApi).toContain("normalize(place.admin1Name) !== normalize(region.name)");
 
     // Catalogue local malgache.
-    expect(madagascarLocalityApi).toContain("suggestMadagascarLocalities(regionCode, query, 30)");
+    expect(madagascarLocalityApi).toContain("suggestMadagascarLocalities(regionCode, query)");
+    expect(madagascarLocalityApi).not.toContain("suggestMadagascarLocalities(regionCode, query, 5000)");
 
     // Le catalogue malgache et GeoNames sont locaux : aucun appel réseau.
     expect(madagascarLocalityApi).not.toContain("geocoding-api.open-meteo.com");
@@ -72,11 +77,13 @@ describe("MAGNISA international residence", () => {
     expect(geographyApi).not.toContain("if (!selectedRegion || query.length < 2)");
     const catalogue = readFileSync("src/lib/geo/madagascar-localities.ts", "utf8");
     expect(catalogue).toContain("if (!q || communeName.includes(q))");
+    expect(catalogue).toContain("limit = Number.MAX_SAFE_INTEGER");
     expect(signup).toContain("Aucune ville ou commune trouvée pour cette région.");
   });
 
   it("allows one-character partial locality searches after the initial list", () => {
-    expect(madagascarLocalityApi).toContain("suggestMadagascarLocalities(regionCode, query, 30)");
+    expect(madagascarLocalityApi).toContain("suggestMadagascarLocalities(regionCode, query)");
+    expect(madagascarLocalityApi).not.toContain("suggestMadagascarLocalities(regionCode, query, 5000)");
     expect(geographyApi).toContain("(needle && !normalize(place.name).includes(needle))");
   });
 

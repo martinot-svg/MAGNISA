@@ -178,7 +178,7 @@ export function GeographicAddressFields({
       </div>}
       {!addressName && <input type="hidden" name={regionName} value={selectedRegionName} />}
     </div>
-    <div className="field">
+    <div className="field" style={{ position: "relative", minWidth: 0 }}>
       <label htmlFor={addressName ? "geo-address-locality" : "geo-locality"}>Ville / Localité</label>
       <input id={addressName ? "geo-address-locality" : "geo-locality"} name={addressName ? undefined : localityName} value={locality} required disabled={disabled} minLength={2} maxLength={160}
         placeholder="Saisir ou rechercher une ville"
@@ -187,7 +187,7 @@ export function GeographicAddressFields({
       {localityOpen && <div className="signup-country-menu signup-locality-menu">
         {loading && <small role="status">Recherche en cours…</small>}
         <div className="signup-country-options">
-          {suggestions.filter(item=>item.type==="city" || item.type==="commune").map(item=>
+          {suggestions.map(item=>
             <button type="button" key={item.ref} onClick={()=>{setLocality(item.name);setLocalityQuery("");setLocalityOpen(false);}}>
               <strong>{item.name}</strong><span>{item.district}</span>
             </button>)}

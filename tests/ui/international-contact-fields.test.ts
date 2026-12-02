@@ -38,7 +38,7 @@ describe("shared international contact fields", () => {
     expect(address).toContain("onBlurCapture={event =>");
     expect(clients).toContain("<ResidenceCountryProvider initialCountry=\"MG\">");
     expect(settings).toContain("<ResidenceCountryProvider initialCountry=\"MG\">");
-    expect(smie).toContain("<ResidenceCountryProvider initialCountry=\"MG\">");
+    expect(smie).toContain("return <ResidenceCountryProvider initialCountry={defaultCountry || \"MG\"}>");
     expect(wizard).toContain("countryCode={details.country}");
   });
 

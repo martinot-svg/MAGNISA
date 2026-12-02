@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { ScopedBusinessAddressFields } from "@/components/scoped-business-address-fields";
 type Type = "bank" | "cash" | "mobile_money" | "cheque_clearing";
 const types: {value: Type; label:string; description:string}[] = [
  {value:"bank",label:"Banque",description:"Comptes bancaires"},
@@ -53,6 +54,7 @@ export function FinancialAccountCreationFields() {
     <div className="field"><label>Titulaire du compte *</label><input name="holder" value={holder} onChange={e=>setHolder(e.target.value)} required/></div>
     <div className="field"><label>Numéro du compte *</label><input name="account_number" value={accountNumber} onChange={e=>setAccountNumber(e.target.value)} required/></div>
     <div className="field"><label>Agence bancaire</label><input name="branch"/></div>
+    <ScopedBusinessAddressFields addressName="bank_address" defaultCountry="MG" required={false}/>
     <div className="field"><label>RIB / IBAN (facultatif)</label><input name="rib"/></div>
    </> : type==="cash" ? <>
     <div className="field"><label>Nom de la caisse *</label><input name="name" value={name} onChange={e=>setName(e.target.value)} required/></div>
