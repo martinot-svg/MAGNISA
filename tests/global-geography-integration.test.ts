@@ -55,8 +55,6 @@ describe("Worldwide geographic address integration", () => {
     expect(builder).toContain("admin1CodesASCII.txt");
     expect(builder).toContain("latitude: Number(latitude)");
     expect(builder).toContain("longitude: Number(longitude)");
-    expect(builder).toContain("latitude: Number(latitude)");
-    expect(builder).toContain("longitude: Number(longitude)");
     expect(builder).toContain("CC BY 4.0");
     expect(catalog).toContain("cities-${code}.json.gz");
     expect(geographyRoute).toContain("getGeoNamesCities(country)");
@@ -72,8 +70,8 @@ describe("Worldwide geographic address integration", () => {
     const audit = readFileSync("scripts/geo/audit-country-catalogues.mjs", "utf8");
     expect(builder).toContain("latitude: Number(latitude)");
     expect(builder).toContain("longitude: Number(longitude)");
-    expect(catalog).toContain("latitude: number");
-    expect(catalog).toContain("longitude: number");
+    expect(catalog).toContain("latitude?: number");
+    expect(catalog).toContain("longitude?: number");
     expect(audit).toContain("latitude: city.latitude");
     expect(audit).toContain("longitude: city.longitude");
     expect(audit).toContain("auditVersion: 4");
