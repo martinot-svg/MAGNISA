@@ -551,7 +551,8 @@
 }
 .geo-dropdown-list > button:hover {
   background: #f0f4ff;
-}\n
+}
+
 /* Final shared picker constraints: keep menus within their field and allow
    vertical browsing only, with long labels wrapping instead of widening UI. */
 .signup-country-menu,
