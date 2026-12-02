@@ -60,18 +60,17 @@ for (const line of cityText.split(/\r?\n/)) {
   const [id, name, , , , , featureClass, featureCode, countryCode, , admin1Code, admin2Code, , , population] = fields;
   const country = (countryCode || "").toUpperCase();
   if (!/^([A-Z]{2})$/.test(country) || featureClass !== "P" ||
-      !featureCode?.startsWith("PPL") || featureCode === "PPLX" || !name || !admin1Code) continue;
+      !featureCode?.startsWith("PPL") || featureCode === "PPLX" || !name) continue;
   const uniqueKey = country + ":" + id;
   if (seen.has(uniqueKey)) continue;
   seen.add(uniqueKey);
-  const admin1Name = admin1Names.get(country + "." + admin1Code);
-  if (!admin1Name) continue;
+  const admin1Name = admin1Code ? admin1Names.get(country + "." + admin1Code) : undefined;
   if (!citiesByCountry.has(country)) citiesByCountry.set(country, []);
   citiesByCountry.get(country).push({
     id: Number(id),
     name,
     admin1Code,
-    admin1Name,
+    admin1Name: admin1Name || "",
     admin2Code: admin2Code || "",
     population: Number(population) || 0,
     featureCode,
