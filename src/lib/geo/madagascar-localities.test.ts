@@ -23,8 +23,16 @@ describe("Madagascar national locality suggestions", () => {
     const legacy = entries as [string, string, string, string][];
     const supplemental = supplementalEntries as [string, string, string][];
     for (const region of REGISTRATION_REGIONS) {
-      const expected = legacy.filter(row => row[3] === region.code).length +
-        supplemental.filter(row => row[2] === region.code).length;
+      const regionalLegacy = legacy.filter(row => row[3] === region.code);
+      const regionalSupplemental = supplemental.filter(row => row[2] === region.code);
+      const normalize = (value: string) => value.normalize("NFD")
+        .replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[-']/g, " ")
+        .replace(/\\s+/g, " ").trim();
+      const knownCommunes = new Set(regionalLegacy.map(row => normalize(row[1] + "|" + row[2])));
+      const additionalCommunes = regionalSupplemental.filter(row =>
+        !knownCommunes.has(normalize(row[0] + "|" + row[1]))
+      ).length;
+      const expected = regionalLegacy.length + knownCommunes.size + additionalCommunes;
       const actual = suggestMadagascarLocalities(region.code, "", 5000);
       expect(actual).toHaveLength(expected);
       expect(actual.every(item => resolveLocality(item.ref, region.code)?.name === item.name)).toBe(true);
@@ -53,9 +61,10 @@ describe("Madagascar national locality suggestions", () => {
     const options = suggestMadagascarLocalities("908", "", 5000);
     const legacy = entries as [string, string, string, string][];
     const supplemental = supplementalEntries as [string, string, string][];
-    const expectedLegacy = legacy.filter(row => row[3] === "908").length;
-    const expectedSupplemental = supplemental.filter(row => row[2] === "908").length;
-    expect(options.length).toBe(expectedLegacy + expectedSupplemental);
+    const regionalLegacy = legacy.filter(row => row[3] === "908");
+    const knownCommunes = new Set(regionalLegacy.map(row => row[1] + "|" + row[2]));
+    const additionalCommunes = supplemental.filter(row => row[2] === "908" && !knownCommunes.has(row[0] + "|" + row[1])).length;
+    expect(options.length).toBe(regionalLegacy.length + knownCommunes.size + additionalCommunes);
     expect(options.some(item => item.type === "fokontany")).toBe(true);
     expect(options.some(item => item.type === "commune")).toBe(true);
     expect(options.every(item => resolveLocality(item.ref, "908")?.name === item.name)).toBe(true);
