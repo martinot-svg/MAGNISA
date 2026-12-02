@@ -47,7 +47,7 @@ export function resolveLocality(ref: string, regionCode: string): LocalitySugges
   };
 }
 
-export function suggestMadagascarLocalities(regionCode: string, query: string, limit = 12): LocalitySuggestion[] {
+export function suggestMadagascarLocalities(regionCode: string, query: string, limit = Number.MAX_SAFE_INTEGER): LocalitySuggestion[] {
   if (!REGISTRATION_REGIONS.some(r => r.code === regionCode)) return [];
   const q = normalize(query.slice(0, 80));
   const matches: Array<{ value: LocalitySuggestion; rank: number }> = [];
