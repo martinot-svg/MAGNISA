@@ -10,6 +10,24 @@ describe("GET /api/localities/suggest", () => {
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({ results: [], coverage: false });
   });
+
+  it("lists communes before fokontany and GeoNames cities", async () => {
+    const request = new NextRequest("http://localhost/api/localities/suggest?region=904");
+    const response = await GET(request);
+    const body = await response.json();
+    const priorities = body.results.map((item: { type: "commune" | "fokontany" | "city" }) => ({
+      commune: 0,
+      fokontany: 1,
+      city: 2,
+    })[item.type]);
+
+    expect(response.status).toBe(200);
+    expect(priorities.length).toBeGreaterThan(0);
+    expect(priorities).toEqual([...priorities].sort((a: number, b: number) => a - b));
+    expect(body.results.some((item: { type: string }) => item.type === "commune")).toBe(true);
+    expect(body.results.some((item: { type: string }) => item.type === "fokontany")).toBe(true);
+  });
+
   it("preserves same-named localities when they belong to different districts", async () => {
     const request = new NextRequest("http://localhost/api/localities/suggest?region=904&q=Fiadanana");
     const response = await GET(request);

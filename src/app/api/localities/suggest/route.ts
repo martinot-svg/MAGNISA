@@ -17,6 +17,12 @@ const normalize = (value: string) => value.normalize("NFD")
 const localityKey = (name: string, district: string) =>
   `${normalize(name)}|${normalize(district)}`;
 
+const localityTypePriority: Record<"commune" | "fokontany" | "city", number> = {
+  commune: 0,
+  fokontany: 1,
+  city: 2,
+};
+
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
   const regionCode = (params.get("region") || "").trim();
@@ -63,7 +69,10 @@ export async function GET(request: NextRequest) {
   }
 
   return NextResponse.json({
-    results: Array.from(results.values()).sort((a, b) => a.name.localeCompare(b.name, "fr") || a.district.localeCompare(b.district, "fr")),
+    results: Array.from(results.values()).sort((a, b) =>
+      localityTypePriority[a.type] - localityTypePriority[b.type] ||
+      a.name.localeCompare(b.name, "fr") ||
+      a.district.localeCompare(b.district, "fr")),
     coverage: true,
   }, {
     headers: { "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400" },
