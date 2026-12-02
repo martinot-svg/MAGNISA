@@ -36,7 +36,7 @@ describe("MAGNISA signup progression", () => {
     expect(source).toContain('selectedPhoneCountry?.dialCode === "1" ? "Aucun préfixe mobile distinct" : "—"');
     expect(source).toContain('disabled={!selectedPhoneCountry?.mobilePattern}');
     expect(source).toContain("phonePrefixOptions.map(prefix");
-    expect(source).toContain("setPhonePrefix(getSignupPhonePrefixes(nextCountry)[0] || \"\")");
+    expect(source).toContain("setPhonePrefix(getSignupPhonePrefixes(country)[0] || \"\")");
     expect(source).toContain("phonePrefixOptions.length === 0");
     expect(source).toContain('getSignupPhoneDialCode(residenceCountry)');
     expect(source).not.toContain('Pays du numéro');
