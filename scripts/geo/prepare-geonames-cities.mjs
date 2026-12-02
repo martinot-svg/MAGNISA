@@ -2,14 +2,24 @@ import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import { gzipSync } from "node:zlib";
 import { unzipSync } from "fflate";
 import { join } from "node:path";
+import { getCountries } from "countrycitystatejson";
 
 const outputDir = join(process.cwd(), "src/lib/geo/geonames");
+const countryCodes = [...new Set(getCountries()
+  .map(country => country.shortName)
+  .filter(code => /^[A-Z]{2}$/.test(code || "")))].sort();
+
 if (!process.argv.includes("--refresh")) {
   try {
     const manifest = JSON.parse(await readFile(join(outputDir, "manifest.json"), "utf8"));
     await access(join(outputDir, "regions.json.gz"));
-    if (manifest.cityCount > 0) {
-      console.log(`Using existing GeoNames catalogue: ${manifest.cityCount} places across ${manifest.countryCount} countries.`);
+    const catalogueFiles = await Promise.all(countryCodes.map(country =>
+      access(join(outputDir, `cities-${country}.json.gz`)).then(() => true, () => false)
+    ));
+    const cataloguesComplete = manifest.cityCatalogueFileCount === countryCodes.length &&
+      catalogueFiles.every(Boolean);
+    if (cataloguesComplete) {
+      console.log(`Using existing GeoNames catalogue: ${manifest.cityCount} places across ${manifest.countryCount} countries (${manifest.cityCatalogueFileCount} country catalogues).`);
       process.exit(0);
     }
   } catch {
@@ -105,7 +115,11 @@ for (const line of cityText.split(/\r?\n/)) {
 
 await mkdir(outputDir, { recursive: true });
 let totalCities = 0;
-for (const [country, cities] of citiesByCountry) {
+// Emit an explicit catalogue for every ISO country, including [] when the
+// cities500 source contains no qualifying populated place for that country.
+// This distinguishes a verified empty result from a missing generated file.
+for (const country of countryCodes) {
+  const cities = citiesByCountry.get(country) || [];
   cities.sort((a, b) => a.name.localeCompare(b.name, "en") || b.population - a.population);
   totalCities += cities.length;
   await writeFile(join(outputDir, `cities-${country}.json.gz`), gzipSync(Buffer.from(JSON.stringify(cities))));
@@ -121,6 +135,7 @@ await writeFile(join(outputDir, "manifest.json"), JSON.stringify({
   dataset: "cities500",
   generatedAt: new Date().toISOString(),
   countryCount: citiesByCountry.size,
+  cityCatalogueFileCount: countryCodes.length,
   cityCount: totalCities,
   license: "CC BY 4.0",
   attribution: "GeoNames (https://www.geonames.org/)",
