@@ -19,6 +19,18 @@ describe("Madagascar national locality suggestions", () => {
     expect(new Set(supplemental.map(row => row[2])).size).toBe(24);
   });
 
+  it("returns the complete catalogue for every one of the 24 regions", () => {
+    const legacy = entries as [string, string, string, string][];
+    const supplemental = supplementalEntries as [string, string, string][];
+    for (const region of REGISTRATION_REGIONS) {
+      const expected = legacy.filter(row => row[3] === region.code).length +
+        supplemental.filter(row => row[2] === region.code).length;
+      const actual = suggestMadagascarLocalities(region.code, "", 5000);
+      expect(actual).toHaveLength(expected);
+      expect(actual.every(item => resolveLocality(item.ref, region.code)?.name === item.name)).toBe(true);
+    }
+  });
+
   it("finds Ambahikily in Morombe without redirecting to Toliara", () => {
     const options = suggestMadagascarLocalities("908","Ambahikily",20);
     const result = options.find(x => x.name === "Ambahikily" && x.district === "Morombe");
