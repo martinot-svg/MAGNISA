@@ -65,9 +65,11 @@ export function suggestMadagascarLocalities(regionCode: string, query: string, l
       });
     }
     const placeName = normalize(name);
-    if (q && placeName.includes(q)) matches.push({
+    // An empty query means browse the complete regional catalogue, not just
+    // communes. Search is an optional filter over the same complete dataset.
+    if (!q || placeName.includes(q)) matches.push({
       value: { ref: "f:" + index, name, commune, district, type: "fokontany" },
-      rank: placeName === q ? 0 : placeName.startsWith(q) ? 2 : 4,
+      rank: !q ? 2 : placeName === q ? 0 : placeName.startsWith(q) ? 2 : 4,
     });
   });
 
@@ -86,5 +88,5 @@ export function suggestMadagascarLocalities(regionCode: string, query: string, l
   matches.sort((a, b) => a.rank - b.rank ||
     a.value.name.localeCompare(b.value.name, "fr") ||
     a.value.district.localeCompare(b.value.district, "fr"));
-  return matches.slice(0, Math.max(1, Math.min(limit, 5000))).map(row => row.value);
+  return matches.slice(0, Math.max(1, Math.floor(limit))).map(row => row.value);
 }
