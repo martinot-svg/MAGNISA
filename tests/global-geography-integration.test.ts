@@ -116,6 +116,19 @@ describe("Worldwide geographic address integration", () => {
     expect(geographyAudit).toContain("auditVersion: 4");
   });
 
+  it("documents why the remaining admin1 references are not automatically remapped", () => {
+    expect(geographyAudit).toContain("geoNamesAdmin1ReferenceReviewNotes");
+    expect(geographyAudit).toContain("candidate_region_not_proven_for_exact_locality");
+    expect(geographyAudit).toContain("territorial_status_requires_explicit_country_policy");
+    expect(geographyAudit).toContain("legacy_code_not_equivalent_to_current_parish_catalogue");
+    expect(geographyAudit).toContain("legacy_cdc_codes_not_verified_against_current_locality_boundaries");
+    expect(geographyAudit).toContain("countriesWithDocumentedAdmin1ReviewNotes");
+    expect(geographyAudit).toContain("auditVersion: 5");
+    expect(geographyAudit).toContain("https://www.gouv.ci/doc/");
+    expect(geographyAudit).toContain("https://www.cdc.gov.sg/about-us/five-districts/");
+    expect(geographyAudit).toContain("https://www.ura.gov.sg/land-planning/master-plan/master-plan-2025/regional-plans/");
+  });
+
   it("stores the selected country, region and locality in the company address", () => {
     expect(wizard).toContain('address: [details.address, details.localityName');
     expect(wizard).toContain('new Intl.DisplayNames(["fr"],{type:"region"}).of(details.country)');
