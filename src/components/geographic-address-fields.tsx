@@ -137,7 +137,10 @@ export function GeographicAddressFields({
     return () => { clearTimeout(timer); controller.abort(); };
   }, [country, region, localityOpen, localityQuery]);
 
-  return <div className="form">
+  return <div className="form" onFocusCapture={event => {
+    const target = event.target as HTMLElement;
+    if (!target.closest(".signup-locality-menu")) setLocalityOpen(false);
+  }}>
     <div className="field">
       <label htmlFor={addressName ? "geo-address-country" : "geo-country"}>Pays</label>
       <select id={addressName ? "geo-address-country" : "geo-country"} name={addressName ? undefined : countryName} value={country} required disabled={disabled} onChange={e => {
