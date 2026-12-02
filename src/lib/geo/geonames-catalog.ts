@@ -13,6 +13,8 @@ export type GeoNamesCity = {
   admin2Code: string;
   population: number;
   featureCode: string;
+  admin1SourceCode?: string;
+  admin1OverrideSource?: string;
 };
 
 let regionsCache: Record<string, GeoNamesRegion[]> | null | undefined;

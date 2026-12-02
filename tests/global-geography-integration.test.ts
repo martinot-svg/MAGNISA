@@ -64,6 +64,22 @@ describe("Worldwide geographic address integration", () => {
     expect(localityRoute).not.toContain("geocoding-api.open-meteo.com");
   });
 
+  it("applies only source-verified remappings for obsolete GeoNames admin1 references", () => {
+    const builder = readFileSync("scripts/geo/prepare-geonames-cities.mjs", "utf8");
+    const audit = readFileSync("scripts/geo/audit-country-catalogues.mjs", "utf8");
+    const catalog = readFileSync("src/lib/geo/geonames-catalog.ts", "utf8");
+    for (const id of ["13608014", "13608505", "11048860", "11048861", "3422683", "179965", "7729812", "787444", "789963", "1566960"]) {
+      expect(builder).toContain(`[${id},`);
+    }
+    expect(builder).toContain("verifiedAdmin1Overrides");
+    expect(builder).toContain("admin1SourceCode: admin1Code || \"\"");
+    expect(builder).toContain("admin1OverrideSource: verifiedOverride.source");
+    expect(builder).toContain("points to missing region");
+    expect(audit).toContain("geoNamesVerifiedAdmin1OverrideDetails");
+    expect(audit).toContain("resolvedAdmin1Code: city.admin1Code");
+    expect(catalog).toContain("admin1OverrideSource?: string");
+  });
+
   it("retains typed GeoNames coordinates for future administrative containment checks", () => {
     const builder = readFileSync("scripts/geo/prepare-geonames-cities.mjs", "utf8");
     const catalog = readFileSync("src/lib/geo/geonames-catalog.ts", "utf8");

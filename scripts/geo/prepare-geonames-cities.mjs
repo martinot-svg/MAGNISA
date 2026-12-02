@@ -21,6 +21,22 @@ const sources = {
   admin1: "https://download.geonames.org/export/dump/admin1CodesASCII.txt",
 };
 
+// Curated, source-verified remappings for GeoNames records that still carry
+// obsolete first-level codes. Keep the original code and evidence on each
+// record so every correction remains auditable. Do not infer from names alone.
+const verifiedAdmin1Overrides = new Map([
+  [13608014, { admin1Code: "CUB", admin1Name: "Cubango", source: "https://minea.gov.ao/media/uploads/Lei_14_24_de_5_de_Setembro_Cubango_1555887991.pdf" }],
+  [13608505, { admin1Code: "CUB", admin1Name: "Cubango", source: "https://c2a.portais.gov.ao/uploads/Lei_14_24_de_5_de_Setembro_Cubango_1555887991.pdf" }],
+  [11048860, { admin1Code: "46", admin1Name: "Amhara", source: "https://www.sciencepublishinggroup.com/article/10.11648/j.ri.20260202.11" }],
+  [11048861, { admin1Code: "46", admin1Name: "Amhara", source: "https://www.anrsbopd.gov.et/wp-content/uploads/2024/11/2015-abstract-data-la-1.pdf" }],
+  [3422683, { admin1Code: "11839534", admin1Name: "Qeqertalik", source: "https://qeqertalik.cowiplan.dk/en/municipal-plan-2025-2037/plans-for-towns-and-settlements/kangaatsiaq/" }],
+  [179965, { admin1Code: "34", admin1Name: "Marsabit", source: "https://maarifa.cog.go.ke/sites/default/files/2026-02/2015-County-Statistical-Abstracts-Marsabit.pdf" }],
+  [7729812, { admin1Code: "10", admin1Name: "Baringo", source: "https://kmhfr.health.go.ke/public/facilities/d83261dd-a428-4127-a671-ef87f0e589e6" }],
+  [787444, { admin1Code: "D7", admin1Name: "Kumanovo", source: "https://ipard.gov.mk/wp-content/uploads/2019/03/Annex-5_List-of-local-administrative-units-eligible-under-Investments-in-rural-public-infrastructure-measure.pdf" }],
+  [789963, { admin1Code: "C9", admin1Name: "Chashka", source: "https://caska.gov.mk/%D0%BE%D1%81%D0%BD%D0%BE%D0%B2%D0%BD%D0%B8-%D0%BF%D0%BE%D0%B4%D0%B0%D1%82%D0%BE%D1%86%D0%B8/" }],
+  [1566960, { admin1Code: "48", admin1Name: "Da Nang City", source: "https://www.vietnamplus.vn/94-don-vi-hanh-chinh-cap-xa-cua-thanh-pho-da-nang-nam-2025-post1045464.vnp" }],
+]);
+
 async function download(url) {
   const response = await fetch(url, { headers: { "user-agent": "MAGNISA-geography-catalogue/1.0" } });
   if (!response.ok) throw new Error(`GeoNames download failed (${response.status}): ${url}`);
@@ -64,15 +80,23 @@ for (const line of cityText.split(/\r?\n/)) {
   const uniqueKey = country + ":" + id;
   if (seen.has(uniqueKey)) continue;
   seen.add(uniqueKey);
-  const admin1Name = admin1Code ? admin1Names.get(country + "." + admin1Code) : undefined;
+  const sourceAdmin1Name = admin1Code ? admin1Names.get(country + "." + admin1Code) : undefined;
+  const verifiedOverride = verifiedAdmin1Overrides.get(Number(id));
+  if (verifiedOverride && !regionsByCountry.get(country)?.some(region => region.code === verifiedOverride.admin1Code)) {
+    throw new Error(`Verified GeoNames admin1 override for ${id} points to missing region ${country}.${verifiedOverride.admin1Code}`);
+  }
   if (!citiesByCountry.has(country)) citiesByCountry.set(country, []);
   citiesByCountry.get(country).push({
     id: Number(id),
     name,
     latitude: Number(latitude),
     longitude: Number(longitude),
-    admin1Code,
-    admin1Name: admin1Name || "",
+    admin1Code: verifiedOverride?.admin1Code || admin1Code,
+    admin1Name: verifiedOverride?.admin1Name || sourceAdmin1Name || "",
+    ...(verifiedOverride ? {
+      admin1SourceCode: admin1Code || "",
+      admin1OverrideSource: verifiedOverride.source,
+    } : {}),
     admin2Code: admin2Code || "",
     population: Number(population) || 0,
     featureCode,
