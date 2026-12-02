@@ -3,6 +3,11 @@ import { describe, expect, it } from "vitest";
 
 describe("Worldwide geographic address integration", () => {
   const fields = readFileSync("src/components/geographic-address-fields.tsx", "utf8");
+  const scopedFields = readFileSync("src/components/scoped-business-address-fields.tsx", "utf8");
+  const suppliers = readFileSync("src/app/(app)/fournisseurs/page.tsx", "utf8");
+  const payroll = readFileSync("src/app/(app)/paie/page.tsx", "utf8");
+  const bankFields = readFileSync("src/components/financial-account-creation-fields.tsx", "utf8");
+  const treasury = readFileSync("src/app/(app)/tresorerie/page.tsx", "utf8");
   const clients = readFileSync("src/app/(app)/clients/page.tsx", "utf8");
   const client = readFileSync("src/app/(app)/clients/[id]/page.tsx", "utf8");
   const settings = readFileSync("src/app/(app)/parametres/page.tsx", "utf8");
@@ -26,12 +31,21 @@ describe("Worldwide geographic address integration", () => {
     expect(signup).not.toContain('value={phoneCountry} onChange');
   });
 
-  it("reuses the shared selector for customer create/edit and company settings addresses", () => {
-    expect(clients).toContain('<GeographicAddressFields addressName="address"');
-    expect(client).toContain('<GeographicAddressFields addressName="address"');
+  it("uses isolated address controls for scoped business forms and preserves out-of-scope settings", () => {
+    expect(clients).toContain('<ScopedBusinessAddressFields addressName="address"');
+    expect(client).toContain('<ScopedBusinessAddressFields addressName="address"');
     expect(settings).toContain('<GeographicAddressFields addressName="address"');
     expect(fields).toContain('name={addressName} value={combinedAddress}');
     expect(fields).toContain("defaultAddress");
+    expect(scopedFields).toContain("Quartier");
+    expect(scopedFields).toContain("Adresse détaillée");
+    expect(scopedFields).toContain("Rue : Besarety, Bâtiment : Immeuble Trimobe, Repère");
+    expect(suppliers).toContain('<ScopedBusinessAddressFields addressName="address"');
+    expect(payroll).toContain('<ScopedBusinessAddressFields addressName="employee_address"');
+    expect(bankFields).toContain('<ScopedBusinessAddressFields addressName="bank_address"');
+    expect(treasury).toContain('address:field("bank_address")');
+    expect(settings).toContain('<GeographicAddressFields addressName="address"');
+    expect(readFileSync("supabase/migrations/20261202110000_employee_business_address.sql", "utf8")).toContain("add column if not exists address text");
   });
 
   it("loads country-specific regions and searches localities constrained to country and region", () => {
@@ -102,6 +116,7 @@ describe("Worldwide geographic address integration", () => {
   it("accepts ISO country codes and free-text regional subdivisions for company onboarding", () => {
     expect(schema).toContain('country: z.string().regex(/^[A-Z]{2}$/,');
     expect(schema).toContain('regionCode: z.string().trim().min(1).max(120');
+    expect(schema).toContain('neighborhood: z.string().trim().max(160).default("")');
     expect(action).toContain('input.country === "MG" ? resolveLocality(input.localityRef, input.regionCode) : null');
     expect(migration).toContain("v_country !~ '^[A-Z]{2}$'");
     expect(migration).toContain("length(v_region) not between 1 and 120");
@@ -134,7 +149,7 @@ describe("Worldwide geographic address integration", () => {
   });
 
   it("stores the selected country, region and locality in the company address", () => {
-    expect(wizard).toContain('address: [details.address, details.localityName');
+    expect(wizard).toContain('address: [details.neighborhood ? "Quartier : " + details.neighborhood');
     expect(wizard).toContain('new Intl.DisplayNames(["fr"],{type:"region"}).of(details.country)');
   });
 });
