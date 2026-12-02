@@ -55,6 +55,10 @@ describe("Worldwide geographic address integration", () => {
     const localityRoute = readFileSync("src/app/api/localities/suggest/route.ts", "utf8");
     expect(builder).toContain("cities500.zip");
     expect(builder).toContain("admin1CodesASCII.txt");
+    expect(builder).toContain('import { getCountries } from "countrycitystatejson"');
+    expect(builder).toContain("const countryCodes = [...new Set(getCountries()");
+    expect(builder).toContain("const cities = citiesByCountry.get(country) || []");
+    expect(builder).toContain("cityCatalogueFileCount: countryCodes.length");
     expect(builder).toContain("latitude: Number(latitude)");
     expect(builder).toContain("longitude: Number(longitude)");
     expect(builder).toContain("CC BY 4.0");
