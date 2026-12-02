@@ -115,7 +115,11 @@ describe("MAGNISA signup progression", () => {
     expect(styles).toContain("flex-direction:column;");
     expect(styles).toContain("box-sizing:border-box;width:100%;min-height:46px;margin:0");
     expect(styles).not.toContain(".signup-country-options{display:grid");
-    expect(styles).not.toContain(".signup-country-options{display:flex");
+    expect(styles).toContain(".signup-country-options{display:flex");
+    expect(styles).toContain("flex-direction:column");
+    expect(styles).toContain("overflow-x:hidden");
+    expect(styles).toContain("overflow-y:auto");
+    expect(styles).toContain("overscroll-behavior-x:none");
   });
 
   it("allows a free-text locality when the catalogue has no matching city or commune", () => {
