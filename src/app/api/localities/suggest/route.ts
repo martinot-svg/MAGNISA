@@ -41,7 +41,7 @@ export async function GET(request: NextRequest) {
   }>();
 
   // Source 1 — Catalogue local malgache (fokontany, communes, villes).
-  for (const item of suggestMadagascarLocalities(regionCode, query, 5000)) {
+  for (const item of suggestMadagascarLocalities(regionCode, query)) {
     results.set(localityKey(item.name, item.district), item);
   }
 
