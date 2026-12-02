@@ -305,7 +305,7 @@ export function CompanyCreationWizard({year}:{year:number}) {
             </div>}
           </div>
         </div>
-        <div className="field"><label htmlFor="co-locality">Ville / Localité *</label>
+        <div className="field" style={{ position: "relative", minWidth: 0 }}><label htmlFor="co-locality">Ville / Localité *</label>
           <input id="co-locality" required minLength={2} maxLength={160} disabled={!details.regionCode}
             value={details.localityName} onFocus={()=>setLocalityOpen(true)}
             onChange={e=>{update("localityName",e.target.value);update("localityRef","");setLocalityOpen(true);}}
