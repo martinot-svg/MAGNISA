@@ -36,10 +36,7 @@ describe("FormDialog server action wrapping", () => {
     const action = vi.fn(async () => {});
     const wrapped = vi.fn(async (data: FormData) => action(data));
     const wrapAction = vi.fn(() => wrapped);
-    const element = createElement(ClientBuilder, {
-      action,
-      children: createElement("form", { action }),
-    });
+    const element = createElement(ClientBuilder, { action }, createElement("form", { action }));
 
     const result = replaceServerActions(element, wrapAction);
     const rendered = result.children[0] as ReactElement<Props & { children: ReactElement }>;
