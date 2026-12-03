@@ -57,3 +57,6 @@
 20261202160000
 # Reviewed additive Orbit automation-task idempotency: nullable FK plus unique index for retry-safe task creation.
 20261202170000
+
+# Reviewed personal budget isolation and organization invitation lifecycle history.
+20261203100000

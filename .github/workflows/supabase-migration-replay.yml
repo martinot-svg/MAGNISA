@@ -93,6 +93,11 @@ jobs:
           psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/organization-invitation-acceptance.sql
           psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/organization-invitation-acceptance-integration.sql
 
+      - name: Verify personal budget session grants and invitation history SQL contract
+        run: |
+          DB_URL=$(supabase status -o env | sed -n 's/^DB_URL=//p' | tr -d '"')
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/personal-budget-and-invitation-history-contract.sql
+
       - name: Verify fiscal rules catalog is closed to direct client access
         run: |
           DB_URL=$(supabase status -o env | sed -n 's/^DB_URL=//p' | tr -d '"')
@@ -398,6 +403,9 @@ jobs:
           TEST_PASSWORD="$(openssl rand -hex 24)"
           echo "::add-mask::$TEST_PASSWORD"
           echo "TEST_PASSWORD=$TEST_PASSWORD" >> "$GITHUB_ENV"
+
+      - name: Verify personal budget session grants, two-user RLS and invitation lifecycle
+        run: node scripts/ci/personal-budget-rls-integration.mjs
 
       - name: Create authenticated local test user
         id: ui_user
