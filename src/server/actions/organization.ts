@@ -39,5 +39,5 @@ export async function selectOrganizationAction(formData: FormData) {
     path: "/",
     maxAge: 60 * 60 * 24 * 365,
   });
-  redirect("/");
+  redirect("/dashboard");
 }
