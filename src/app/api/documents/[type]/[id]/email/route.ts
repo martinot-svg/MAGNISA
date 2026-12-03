@@ -48,7 +48,7 @@ export async function POST(
     const lineTable = isQuote ? "quote_lines" : "invoice_lines";
     const fk = isQuote ? "quote_id" : "invoice_id";
 
-    const [{ data: doc }, { data: lines }, { data: org }, { data: settings }, { data: template }] =
+    const [{ data: doc }, { data: lines }, { data: org }, { data: settings }, { data: template }, { data: snapshot }] =
       await Promise.all([
         supabase
           .from(table)
@@ -80,24 +80,36 @@ export async function POST(
           .eq("is_default", true)
           .limit(1)
           .maybeSingle(),
+        supabase
+          .from("document_appearance_snapshots")
+          .select("appearance")
+          .eq("organization_id", organizationId)
+          .eq("document_type", type)
+          .eq("document_id", id)
+          .maybeSingle(),
       ]);
 
     if (!doc) {
       return NextResponse.json({ error: "Document introuvable." }, { status: 404 });
     }
 
-    const logoUrl = await resolveOrganizationLogoUrl(supabase, settings ?? {});
+    const captured = snapshot?.appearance as { company?: Record<string, any>; template?: Record<string, any> } | undefined;
+    const isFinalized = String(doc.status || "").toLowerCase() !== "draft";
+    const appearance = isFinalized ? captured : undefined;
+    const visual = appearance?.company || settings;
+    // Keep emailed PDFs visually consistent with downloaded PDFs, including legacy snapshots.
+    const logoUrl = await resolveOrganizationLogoUrl(supabase, visual || {}, settings || {});
     const pdfBuffer = await renderPdf({
       type: isQuote ? "DEVIS" : "FACTURE",
       number: doc.number,
-      company: settings?.trade_name || settings?.legal_name || org?.name || "Entreprise",
-      slogan: settings?.slogan,
-      companyAddress: settings?.address,
+      company: visual?.trade_name || visual?.legal_name || org?.name || "Entreprise",
+      slogan: visual?.slogan,
+      companyAddress: visual?.address,
       logoUrl,
-      taxId: settings?.tax_id,
-      statId: settings?.stat_id,
-      registryId: settings?.registry_id,
-      bankDetails: settings?.bank_details,
+      taxId: visual?.tax_id,
+      statId: visual?.stat_id,
+      registryId: visual?.registry_id,
+      bankDetails: visual?.bank_details,
       customer: doc.customers?.name || "Client",
       issueDate: doc.issue_date,
       dueDate: isQuote ? doc.valid_until : doc.due_date,
@@ -116,9 +128,10 @@ export async function POST(
       paidAmount: isQuote ? undefined : Number(doc.paid_amount || 0),
       balanceDue: isQuote ? undefined : Number(doc.balance_due || 0),
       currency: org?.currency || "MGA",
-      paymentTerms: settings?.payment_terms,
-      legalMentions: settings?.legal_mentions,
-      template: template?.configuration || undefined,
+      paymentTerms: visual?.payment_terms,
+      legalMentions: visual?.legal_mentions,
+      theme: visual?.document_theme || undefined,
+      template: appearance ? appearance.template : template?.configuration || undefined,
     });
 
     const { connection, accessToken } = await getGmailAccess(organizationId, user.id);
