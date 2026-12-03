@@ -31,6 +31,7 @@ export type FiscalStatementReadinessInput = {
   notesReady: boolean;
   operatingCashFlowReconciliationReady: boolean;
   pcgPresentationReady: boolean;
+  incomeStatementPresentationReady: boolean;
   assetPresentationReady: boolean;
   passifPresentationReady: boolean;
 };
@@ -45,6 +46,7 @@ export function isFiscalStatementReady(input: FiscalStatementReadinessInput): bo
     && input.notesReady
     && input.operatingCashFlowReconciliationReady
     && input.pcgPresentationReady
+    && input.incomeStatementPresentationReady
     && input.assetPresentationReady
     && input.passifPresentationReady;
 }
@@ -968,7 +970,7 @@ export async function loadFiscalStatements(ctx:any, yearId:string):Promise<Fisca
   // The income-statement mapping is now computed and reconciled independently;
   // the full PCG package remains blocked pending cash-flow, equity and annex controls.
   const pcgPresentationReady=false;
-  const ready=isFiscalStatementReady({isClosed:year.status==="closed",unmapped,unbalancedEntries,unclassifiedCashFlowEntries,cashFlowReconciliationDifference,balanceDifference,notesReady,operatingCashFlowReconciliationReady,pcgPresentationReady,assetPresentationReady:assetPresentationControlsReady,passifPresentationReady});
+  const ready=isFiscalStatementReady({isClosed:year.status==="closed",unmapped,unbalancedEntries,unclassifiedCashFlowEntries,cashFlowReconciliationDifference,balanceDifference,notesReady,operatingCashFlowReconciliationReady,pcgPresentationReady,incomeStatementPresentationReady,assetPresentationReady:assetPresentationControlsReady,passifPresentationReady});
   const notes=[
     "Référentiel comptable : Plan Comptable Général 2005 de Madagascar.",
     "Devise de présentation : "+(org?.currency||"MGA")+".",
