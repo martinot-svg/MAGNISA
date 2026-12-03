@@ -57,7 +57,9 @@ try {
   await page.locator('input[name="email"]').fill(email);
   await page.locator('input[name="password"]').fill(password);
   await page.getByRole("button",{name:"Se connecter"}).click();
-  await page.waitForURL(url=>url.pathname==="/dashboard",{timeout:30000});
+  await page.waitForURL(url=>url.pathname==="/espace-personnel",{timeout:30000});
+  await page.getByRole("button",{name:"Ouvrir cette entreprise"}).first().click();
+  await page.waitForURL(url=>url.pathname==="/dashboard"||url.pathname==="/",{timeout:30000});
   await page.locator('.mg-app[data-mg-hydrated="true"]').waitFor({timeout:20000});
 
   // Discover the real menu: do not assume a role can access optional or disabled modules.
