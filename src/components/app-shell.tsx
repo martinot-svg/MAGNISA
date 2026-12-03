@@ -89,6 +89,19 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
   });
 
   const submodules: Partial<Record<FeatureKey, Array<{ key: string; label: string; href: string; children?: Array<{ key: string; label: string; href: string }> }>>> = {
+    orbit: [
+      { key: "orbit-inbox", label: "Inbox", href: "/orbit/inbox" },
+      { key: "orbit-planner", label: "Planner", href: "/orbit/planner" },
+      { key: "orbit-time", label: "Gestion du temps", href: "/orbit/time" },
+      { key: "orbit-actions", label: "Tâches et actions", href: "/orbit/action" },
+      { key: "magnibox", label: "MAGNIBOX", href: "/orbit/magnibox", children: [
+        { key: "magnibox-messages", label: "Messagerie", href: "/orbit/magnibox/messagerie" },
+        { key: "magnibox-inboxes", label: "Boîtes", href: "/orbit/magnibox/boites" },
+        { key: "magnibox-mail", label: "Courrier", href: "/orbit/magnibox/courrier" },
+        { key: "magnibox-agenda", label: "Agenda", href: "/orbit/magnibox/agenda" },
+        { key: "magnibox-admin", label: "Administration", href: "/orbit/magnibox/administration" },
+      ].filter(child => child.key !== "magnibox-admin" || permissions.has("users.manage")) },
+    ],
     quotes: [{ key: "quote-create", label: "Nouveau devis", href: "/devis/nouveau" }],
     invoices: [{ key: "invoice-create", label: "Nouvelle facture", href: "/factures/nouvelle" }],
     payroll: [
@@ -122,20 +135,7 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
       (!submodulePermission[child.key] || permissions.has(submodulePermission[child.key]))
     ),
   }));
-  const orbitChildren = [
-    { key: "orbit-inbox", label: "Inbox", href: "/orbit/inbox" },
-    { key: "orbit-planner", label: "Planner", href: "/orbit/planner" },
-    { key: "orbit-time", label: "Gestion du temps", href: "/orbit/time" },
-    { key: "orbit-actions", label: "Tâches et actions", href: "/orbit/action" },
-    { key: "magnibox", label: "MAGNIBOX", href: "/orbit/magnibox", children: [
-      { key: "magnibox-messages", label: "Messagerie", href: "/orbit/magnibox/messagerie" },
-      { key: "magnibox-inboxes", label: "Boîtes", href: "/orbit/magnibox/boites" },
-      { key: "magnibox-mail", label: "Courrier", href: "/orbit/magnibox/courrier" },
-      { key: "magnibox-agenda", label: "Agenda", href: "/orbit/magnibox/agenda" },
-      { key: "magnibox-admin", label: "Administration", href: "/orbit/magnibox/administration" },
-    ].filter(child => child.key !== "magnibox-admin" || permissions.has("users.manage")) },
-  ];
-  links.push({ key: "orbit", label: "ORBIT", href: "/orbit", group: "Communication & collaboration", children: orbitChildren });
+
   links.push({
     key: "notifications",
     label: "Notifications",
