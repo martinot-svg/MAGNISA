@@ -28,7 +28,7 @@ async function makeUser(label) {
     });
     if (grant.error) throw grant.error;
   }
-  return { id: created.data.user.id, client };
+  return { id: created.data.user.id, client, sessionId: claims.session_id };
 }
 
 const owner = await makeUser("owner");
@@ -84,6 +84,21 @@ const noGrantInsert = await other.client.from("personal_budget_accounts").insert
   user_id: other.id, name: "No password grant", currency: "MGA", opening_balance: 0,
 });
 if (!noGrantInsert.error) throw new Error("Authenticated user without a session-scoped password grant can write personal budget data.");
+
+const otherGrant = await admin.from("personal_budget_access_grants").insert({
+  user_id: other.id,
+  session_id: other.sessionId,
+  expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+});
+if (otherGrant.error) throw otherGrant.error;
+const stillHiddenAfterGrant = await other.client.from("personal_budget_accounts").select("id").eq("id", accountId);
+if (stillHiddenAfterGrant.error || stillHiddenAfterGrant.data.length !== 0) {
+  throw new Error("A valid personal budget grant must not bypass owner-only RLS.");
+}
+const otherOwnAccount = await other.client.from("personal_budget_accounts").insert({
+  user_id: other.id, name: "Compte personnel distinct", currency: "MGA", opening_balance: 50,
+}).select("id").single();
+if (otherOwnAccount.error || !otherOwnAccount.data) throw otherOwnAccount.error || new Error("Second user cannot access their own budget after password grant.");
 
 const forgedInsert = await other.client.from("personal_budget_accounts").insert({
   user_id: owner.id, name: "Tentative de falsification", currency: "MGA", opening_balance: 0,
