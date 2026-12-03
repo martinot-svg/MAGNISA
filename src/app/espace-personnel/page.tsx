@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/current-org";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isAtLeast18, isValidBirthDate } from "@/lib/auth/majority";
+import { selectOrganizationAction } from "@/server/actions/organization";
 
 async function respondToInvitation(formData: FormData) {
   "use server";
@@ -32,40 +33,67 @@ async function respondToInvitation(formData: FormData) {
   if (error) throw new Error(error.message || "Impossible de répondre à l'invitation.");
 
   revalidatePath("/espace-personnel");
-  if (accept) redirect("/choisir-organisation");
+  revalidatePath("/choisir-organisation");
+  // Accepter une invitation ajoute l'entreprise à la liste, sans l'ouvrir.
+  if (accept) redirect("/espace-personnel");
 }
 
 export default async function PersonalSpace() {
   const { supabase, user } = await requireUser();
   const [{data:profile,error:profileError},{data:memberships,error:membershipsError},{data:invitations,error:invitationsError}] = await Promise.all([
     supabase.from("profiles").select("full_name,username,public_id,email").eq("id",user.id).maybeSingle(),
-    supabase.from("organization_members").select("organization_id,role,status").eq("user_id",user.id).eq("status","active"),
+    supabase.from("organization_members").select("organization_id,role,status,created_at").eq("user_id",user.id).eq("status","active").order("created_at",{ascending:true}),
     (supabase as any).rpc("get_my_organization_invitations"),
   ]);
   if(profileError||membershipsError||invitationsError)throw new Error("Espace personnel indisponible.");
   const pendingInvitations = invitations ?? [];
   const ids=(memberships||[]).map(m=>m.organization_id);
-  const organizationsResult = ids.length ? await supabase.from("organizations")
-    .select("id,name").in("id",ids):null;
+  const organizationsResult = ids.length ? await supabase.from("organizations").select("id,name,currency").in("id",ids) : null;
   if(organizationsResult?.error)throw new Error("Impossible de charger les entreprises.");
-  const companies: Array<{id:string;name:string}> = organizationsResult?.data ?? [];
-  const names=new Map(companies.map(company=>[company.id,company.name]));
-  return <main className="auth authPremium" style={{maxWidth:850,margin:"0 auto"}}>
+  const companies: Array<{id:string;name:string;currency:string}> = organizationsResult?.data ?? [];
+  const names=new Map(companies.map(company=>[company.id,company]));
+  const companyCards=(memberships||[]).map(m=>{
+    const company=names.get(m.organization_id);
+    return {id:m.organization_id,name:company?.name||"Entreprise",currency:company?.currency||"MGA",role:m.role,created:m.role==="owner"};
+  });
+  return <main className="auth authPremium" style={{maxWidth:960,margin:"0 auto"}}>
     <p className="eyebrow">MAGNISA — Compte personnel</p>
-    <h1>Mon espace personnel</h1>
+    <h1>Mon espace MAGNISA</h1>
+    <p className="muted">Ton point d’entrée personnel pour retrouver tes entreprises, tes invitations et tes finances personnelles.</p>
     <div className="card section"><h2>Mon identité</h2>
       <p><strong>{profile?.full_name||"Profil à compléter"}</strong></p>
       <p>@{profile?.username||"à définir"} · {profile?.email||user.email||""}</p>
       <p className="muted">ID MAGNISA : {profile?.public_id||"Attribution en cours"}</p>
-      <p className="muted">Ce compte est indépendant des informations de chaque entreprise.</p>
+      <p className="muted">Ton compte personnel est indépendant des données de chaque entreprise.</p>
     </div>
-    <div className="card section"><h2>Mes entreprises</h2>
-      {!memberships?.length ? <p>Aucune entreprise liée à ton compte pour le moment.</p>:
-        <ul>{memberships.map(m=><li key={m.organization_id}>{names.get(m.organization_id)||"Entreprise"} — {m.role}</li>)}</ul>}
-      <Link href="/creer-entreprise" className="button">Créer une entreprise</Link>
-      {!!memberships?.length && <Link href="/choisir-organisation" className="button">Changer d'entreprise</Link>}
-    </div>
-    <div className="card section" id="invitations"><h2>Mes invitations</h2>
+    <section className="card section" aria-labelledby="personal-companies-title">
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}>
+        <div><h2 id="personal-companies-title">Mes entreprises</h2><p className="muted">Toutes les entreprises sur lesquelles tu disposes d’un accès actif.</p></div>
+        <Link href="/creer-entreprise" className="button primary">+ Créer une entreprise</Link>
+      </div>
+      {!companyCards.length ? <div className="card" style={{padding:20,marginTop:12}}>
+        <p><strong>Aucune entreprise pour le moment.</strong></p>
+        <p className="muted">Tu peux créer ton premier espace professionnel ou consulter tes invitations.</p>
+        <Link href="/espace-personnel#invitations" className="button">Consulter mes invitations</Link>
+      </div> : <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,280px),1fr))",gap:12,marginTop:16}}>
+        {companyCards.map(company=><article key={company.id} className="card" style={{padding:16,display:"grid",gap:10}}>
+          <div style={{display:"flex",alignItems:"center",gap:12}}>
+            <div aria-hidden="true" style={{width:44,height:44,borderRadius:12,display:"grid",placeItems:"center",fontWeight:700,background:"var(--surface-muted, #eef2f8)"}}>{company.name.slice(0,2).toUpperCase()}</div>
+            <div style={{minWidth:0}}><h3 style={{margin:0,overflowWrap:"anywhere"}}>{company.name}</h3><small className="muted">{company.currency}</small></div>
+          </div>
+          <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+            <span className="badge">{company.created?"Créée par moi":"Entreprise rejointe"}</span>
+            <span className="badge">Rôle : {company.role}</span>
+            <span className="badge">Accès actif</span>
+          </div>
+          <form action={selectOrganizationAction}>
+            <input type="hidden" name="organization_id" value={company.id}/>
+            <button className="button primary" type="submit" style={{width:"100%"}}>Ouvrir cette entreprise</button>
+          </form>
+        </article>)}
+      </div>}
+    </section>
+    <section className="card section" id="invitations"><h2>Mes invitations</h2>
       {!pendingInvitations.length ? <p>Aucune invitation en attente.</p> :
         <ul>
           {pendingInvitations.map((invitation: {organization_id:string;organization_name:string;role:string;invited_at:string}) => (
@@ -75,25 +103,30 @@ export default async function PersonalSpace() {
               <p className="muted">Invitation reçue le {new Date(invitation.invited_at).toLocaleDateString("fr-FR")}</p>
               <div className="actions">
                 <form action={respondToInvitation} className="form" style={{maxWidth:360}}>
-                  <input type="hidden" name="organization_id" value={invitation.organization_id} />
-                  <input type="hidden" name="accept" value="true" />
-                  <label htmlFor={`invitation-birth-${invitation.organization_id}`}>Date de naissance (requise pour vérifier la majorité)</label>
-                  <input id={`invitation-birth-${invitation.organization_id}`} name="birth_date" type="date" required max={new Date().toISOString().slice(0,10)} />
-                  <label><input name="majority_confirmed" type="checkbox" value="true" required /> Je confirme avoir au moins 18 ans.</label>
+                  <input type="hidden" name="organization_id" value={invitation.organization_id}/>
+                  <input type="hidden" name="accept" value="true"/>
+                  <label htmlFor={"invitation-birth-" + invitation.organization_id}>Date de naissance (requise pour vérifier la majorité)</label>
+                  <input id={"invitation-birth-" + invitation.organization_id} name="birth_date" type="date" required max={new Date().toISOString().slice(0,10)}/>
+                  <label><input name="majority_confirmed" type="checkbox" value="true" required/> Je confirme avoir au moins 18 ans.</label>
                   <button className="button primary" type="submit">Accepter</button>
                 </form>
                 <form action={respondToInvitation}>
-                  <input type="hidden" name="organization_id" value={invitation.organization_id} />
-                  <input type="hidden" name="accept" value="false" />
+                  <input type="hidden" name="organization_id" value={invitation.organization_id}/>
+                  <input type="hidden" name="accept" value="false"/>
                   <button className="button" type="submit">Refuser</button>
                 </form>
               </div>
             </li>
           ))}
         </ul>}
-    </div>
-    <div className="card section"><h2>Préférences et sécurité</h2>
+    </section>
+    <section className="card section"><h2>Mon budget personnel</h2>
+      <p>Un espace financier personnel, distinct des budgets et de la comptabilité de tes entreprises.</p>
+      <p className="muted">Revenus, dépenses, catégories, soldes, objectifs d’épargne et rapports mensuels — développement à venir.</p>
+      <button className="button" type="button" disabled aria-disabled="true">Budget personnel — bientôt disponible</button>
+    </section>
+    <section className="card section"><h2>Préférences et sécurité</h2>
       <p>La gestion détaillée du profil et des sessions sera complétée dans les paramètres personnels.</p>
-    </div>
+    </section>
   </main>;
 }
