@@ -10,7 +10,8 @@ create table if not exists public.personal_budget_accounts (
   is_active boolean not null default true,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  unique (user_id, id)
+  unique (user_id, id),
+  unique (user_id, id, currency)
 );
 
 create table if not exists public.personal_budget_categories (
@@ -38,8 +39,8 @@ create table if not exists public.personal_budget_transactions (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint personal_budget_transactions_account_owner_fk
-    foreign key (user_id, account_id)
-    references public.personal_budget_accounts(user_id, id) on delete cascade,
+    foreign key (user_id, account_id, currency)
+    references public.personal_budget_accounts(user_id, id, currency) on delete cascade,
   constraint personal_budget_transactions_category_owner_fk
     foreign key (user_id, category_id)
     references public.personal_budget_categories(user_id, id) on delete set null (category_id)
@@ -59,6 +60,47 @@ create table if not exists public.personal_budget_goals (
   check (current_amount <= target_amount),
   unique (user_id, id)
 );
+
+create or replace function public.enforce_personal_budget_transaction_integrity()
+returns trigger
+language plpgsql
+set search_path = ''
+as $
+declare
+  account_currency text;
+  category_kind text;
+begin
+  select a.currency into account_currency
+  from public.personal_budget_accounts a
+  where a.id = new.account_id and a.user_id = new.user_id and a.is_active;
+  if account_currency is null then
+    raise exception 'Personal budget account is unavailable';
+  end if;
+  if account_currency <> new.currency then
+    raise exception 'Transaction currency must match its personal account';
+  end if;
+
+  if new.category_id is not null then
+    select c.kind into category_kind
+    from public.personal_budget_categories c
+    where c.id = new.category_id and c.user_id = new.user_id;
+    if category_kind is null then
+      raise exception 'Personal budget category is unavailable';
+    end if;
+    if category_kind not in ('both', new.kind) then
+      raise exception 'Personal budget category kind does not match transaction kind';
+    end if;
+  end if;
+  return new;
+end;
+$;
+
+revoke all on function public.enforce_personal_budget_transaction_integrity() from public, anon, authenticated;
+drop trigger if exists personal_budget_transaction_integrity on public.personal_budget_transactions;
+create trigger personal_budget_transaction_integrity
+  before insert or update of user_id, account_id, category_id, kind, currency
+  on public.personal_budget_transactions
+  for each row execute function public.enforce_personal_budget_transaction_integrity();
 
 alter table public.personal_budget_accounts enable row level security;
 alter table public.personal_budget_categories enable row level security;
