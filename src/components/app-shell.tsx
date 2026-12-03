@@ -42,6 +42,8 @@ const featurePermission: Partial<Record<FeatureKey, Permission>> = {
   settings: "settings.manage",
 };
 
+type AppSubmodule = { key: string; label: string; href: string; children?: AppSubmodule[] };
+
 export async function AppShell({ children }: { children: React.ReactNode }) {
   const ctx = await requireOrganization();
   const { supabase, organizationId, user } = ctx;
@@ -91,7 +93,7 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
 
   // Navigation fonctionnelle centralisée : seules les routes réellement présentes
   // sont exposées. Les autorisations restent évaluées côté serveur.
-  const submodules: Partial<Record<FeatureKey, Array<{ key: string; label: string; href: string; children?: Array<{ key: string; label: string; href: string }> }>>> = {
+  const submodules: Partial<Record<FeatureKey, AppSubmodule[]>> = {
     orbit: [
       { key: "orbit-planner", label: "Planner", href: "/orbit/planner" },
       { key: "orbit-time", label: "Gestion du temps", href: "/orbit/time" },
