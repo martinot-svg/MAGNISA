@@ -98,6 +98,7 @@ export async function GET(_:Request,{params}:{params:Promise<{id:string}>}){
  row([str("Annexe renseignée"),str(s.controls.notesReady?"Oui":"Non")]),
  row([str("Ventilation PCG de l’actif"),str(s.controls.assetPresentationReady?"Validée":"À compléter")]),
  row([str("Ventilation PCG du passif"),str(s.controls.passifPresentationReady?"Validée":"À compléter")]),
+ row([str("Présentation PCG du compte de résultat"),str(s.controls.incomeStatementPresentationReady?"Validée":"À compléter")]),
  row([str("Rapprochement trésorerie"),str(s.controls.cashReconciliationReady?"Validé":"À compléter")]),
  row([str("Inventaire physique à la clôture"),str(s.controls.inventoryCountReady?"Validé":"À compléter")]),row([str("Rapprochement flux opérationnel / résultat avant impôt"),str(s.controls.operatingCashFlowReconciliationReady?"Validé":"À construire")]),row([str("Présentation PCG complète"),str(s.controls.pcgPresentationReady?"Validée":"À compléter")]),
  row([str("Prêt à être arrêté"),str(s.controls.ready?"Oui":"Non")]),
