@@ -173,7 +173,7 @@ select
 from public.personal_budget_transactions
 group by user_id, date_trunc('month', transaction_date)::date, currency;
 
-revoke all on public.personal_budget_account_balances, public.personal_budget_monthly_reports from anon, public, authenticated;
+revoke all on public.personal_budget_account_balances, public.personal_budget_monthly_reports from anon, public, authenticated, service_role;
 grant select on public.personal_budget_account_balances, public.personal_budget_monthly_reports to authenticated;
 
 -- Invitation records are written only by this trigger. Users can read only their own history.
