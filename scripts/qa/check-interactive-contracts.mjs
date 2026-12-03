@@ -135,7 +135,7 @@ const sessionDialogCount = (appShellSource.match(/<FormDialog\b/g) || []).length
 if (sessionDialogCount !== 2) {
   failures.push(`${appShellPath} expected 2 explicit session dialogs (organization exit and full logout), found ${sessionDialogCount}`);
 }
-for (const required of ["returnToPersonalSpaceAction", "action={signOut}", "Retour au compte personnel", "Quitter MAGNISA"]) {
+for (const required of ["returnToPersonalSpaceAction", "action={signOut}", "Quitter cet espace", "Quitter MAGNISA"]) {
   if (!appShellSource.includes(required)) failures.push(`${appShellPath} is missing session contract: ${required}`);
 }
 console.log(`Checked ${formCount} forms and ${buttonCount} buttons in ${walk(sourceRoot).length} TSX/JSX files.`);
