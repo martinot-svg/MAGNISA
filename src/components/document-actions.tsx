@@ -28,6 +28,7 @@ export function DocumentActions({
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const sendingRef = useRef(false);
   const fieldsId = useId();
+  const downloadUrl = `${pdfUrl}${pdfUrl.includes("?") ? "&" : "?"}download=1`;
 
   const close = () => {
     if (sendingRef.current) return;
@@ -78,10 +79,13 @@ export function DocumentActions({
     <>
       <div className="actions">
         <a className="button" href={pdfUrl} target="_blank" rel="noreferrer">
-          Aperçu / PDF
+          Prévisualiser le PDF
+        </a>
+        <a className="button primary" href={downloadUrl}>
+          Télécharger le PDF
         </a>
         {email && (
-          <button className="button primary" type="button" onClick={() => setOpen(true)}>
+          <button className="button" type="button" onClick={() => setOpen(true)}>
             Préparer l'e-mail
           </button>
         )}
