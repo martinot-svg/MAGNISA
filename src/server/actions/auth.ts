@@ -11,6 +11,8 @@ import { headers } from "next/headers";
 import { isAtLeast18, isValidBirthDate } from "@/lib/auth/majority";
 import { normalizeSignupPhone } from "@/lib/auth/phone";
 import { getCountriesShort } from "countrycitystatejson";
+import { cookies } from "next/headers";
+import { PERSONAL_BUDGET_ACCESS_COOKIE } from "@/lib/auth/personal-budget-access";
 
 const signupSchema = z.object({
   email: z.string().email(),
@@ -275,6 +277,9 @@ export async function signIn(formData: FormData) {
 export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();
+  const cookieStore = await cookies();
+  cookieStore.delete(PERSONAL_BUDGET_ACCESS_COOKIE);
+  cookieStore.delete("magnisa_active_org");
   redirect("/");
 }
 
