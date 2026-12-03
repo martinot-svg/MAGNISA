@@ -13,6 +13,7 @@ export async function unlockPersonalBudgetAction(formData: FormData) {
   const verified = await supabase.auth.signInWithPassword({ email: user.email, password });
   if (verified.error) throw new Error("Mot de passe incorrect. Le budget personnel reste verrouillé.");
   const cookieStore = await cookies();
+  cookieStore.delete("magnisa_active_org");
   cookieStore.set(PERSONAL_BUDGET_ACCESS_COOKIE, createPersonalBudgetAccessToken(user.id), {
     httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax",
     path: "/", maxAge: 60 * 60,
