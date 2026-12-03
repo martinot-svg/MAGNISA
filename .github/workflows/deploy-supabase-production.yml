@@ -398,6 +398,10 @@ jobs:
         shell: bash
         run: psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 < supabase/tests/company-settings-member-view-security-contract.sql
 
+      - name: Verify production personal budget and invitation history security
+        shell: bash
+        run: psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 < supabase/tests/personal-budget-and-invitation-history-contract.sql
+
       - name: Verify production duplicate-index cleanup contract
         shell: bash
         run: psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 < supabase/tests/duplicate-index-cleanup-contract.sql
