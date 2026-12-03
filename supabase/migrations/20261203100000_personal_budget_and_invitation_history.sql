@@ -61,6 +61,36 @@ create table if not exists public.personal_budget_goals (
   unique (user_id, id)
 );
 
+create table if not exists public.personal_budget_access_grants (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  session_id uuid not null,
+  expires_at timestamptz not null,
+  created_at timestamptz not null default now(),
+  primary key (user_id, session_id)
+);
+alter table public.personal_budget_access_grants enable row level security;
+revoke all on public.personal_budget_access_grants from public, anon, authenticated;
+grant select, insert, update, delete on public.personal_budget_access_grants to service_role;
+
+create or replace function public.has_personal_budget_access()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $budget_access$
+  select exists (
+    select 1
+    from public.personal_budget_access_grants g
+    where g.user_id = (select auth.uid())
+      and g.session_id = nullif((select auth.jwt()->>'session_id'), '')::uuid
+      and g.expires_at > now()
+  );
+$budget_access$;
+
+revoke all on function public.has_personal_budget_access() from public, anon, service_role;
+grant execute on function public.has_personal_budget_access() to authenticated;
+
 create or replace function public.enforce_personal_budget_transaction_integrity()
 returns trigger
 language plpgsql
@@ -109,23 +139,27 @@ alter table public.personal_budget_goals enable row level security;
 
 drop policy if exists personal_budget_accounts_owner_all on public.personal_budget_accounts;
 create policy personal_budget_accounts_owner_all on public.personal_budget_accounts
-  for all to authenticated using (user_id = (select auth.uid()))
-  with check (user_id = (select auth.uid()));
+  for all to authenticated
+  using (user_id = (select auth.uid()) and (select public.has_personal_budget_access()))
+  with check (user_id = (select auth.uid()) and (select public.has_personal_budget_access()));
 
 drop policy if exists personal_budget_categories_owner_all on public.personal_budget_categories;
 create policy personal_budget_categories_owner_all on public.personal_budget_categories
-  for all to authenticated using (user_id = (select auth.uid()))
-  with check (user_id = (select auth.uid()));
+  for all to authenticated
+  using (user_id = (select auth.uid()) and (select public.has_personal_budget_access()))
+  with check (user_id = (select auth.uid()) and (select public.has_personal_budget_access()));
 
 drop policy if exists personal_budget_transactions_owner_all on public.personal_budget_transactions;
 create policy personal_budget_transactions_owner_all on public.personal_budget_transactions
-  for all to authenticated using (user_id = (select auth.uid()))
-  with check (user_id = (select auth.uid()));
+  for all to authenticated
+  using (user_id = (select auth.uid()) and (select public.has_personal_budget_access()))
+  with check (user_id = (select auth.uid()) and (select public.has_personal_budget_access()));
 
 drop policy if exists personal_budget_goals_owner_all on public.personal_budget_goals;
 create policy personal_budget_goals_owner_all on public.personal_budget_goals
-  for all to authenticated using (user_id = (select auth.uid()))
-  with check (user_id = (select auth.uid()));
+  for all to authenticated
+  using (user_id = (select auth.uid()) and (select public.has_personal_budget_access()))
+  with check (user_id = (select auth.uid()) and (select public.has_personal_budget_access()));
 
 revoke all on public.personal_budget_accounts, public.personal_budget_categories,
   public.personal_budget_transactions, public.personal_budget_goals from anon, public, service_role;
