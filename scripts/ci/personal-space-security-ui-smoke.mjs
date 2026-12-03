@@ -46,6 +46,18 @@ try {
   await page.waitForURL(url => url.pathname === "/espace-personnel", { timeout: 30000 });
   await page.goto(base + "/budget-personnel", { waitUntil: "domcontentloaded" });
   await page.getByRole("heading", { name: "Confirmer ton identité" }).waitFor({ timeout: 20000 });
+
+  await page.setViewportSize({ width: 1365, height: 900 });
+  await page.getByRole("link", { name: "Annuler et revenir à Mon espace" }).click();
+  await page.waitForURL(url => url.pathname === "/espace-personnel", { timeout: 30000 });
+  await page.getByRole("link", { name: "Ouvrir mon budget personnel" }).click();
+  await page.getByRole("heading", { name: "Confirmer ton identité" }).waitFor({ timeout: 20000 });
+  await page.locator('input[name="password"]').fill(password);
+  await page.getByRole("button", { name: "Déverrouiller mon budget" }).click();
+  await page.getByRole("heading", { name: "Mon budget personnel" }).waitFor({ timeout: 30000 });
+  await page.getByRole("button", { name: "Quitter cet espace" }).click();
+  await page.waitForURL(url => url.pathname === "/espace-personnel", { timeout: 30000 });
+
   if (errors.length) throw new Error("Browser runtime errors: " + errors.join(" | "));
   console.log("PASS protected spaces: password before company/budget opening, leave clears access, session remains active.");
 } finally {
