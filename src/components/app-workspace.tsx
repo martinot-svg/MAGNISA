@@ -24,10 +24,11 @@ function iconFor(key: string) {
 }
 
 /** Navigation uniquement : autorisations et modules actifs restent calculés côté serveur. */
-export function AppWorkspace({ links, notifications, signOut, children }: {
+export function AppWorkspace({ links, notifications, signOut, leaveSpace, children }: {
   links: WorkspaceLink[];
   notifications: ReactNode;
   signOut: ReactNode;
+  leaveSpace: ReactNode;
   children: ReactNode;
 }) {
   const pathname = usePathname();
@@ -152,7 +153,7 @@ export function AppWorkspace({ links, notifications, signOut, children }: {
               <div className="mg-topbar-title"><small>MAGNISA</small><strong>Espace de travail</strong></div>
             </div>
             <div className="mg-topbar-right">
-              <Link className="mg-topbar-link" href="/espace-personnel">Mon espace</Link>
+              {leaveSpace}
               <Link className="mg-topbar-link" href="/choisir-organisation">Changer d’entreprise</Link>
               <Link className="mg-topbar-link" href="/dashboard">Tableau de bord</Link>
               {notifications}
