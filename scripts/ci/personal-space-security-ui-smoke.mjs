@@ -44,7 +44,7 @@ try {
 
     if (viewport.name === "mobile") {
       await page.getByRole("button", { name: "Ouvrir le menu des modules" }).click();
-      await page.getByRole("link", { name: "Mon espace" }).click();
+      await page.locator(".mg-sidebar-footer > form > button[type=\"submit\"]").click();
       await page.waitForURL(url => url.pathname === "/espace-personnel", { timeout: 30000 });
       const reopenButton = page.getByRole("button", { name: "Ouvrir cette entreprise" }).first();
       const reopenForm = reopenButton.locator("xpath=ancestor::form");
