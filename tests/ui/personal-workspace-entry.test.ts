@@ -30,6 +30,9 @@ describe("MAGNISA personal workspace entry", () => {
   it("renders company memberships as directly selectable cards", () => {
     expect(personal).toContain('select("organization_id,role,status,created_at")');
     expect(personal).toContain("Ouvrir cette entreprise");
+    expect(personal).toContain('cookieStore.delete("magnisa_active_org")');
+    expect(organizationAction).toContain("cookieStore.delete(PERSONAL_BUDGET_ACCESS_COOKIE)");
+    expect(budgetActions).toContain('cookieStore.delete("magnisa_active_org")');
     expect(personal).toContain('name="password" type="password"');
     expect(chooser).toContain('name="password" type="password"');
     expect(companyWizard).toContain('name="password" type="password"');
