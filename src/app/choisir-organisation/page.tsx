@@ -60,6 +60,7 @@ export default async function SelectOrganizationPage() {
             name="organization_id"
             value={membership.organization_id}
           />
+          <label>Mot de passe MAGNISA<input name="password" type="password" autoComplete="current-password" required /></label>
           <button className="button primary" type="submit">
             {names.get(membership.organization_id) || "Organisation"}
           </button>
