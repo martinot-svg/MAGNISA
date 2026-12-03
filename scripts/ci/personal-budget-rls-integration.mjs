@@ -104,4 +104,19 @@ if (updatedHistory.error || updatedHistory.data.status !== "declined" || !update
   throw updatedHistory.error || new Error("Invitation refusal was not appended to the personal history.");
 }
 
+const reinvited = await admin.from("organization_members").update({ status: "invited" })
+  .eq("organization_id", createdOrg.data).eq("user_id", other.id).eq("status", "declined");
+if (reinvited.error) throw reinvited.error;
+const removed = await admin.from("organization_members").delete()
+  .eq("organization_id", createdOrg.data).eq("user_id", other.id).eq("status", "invited");
+if (removed.error) throw removed.error;
+const fullHistory = await other.client.from("organization_invitation_history")
+  .select("status,responded_at").eq("organization_id", createdOrg.data).order("invited_at");
+if (fullHistory.error || fullHistory.data.length !== 2 ||
+    fullHistory.data[0].status !== "declined" ||
+    fullHistory.data[1].status !== "revoked" ||
+    !fullHistory.data[1].responded_at) {
+  throw fullHistory.error || new Error("Invitation deletion was not retained as a revoked history event.");
+}
+
 console.log("PASS personal budget two-user RLS isolation, account balances and invitation history lifecycle.");
