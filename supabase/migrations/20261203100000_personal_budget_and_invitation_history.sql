@@ -173,7 +173,7 @@ select
 from public.personal_budget_transactions
 group by user_id, date_trunc('month', transaction_date)::date, currency;
 
-revoke all on public.personal_budget_account_balances, public.personal_budget_monthly_reports from anon, public;
+revoke all on public.personal_budget_account_balances, public.personal_budget_monthly_reports from anon, public, authenticated;
 grant select on public.personal_budget_account_balances, public.personal_budget_monthly_reports to authenticated;
 
 -- Invitation records are written only by this trigger. Users can read only their own history.
@@ -196,7 +196,7 @@ drop policy if exists organization_invitation_history_recipient_read on public.o
 create policy organization_invitation_history_recipient_read
   on public.organization_invitation_history for select to authenticated
   using (user_id = (select auth.uid()));
-revoke all on public.organization_invitation_history from anon, public, authenticated;
+revoke all on public.organization_invitation_history from anon, public, authenticated, service_role;
 grant select on public.organization_invitation_history to authenticated;
 create index if not exists organization_invitation_history_user_idx
   on public.organization_invitation_history(user_id, invited_at desc);
