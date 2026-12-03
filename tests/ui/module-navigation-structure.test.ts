@@ -87,6 +87,9 @@ describe("MAGNISA categorized module navigation", () => {
   it("styles visible nested navigation and preserves the agreed hierarchy", () => {
     const styles = read("src/app/magnisa-neumorphism.css");
     const shell = read("src/components/app-shell.tsx");
+    const workspace = read("src/components/app-workspace.tsx");
+    expect(workspace).toContain("mg-nav-group");
+    expect(workspace).not.toContain('mode="wait"');
     expect(styles).toContain(".mg-nav-subitems");
     expect(styles).toContain(".mg-nav-sublink");
     expect(styles).toContain(".mg-nav-nested");
