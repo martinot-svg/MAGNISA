@@ -58,8 +58,26 @@ begin
   end if;
   if has_table_privilege('authenticated', 'public.organization_invitation_history', 'INSERT')
      or has_table_privilege('authenticated', 'public.organization_invitation_history', 'UPDATE')
-     or has_table_privilege('authenticated', 'public.organization_invitation_history', 'DELETE') then
-    raise exception 'Authenticated users must not mutate invitation history directly';
+     or has_table_privilege('authenticated', 'public.organization_invitation_history', 'DELETE')
+     or has_table_privilege('service_role', 'public.organization_invitation_history', 'INSERT')
+     or has_table_privilege('service_role', 'public.organization_invitation_history', 'UPDATE')
+     or has_table_privilege('service_role', 'public.organization_invitation_history', 'DELETE') then
+    raise exception 'Invitation history must be append-only through its trigger; direct user/service-role writes are forbidden';
+  end if;
+
+  if has_table_privilege('authenticated', 'public.personal_budget_account_balances', 'INSERT')
+     or has_table_privilege('authenticated', 'public.personal_budget_account_balances', 'UPDATE')
+     or has_table_privilege('authenticated', 'public.personal_budget_account_balances', 'DELETE')
+     or has_table_privilege('service_role', 'public.personal_budget_account_balances', 'INSERT')
+     or has_table_privilege('service_role', 'public.personal_budget_account_balances', 'UPDATE')
+     or has_table_privilege('service_role', 'public.personal_budget_account_balances', 'DELETE')
+     or has_table_privilege('authenticated', 'public.personal_budget_monthly_reports', 'INSERT')
+     or has_table_privilege('authenticated', 'public.personal_budget_monthly_reports', 'UPDATE')
+     or has_table_privilege('authenticated', 'public.personal_budget_monthly_reports', 'DELETE')
+     or has_table_privilege('service_role', 'public.personal_budget_monthly_reports', 'INSERT')
+     or has_table_privilege('service_role', 'public.personal_budget_monthly_reports', 'UPDATE')
+     or has_table_privilege('service_role', 'public.personal_budget_monthly_reports', 'DELETE') then
+    raise exception 'Personal budget aggregate views must be read-only';
   end if;
 
   if not exists (
