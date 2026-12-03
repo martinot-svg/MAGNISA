@@ -53,7 +53,7 @@ try {
       await page.waitForURL(url => url.pathname === "/dashboard", { timeout: 30000 });
       await page.locator('.mg-app[data-mg-hydrated="true"]').waitFor({ timeout: 20000 });
       await page.getByRole("button", { name: "Ouvrir le menu des modules" }).click();
-      await page.locator(".mg-sidebar-footer").getByRole("button", { name: "Quitter cet espace" }).click();
+      await page.locator(".mg-sidebar-footer > form > button[type=\"submit\"]").click();
     } else {
       await page.locator(".mg-topbar-right").getByRole("button", { name: "Quitter cet espace" }).click();
     }
