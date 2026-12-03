@@ -35,3 +35,15 @@ export function verifyPersonalBudgetAccessToken(userId: string, token: string | 
 }
 
 export const PERSONAL_BUDGET_ACCESS_COOKIE = ACCESS_COOKIE;
+
+export function getSessionIdFromAccessToken(accessToken: string | undefined) {
+  if (!accessToken) return null;
+  try {
+    const encodedClaims = accessToken.split(".")[1];
+    if (!encodedClaims) return null;
+    const claims = JSON.parse(Buffer.from(encodedClaims, "base64url").toString("utf8")) as { session_id?: unknown };
+    return typeof claims.session_id === "string" ? claims.session_id : null;
+  } catch {
+    return null;
+  }
+}
