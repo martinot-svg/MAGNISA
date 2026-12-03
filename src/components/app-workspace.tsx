@@ -7,11 +7,11 @@ import { Bell, BarChart3, CircleDollarSign, ChevronRight, FileText, LayoutDashbo
 import { BrandMark } from "@/components/brand-mark";
 import { motionTiming, motionVariants } from "@/lib/motion-config";
 
-export type WorkspaceSubLink = { key: string; label: string; href: string };
+export type WorkspaceSubLink = { key: string; label: string; href: string; children?: WorkspaceSubLink[] };
 export type WorkspaceLink = { key: string; label: string; href: string; group: string; children?: WorkspaceSubLink[] };
 function iconFor(key: string) {
   if (key === "dashboard") return LayoutDashboard;
-  if (key === "magnibox") return Orbit;
+  if (key === "orbit" || key === "magnibox") return Orbit;
   if (["clients","prospects","users","payroll","commissions","profile"].includes(key)) return Users;
   if (["invoices","quotes","reports","financial_statements","document_templates"].includes(key)) return FileText;
   if (["suppliers","orders","procurement","customer_mandates"].includes(key)) return ShoppingCart;
@@ -109,10 +109,7 @@ export function AppWorkspace({ links, notifications, signOut, children }: {
               const newGroup = link.group !== previousGroup;
               previousGroup = link.group;
               const Icon = iconFor(link.key);
-              const orbitRoutes = ["/orbit/inbox", "/orbit/planner", "/orbit/time", "/orbit/action"];
-              const active = link.href === "/orbit"
-                ? pathname === "/orbit" || orbitRoutes.some(route => pathname === route || pathname.startsWith(route + "/"))
-                : pathname === link.href || (link.href !== "/dashboard" && pathname.startsWith(link.href + "/"));
+              const active = pathname === link.href || (link.href !== "/dashboard" && pathname.startsWith(link.href + "/"));
               return (
                 <div key={link.key} className="mg-nav-row">
                   {newGroup ? <div className="mg-nav-group">{link.group}</div> : null}
@@ -127,11 +124,15 @@ export function AppWorkspace({ links, notifications, signOut, children }: {
                       {link.children.map(child => {
                         const childActive = pathname === child.href || pathname.startsWith(child.href + "/");
                         return (
-                          <Link key={child.key} href={child.href} className="mg-nav-sublink"
-                            aria-current={childActive ? "page" : undefined}
-                            onClick={() => setOpen(false)}>
-                            {child.label}
-                          </Link>
+                          <div key={child.key} className="mg-nav-subgroup">
+                            <Link href={child.href} className="mg-nav-sublink" aria-current={childActive ? "page" : undefined} onClick={() => setOpen(false)}>{child.label}</Link>
+                            {child.children?.length ? <div className="mg-nav-subitems mg-nav-nested" aria-label={`Sous-modules de ${child.label}`}>
+                              {child.children.map(nested => {
+                                const nestedActive = pathname === nested.href || pathname.startsWith(nested.href + "/");
+                                return <Link key={nested.key} href={nested.href} className="mg-nav-sublink" aria-current={nestedActive ? "page" : undefined} onClick={() => setOpen(false)}>{nested.label}</Link>;
+                              })}
+                            </div> : null}
+                          </div>
                         );
                       })}
                     </div>
