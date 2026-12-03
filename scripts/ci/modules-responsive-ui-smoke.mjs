@@ -62,7 +62,7 @@ try {
   const openCompanyForm = openCompanyButton.locator("xpath=ancestor::form");
   await openCompanyForm.locator('input[name="password"]').fill(password);
   await openCompanyButton.click();
-  await page.waitForURL(url=>url.pathname==="/dashboard"||url.pathname==="/",{timeout:30000});
+  await page.waitForURL(url=>url.pathname==="/dashboard",{timeout:30000});
   await page.locator('.mg-app[data-mg-hydrated="true"]').waitFor({timeout:20000});
 
   // Discover the real menu: do not assume a role can access optional or disabled modules.
