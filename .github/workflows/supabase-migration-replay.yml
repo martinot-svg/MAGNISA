@@ -408,6 +408,9 @@ jobs:
         id: ui_user
         run: node scripts/ci/create-payroll-ui-user.mjs
 
+      - name: Exercise personal budget isolation and invitation history with two users
+        run: node scripts/ci/personal-budget-rls-integration.mjs
+
       - name: Verify MAGNIBOX internal collaboration, access isolation and notifications
         run: node scripts/ci/magnibox-internal-mail-integration.mjs
 
