@@ -5,7 +5,7 @@ import {formatDocumentAmount} from "@/lib/format-document-amount";
 
 const s = StyleSheet.create({
   page: { padding: 36, fontSize: 10, fontFamily: "Helvetica" },
-  title: { fontSize: 20, fontWeight: 700, marginBottom: 18 },
+  title: { fontSize: 18, fontWeight: 700, marginBottom: 10 },
   row: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -38,11 +38,12 @@ export function Report({ company, currency, m, themeInput, template, logoUrl, co
     React.createElement(
       Page,
       { size: "A4", style: [s.page,{padding:theme.pageMargin,color:theme.textColor,backgroundColor:theme.backgroundColor,fontFamily:font}] },
-      ...(logoUrl&&template?.showLogo!==false?[React.createElement(Image,{key:"company-logo",src:logoUrl,style:{width:theme.logoWidth,height:48,objectFit:"contain",alignSelf:theme.logoPosition==="center"?"center":theme.logoPosition==="right"?"flex-end":"flex-start",marginBottom:10}})]:[]),
-      React.createElement(Text, { style: [s.title,{color:accent}] }, `Rapport de gestion — ${company}`),
-      ...(companyDetails?.address?[React.createElement(Text,{key:"company-address",style:{fontSize:8,marginBottom:3,color:theme.secondaryColor}},companyDetails.address)]:[]),
-      ...([companyDetails?.phone,companyDetails?.email,companyDetails?.website].filter(Boolean).length?[React.createElement(Text,{key:"company-contact",style:{fontSize:8,marginBottom:3,color:theme.secondaryColor}},[companyDetails?.phone,companyDetails?.email,companyDetails?.website].filter(Boolean).join(" | "))]:[]),
-      ...([companyDetails?.tax_id,companyDetails?.stat_id,companyDetails?.registry_id].filter(Boolean).length?[React.createElement(Text,{key:"company-identifiers",style:{fontSize:8,marginBottom:8,color:theme.secondaryColor}},[companyDetails?.tax_id?`NIF : ${companyDetails.tax_id}`:"",companyDetails?.stat_id?`STAT : ${companyDetails.stat_id}`:"",companyDetails?.registry_id?`RCS : ${companyDetails.registry_id}`:""].filter(Boolean).join(" | "))]:[]),
+      ...(logoUrl&&template?.showLogo!==false?[React.createElement(Image,{key:"company-logo",src:logoUrl,style:{width:theme.logoWidth,height:42,objectFit:"contain",alignSelf:theme.logoPosition==="center"?"center":theme.logoPosition==="right"?"flex-end":"flex-start",marginBottom:5}})]:[]),
+      ...(!(logoUrl&&template?.showLogo!==false)?[React.createElement(Text,{key:"company-name",style:{fontSize:10,fontWeight:700,marginBottom:3,color:theme.headingColor,textAlign:"justify"}},company)]:[]),
+      React.createElement(Text, { style: [s.title,{color:accent}] }, "Rapport de gestion"),
+      ...(companyDetails?.address?[React.createElement(Text,{key:"company-address",style:{fontSize:7.2,lineHeight:1.2,textAlign:"justify",marginBottom:2,color:theme.secondaryColor}},companyDetails.address)]:[]),
+      ...([companyDetails?.phone,companyDetails?.email,companyDetails?.website].filter(Boolean).length?[React.createElement(Text,{key:"company-contact",style:{fontSize:7.2,lineHeight:1.2,textAlign:"justify",marginBottom:2,color:theme.secondaryColor}},[companyDetails?.phone,companyDetails?.email,companyDetails?.website].filter(Boolean).join(" | "))]:[]),
+      ...([companyDetails?.tax_id,companyDetails?.stat_id,companyDetails?.registry_id].filter(Boolean).length?[React.createElement(Text,{key:"company-identifiers",style:{fontSize:7.2,lineHeight:1.2,textAlign:"justify",marginBottom:6,color:theme.secondaryColor}},[companyDetails?.tax_id?`NIF : ${companyDetails.tax_id}`:"",companyDetails?.stat_id?`STAT : ${companyDetails.stat_id}`:"",companyDetails?.registry_id?`RCS : ${companyDetails.registry_id}`:""].filter(Boolean).join(" | "))]:[]),
       React.createElement(
         Text,
         { style: { marginBottom: 16, color: "#667085" } },
