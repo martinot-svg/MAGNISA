@@ -68,14 +68,28 @@ export function classifyPcgIncomeStatementAccount(
   const family = Number(normalized.slice(0, 2));
 
   if (kind === "expense") {
-    if (family >= 60 && family <= 65 || family === 68) return "operating_expenses";
+    if (family >= 60 && family <= 65) return "operating_expenses";
+    if (family === 68) {
+      const detail = Number(normalized[2]);
+      if (detail >= 1 && detail <= 5) return "operating_expenses";
+      if (detail === 6) return "financial_expenses";
+      if (detail === 7) return "extraordinary_expenses";
+      return null;
+    }
     if (family === 66) return "financial_expenses";
     if (family === 67) return "extraordinary_expenses";
     if (family === 69) return "income_tax";
     return null;
   }
 
-  if (family >= 70 && family <= 75 || family === 78 || family === 79) return "operating_income";
+  if (family >= 70 && family <= 75 || family === 79) return "operating_income";
+  if (family === 78) {
+    const detail = Number(normalized[2]);
+    if (detail >= 1 && detail <= 5) return "operating_income";
+    if (detail === 6) return "financial_income";
+    if (detail === 7) return "extraordinary_income";
+    return null;
+  }
   if (family === 76) return "financial_income";
   if (family === 77) return "extraordinary_income";
   return null;
