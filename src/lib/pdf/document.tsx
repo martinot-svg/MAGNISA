@@ -4,8 +4,8 @@ import {amountInWords} from "@/lib/amount-in-words";
 import {parseDocumentTheme} from "@/lib/document-theme";
 import {formatDocumentAmount} from "@/lib/format-document-amount";
 const s=StyleSheet.create({
- page:{padding:34,fontSize:9.5,color:"#172033"},head:{flexDirection:"row",justifyContent:"space-between",paddingBottom:14,borderBottomWidth:1.4},
- brand:{fontSize:18,fontWeight:700},slogan:{fontSize:8,color:"#667085",marginTop:3},h1:{fontSize:16,fontWeight:700},
+ page:{padding:34,fontSize:9.5,color:"#172033"},head:{flexDirection:"row",justifyContent:"space-between",paddingBottom:9,borderBottomWidth:1.4},
+ brand:{fontSize:18,fontWeight:700},slogan:{fontSize:7.2,color:"#667085",marginTop:2,textAlign:"justify",lineHeight:1.2},companyInfo:{fontSize:7.2,color:"#667085",marginTop:2,textAlign:"justify",lineHeight:1.25},customerLabel:{fontSize:7,color:"#667085",marginBottom:2},customerInfo:{fontSize:8.2,color:"#172033",textAlign:"justify",lineHeight:1.25},h1:{fontSize:16,fontWeight:700},
  row:{flexDirection:"row",borderBottomWidth:.5,borderBottomColor:"#d9dee7",paddingVertical:7},
  desc:{flexGrow:1,flexShrink:1},qty:{width:"9%",textAlign:"right"},price:{width:"17%",textAlign:"right"},tax:{width:"9%",textAlign:"right"},num:{width:"17%",textAlign:"right"},
  totals:{marginTop:18,alignItems:"flex-end"},muted:{color:"#667085"},logo:{width:76,height:46,objectFit:"contain",marginBottom:5},
@@ -31,11 +31,11 @@ export function PdfDocument({d}:{d:PdfData}){
  const wordAmount=mode==="ht"?d.subtotal:d.total;
  return <Document><Page size="A4" style={[s.page,{fontFamily:font,padding:base.pageMargin,color:base.textColor,backgroundColor:base.backgroundColor}]}>
   {d.template?.headerText&&<Text style={[s.muted,{marginBottom:8}]}>{d.template.headerText}</Text>}
-  <View style={[s.head,{borderBottomColor:canvaCommercial?"#5b6066":base.borderColor,borderBottomWidth:canvaCommercial?2:1.4,paddingBottom:canvaCommercial?18:14}]}>
-   <View style={{maxWidth:"62%"}}>{d.logoUrl&&d.template?.showLogo!==false&&<Image src={d.logoUrl} style={[s.logo,{width:base.logoWidth,objectFit:"contain",alignSelf:base.logoPosition==="center"?"center":base.logoPosition==="right"?"flex-end":"flex-start"}]}/>}{!(d.logoUrl&&d.template?.showLogo!==false)&&<Text style={[s.brand,{color:canvaCommercial?"#42464a":base.headingColor,fontSize:canvaCommercial?19:18}]}>{d.company}</Text>}{d.template?.showSlogan!==false&&d.slogan&&<Text style={s.slogan}>{d.slogan}</Text>}{d.companyAddress&&<Text style={[s.muted,{marginTop:5}]}>{d.companyAddress}</Text>}{d.template?.showTaxId!==false&&d.taxId&&<Text style={s.muted}>NIF : {d.taxId}</Text>}{d.template?.showStatId!==false&&d.statId&&<Text style={s.muted}>STAT : {d.statId}</Text>}{d.template?.showRegistryId!==false&&d.registryId&&<Text style={s.muted}>RCS : {d.registryId}</Text>}</View>
+  <View style={[s.head,{borderBottomColor:canvaCommercial?"#5b6066":base.borderColor,borderBottomWidth:canvaCommercial?2:1.4,paddingBottom:canvaCommercial?12:9}]}>
+   <View style={{maxWidth:"62%"}}>{d.logoUrl&&d.template?.showLogo!==false&&<Image src={d.logoUrl} style={[s.logo,{width:base.logoWidth,objectFit:"contain",alignSelf:base.logoPosition==="center"?"center":base.logoPosition==="right"?"flex-end":"flex-start"}]}/>}{!(d.logoUrl&&d.template?.showLogo!==false)&&<Text style={[s.brand,{color:canvaCommercial?"#42464a":base.headingColor,fontSize:canvaCommercial?19:18}]}>{d.company}</Text>}{d.template?.showSlogan!==false&&d.slogan&&<Text style={s.slogan}>{d.slogan}</Text>}{d.companyAddress&&<Text style={s.companyInfo}>{d.companyAddress}</Text>}{d.template?.showTaxId!==false&&d.taxId&&<Text style={s.companyInfo}>NIF : {d.taxId}</Text>}{d.template?.showStatId!==false&&d.statId&&<Text style={s.companyInfo}>STAT : {d.statId}</Text>}{d.template?.showRegistryId!==false&&d.registryId&&<Text style={s.companyInfo}>RCS : {d.registryId}</Text>}</View>
    <View style={{alignItems:"flex-end"}}><Text style={[s.h1,{color:canvaCommercial?"#5b6066":undefined,fontSize:canvaCommercial?18:16}]}>{d.type}</Text><Text style={{color}}>{d.number}</Text><Text>{d.issueDate}</Text>{d.dueDate&&<Text>{d.type==="DEVIS"?"Validité":"Échéance"} : {d.dueDate}</Text>}</View>
   </View>
-  <View style={{marginTop:20,marginBottom:16}}><Text style={s.muted}>Client</Text><Text style={{fontSize:13,fontWeight:700}}>{d.customer}</Text></View>
+  <View style={{marginTop:11,marginBottom:10}}><Text style={s.customerLabel}>CLIENT</Text><Text style={s.customerInfo}>{d.customer}</Text></View>
   <View style={[s.row,{backgroundColor:tableHeaderColor,borderBottomColor:lineColor,borderTopWidth:canvaCommercial?0.8:0,borderTopColor:lineColor,paddingVertical:canvaCommercial?9:7}]}>
    <Text style={[s.desc,{width:mode==="both"?"25%":showAmounts?"43%":"82%"}]}>Description</Text><Text style={s.qty}>Qté</Text>
    {showAmounts&&<><Text style={s.price}>{mode==="ttc"?"PU TTC":"PU HT"}</Text>{showTax&&<Text style={s.tax}>Taxe</Text>}{mode==="both"?<><Text style={s.num}>Total HT</Text><Text style={s.num}>Total TTC</Text></>:<Text style={s.num}>{mode==="ht"?"Total HT":"Total TTC"}</Text>}</>}
