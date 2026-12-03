@@ -143,7 +143,7 @@ export function AppWorkspace({ links, notifications, signOut, leaveSpace, childr
               );
             })}
           </nav>
-          <div className="mg-sidebar-footer">{signOut}</div>
+          <div className="mg-sidebar-footer">{leaveSpace}{signOut}</div>
         </aside>
         <main className="mg-main" id="contenu-principal">
           <header className="mg-topbar">
