@@ -95,7 +95,7 @@ begin
 end;
 $budget_integrity$;
 
-revoke all on function public.enforce_personal_budget_transaction_integrity() from public, anon, authenticated;
+revoke all on function public.enforce_personal_budget_transaction_integrity() from public, anon, authenticated, service_role;
 drop trigger if exists personal_budget_transaction_integrity on public.personal_budget_transactions;
 create trigger personal_budget_transaction_integrity
   before insert or update of user_id, account_id, category_id, kind, currency
@@ -281,7 +281,7 @@ begin
 end;
 $$;
 
-revoke all on function public.capture_organization_invitation_history() from public, anon, authenticated;
+revoke all on function public.capture_organization_invitation_history() from public, anon, authenticated, service_role;
 drop trigger if exists organization_members_invitation_history on public.organization_members;
 create trigger organization_members_invitation_history
   after insert or update of status, role on public.organization_members
