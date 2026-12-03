@@ -71,7 +71,7 @@ const createdOrg = await owner.client.rpc("create_organization", {
 });
 if (createdOrg.error || typeof createdOrg.data !== "string") throw createdOrg.error || new Error("Could not create invitation-history fixture organization.");
 const invite = await admin.from("organization_members").insert({
-  organization_id: createdOrg.data, user_id: other.id, role: "member", status: "invited",
+  organization_id: createdOrg.data, user_id: other.id, role: "employee", status: "invited",
 });
 if (invite.error) throw invite.error;
 const recipientHistory = await other.client.from("organization_invitation_history")
