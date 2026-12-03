@@ -78,7 +78,10 @@ export function DocumentActions({
     <>
       <div className="actions">
         <a className="button" href={pdfUrl} target="_blank" rel="noreferrer">
-          Aperçu / PDF
+          Aperçu PDF
+        </a>
+        <a className="button" href={`${pdfUrl}?download=1`} download>
+          Télécharger PDF
         </a>
         {email && (
           <button className="button primary" type="button" onClick={() => setOpen(true)}>
