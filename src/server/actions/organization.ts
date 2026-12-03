@@ -4,6 +4,13 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/current-org";
 
+export async function returnToPersonalSpaceAction() {
+  await requireUser();
+  const cookieStore = await cookies();
+  cookieStore.delete("magnisa_active_org");
+  redirect("/espace-personnel");
+}
+
 export async function selectOrganizationAction(formData: FormData) {
   const { supabase, user } = await requireUser();
   const organizationId = String(formData.get("organization_id") ?? "").trim();

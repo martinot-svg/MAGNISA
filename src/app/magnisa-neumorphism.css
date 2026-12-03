@@ -154,3 +154,49 @@ html body .mg-app .magnisa-dashboard{
    transition:transform .24s cubic-bezier(.22,1,.36,1),visibility 0s;
  }
 }
+
+
+/* Navigation hiérarchique : modules, sous-modules et niveaux imbriqués restent lisibles. */
+.mg-app .mg-nav-subitems{
+  display:grid;
+  gap:3px;
+  margin:3px 0 9px 18px;
+  padding:4px 0 4px 11px;
+  border-left:1px solid #cbd8e9;
+  min-width:0;
+}
+.mg-app .mg-nav-subgroup{display:grid;gap:3px;min-width:0}
+html body .mg-app .mg-sidebar nav .mg-nav-sublink{
+  display:flex;
+  align-items:center;
+  min-height:36px;
+  padding:7px 10px;
+  border:1px solid transparent;
+  border-radius:9px;
+  color:#51617B;
+  font-size:12px;
+  font-weight:600;
+  line-height:1.35;
+  text-decoration:none;
+  overflow-wrap:anywhere;
+  transition:background .16s,color .16s,border-color .16s;
+}
+html body .mg-app .mg-sidebar nav .mg-nav-sublink:hover{
+  color:#0C1A4B;
+  background:#fff;
+  border-color:#dbe4f1;
+}
+html body .mg-app .mg-sidebar nav .mg-nav-sublink[aria-current="page"]{
+  color:#0058F1;
+  background:#e8f0ff;
+  border-color:#c9d9ff;
+  font-weight:800;
+}
+.mg-app .mg-nav-nested{
+  margin:1px 0 5px 10px;
+  padding:2px 0 2px 9px;
+  border-left-color:#dbe4f1;
+}
+.mg-app .mg-session-actions{display:grid;gap:8px}
+.mg-app .mg-session-actions>form,.mg-app .mg-session-actions .form-dialog{width:100%}
+.mg-app .mg-session-actions .button{width:100%;justify-content:center}

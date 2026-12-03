@@ -84,4 +84,36 @@ describe("MAGNISA categorized module navigation", () => {
     expect(workspace).toContain("mg-nav-nested");
     expect(workspace).toContain("aria-current");
   });
+  it("styles visible nested navigation and preserves the agreed hierarchy", () => {
+    const styles = read("src/app/magnisa-neumorphism.css");
+    const shell = read("src/components/app-shell.tsx");
+    const workspace = read("src/components/app-workspace.tsx");
+    expect(workspace).toContain("mg-nav-group");
+    expect(workspace).not.toContain('mode="wait"');
+    expect(styles).toContain(".mg-nav-subitems");
+    expect(styles).toContain(".mg-nav-sublink");
+    expect(styles).toContain(".mg-nav-nested");
+    expect(shell).toContain('key: "magnibox", label: "MAGNIBOX"');
+  });
+
+  it("offers both inline PDF preview and a real attachment download", () => {
+    const actions = read("src/components/document-actions.tsx");
+    const route = read("src/app/api/documents/[type]/[id]/pdf/route.ts");
+    expect(actions).toContain("Aperçu PDF");
+    expect(actions).toContain("Télécharger PDF");
+    expect(actions).toContain("?download=1");
+    expect(route).toContain('searchParams.get("download")==="1"');
+    expect(route).toContain('download?"attachment":"inline"');
+  });
+
+  it("separates leaving an organization from signing out of MAGNISA", () => {
+    const organization = read("src/server/actions/organization.ts");
+    const shell = read("src/components/app-shell.tsx");
+    expect(organization).toContain('cookieStore.delete("magnisa_active_org")');
+    expect(organization).toContain('redirect("/espace-personnel")');
+    expect(shell).toContain("returnToPersonalSpaceAction");
+    expect(shell).toContain("Quitter l'organisation");
+    expect(shell).toContain("Quitter MAGNISA");
+  });
+
 });

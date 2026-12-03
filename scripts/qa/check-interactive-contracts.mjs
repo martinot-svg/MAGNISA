@@ -36,7 +36,6 @@ const modalRequiredFiles = new Map([
   ["src/app/(app)/devis/[id]/page.tsx", 5],
   ["src/app/(app)/clients/[id]/page.tsx", 2],
   ["src/app/(app)/clients/[id]/contributions/page.tsx", 4],
-  ["src/components/app-shell.tsx", 1],
 ]);
 const modalWriteFormCounts = new Map([...modalRequiredFiles.keys()].map((file) => [file, 0]));
 const dialogActionComponentFiles = new Set([
@@ -130,6 +129,15 @@ for (const file of walk(sourceRoot)) {
   visit(source);
 }
 
+const appShellPath = "src/components/app-shell.tsx";
+const appShellSource = fs.readFileSync(path.join(root, appShellPath), "utf8");
+const sessionDialogCount = (appShellSource.match(/<FormDialog\b/g) || []).length;
+if (sessionDialogCount !== 2) {
+  failures.push(`${appShellPath} expected 2 explicit session dialogs (organization exit and full logout), found ${sessionDialogCount}`);
+}
+for (const required of ["returnToPersonalSpaceAction", "action={signOut}", "Retour au compte personnel", "Quitter MAGNISA"]) {
+  if (!appShellSource.includes(required)) failures.push(`${appShellPath} is missing session contract: ${required}`);
+}
 console.log(`Checked ${formCount} forms and ${buttonCount} buttons in ${walk(sourceRoot).length} TSX/JSX files.`);
 for (const [file, expected] of modalRequiredFiles) {
   const actual = modalWriteFormCounts.get(file) || 0;
