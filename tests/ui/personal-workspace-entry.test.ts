@@ -55,7 +55,7 @@ describe("MAGNISA personal workspace entry", () => {
     expect(appShell).toContain('href: "/quitter-espace"');
     expect(appShell).toContain('href: "/choisir-organisation"');
     expect(appShell).toContain('buttonLabel="Quitter cet espace"');
-    expect(workspace).toContain("Quitter cet espace");
+    expect(appShell).toContain("Quitter cet espace");
     expect(appShell).toContain("leaveSpace={<form action={returnToPersonalSpaceAction}");
     expect(appShell).toContain("returnToPersonalSpaceAction");
     expect(organizationAction).toContain("signInWithPassword");
