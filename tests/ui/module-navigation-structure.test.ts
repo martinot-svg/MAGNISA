@@ -47,6 +47,8 @@ describe("MAGNISA categorized module navigation", () => {
     const shell = read("src/components/app-shell.tsx");
     const routes = shell + read("src/lib/features.ts");
     expect(shell).not.toContain('href: "/administration-identites"');
+    expect(shell).not.toContain('href: "/administration-magnibox"');
+    expect(shell).not.toContain('href: "/orbit/inbox"');
     for (const route of [
       "/devis/nouveau",
       "/factures/nouvelle",
