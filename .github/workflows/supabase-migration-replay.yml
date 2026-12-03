@@ -483,6 +483,9 @@ jobs:
           cat /tmp/magnisa-next.log
           exit 1
 
+      - name: Verify password-protected personal and company workspaces in browser
+        run: node scripts/ci/personal-space-security-ui-smoke.mjs
+
       - name: Verify automatic ten-letter usernames and uniqueness
         run: node scripts/ci/automatic-username-integration.mjs
 
