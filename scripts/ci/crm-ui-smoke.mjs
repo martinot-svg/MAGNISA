@@ -17,7 +17,8 @@ const { data: authData, error: authError } = await userClient.auth.signInWithPas
 if (authError || !authData.user) throw authError ?? new Error("Unable to authenticate CRM smoke user.");
 const userId = authData.user.id;
 const { data: membership, error: membershipError } = await admin.from("organization_members")
-  .select("organization_id,role,status").eq("user_id", userId).eq("status", "active").single();
+  .select("organization_id,role,status").eq("user_id", userId).eq("status", "active")
+  .order("created_at", { ascending: true }).limit(1).maybeSingle();
 if (membershipError || !membership) throw membershipError ?? new Error("CRM smoke user has no active organization.");
 if (membership.role !== "owner") throw new Error("CRM smoke user must be the isolated organization owner.");
 const collaboratorEmail = "crm-ui-contributor@" + Date.now() + ".magnisa.test";
