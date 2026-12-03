@@ -61,7 +61,9 @@ try {
   await page.locator('input[name="email"]').fill(email);
   await page.locator('input[name="password"]').fill(password);
   await page.getByRole("button", { name: "Se connecter" }).click();
-  await page.waitForURL((target) => target.pathname === "/dashboard", { timeout: 30000 });
+  await page.waitForURL((target) => target.pathname === "/espace-personnel", { timeout: 30000 });
+  await page.getByRole("button", { name: "Ouvrir cette entreprise" }).first().click();
+  await page.waitForURL((target) => target.pathname === "/dashboard" || target.pathname === "/", { timeout: 30000 });
 
   await page.goto(`${baseUrl}/prospects`, { waitUntil: "domcontentloaded" });
   await waitForWorkspace(page);
