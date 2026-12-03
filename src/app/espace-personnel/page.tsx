@@ -44,19 +44,15 @@ export default async function PersonalSpace() {
     supabase.from("profiles").select("full_name,username,public_id,email").eq("id",user.id).maybeSingle(),
     supabase.from("organization_members").select("organization_id,role,status,created_at").eq("user_id",user.id).eq("status","active").order("created_at",{ascending:true}),
     (supabase as any).rpc("get_my_organization_invitations"),
-    (supabase as any).from("organization_invitation_history").select("id,organization_id,role,status,invited_at,responded_at").eq("user_id",user.id).order("invited_at",{ascending:false}).limit(100),
+    (supabase as any).from("organization_invitation_history").select("id,organization_id,organization_name,role,status,invited_at,responded_at").eq("user_id",user.id).order("invited_at",{ascending:false}).limit(100),
   ]);
   if(profileError||membershipsError||invitationsError||invitationHistoryError)throw new Error("Espace personnel indisponible.");
   const pendingInvitations = invitations ?? [];
   const historyRows = invitationHistory ?? [];
-  const historyIds = [...new Set(historyRows.map((item:any)=>item.organization_id))];
   const ids=(memberships||[]).map(m=>m.organization_id);
   const organizationsResult = ids.length ? await supabase.from("organizations").select("id,name,currency").in("id",ids) : null;
   if(organizationsResult?.error)throw new Error("Impossible de charger les entreprises.");
   const companies: Array<{id:string;name:string;currency:string}> = organizationsResult?.data ?? [];
-  const historyOrganizationsResult = historyIds.length ? await supabase.from("organizations").select("id,name").in("id",historyIds) : null;
-  if(historyOrganizationsResult?.error)throw new Error("Impossible de charger l’historique des invitations.");
-  const historyNames = new Map((historyOrganizationsResult?.data ?? []).map(item=>[item.id,item.name]));
   const names=new Map(companies.map(company=>[company.id,company]));
   const {data:branding,error:brandingError} = ids.length
     ? await (supabase as any).from("company_settings_member_view")
@@ -144,7 +140,7 @@ export default async function PersonalSpace() {
     </section>
     <section className="card section" aria-labelledby="invitation-history-title"><h2 id="invitation-history-title">Historique des invitations</h2>
       {!historyRows.length ? <p className="muted">Aucune invitation passée pour le moment.</p> : <div className="tableWrap"><table><thead><tr><th>Entreprise</th><th>Rôle</th><th>Statut</th><th>Reçue le</th><th>Réponse le</th></tr></thead><tbody>
-        {historyRows.map((item:any)=><tr key={item.id}><td>{historyNames.get(item.organization_id)||"Entreprise"}</td><td>{item.role}</td><td>{item.status==="accepted"?"Acceptée":item.status==="declined"?"Refusée":item.status==="revoked"?"Retirée":"En attente"}</td><td>{new Date(item.invited_at).toLocaleDateString("fr-FR")}</td><td>{item.responded_at?new Date(item.responded_at).toLocaleDateString("fr-FR"):"—"}</td></tr>)}
+        {historyRows.map((item:any)=><tr key={item.id}><td>{item.organization_name||"Entreprise"}</td><td>{item.role}</td><td>{item.status==="accepted"?"Acceptée":item.status==="declined"?"Refusée":item.status==="revoked"?"Retirée":"En attente"}</td><td>{new Date(item.invited_at).toLocaleDateString("fr-FR")}</td><td>{item.responded_at?new Date(item.responded_at).toLocaleDateString("fr-FR"):"—"}</td></tr>)}
       </tbody></table></div>}
     </section>
     <section className="card section"><h2>Mon budget personnel</h2>
