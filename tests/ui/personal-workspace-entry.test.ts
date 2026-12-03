@@ -78,10 +78,14 @@ describe("MAGNISA personal workspace entry", () => {
     expect(budgetActions).toContain("unlockPersonalBudgetAction");
     expect(budget).toContain("verifyPersonalBudgetAccessToken");
     expect(budgetAccess).toContain("timingSafeEqual");
+    expect(budgetAccess).toContain("getSessionIdFromAccessToken");
+    expect(budgetActions).toContain("personal_budget_access_grants");
     expect(migration).toContain("personal_budget_accounts");
     expect(migration).toContain("personal_budget_categories");
     expect(migration).toContain("personal_budget_transactions");
     expect(migration).toContain("personal_budget_goals");
+    expect(migration).toContain("personal_budget_access_grants");
+    expect(migration).toContain("has_personal_budget_access");
     expect(migration).toContain("using (user_id = (select auth.uid()))");
   });
 
