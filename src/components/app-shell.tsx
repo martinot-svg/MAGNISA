@@ -163,7 +163,7 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
     href: feature.href,
     group: feature.group,
     children: submodules[feature.key]
-      ? filterVisibleSubmodules(submodules[feature.key])
+      ? filterVisibleSubmodules(submodules[feature.key] ?? [])
       : undefined,
   }));
 
