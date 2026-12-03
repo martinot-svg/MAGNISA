@@ -1,0 +1,102 @@
+-- Contract checks for personal finance isolation and invitation lifecycle history.
+do $$
+declare
+  t text;
+  policy_expression text;
+  constraint_definition text;
+  function_is_definer boolean;
+begin
+  foreach t in array array[
+    'personal_budget_accounts',
+    'personal_budget_categories',
+    'personal_budget_transactions',
+    'personal_budget_goals',
+    'organization_invitation_history'
+  ] loop
+    if to_regclass('public.' || t) is null then
+      raise exception 'Missing required table public.%', t;
+    end if;
+    if not (select c.relrowsecurity from pg_class c where c.oid = to_regclass('public.' || t)) then
+      raise exception 'RLS is not enabled on public.%', t;
+    end if;
+    if has_table_privilege('anon', 'public.' || t, 'SELECT')
+       or has_table_privilege('anon', 'public.' || t, 'INSERT')
+       or has_table_privilege('anon', 'public.' || t, 'UPDATE')
+       or has_table_privilege('anon', 'public.' || t, 'DELETE') then
+      raise exception 'Anonymous role has a direct table privilege on public.%', t;
+    end if;
+  end loop;
+
+  foreach t in array array[
+    'personal_budget_accounts',
+    'personal_budget_categories',
+    'personal_budget_transactions',
+    'personal_budget_goals'
+  ] loop
+    select qual into policy_expression
+    from pg_policies
+    where schemaname = 'public' and tablename = t
+      and policyname = replace(t, 'personal_budget_', 'personal_budget_') || '_owner_all';
+    if policy_expression is null or policy_expression not like '%auth.uid()%' or policy_expression not like '%user_id%' then
+      raise exception 'Owner-only RLS policy is missing or unsafe on public.%', t;
+    end if;
+    if not has_table_privilege('authenticated', 'public.' || t, 'SELECT')
+       or not has_table_privilege('authenticated', 'public.' || t, 'INSERT')
+       or not has_table_privilege('authenticated', 'public.' || t, 'UPDATE')
+       or not has_table_privilege('authenticated', 'public.' || t, 'DELETE') then
+      raise exception 'Authenticated CRUD grants are incomplete on public.%', t;
+    end if;
+  end loop;
+
+  select qual into policy_expression
+  from pg_policies
+  where schemaname = 'public' and tablename = 'organization_invitation_history'
+    and policyname = 'organization_invitation_history_recipient_read'
+    and cmd = 'SELECT';
+  if policy_expression is null or policy_expression not like '%auth.uid()%' or policy_expression not like '%user_id%' then
+    raise exception 'Invitation history recipient-only read policy is missing or unsafe';
+  end if;
+  if has_table_privilege('authenticated', 'public.organization_invitation_history', 'INSERT')
+     or has_table_privilege('authenticated', 'public.organization_invitation_history', 'UPDATE')
+     or has_table_privilege('authenticated', 'public.organization_invitation_history', 'DELETE') then
+    raise exception 'Authenticated users must not mutate invitation history directly';
+  end if;
+
+  if not exists (
+    select 1 from pg_class c
+    where c.oid = 'public.personal_budget_account_balances'::regclass
+      and coalesce(c.reloptions, array[]::text[]) @> array['security_invoker=true']
+  ) or not exists (
+    select 1 from pg_class c
+    where c.oid = 'public.personal_budget_monthly_reports'::regclass
+      and coalesce(c.reloptions, array[]::text[]) @> array['security_invoker=true']
+  ) then
+    raise exception 'Personal budget aggregate views must use security_invoker=true';
+  end if;
+
+  select pg_get_constraintdef(oid) into constraint_definition
+  from pg_constraint
+  where conname = 'personal_budget_transactions_category_owner_fk'
+    and conrelid = 'public.personal_budget_transactions'::regclass;
+  if constraint_definition is null or constraint_definition not like '%ON DELETE SET NULL (category_id)%' then
+    raise exception 'Deleting a category must preserve its transaction and user owner';
+  end if;
+
+  if not exists (
+    select 1 from pg_trigger
+    where tgname = 'organization_members_invitation_history'
+      and tgrelid = 'public.organization_members'::regclass
+      and not tgisinternal
+  ) then
+    raise exception 'Invitation lifecycle capture trigger is missing';
+  end if;
+  select prosecdef into function_is_definer
+  from pg_proc
+  where oid = 'public.capture_organization_invitation_history()'::regprocedure;
+  if function_is_definer is distinct from true then
+    raise exception 'Invitation history trigger function must be SECURITY DEFINER';
+  end if;
+end;
+$$;
+
+select 'Personal budget RLS and invitation history contract passed.' as result;
