@@ -93,9 +93,11 @@ begin
 
   if not exists (
     select 1 from pg_trigger
-    where tgname = 'organization_members_invitation_history'
+    where tgname in ('organization_members_invitation_history','organization_members_invitation_delete_history')
       and tgrelid = 'public.organization_members'::regclass
       and not tgisinternal
+    group by tgrelid
+    having count(*) = 2
   ) then
     raise exception 'Invitation lifecycle capture trigger is missing';
   end if;
