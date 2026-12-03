@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/current-org";
-import { createPersonalBudgetAccessToken, PERSONAL_BUDGET_ACCESS_COOKIE } from "@/lib/auth/personal-budget-access";
+import { createPersonalBudgetAccessToken, PERSONAL_BUDGET_ACCESS_COOKIE, verifyPersonalBudgetAccessToken } from "@/lib/auth/personal-budget-access";
 
 export async function unlockPersonalBudgetAction(formData: FormData) {
   const { supabase, user } = await requireUser();
@@ -18,6 +18,16 @@ export async function unlockPersonalBudgetAction(formData: FormData) {
     path: "/", maxAge: 60 * 60,
   });
   redirect("/budget-personnel");
+}
+
+async function requireUnlockedBudget() {
+  const context = await requireUser();
+  const cookieStore = await cookies();
+  const token = cookieStore.get(PERSONAL_BUDGET_ACCESS_COOKIE)?.value;
+  if (!verifyPersonalBudgetAccessToken(context.user.id, token)) {
+    throw new Error("Confirme à nouveau ton identité pour utiliser le budget personnel.");
+  }
+  return context;
 }
 
 function textValue(formData: FormData, key: string, max: number) {
@@ -35,7 +45,7 @@ function isoDate(value: string) {
 }
 
 export async function createPersonalBudgetAccount(formData: FormData) {
-  const { supabase, user } = await requireUser();
+  const { supabase, user } = await requireUnlockedBudget();
   const name = textValue(formData, "name", 100);
   const currency = textValue(formData, "currency", 3).toUpperCase();
   const openingBalance = Number(String(formData.get("opening_balance") ?? "0").replace(",", "."));
@@ -51,7 +61,7 @@ export async function createPersonalBudgetAccount(formData: FormData) {
 }
 
 export async function createPersonalBudgetCategory(formData: FormData) {
-  const { supabase, user } = await requireUser();
+  const { supabase, user } = await requireUnlockedBudget();
   const name = textValue(formData, "name", 80);
   const kind = textValue(formData, "kind", 10);
   if (name.length < 2 || !["income", "expense", "both"].includes(kind)) throw new Error("Catégorie invalide.");
@@ -63,7 +73,7 @@ export async function createPersonalBudgetCategory(formData: FormData) {
 }
 
 export async function createPersonalBudgetTransaction(formData: FormData) {
-  const { supabase, user } = await requireUser();
+  const { supabase, user } = await requireUnlockedBudget();
   const accountId = textValue(formData, "account_id", 36);
   const categoryId = textValue(formData, "category_id", 36) || null;
   const kind = textValue(formData, "kind", 10);
@@ -95,7 +105,7 @@ export async function createPersonalBudgetTransaction(formData: FormData) {
 }
 
 export async function createPersonalBudgetGoal(formData: FormData) {
-  const { supabase, user } = await requireUser();
+  const { supabase, user } = await requireUnlockedBudget();
   const title = textValue(formData, "title", 120);
   const currency = textValue(formData, "currency", 3).toUpperCase();
   const targetDate = textValue(formData, "target_date", 10) || null;
@@ -111,7 +121,7 @@ export async function createPersonalBudgetGoal(formData: FormData) {
 }
 
 export async function updatePersonalBudgetGoal(formData: FormData) {
-  const { supabase, user } = await requireUser();
+  const { supabase, user } = await requireUnlockedBudget();
   const goalId = textValue(formData, "goal_id", 36);
   const currentAmount = Number(String(formData.get("current_amount") ?? "").replace(",", "."));
   if (!/^[0-9a-f-]{36}$/i.test(goalId) || !Number.isFinite(currentAmount) || currentAmount < 0) {
