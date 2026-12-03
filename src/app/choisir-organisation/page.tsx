@@ -47,6 +47,7 @@ export default async function SelectOrganizationPage() {
         </p>
       </div>
 
+      <Link href="/espace-personnel" className="button">Retour à mon espace personnel</Link>
       <Link href="/creer-entreprise" className="button">+ Créer une nouvelle entreprise</Link>
       {memberships.map((membership) => (
         <form
