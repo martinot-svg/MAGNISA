@@ -180,6 +180,7 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
   });
   links.push({ key: "profile", label: "Mon profil", href: "/mon-profil", group: "Administration & paramètres" });
   links.push({ key: "personal-space", label: "Mon espace", href: "/espace-personnel", group: "Compte personnel" });
+  links.push({ key: "change-organization", label: "Changer d’entreprise", href: "/choisir-organisation", group: "Compte personnel" });
   const groupOrder = [
     "Vue générale",
     "Gestion commerciale",
@@ -205,7 +206,7 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
       leaveSpace={<form action={returnToPersonalSpaceAction}><button className="mg-topbar-link" type="submit">Quitter cet espace</button></form>}
       signOut={
         <div className="mg-session-actions">
-          <FormDialog title="Quitter l'organisation" buttonLabel="Retour au compte personnel" buttonClassName="button ghost">
+          <FormDialog title="Quitter l'organisation" buttonLabel="Quitter cet espace" buttonClassName="button ghost">
             <form action={returnToPersonalSpaceAction}>
               <p>Tu quittes l'espace de travail de cette entreprise, mais ta session MAGNISA reste ouverte.</p>
               <button className="button ghost" type="submit">Confirmer le retour au compte personnel</button>
