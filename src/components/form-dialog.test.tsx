@@ -2,7 +2,7 @@ import { createElement, type ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { replaceServerActions } from "./form-dialog";
 
-type Props = { action: (data: FormData) => void | Promise<void> };
+type Props = { action: (data: FormData) => void | Promise<void>; children?: ReactElement };
 function ClientBuilder(_props: Props) { return null; }
 
 describe("FormDialog server action wrapping", () => {
