@@ -197,6 +197,7 @@ export function CompanyCreationWizard({year}:{year:number}) {
       <Link className="button primary" href="/espace-personnel">Retour à mes entreprises</Link>
       <form action={selectOrganizationAction}>
         <input type="hidden" name="organization_id" value={state.organizationId}/>
+        <label>Mot de passe MAGNISA<input name="password" type="password" autoComplete="current-password" required /></label>
         <button className="button" type="submit">Ouvrir cette entreprise</button>
       </form>
     </div></main>;
