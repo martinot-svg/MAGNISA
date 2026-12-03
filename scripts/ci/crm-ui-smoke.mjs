@@ -67,6 +67,7 @@ try {
   await openCompanyForm.locator('input[name="password"]').fill(password);
   await openCompanyButton.click();
   await page.waitForURL((target) => target.pathname === "/dashboard", { timeout: 30000 });
+  await waitForWorkspace(page);
 
   await page.goto(`${baseUrl}/prospects`, { waitUntil: "domcontentloaded" });
   await waitForWorkspace(page);
