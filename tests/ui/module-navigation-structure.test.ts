@@ -22,7 +22,10 @@ describe("MAGNISA categorized module navigation", () => {
     ]) {
       expect(catalog).toContain(`group:"${category}"`);
     }
-    expect(read("src/components/app-shell.tsx")).toContain('group: "Productivité & organisation"');
+    expect(catalog).toContain('key:"orbit",label:"ORBIT",href:"/orbit",required:true,group:"Communication & collaboration"');
+    expect(catalog).not.toContain('key:"magnibox"');
+    expect(read("src/components/app-shell.tsx")).toContain('key: "magnibox"');
+    expect(read("src/components/app-shell.tsx")).not.toContain('label: "Inbox"');
   });
 
   it("keeps real nested routes attached to their parent modules", () => {
@@ -45,7 +48,6 @@ describe("MAGNISA categorized module navigation", () => {
       "/orbit/magnibox/courrier",
       "/orbit/magnibox/agenda",
       "/orbit/magnibox/administration",
-      "/orbit/inbox",
       "/orbit/planner",
       "/orbit/time",
       "/orbit/action",
@@ -79,6 +81,7 @@ describe("MAGNISA categorized module navigation", () => {
     expect(appShell).toContain("FEATURE_CATALOG.filter");
     expect(appShell).toContain("getEffectivePermissions");
     expect(workspace).toContain("mg-nav-subitems");
+    expect(workspace).toContain("mg-nav-nested");
     expect(workspace).toContain("aria-current");
   });
 });
