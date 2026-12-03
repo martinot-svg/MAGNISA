@@ -13,7 +13,7 @@ export const FEATURE_CATALOG=[
   {key:"recurring_services",label:"Prestations récurrentes",href:"/prestations-recurrentes",required:false,group:"Projets & activités",description:"Contrats périodiques, échéances et factures en brouillon."},
   {key:"invoices",label:"Factures clients",href:"/factures",required:false,group:"Gestion commerciale",description:"Facturation directe ou issue d'un devis/commande."},
   {key:"payments",label:"Paiements clients",href:"/paiements",required:false,group:"Gestion commerciale",description:"Encaissements et règlement des créances."},
-  {key:"magnibox",label:"MAGNIBOX",href:"/orbit/magnibox",required:true,group:"Communication & collaboration",description:"Messagerie, courrier, boîtes, agenda et administration."},
+  {key:"orbit",label:"ORBIT",href:"/orbit",required:true,group:"Communication & collaboration",description:"Espace central de communication, collaboration et productivité."},
   {key:"suppliers",label:"Fournisseurs & achats",href:"/fournisseurs",required:false,group:"Achats & approvisionnements",description:"Fournisseurs, sous-traitants et factures fournisseurs."},
   {key:"inventory",label:"Articles & stocks",href:"/articles",required:false,group:"Gestion des stocks & articles",description:"Catalogue général des articles, emplacements et quantités en stock."},
   {key:"stock_operations",label:"Mouvements de stock",href:"/mouvements-stock",required:false,group:"Gestion des stocks & articles",description:"Disponibilités, réservations, livraisons, transferts et historique des mouvements."},
