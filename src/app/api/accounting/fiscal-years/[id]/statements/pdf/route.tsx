@@ -9,13 +9,13 @@ import { buildFiscalExportIdentity } from "@/lib/accounting/fiscal-export-identi
 
 const styles=StyleSheet.create({
  page:{padding:34,fontSize:8,color:"#172033",fontFamily:"Helvetica"},
- title:{fontSize:17,fontWeight:700,marginBottom:5},
- subtitle:{fontSize:9,color:"#526078",marginBottom:12},
+ title:{fontSize:10,fontWeight:700,marginBottom:3,textAlign:"justify"},
+ subtitle:{fontSize:8,color:"#526078",marginBottom:8,textAlign:"justify",lineHeight:1.2},
  section:{fontSize:11,fontWeight:700,marginTop:15,marginBottom:6},
  row:{flexDirection:"row",borderBottomWidth:0.5,borderBottomColor:"#d8dee9",paddingVertical:4},
  cell:{flex:1},right:{textAlign:"right",width:82},
  header:{fontWeight:700,backgroundColor:"#eef2f7",padding:5},
- note:{fontSize:7,color:"#526078",marginBottom:4},
+ note:{fontSize:7,color:"#526078",marginBottom:4,textAlign:"justify",lineHeight:1.2},
  warning:{fontSize:9,color:"#9a3412",marginBottom:8},
 });
 function money(v:number,c:string){return new Intl.NumberFormat("fr-FR",{style:"currency",currency:c,maximumFractionDigits:0}).format(v);}
