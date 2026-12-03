@@ -31,9 +31,9 @@ try {
 
     if (viewport.name === "mobile") {
       await page.getByRole("button", { name: "Ouvrir le menu des modules" }).click();
-      await page.getByRole("link", { name: "Changer d’entreprise" }).click();
+      await page.getByLabel("Modules MAGNISA").getByRole("link", { name: "Changer d’entreprise" }).click();
     } else {
-      await page.getByRole("link", { name: "Changer d’entreprise" }).click();
+      await page.locator(".mg-topbar-right").getByRole("link", { name: "Changer d’entreprise" }).click();
     }
     await page.waitForURL(url => url.pathname === "/choisir-organisation", { timeout: 30000 });
     const switchForm = page.locator('form').filter({ has: page.locator('input[name="organization_id"]') }).first();
