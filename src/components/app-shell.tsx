@@ -202,6 +202,7 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
       notifications={<NotificationBell
         userId={user.id} organizationId={organizationId} initialUnread={unreadCount ?? 0}
       />}
+      leaveSpace={<form action={returnToPersonalSpaceAction}><button className="mg-topbar-link" type="submit">Quitter cet espace</button></form>}
       signOut={
         <div className="mg-session-actions">
           <FormDialog title="Quitter l'organisation" buttonLabel="Retour au compte personnel" buttonClassName="button ghost">
