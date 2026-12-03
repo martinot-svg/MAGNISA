@@ -32,6 +32,7 @@ export async function selectOrganizationAction(formData: FormData) {
   if (error || !membership) throw new Error("Cette organisation ne fait pas partie de tes accès actifs.");
 
   const cookieStore = await cookies();
+  cookieStore.delete(PERSONAL_BUDGET_ACCESS_COOKIE);
   cookieStore.set("magnisa_active_org", organizationId, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
