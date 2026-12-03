@@ -11,11 +11,15 @@ begin
     raise exception 'Session-scoped personal budget access grant table must exist with RLS enabled';
   end if;
   if has_table_privilege('anon', 'public.personal_budget_access_grants', 'SELECT')
+     or has_table_privilege('anon', 'public.personal_budget_access_grants', 'INSERT')
+     or has_table_privilege('anon', 'public.personal_budget_access_grants', 'UPDATE')
+     or has_table_privilege('anon', 'public.personal_budget_access_grants', 'DELETE')
      or has_table_privilege('authenticated', 'public.personal_budget_access_grants', 'SELECT')
      or has_table_privilege('authenticated', 'public.personal_budget_access_grants', 'INSERT')
      or has_table_privilege('authenticated', 'public.personal_budget_access_grants', 'UPDATE')
      or has_table_privilege('authenticated', 'public.personal_budget_access_grants', 'DELETE')
      or not has_table_privilege('service_role', 'public.personal_budget_access_grants', 'INSERT')
+     or not has_table_privilege('service_role', 'public.personal_budget_access_grants', 'UPDATE')
      or not has_table_privilege('service_role', 'public.personal_budget_access_grants', 'DELETE') then
     raise exception 'Only the trusted server service role may manage personal budget access grants';
   end if;
