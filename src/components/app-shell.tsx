@@ -179,6 +179,7 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
       : undefined,
   });
   links.push({ key: "profile", label: "Mon profil", href: "/mon-profil", group: "Administration & paramètres" });
+  links.push({ key: "personal-space", label: "Mon espace", href: "/espace-personnel", group: "Compte personnel" });
   const groupOrder = [
     "Vue générale",
     "Gestion commerciale",
@@ -192,6 +193,7 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
     "Documents & identité",
     "Communication & collaboration",
     "Administration & paramètres",
+    "Compte personnel",
   ];
   links.sort((a, b) => groupOrder.indexOf(a.group) - groupOrder.indexOf(b.group));
   return (
