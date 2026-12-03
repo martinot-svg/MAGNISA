@@ -135,7 +135,12 @@ try{
   };
   const failed=Object.entries(fields).filter(([,passed])=>!passed).map(([name])=>name);
   if(failed.length)throw new Error("Company onboarding persistence validation failed: "+failed.join(", "));
-  await page.getByRole("link",{name:"Accéder aux paramètres de l'entreprise"}).click();
+  const openCompanyButton=page.getByRole("button",{name:"Ouvrir cette entreprise"}).first();
+  const openCompanyForm=openCompanyButton.locator("xpath=ancestor::form");
+  await openCompanyForm.locator('input[name="password"]').fill(password);
+  await openCompanyButton.click();
+  await page.waitForURL(u=>u.pathname==="/dashboard"||u.pathname==="/",{timeout:30000});
+  await page.goto(baseUrl+"/parametres",{waitUntil:"domcontentloaded"});
   await page.getByRole("heading",{name:"Paramètres de l'entreprise"}).waitFor({timeout:20000});
   if(errors.length)throw new Error("Browser errors: "+errors.join(" | "));
   console.log("PASS BROWSER: mobile five-step creation, real locality, declared IS/TVA, company settings");
