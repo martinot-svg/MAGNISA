@@ -1,7 +1,24 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/current-org";
+import { createPersonalBudgetAccessToken, PERSONAL_BUDGET_ACCESS_COOKIE } from "@/lib/auth/personal-budget-access";
+
+export async function unlockPersonalBudgetAction(formData: FormData) {
+  const { supabase, user } = await requireUser();
+  const password = String(formData.get("password") ?? "");
+  if (!password || !user.email) throw new Error("Saisis le mot de passe de ton compte MAGNISA.");
+  const verified = await supabase.auth.signInWithPassword({ email: user.email, password });
+  if (verified.error) throw new Error("Mot de passe incorrect. Le budget personnel reste verrouillé.");
+  const cookieStore = await cookies();
+  cookieStore.set(PERSONAL_BUDGET_ACCESS_COOKIE, createPersonalBudgetAccessToken(user.id), {
+    httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax",
+    path: "/", maxAge: 60 * 60,
+  });
+  redirect("/budget-personnel");
+}
 
 function textValue(formData: FormData, key: string, max: number) {
   return String(formData.get(key) ?? "").trim().slice(0, max);
