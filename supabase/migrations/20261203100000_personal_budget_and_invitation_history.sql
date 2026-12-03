@@ -139,6 +139,7 @@ create table if not exists public.organization_invitation_history (
   id uuid primary key default gen_random_uuid(),
   organization_id uuid not null references public.organizations(id) on delete cascade,
   user_id uuid not null references auth.users(id) on delete cascade,
+  organization_name text not null,
   role text not null,
   status text not null check (status in ('invited','accepted','declined','revoked')),
   invited_at timestamptz not null default now(),
@@ -168,8 +169,8 @@ begin
   if tg_op = 'INSERT' then
     if new.status = 'invited' then
       insert into public.organization_invitation_history
-        (organization_id, user_id, role, status, invited_at)
-      values (new.organization_id, new.user_id, new.role, 'invited', new.created_at);
+        (organization_id, user_id, organization_name, role, status, invited_at)
+      values (new.organization_id, new.user_id, (select o.name from public.organizations o where o.id = new.organization_id), new.role, 'invited', new.created_at);
     end if;
     return new;
   end if;
@@ -177,8 +178,8 @@ begin
   if old.status is distinct from new.status then
     if new.status = 'invited' then
       insert into public.organization_invitation_history
-        (organization_id, user_id, role, status, invited_at)
-      values (new.organization_id, new.user_id, new.role, 'invited', now());
+        (organization_id, user_id, organization_name, role, status, invited_at)
+      values (new.organization_id, new.user_id, (select o.name from public.organizations o where o.id = new.organization_id), new.role, 'invited', now());
     elsif old.status = 'invited' and new.status in ('active','declined') then
       update public.organization_invitation_history h
       set status = case when new.status = 'active' then 'accepted' else 'declined' end,
@@ -217,15 +218,16 @@ create trigger organization_members_invitation_history
 
 -- Best-effort backfill for invitations that were already answered before history existed.
 insert into public.organization_invitation_history
-  (organization_id, user_id, role, status, invited_at, responded_at)
+  (organization_id, user_id, organization_name, role, status, invited_at, responded_at)
 select
-  om.organization_id, om.user_id, om.role,
+  om.organization_id, om.user_id, o.name, om.role,
   case when om.status = 'invited' then 'invited'
        when om.status = 'declined' then 'declined'
        else 'accepted' end,
   om.created_at,
   case when om.status = 'invited' then null else om.created_at end
 from public.organization_members om
+join public.organizations o on o.id = om.organization_id
 where om.status in ('invited','declined')
    or (om.status = 'active' and om.role <> 'owner')
 on conflict do nothing;
