@@ -10,6 +10,9 @@ describe("MAGNISA personal workspace entry", () => {
   const workspace = readFileSync("src/components/app-workspace.tsx", "utf8");
   const companyAction = readFileSync("src/server/actions/company-onboarding.ts", "utf8");
   const companyWizard = readFileSync("src/components/company-creation-wizard.tsx", "utf8");
+  const budget = readFileSync("src/app/budget-personnel/page.tsx", "utf8");
+  const budgetActions = readFileSync("src/server/actions/personal-budget.ts", "utf8");
+  const migration = readFileSync("supabase/migrations/20261203100000_personal_budget_and_invitation_history.sql", "utf8");
 
   it("sends successful password sign-ins to the personal workspace", () => {
     expect(auth).toContain('redirect("/espace-personnel")');
@@ -45,7 +48,29 @@ describe("MAGNISA personal workspace entry", () => {
 
   it("exposes a persistent path back to personal space from company navigation", () => {
     expect(appShell).toContain('href: "/espace-personnel"');
-    expect(workspace).toContain('href="/espace-personnel">Mon espace</Link>');
+    expect(workspace).toContain("Quitter cet espace");
+    expect(appShell).toContain("leaveSpace={<form action={returnToPersonalSpaceAction}");
+    expect(appShell).toContain("returnToPersonalSpaceAction");
     expect(workspace).toContain('href="/choisir-organisation">Changer d’entreprise</Link>');
+  });
+
+  it("provides a separate owner-scoped personal budget", () => {
+    expect(budget).toContain("personal_budget_account_balances");
+    expect(budget).toContain("personal_budget_monthly_reports");
+    expect(budget).toContain("Objectifs d'épargne");
+    expect(budgetActions).toContain("requireUser()");
+    expect(budgetActions).toContain("user_id: user.id");
+    expect(migration).toContain("personal_budget_accounts");
+    expect(migration).toContain("personal_budget_categories");
+    expect(migration).toContain("personal_budget_transactions");
+    expect(migration).toContain("personal_budget_goals");
+    expect(migration).toContain("using (user_id = (select auth.uid()))");
+  });
+
+  it("renders invitation history and records invitation lifecycle changes", () => {
+    expect(personal).toContain('from("organization_invitation_history")');
+    expect(personal).toContain("Historique des invitations");
+    expect(migration).toContain("capture_organization_invitation_history");
+    expect(migration).toContain("organization_members_invitation_history");
   });
 });
