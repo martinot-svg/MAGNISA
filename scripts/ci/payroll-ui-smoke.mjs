@@ -135,7 +135,7 @@ try {
   const openCompanyForm = openCompanyButton.locator("xpath=ancestor::form");
   await openCompanyForm.locator('input[name="password"]').fill(password);
   await openCompanyButton.click();
-  await page.waitForURL((url) => url.pathname === "/dashboard" || url.pathname === "/", { timeout: 30000 });
+  await page.waitForURL((url) => url.pathname === "/dashboard", { timeout: 30000 });
 
   const membershipCheck = await admin.from("organization_members")
     .select("organization_id,role,status").eq("user_id", process.env.TEST_USER_ID);
