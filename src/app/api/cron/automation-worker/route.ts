@@ -64,7 +64,8 @@ async function dispatch(admin: ReturnType<typeof createAdminClient>, job: Job) {
     if (assignee) await assertActiveMember(admin, job.organization_id, assignee);
     const priorities = ["low", "normal", "high", "urgent"];
     const dueDate = value(p.due_date, 10);
-    const { error } = await admin.from("orbit_action_tasks").insert({
+    const { error } = await admin.from("orbit_action_tasks").upsert({
+      automation_job_id: job.id,
       organization_id: job.organization_id,
       created_by: actor,
       assigned_to: assignee || null,
@@ -74,7 +75,7 @@ async function dispatch(admin: ReturnType<typeof createAdminClient>, job: Job) {
       status: "todo",
       priority: priorities.includes(value(p.priority)) ? value(p.priority) : "normal",
       due_date: /^\d{4}-\d{2}-\d{2}$/.test(dueDate) ? dueDate : null,
-    });
+    }, { onConflict: "automation_job_id", ignoreDuplicates: true });
     if (error) throw error;
     return;
   }
