@@ -272,7 +272,7 @@ export async function signIn(formData: FormData) {
   const { data: signedIn, error } = await supabase.auth.signInWithPassword({ email, password: parsed.data.password });
   if (error || !signedIn.user) return { error: "Connexion impossible. Vérifie tes identifiants." };
   const admin = createAdminClient();
-  const { error: revokeError } = await admin.from("personal_budget_access_grants").delete().eq("user_id", signedIn.user.id);
+  const { error: revokeError } = await (admin as any).from("personal_budget_access_grants").delete().eq("user_id", signedIn.user.id);
   if (revokeError) return { error: "Impossible de réinitialiser les autorisations des espaces personnels. Réessaie." };
   const cookieStore = await cookies();
   cookieStore.delete("magnisa_active_org");
@@ -285,7 +285,7 @@ export async function signOut() {
   const { data: { user } } = await supabase.auth.getUser();
   if (user) {
     const admin = createAdminClient();
-    const { error } = await admin.from("personal_budget_access_grants").delete().eq("user_id", user.id);
+    const { error } = await (admin as any).from("personal_budget_access_grants").delete().eq("user_id", user.id);
     if (error) throw new Error("Impossible de verrouiller le budget personnel avant la déconnexion.");
   }
   await supabase.auth.signOut();
@@ -323,7 +323,7 @@ export async function updatePassword(formData: FormData) {
   const { data: { user } } = await supabase.auth.getUser();
   if (user) {
     const admin = createAdminClient();
-    const { error: revokeError } = await admin.from("personal_budget_access_grants").delete().eq("user_id", user.id);
+    const { error: revokeError } = await (admin as any).from("personal_budget_access_grants").delete().eq("user_id", user.id);
     if (revokeError) return { error: "Mot de passe modifié, mais impossible de révoquer les anciennes autorisations d’espace." };
   }
   return { success: "Mot de passe modifié. Tu peux continuer à utiliser MAGNISA." };
