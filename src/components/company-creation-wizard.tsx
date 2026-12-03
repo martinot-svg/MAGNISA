@@ -9,6 +9,7 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { extractLogoPalette, LOGO_MIME_EXT, validLogoFile } from "@/lib/company/logo-palette";
 import { createCompanyFromForm, saveCompanyOnboardingBranding, type CreateCompanyState } from "@/server/actions/company-onboarding";
 import { selectOrganizationAction } from "@/server/actions/organization";
+import { selectOrganizationAction } from "@/server/actions/organization";
 import type { LocalitySuggestion } from "@/lib/geo/madagascar-localities";
 import { InternationalPhoneInput } from "@/components/international-phone-input";
 
@@ -194,8 +195,11 @@ export function CompanyCreationWizard({year}:{year:number}) {
         <p>Ton entreprise reste créée. Tu peux réessayer sans en créer une deuxième.</p>
         <button type="button" className="button" onClick={()=>void uploadBranding(state.organizationId!)}>Réessayer l'importation</button>
       </div>}
-      <Link className="button primary" href="/parametres?onboarding=1">Accéder aux paramètres de l'entreprise</Link>
-      <Link className="button" href="/dashboard">Ouvrir le tableau de bord</Link>
+      <Link className="button primary" href="/espace-personnel">Retour à mes entreprises</Link>
+      <form action={selectOrganizationAction}>
+        <input type="hidden" name="organization_id" value={state.organizationId}/>
+        <button className="button" type="submit">Ouvrir cette entreprise</button>
+      </form>
     </div></main>;
   }
 
