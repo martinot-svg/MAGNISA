@@ -11,6 +11,7 @@ const valid: FiscalStatementReadinessInput = {
   notesReady:true,
   operatingCashFlowReconciliationReady:true,
   pcgPresentationReady:true,
+  incomeStatementPresentationReady:true,
   assetPresentationReady:true,
   passifPresentationReady:true,
 };
@@ -56,6 +57,9 @@ describe("isFiscalStatementReady",()=>{
   });
   it("blocks finalization while PCG presentation classifications are missing",()=>{
     expect(isFiscalStatementReady({...valid,pcgPresentationReady:false})).toBe(false);
+  });
+  it("blocks finalization when the detailed PCG income statement is not reconciled",()=>{
+    expect(isFiscalStatementReady({...valid,incomeStatementPresentationReady:false})).toBe(false);
   });
   it("blocks finalization when cash entries remain unclassified",()=>{
     expect(isFiscalStatementReady({...valid,unclassifiedCashFlowEntries:1})).toBe(false);

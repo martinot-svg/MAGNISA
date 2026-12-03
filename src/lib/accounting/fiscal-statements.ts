@@ -1,4 +1,5 @@
 import { requireOrganization } from "@/lib/current-org";
+import { buildPcgIncomeStatementPresentation, type PcgIncomeStatementPresentation } from "./income-statement-presentation";
 import { requirePermission } from "@/lib/permissions";
 import { buildAssetPresentation, buildPassifPresentation, classifyReceivableMaturity, matchesStatementAccountKind, type AssetPresentation, type BalanceSheetLedgerLine, type BalanceSheetRule, type PassifPresentation, type PassifRule } from "./balance-sheet-presentation";
 
@@ -13,9 +14,10 @@ export type FiscalStatements = {
   totals: {assets:number;liabilities:number;equity:number;balanceDifference:number};
   assetPresentation: AssetPresentation;
   passifPresentation: PassifPresentation;
+  incomeStatementPresentation: PcgIncomeStatementPresentation;
   cashReconciliation: any;
   inventoryValuation: any;
-  controls: {unmapped:number;unbalancedEntries:number;unclassifiedCashFlowEntries:number;cashFlowReconciliationDifference:number;operatingCashFlowReconciliationReady:boolean;pcgPresentationReady:boolean;assetPresentationReady:boolean;passifPresentationReady:boolean;balanceSheetReady:boolean;cashReconciliationReady:boolean;inventoryCountReady:boolean;isClosed:boolean;notesReady:boolean;ready:boolean};
+  controls: {unmapped:number;unbalancedEntries:number;unclassifiedCashFlowEntries:number;cashFlowReconciliationDifference:number;operatingCashFlowReconciliationReady:boolean;pcgPresentationReady:boolean;assetPresentationReady:boolean;passifPresentationReady:boolean;incomeStatementPresentationReady:boolean;balanceSheetReady:boolean;cashReconciliationReady:boolean;inventoryCountReady:boolean;isClosed:boolean;notesReady:boolean;ready:boolean};
   notes: string[];
 };
 
@@ -29,6 +31,7 @@ export type FiscalStatementReadinessInput = {
   notesReady: boolean;
   operatingCashFlowReconciliationReady: boolean;
   pcgPresentationReady: boolean;
+  incomeStatementPresentationReady: boolean;
   assetPresentationReady: boolean;
   passifPresentationReady: boolean;
 };
@@ -43,6 +46,7 @@ export function isFiscalStatementReady(input: FiscalStatementReadinessInput): bo
     && input.notesReady
     && input.operatingCashFlowReconciliationReady
     && input.pcgPresentationReady
+    && input.incomeStatementPresentationReady
     && input.assetPresentationReady
     && input.passifPresentationReady;
 }
@@ -470,9 +474,19 @@ export async function loadFiscalStatements(ctx:any, yearId:string):Promise<Fisca
     v.debit+=n(l.debit);v.credit+=n(l.credit);resultAggregate.set(l.pcg_code,v);
   }
   const expenses=make("expense",resultAggregate),income=make("income",resultAggregate);
+  const incomeStatementPresentation=buildPcgIncomeStatementPresentation([
+    ...income.map(line=>({code:line.code,label:line.label,kind:"income" as const,balance:line.balance})),
+    ...expenses.map(line=>({code:line.code,label:line.label,kind:"expense" as const,balance:line.balance})),
+  ]);
   const sum=(xs:StatementLine[])=>round(xs.reduce((s,x)=>s+x.balance,0));
   const totalAssets=sum(assets),totalLiabilities=sum(liabilities),totalEquity=sum(equity);
   const profit=round(sum(income)-sum(expenses));
+  const incomeStatementProfitDifference=round(incomeStatementPresentation.totals.netResult-profit);
+  if(Math.abs(incomeStatementProfitDifference)>=0.01){
+    incomeStatementPresentation.blockingIssues.push("Écart entre le résultat net présenté par rubriques PCG et le résultat du grand livre : "+incomeStatementProfitDifference+".");
+    incomeStatementPresentation.ready=false;
+  }
+  const incomeStatementPresentationReady=incomeStatementPresentation.ready&&Math.abs(incomeStatementProfitDifference)<0.01;
   const currentResultAlreadyPosted=equity.some((line:any)=>
     (line.code==="120"||line.code==="129")&&Math.abs(line.balance)>=0.005
   );
@@ -953,8 +967,10 @@ export async function loadFiscalStatements(ctx:any, yearId:string):Promise<Fisca
   // a bridge to pre-tax profit, or current/non-current maturity classifications.
   // Never label these statements as finalized until those PCG controls exist.
   const operatingCashFlowReconciliationReady=false;
+  // The income-statement mapping is now computed and reconciled independently;
+  // the full PCG package remains blocked pending cash-flow, equity and annex controls.
   const pcgPresentationReady=false;
-  const ready=isFiscalStatementReady({isClosed:year.status==="closed",unmapped,unbalancedEntries,unclassifiedCashFlowEntries,cashFlowReconciliationDifference,balanceDifference,notesReady,operatingCashFlowReconciliationReady,pcgPresentationReady,assetPresentationReady:assetPresentationControlsReady,passifPresentationReady});
+  const ready=isFiscalStatementReady({isClosed:year.status==="closed",unmapped,unbalancedEntries,unclassifiedCashFlowEntries,cashFlowReconciliationDifference,balanceDifference,notesReady,operatingCashFlowReconciliationReady,pcgPresentationReady,incomeStatementPresentationReady,assetPresentationReady:assetPresentationControlsReady,passifPresentationReady});
   const notes=[
     "Référentiel comptable : Plan Comptable Général 2005 de Madagascar.",
     "Devise de présentation : "+(org?.currency||"MGA")+".",
@@ -962,14 +978,15 @@ export async function loadFiscalStatements(ctx:any, yearId:string):Promise<Fisca
     "Base de préparation : écritures comptables validées et imputées au PCG.",
     ...Object.entries(noteLabels).map(([k,label])=>label+" : "+(String(noteValues[k]||"").trim()||"À renseigner avant arrêté définitif.")),
     ...sourceEvidenceIssues,
+    ...incomeStatementPresentation.blockingIssues,
     "Le tableau des flux présente uniquement les mouvements bruts dont la contrepartie est unique. Le rapprochement du flux opérationnel avec le résultat avant impôt, requis par le PCG 2005 article 250-3, reste à construire et empêche l’arrêté définitif.",
     "Les créances clients du compte 411 sont ventilées selon les échéances contractuelles des factures et rapprochées des règlements confirmés et du grand livre. Les autres créances nécessitent leurs justificatifs d’échéance. La présentation réglementaire complète du bilan et du compte de résultat reste à valider."
   ];
   return {organization:{...org,...settings},year,currency:org?.currency||"MGA",accounts:accounts||[],
-    assets,liabilities,equity,expenses,income,equityChanges,cashFlows,assetPresentation,passifPresentation,cashReconciliation,inventoryValuation,
+    assets,liabilities,equity,expenses,income,equityChanges,cashFlows,assetPresentation,passifPresentation,incomeStatementPresentation,cashReconciliation,inventoryValuation,
     openingCash:round(openingCash),closingCash:round(closingCash),profit,priorYearLabel:priorYear?.label||null,
     totals:{assets:totalAssets,liabilities:totalLiabilities,equity:totalEquity,balanceDifference},
-    controls:{unmapped,unbalancedEntries,unclassifiedCashFlowEntries,cashFlowReconciliationDifference,operatingCashFlowReconciliationReady,pcgPresentationReady,assetPresentationReady:assetPresentationControlsReady,passifPresentationReady,balanceSheetReady,cashReconciliationReady,inventoryCountReady,isClosed:year.status==="closed",notesReady,ready},notes};
+    controls:{unmapped,unbalancedEntries,unclassifiedCashFlowEntries,cashFlowReconciliationDifference,operatingCashFlowReconciliationReady,pcgPresentationReady,assetPresentationReady:assetPresentationControlsReady,passifPresentationReady,incomeStatementPresentationReady,balanceSheetReady,cashReconciliationReady,inventoryCountReady,isClosed:year.status==="closed",notesReady,ready},notes};
 }
 
 export async function getFiscalStatementContext(yearId:string){
