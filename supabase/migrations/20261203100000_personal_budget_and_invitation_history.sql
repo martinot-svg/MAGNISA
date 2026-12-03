@@ -42,7 +42,7 @@ create table if not exists public.personal_budget_transactions (
     references public.personal_budget_accounts(user_id, id) on delete cascade,
   constraint personal_budget_transactions_category_owner_fk
     foreign key (user_id, category_id)
-    references public.personal_budget_categories(user_id, id) on delete set null
+    references public.personal_budget_categories(user_id, id) on delete set null (category_id)
 );
 
 create table if not exists public.personal_budget_goals (
