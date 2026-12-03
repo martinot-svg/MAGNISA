@@ -1,11 +1,12 @@
 import { formatDateDisplay } from "@/lib/date-format";
 import React from "react";
 import { NextResponse } from "next/server";
-import { Document, Page, Text, View, StyleSheet, renderToBuffer } from "@react-pdf/renderer";
+import { Document, Page, Text, View, Image, StyleSheet, renderToBuffer } from "@react-pdf/renderer";
 import { requireOrganization } from "@/lib/current-org";
 import { requirePermission } from "@/lib/permissions";
 import { loadFiscalStatements } from "@/lib/accounting/fiscal-statements";
 import { buildFiscalExportIdentity } from "@/lib/accounting/fiscal-export-identity";
+import { resolveOrganizationLogoUrl } from "@/lib/storage/organization-logo";
 
 const styles=StyleSheet.create({
  page:{padding:34,fontSize:8,color:"#172033",fontFamily:"Helvetica"},
@@ -36,9 +37,10 @@ export async function GET(_:Request,{params}:{params:Promise<{id:string}>}){
  const generatedAt=new Date().toISOString();
  const identity=buildFiscalExportIdentity(s.organization,s.currency,generatedAt);
  const title=s.organization?.trade_name||s.organization?.legal_name||s.organization?.name||"Entreprise";
+ const logoUrl=await resolveOrganizationLogoUrl(ctx.supabase,s.organization||{});
  const doc=<Document>
   <Page size="A4" style={styles.page} wrap>
-   <Text style={styles.title}>{title}</Text>
+   {logoUrl?<Image src={logoUrl} style={{width:110,height:38,objectFit:"contain",marginBottom:4}}/>:<Text style={styles.title}>{title}</Text>}
    <Text style={styles.subtitle}>États financiers annuels • PCG 2005 Madagascar • {s.year.label} • {formatDateDisplay(s.year.period_start)} au {formatDateDisplay(s.year.period_end)} • Comparatif : {s.priorYearLabel||"Non disponible"}</Text>
    <Text style={styles.note}>Adresse : {identity.address} • Pays déclaré : {identity.country} • Localité : {identity.locality}</Text>
    <Text style={styles.note}>Forme juridique déclarée : {identity.legalForm} • Activité principale : {identity.primaryActivity} • Secteur : {identity.sector}</Text>
