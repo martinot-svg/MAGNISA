@@ -325,6 +325,8 @@ export async function updatePassword(formData: FormData) {
     const admin = createAdminClient();
     const { error: revokeError } = await (admin as any).from("personal_budget_access_grants").delete().eq("user_id", user.id);
     if (revokeError) return { error: "Mot de passe modifié, mais impossible de révoquer les anciennes autorisations d’espace." };
+    const cookieStore = await cookies();
+    cookieStore.delete(PERSONAL_BUDGET_ACCESS_COOKIE);
   }
   return { success: "Mot de passe modifié. Tu peux continuer à utiliser MAGNISA." };
 }
