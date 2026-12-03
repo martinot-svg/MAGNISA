@@ -24,8 +24,9 @@ const employee=await makeUser("employee");
 const authenticated=createClient(url,anon,{auth:{persistSession:false,autoRefreshToken:false}});
 const signed=await authenticated.auth.signInWithPassword({email:owner.email,password:owner.password});
 if(signed.error)throw signed.error;
+const organizationName=`Entreprise MAGNIBOX UI ${fixture}`;
 const {data:organizationId,error:orgError}=await authenticated.rpc("create_organization",{
-  p_name:`Entreprise MAGNIBOX UI ${fixture}`,p_currency:"MGA"
+  p_name:organizationName,p_currency:"MGA"
 });
 if(orgError||typeof organizationId!=="string")throw orgError||new Error("Entreprise isolée indisponible");
 const member=await admin.from("organization_members").insert({
@@ -88,9 +89,20 @@ async function openDialog(page,label,scope=page){
 
 try {
   const a=await login(owner);
-  // Orbit must work with the same MAGNISA login and the existing tenant.
+  // Tenant access must follow the same explicit company-selection flow as production.
+  // Creating a membership does not set magnisa_active_org; opening /orbit directly
+  // correctly redirects to the personal workspace until the user reauthenticates.
+  await a.page.goto(base+"/espace-personnel",{waitUntil:"domcontentloaded"});
+  await a.page.getByRole("heading",{name:"Mon espace MAGNISA",exact:true}).waitFor({timeout:20000});
+  const companyCard=a.page.locator("main article").filter({
+    has:a.page.getByRole("heading",{name:organizationName,exact:true})
+  }).first();
+  await companyCard.waitFor({state:"visible",timeout:15000});
+  await companyCard.locator('input[name="password"]').fill(owner.password);
+  await companyCard.getByRole("button",{name:"Ouvrir cette entreprise",exact:true}).click();
+  await a.page.waitForURL(u=>u.pathname==="/dashboard",{timeout:20000});
   await a.page.goto(base+"/orbit",{waitUntil:"domcontentloaded"});
-  await a.page.getByRole("heading",{name:"Magnisa Orbit"}).waitFor({timeout:20000});
+  await a.page.getByRole("heading",{name:"Magnisa Orbit",exact:true}).waitFor({timeout:20000});
   for(const moduleName of ["Magnibox","Magnisa Planner","Magnisa Time","Magnisa Action"]) {
     await a.page.getByRole("link",{name:moduleName,exact:true}).first().waitFor({timeout:15000});
   }
