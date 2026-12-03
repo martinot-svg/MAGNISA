@@ -23,26 +23,27 @@ export function useFormDialogAction(action: ServerAction): ServerAction {
   return useMemo(() => context?.wrapAction(action, true) ?? action, [context, action]);
 }
 
-function replaceServerActions(node: ReactNode, wrapAction: (action: ServerAction, propagateErrors?: boolean) => ServerAction): { children: ReactNode[]; found: boolean } {
+export function replaceServerActions(node: ReactNode, wrapAction: (action: ServerAction, propagateErrors?: boolean) => ServerAction): { children: ReactNode[]; found: boolean } {
   const nodes = Children.toArray(node);
   let found = false;
   const children = nodes.map((child) => {
     if (!isValidElement<ActionElementProps>(child)) return child;
     const actionProps: Partial<ActionElementProps> = {};
-    if (typeof child.props.action === "function") {
+    const isNativeElement = typeof child.type === "string";
+    // Client builders own their action lifecycle through useFormDialogAction.
+    // Wrapping their custom action prop here too creates a second wrapper
+    // that swallows server errors and reports a false success to the dialog.
+    if (isNativeElement && child.type === "form" && typeof child.props.action === "function") {
       actionProps.action = wrapAction(child.props.action);
-      found = true;
     }
-    if (typeof child.props.formAction === "function") {
+    if (isNativeElement && (child.type === "button" || child.type === "input") && typeof child.props.formAction === "function") {
       actionProps.formAction = wrapAction(child.props.formAction);
-      found = true;
     }
     const nested = replaceServerActions(child.props.children, wrapAction);
-    if (nested.found) found = true;
-    if (found && (Object.keys(actionProps).length > 0 || nested.found)) {
-      return cloneElement(child, actionProps, ...nested.children);
-    }
-    return Object.keys(actionProps).length > 0 ? cloneElement(child, actionProps) : child;
+    const childFound = Object.keys(actionProps).length > 0 || nested.found;
+    if (childFound) found = true;
+    if (childFound) return cloneElement(child, actionProps, ...nested.children);
+    return child;
   });
   return { children, found };
 }
