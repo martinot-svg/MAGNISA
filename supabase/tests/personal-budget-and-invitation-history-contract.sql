@@ -84,6 +84,15 @@ begin
 
   if not exists (
     select 1 from pg_trigger
+    where tgname = 'personal_budget_transaction_integrity'
+      and tgrelid = 'public.personal_budget_transactions'::regclass
+      and not tgisinternal
+  ) then
+    raise exception 'Personal budget transaction integrity trigger is missing';
+  end if;
+
+  if not exists (
+    select 1 from pg_trigger
     where tgname = 'organization_members_invitation_history'
       and tgrelid = 'public.organization_members'::regclass
       and not tgisinternal
