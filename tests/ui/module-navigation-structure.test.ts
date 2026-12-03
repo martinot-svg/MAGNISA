@@ -1,9 +1,24 @@
 import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
+import { FEATURE_CATALOG } from "../../src/lib/features";
 
 const read = (path: string) => readFileSync(path, "utf8");
 
 describe("MAGNISA categorized module navigation", () => {
+  it("audits the complete catalogue and verifies every module landing route", () => {
+    const categories = new Set(FEATURE_CATALOG.map(feature => feature.group));
+    const keys = FEATURE_CATALOG.map(feature => feature.key);
+    expect(categories.size).toBe(12);
+    expect(FEATURE_CATALOG).toHaveLength(35);
+    expect(new Set(keys).size).toBe(keys.length);
+    for (const feature of FEATURE_CATALOG) {
+      expect(
+        existsSync(`src/app/(app)${feature.href}/page.tsx`),
+        `Route absente pour ${feature.label}: ${feature.href}`,
+      ).toBe(true);
+    }
+  });
+
   it("defines the agreed functional categories", () => {
     const catalog = read("src/lib/features.ts");
     for (const category of [
@@ -112,6 +127,9 @@ describe("MAGNISA categorized module navigation", () => {
     const workspace = read("src/components/app-workspace.tsx");
     expect(appShell).toContain("FEATURE_CATALOG.filter");
     expect(appShell).toContain("getEffectivePermissions");
+    expect(appShell).toContain("const filterVisibleSubmodules = (items: AppSubmodule[]): AppSubmodule[]");
+    expect(appShell).toContain("filterVisibleSubmodules(item.children)");
+    expect(appShell).toContain("filterVisibleSubmodules(submodules[feature.key])");
     expect(workspace).toContain("mg-nav-subitems");
     expect(workspace).toContain("mg-nav-nested");
     expect(workspace).toContain("aria-current");
