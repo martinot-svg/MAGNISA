@@ -54,17 +54,31 @@ try{
   await page.locator("#co-activity").selectOption({label:"Épicerie"});
   await page.getByRole("button",{name:"Suivant"}).click();
   await page.locator("#co-status").selectOption("pending");
+  // The region catalogue is fetched asynchronously when step 3 mounts.
+  // Wait for the real Madagascar catalogue before interacting: while it is
+  // loading the wizard temporarily renders the manual-region fallback input.
+  const regionsLoaded=page.waitForResponse(response=>{
+    const url=new URL(response.url());
+    return url.pathname==="/api/geography" &&
+      url.searchParams.get("kind")==="regions" &&
+      url.searchParams.get("country")==="MG" &&
+      response.ok();
+  },{timeout:20000});
   await page.getByRole("button",{name:"Suivant"}).click();
+  await regionsLoaded;
   const regionField=page.locator("#co-region");
-  await regionField.waitFor({state:"visible",timeout:10000});
-  const regionIsNativeSelect = await regionField.evaluate(
-    element => element instanceof HTMLSelectElement
-  );
-  if (regionIsNativeSelect) {
-    await regionField.selectOption({ value: "908" });
-  } else {
-    await regionField.fill("908");
-  }
+  await page.waitForFunction(()=>{
+    const field=document.querySelector("#co-region");
+    return field instanceof HTMLSelectElement &&
+      Array.from(field.options).some(option=>option.value==="908");
+  },null,{timeout:15000});
+  await regionField.selectOption({value:"908"});
+  // Do not race React's controlled state update: locality must only become
+  // editable after the selected administrative region has been committed.
+  await page.waitForFunction(()=>{
+    const field=document.querySelector("#co-locality");
+    return field instanceof HTMLInputElement && !field.disabled;
+  },null,{timeout:10000});
   await page.locator("#co-locality").fill("Ambahikily");
   const suggestion=page.getByRole("button",{name:/Ambahikily.*Morombe/}).first();
   await suggestion.waitFor({timeout:15000});
