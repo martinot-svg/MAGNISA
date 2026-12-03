@@ -41,14 +41,7 @@ async function respondToInvitation(formData: FormData) {
 
 export default async function PersonalSpace() {
   const { supabase, user } = await requireUser();
-  // Reaching the personal hub always closes any previously opened protected space.
-  const cookieStore = await cookies();
-  cookieStore.delete("magnisa_active_org");
-  cookieStore.delete("magnisa_personal_budget_access");
-  const admin = createAdminClient();
-  const { error: accessRevokeError } = await (admin as any)
-    .from("personal_budget_access_grants").delete().eq("user_id", user.id);
-  if (accessRevokeError) throw new Error("Impossible de verrouiller le budget personnel.");
+
   const [{data:profile,error:profileError},{data:memberships,error:membershipsError},{data:invitations,error:invitationsError},{data:invitationHistory,error:invitationHistoryError}] = await Promise.all([
     supabase.from("profiles").select("full_name,username,public_id,email").eq("id",user.id).maybeSingle(),
     supabase.from("organization_members").select("organization_id,role,status,created_at").eq("user_id",user.id).eq("status","active").order("created_at",{ascending:true}),
