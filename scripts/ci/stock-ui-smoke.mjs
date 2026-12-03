@@ -59,7 +59,7 @@ try {
   const openCompanyForm = openCompanyButton.locator("xpath=ancestor::form");
   await openCompanyForm.locator('input[name="password"]').fill(password);
   await openCompanyButton.click();
-  await page.waitForURL((target) => target.pathname === "/dashboard" || target.pathname === "/", { timeout: 30000 });
+  await page.waitForURL((target) => target.pathname === "/dashboard", { timeout: 30000 });
 
   await page.goto(`${baseUrl}/commandes`, { waitUntil: "domcontentloaded" });
   await page.getByRole("heading", { name: "Commandes" }).waitFor();
