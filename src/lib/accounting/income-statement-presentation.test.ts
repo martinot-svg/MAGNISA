@@ -11,6 +11,10 @@ describe("classifyPcgIncomeStatementAccount", () => {
     expect(classifyPcgIncomeStatementAccount("604", "expense")).toBe("operating_expenses");
     expect(classifyPcgIncomeStatementAccount("681", "expense")).toBe("operating_expenses");
     expect(classifyPcgIncomeStatementAccount("781", "income")).toBe("operating_income");
+    expect(classifyPcgIncomeStatementAccount("686", "expense")).toBe("financial_expenses");
+    expect(classifyPcgIncomeStatementAccount("687", "expense")).toBe("extraordinary_expenses");
+    expect(classifyPcgIncomeStatementAccount("786", "income")).toBe("financial_income");
+    expect(classifyPcgIncomeStatementAccount("787", "income")).toBe("extraordinary_income");
   });
 
   it("separates financial, extraordinary and income-tax items", () => {
