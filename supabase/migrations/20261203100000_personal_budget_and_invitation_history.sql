@@ -233,6 +233,19 @@ begin
     return new;
   end if;
 
+  if old.status = 'invited' and new.status = 'invited' and old.role is distinct from new.role then
+    update public.organization_invitation_history h
+    set role = new.role
+    where h.id = (
+      select h2.id from public.organization_invitation_history h2
+      where h2.organization_id = new.organization_id
+        and h2.user_id = new.user_id
+        and h2.status = 'invited'
+      order by h2.invited_at desc
+      limit 1
+    );
+  end if;
+
   if old.status is distinct from new.status then
     if new.status = 'invited' then
       insert into public.organization_invitation_history
