@@ -35,7 +35,9 @@ try {
   await identifier.fill(username);
   await page.locator('input[name="password"]').fill(password);
   await page.getByRole("button",{name:"Se connecter"}).click();
-  await page.waitForURL(u=>u.pathname==="/dashboard",{timeout:30000});
+  await page.waitForURL(u=>u.pathname==="/espace-personnel",{timeout:30000});
+  await page.getByRole("button",{name:"Ouvrir cette entreprise"}).first().click();
+  await page.waitForURL(u=>u.pathname==="/dashboard"||u.pathname==="/",{timeout:30000});
   await page.locator('.mg-app[data-mg-hydrated="true"]').waitFor({timeout:25000});
 
   await page.goto(baseUrl+"/mon-profil",{waitUntil:"domcontentloaded"});
