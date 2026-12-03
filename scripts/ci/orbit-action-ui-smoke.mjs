@@ -37,7 +37,7 @@ try {
   const openCompanyForm = openCompanyButton.locator("xpath=ancestor::form");
   await openCompanyForm.locator('input[name="password"]').fill(password);
   await openCompanyButton.click();
-  await page.waitForURL(u=>u.pathname==="/dashboard"||u.pathname==="/",{timeout:30000});
+  await page.waitForURL(u=>u.pathname==="/dashboard",{timeout:30000});
   await page.goto(base+"/orbit/action/taches",{waitUntil:"domcontentloaded"});
   await page.locator('.mg-app[data-mg-hydrated="true"]').waitFor({timeout:25000});
   await page.getByRole("heading",{name:"Tâches et responsabilités"}).waitFor({timeout:20000});
