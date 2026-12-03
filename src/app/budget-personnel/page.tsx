@@ -1,12 +1,15 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { requireUser } from "@/lib/current-org";
 import { returnToPersonalSpaceAction } from "@/server/actions/organization";
+import { PERSONAL_BUDGET_ACCESS_COOKIE, verifyPersonalBudgetAccessToken } from "@/lib/auth/personal-budget-access";
 import {
   createPersonalBudgetAccount,
   createPersonalBudgetCategory,
   createPersonalBudgetGoal,
   createPersonalBudgetTransaction,
   updatePersonalBudgetGoal,
+  unlockPersonalBudgetAction,
 } from "@/server/actions/personal-budget";
 
 const money = (value: number, currency: string) => new Intl.NumberFormat("fr-FR", {
@@ -16,6 +19,20 @@ const dateLabel = (value: string) => new Intl.DateTimeFormat("fr-FR", { dateStyl
 
 export default async function PersonalBudgetPage() {
   const { supabase, user } = await requireUser();
+  const cookieStore = await cookies();
+  const accessToken = cookieStore.get(PERSONAL_BUDGET_ACCESS_COOKIE)?.value;
+  if (!verifyPersonalBudgetAccessToken(user.id, accessToken)) {
+    return <main className="auth authPremium" style={{maxWidth:560,margin:"48px auto"}}>
+      <p className="eyebrow">MAGNISA — Sécurité personnelle</p>
+      <h1>Confirmer ton identité</h1>
+      <p className="muted">Saisis à nouveau le mot de passe de ton compte MAGNISA pour ouvrir ton budget personnel.</p>
+      <form action={unlockPersonalBudgetAction} className="form">
+        <label>Mot de passe MAGNISA<input name="password" type="password" autoComplete="current-password" required /></label>
+        <button className="button primary" type="submit">Déverrouiller mon budget</button>
+      </form>
+      <Link href="/espace-personnel" className="button">Annuler et revenir à Mon espace</Link>
+    </main>;
+  }
   const [accountsResult, categoriesResult, transactionsResult, goalsResult, reportsResult] = await Promise.all([
     (supabase as any).from("personal_budget_account_balances").select("*").eq("user_id", user.id).order("account_name"),
     (supabase as any).from("personal_budget_categories").select("id,name,kind").eq("user_id", user.id).order("name"),
