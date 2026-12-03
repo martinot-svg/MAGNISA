@@ -208,6 +208,22 @@ security definer
 set search_path = ''
 as $$
 begin
+  if tg_op = 'DELETE' then
+    if old.status = 'invited' then
+      update public.organization_invitation_history h
+      set status = 'revoked', responded_at = now()
+      where h.id = (
+        select h2.id from public.organization_invitation_history h2
+        where h2.organization_id = old.organization_id
+          and h2.user_id = old.user_id
+          and h2.status = 'invited'
+        order by h2.invited_at desc
+        limit 1
+      );
+    end if;
+    return old;
+  end if;
+
   if tg_op = 'INSERT' then
     if new.status = 'invited' then
       insert into public.organization_invitation_history
@@ -256,6 +272,10 @@ revoke all on function public.capture_organization_invitation_history() from pub
 drop trigger if exists organization_members_invitation_history on public.organization_members;
 create trigger organization_members_invitation_history
   after insert or update of status, role on public.organization_members
+  for each row execute function public.capture_organization_invitation_history();
+drop trigger if exists organization_members_invitation_delete_history on public.organization_members;
+create trigger organization_members_invitation_delete_history
+  after delete on public.organization_members
   for each row execute function public.capture_organization_invitation_history();
 
 -- Best-effort backfill for invitations that were already answered before history existed.
