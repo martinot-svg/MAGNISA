@@ -68,7 +68,7 @@ try {
   await page.getByRole("heading", { name: "Prospects" }).waitFor();
   await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
   await page.getByRole("link", { name: "Configurer les interventions" }).click();
-  await page.getByRole("heading", { name: "Types d'intervention" }).waitFor();
+  await page.getByRole("heading", { name: "Types d'intervention" }).first().waitFor({ state: "visible", timeout: 20000 });
   // The settings route is a hard navigation too: wait for client hydration before
   // clicking the FormDialog trigger, otherwise the server-rendered button is inert.
   await waitForWorkspace(page);
