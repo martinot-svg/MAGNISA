@@ -196,7 +196,7 @@ drop policy if exists organization_invitation_history_recipient_read on public.o
 create policy organization_invitation_history_recipient_read
   on public.organization_invitation_history for select to authenticated
   using (user_id = (select auth.uid()));
-revoke all on public.organization_invitation_history from anon, public;
+revoke all on public.organization_invitation_history from anon, public, authenticated;
 grant select on public.organization_invitation_history to authenticated;
 create index if not exists organization_invitation_history_user_idx
   on public.organization_invitation_history(user_id, invited_at desc);
