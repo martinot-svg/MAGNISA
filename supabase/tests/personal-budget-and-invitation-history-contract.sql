@@ -133,6 +133,12 @@ begin
   if function_is_definer is distinct from true then
     raise exception 'Invitation history trigger function must be SECURITY DEFINER';
   end if;
+  if has_function_privilege('authenticated', 'public.capture_organization_invitation_history()', 'EXECUTE')
+     or has_function_privilege('service_role', 'public.capture_organization_invitation_history()', 'EXECUTE')
+     or has_function_privilege('authenticated', 'public.enforce_personal_budget_transaction_integrity()', 'EXECUTE')
+     or has_function_privilege('service_role', 'public.enforce_personal_budget_transaction_integrity()', 'EXECUTE') then
+    raise exception 'Internal trigger functions must not be directly executable by client or service roles';
+  end if;
 end;
 $$;
 
