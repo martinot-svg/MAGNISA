@@ -209,7 +209,7 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
           <FormDialog title="Quitter l'organisation" buttonLabel="Quitter cet espace" buttonClassName="button ghost">
             <form action={returnToPersonalSpaceAction}>
               <p>Tu quittes l'espace de travail de cette entreprise, mais ta session MAGNISA reste ouverte.</p>
-              <button className="button ghost" type="submit">Confirmer le retour au compte personnel</button>
+              <button className="button ghost" type="submit">Retour au compte personnel</button>
             </form>
           </FormDialog>
           <FormDialog title="Quitter MAGNISA" buttonLabel="Quitter MAGNISA" buttonClassName="button ghost">
