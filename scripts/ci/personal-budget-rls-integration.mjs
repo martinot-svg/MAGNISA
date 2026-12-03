@@ -40,6 +40,18 @@ const transaction = await owner.client.from("personal_budget_transactions").inse
 }).select("id").single();
 if (transaction.error || !transaction.data) throw transaction.error || new Error("Owner transaction insert failed.");
 
+const mismatchedKind = await owner.client.from("personal_budget_transactions").insert({
+  user_id: owner.id, account_id: accountId, category_id: categoryResult.data.id,
+  kind: "expense", amount: 25, currency: "MGA", description: "Invalid category kind",
+});
+if (!mismatchedKind.error) throw new Error("Database accepted a category whose kind does not match the transaction.");
+
+const mismatchedCurrency = await owner.client.from("personal_budget_transactions").insert({
+  user_id: owner.id, account_id: accountId, kind: "expense",
+  amount: 25, currency: "EUR", description: "Invalid account currency",
+});
+if (!mismatchedCurrency.error) throw new Error("Database accepted a transaction in a different account currency.");
+
 const goal = await owner.client.from("personal_budget_goals").insert({
   user_id: owner.id, title: "Objectif privé", target_amount: 2000, current_amount: 500, currency: "MGA",
 }).select("id").single();
