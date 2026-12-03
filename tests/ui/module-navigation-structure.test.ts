@@ -51,11 +51,43 @@ describe("MAGNISA categorized module navigation", () => {
       "/orbit/planner",
       "/orbit/time",
       "/orbit/action",
+      "/orbit/action/taches",
+      "/orbit/magnibox/interne",
+      "/orbit/magnibox/domaines",
+      "/orbit/magnibox/domaines-gratuits",
+      "/orbit/magnibox/extensions",
+      "/orbit/magnibox/configuration",
+      "/prospects/settings",
+      "/identite-documents",
       "/notifications/parametres",
+      "/notifications/parametres/contrats",
     ]) {
       expect(routes).toContain(route);
       expect(existsSync(`src/app/(app)${route}/page.tsx`)).toBe(true);
     }
+  });
+
+  it("exposes secondary pages under their functional parent without weakening access gates", () => {
+    const shell = read("src/components/app-shell.tsx");
+    for (const item of [
+      'key: "magnibox-internal", label: "Espace interne"',
+      'key: "magnibox-domains", label: "Domaines professionnels"',
+      'key: "magnibox-free-domains", label: "Domaines gratuits"',
+      'key: "magnibox-extensions", label: "Extensions de domaines"',
+      'key: "magnibox-config", label: "Configuration technique"',
+      'key: "prospect-settings", label: "Types d\'intervention"',
+      'key: "document-identity", label: "Identité visuelle & documents"',
+      'key: "notification-contracts", label: "Rappels de fin de contrats"',
+    ]) expect(shell).toContain(item);
+    for (const permission of [
+      '"magnibox-domains": "users.manage"',
+      '"magnibox-free-domains": "users.manage"',
+      '"magnibox-extensions": "users.manage"',
+      '"magnibox-admin": "users.manage"',
+      '"magnibox-config": "users.manage"',
+      '"prospect-settings": "commissions.policy.manage"',
+      '"document-identity": "settings.manage"',
+    ]) expect(shell).toContain(permission);
   });
 
   it("requires inventory permissions before showing stock-related modules", () => {
