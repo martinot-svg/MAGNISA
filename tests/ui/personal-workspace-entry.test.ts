@@ -10,6 +10,8 @@ describe("MAGNISA personal workspace entry", () => {
   const workspace = readFileSync("src/components/app-workspace.tsx", "utf8");
   const companyAction = readFileSync("src/server/actions/company-onboarding.ts", "utf8");
   const companyWizard = readFileSync("src/components/company-creation-wizard.tsx", "utf8");
+  const organizationAction = readFileSync("src/server/actions/organization.ts", "utf8");
+  const budgetAccess = readFileSync("src/lib/auth/personal-budget-access.ts", "utf8");
   const budget = readFileSync("src/app/budget-personnel/page.tsx", "utf8");
   const budgetActions = readFileSync("src/server/actions/personal-budget.ts", "utf8");
   const migration = readFileSync("supabase/migrations/20261203100000_personal_budget_and_invitation_history.sql", "utf8");
@@ -28,6 +30,9 @@ describe("MAGNISA personal workspace entry", () => {
   it("renders company memberships as directly selectable cards", () => {
     expect(personal).toContain('select("organization_id,role,status,created_at")');
     expect(personal).toContain("Ouvrir cette entreprise");
+    expect(personal).toContain('name="password" type="password"');
+    expect(chooser).toContain('name="password" type="password"');
+    expect(companyWizard).toContain('name="password" type="password"');
     expect(personal).toContain("Créée par moi");
     expect(personal).toContain("Entreprise rejointe");
     expect(personal).toContain('from("company_settings_member_view")');
@@ -51,6 +56,8 @@ describe("MAGNISA personal workspace entry", () => {
     expect(workspace).toContain("Quitter cet espace");
     expect(appShell).toContain("leaveSpace={<form action={returnToPersonalSpaceAction}");
     expect(appShell).toContain("returnToPersonalSpaceAction");
+    expect(organizationAction).toContain("signInWithPassword");
+    expect(organizationAction).toContain("cookieStore.delete(PERSONAL_BUDGET_ACCESS_COOKIE)");
     expect(workspace).toContain('href="/choisir-organisation">Changer d’entreprise</Link>');
   });
 
@@ -60,6 +67,10 @@ describe("MAGNISA personal workspace entry", () => {
     expect(budget).toContain("Objectifs d'épargne");
     expect(budgetActions).toContain("requireUser()");
     expect(budgetActions).toContain("user_id: user.id");
+    expect(budgetActions).toContain("requireUnlockedBudget()");
+    expect(budgetActions).toContain("unlockPersonalBudgetAction");
+    expect(budget).toContain("verifyPersonalBudgetAccessToken");
+    expect(budgetAccess).toContain("timingSafeEqual");
     expect(migration).toContain("personal_budget_accounts");
     expect(migration).toContain("personal_budget_categories");
     expect(migration).toContain("personal_budget_transactions");
