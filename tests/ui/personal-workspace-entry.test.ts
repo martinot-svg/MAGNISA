@@ -12,6 +12,7 @@ describe("MAGNISA personal workspace entry", () => {
   const companyWizard = readFileSync("src/components/company-creation-wizard.tsx", "utf8");
   const organizationAction = readFileSync("src/server/actions/organization.ts", "utf8");
   const budgetAccess = readFileSync("src/lib/auth/personal-budget-access.ts", "utf8");
+  const leaveRoute = readFileSync("src/app/quitter-espace/route.ts", "utf8");
   const budget = readFileSync("src/app/budget-personnel/page.tsx", "utf8");
   const budgetActions = readFileSync("src/server/actions/personal-budget.ts", "utf8");
   const migration = readFileSync("supabase/migrations/20261203100000_personal_budget_and_invitation_history.sql", "utf8");
@@ -30,7 +31,6 @@ describe("MAGNISA personal workspace entry", () => {
   it("renders company memberships as directly selectable cards", () => {
     expect(personal).toContain('select("organization_id,role,status,created_at")');
     expect(personal).toContain("Ouvrir cette entreprise");
-    expect(personal).toContain('cookieStore.delete("magnisa_active_org")');
     expect(organizationAction).toContain("cookieStore.delete(PERSONAL_BUDGET_ACCESS_COOKIE)");
     expect(budgetActions).toContain('cookieStore.delete("magnisa_active_org")');
     expect(personal).toContain('name="password" type="password"');
@@ -61,6 +61,8 @@ describe("MAGNISA personal workspace entry", () => {
     expect(appShell).toContain("Quitter cet espace");
     expect(appShell).toContain("leaveSpace={<form action={returnToPersonalSpaceAction}");
     expect(appShell).toContain("returnToPersonalSpaceAction");
+    expect(leaveRoute).toContain('response.cookies.delete("magnisa_active_org")');
+    expect(leaveRoute).toContain("response.cookies.delete(PERSONAL_BUDGET_ACCESS_COOKIE)");
     expect(organizationAction).toContain("signInWithPassword");
     expect(organizationAction).toContain("cookieStore.delete(PERSONAL_BUDGET_ACCESS_COOKIE)");
     expect(workspace).toContain('href="/choisir-organisation">Changer d’entreprise</Link>');
