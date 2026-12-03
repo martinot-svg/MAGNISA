@@ -93,11 +93,10 @@ jobs:
           psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/organization-invitation-acceptance.sql
           psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/organization-invitation-acceptance-integration.sql
 
-      - name: Verify personal budget session grants, two-user RLS and invitation lifecycle
+      - name: Verify personal budget session grants and invitation history SQL contract
         run: |
           DB_URL=$(supabase status -o env | sed -n 's/^DB_URL=//p' | tr -d '"')
           psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/personal-budget-and-invitation-history-contract.sql
-          node scripts/ci/personal-budget-rls-integration.mjs
 
       - name: Verify fiscal rules catalog is closed to direct client access
         run: |
@@ -400,6 +399,9 @@ jobs:
           echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$ANON_KEY" >> "$GITHUB_ENV"
           echo "SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY" >> "$GITHUB_ENV"
           echo "NEXT_PUBLIC_APP_URL=http://127.0.0.1:3000" >> "$GITHUB_ENV"
+
+      - name: Verify personal budget session grants, two-user RLS and invitation lifecycle
+        run: node scripts/ci/personal-budget-rls-integration.mjs
           echo "TEST_EMAIL=payroll-ui-smoke@magnisa.test" >> "$GITHUB_ENV"
           TEST_PASSWORD="$(openssl rand -hex 24)"
           echo "::add-mask::$TEST_PASSWORD"
