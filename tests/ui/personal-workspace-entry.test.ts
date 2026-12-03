@@ -53,6 +53,8 @@ describe("MAGNISA personal workspace entry", () => {
 
   it("exposes a persistent path back to personal space from company navigation", () => {
     expect(appShell).toContain('href: "/espace-personnel"');
+    expect(appShell).toContain('href: "/choisir-organisation"');
+    expect(appShell).toContain('buttonLabel="Quitter cet espace"');
     expect(workspace).toContain("Quitter cet espace");
     expect(appShell).toContain("leaveSpace={<form action={returnToPersonalSpaceAction}");
     expect(appShell).toContain("returnToPersonalSpaceAction");
@@ -83,5 +85,6 @@ describe("MAGNISA personal workspace entry", () => {
     expect(personal).toContain("Historique des invitations");
     expect(migration).toContain("capture_organization_invitation_history");
     expect(migration).toContain("organization_members_invitation_history");
+    expect(migration).toContain("organization_name text not null");
   });
 });
