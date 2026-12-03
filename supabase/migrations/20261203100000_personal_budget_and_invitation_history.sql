@@ -65,7 +65,7 @@ create or replace function public.enforce_personal_budget_transaction_integrity(
 returns trigger
 language plpgsql
 set search_path = ''
-as $
+as $budget_integrity$
 declare
   account_currency text;
   category_kind text;
@@ -93,7 +93,7 @@ begin
   end if;
   return new;
 end;
-$;
+$budget_integrity$;
 
 revoke all on function public.enforce_personal_budget_transaction_integrity() from public, anon, authenticated;
 drop trigger if exists personal_budget_transaction_integrity on public.personal_budget_transactions;
