@@ -52,10 +52,25 @@ export default async function PersonalSpace() {
   if(organizationsResult?.error)throw new Error("Impossible de charger les entreprises.");
   const companies: Array<{id:string;name:string;currency:string}> = organizationsResult?.data ?? [];
   const names=new Map(companies.map(company=>[company.id,company]));
-  const companyCards=(memberships||[]).map(m=>{
+  const {data:branding,error:brandingError} = ids.length
+    ? await (supabase as any).from("company_settings_member_view")
+        .select("organization_id,trade_name,logo_url,logo_storage_path").in("organization_id",ids)
+    : {data:[],error:null};
+  if(brandingError)throw new Error("Impossible de charger les identités visuelles des entreprises.");
+  const brandingByOrg = new Map<string,{trade_name:string|null;logo_url:string|null;logo_storage_path:string|null}>();
+  for(const item of branding ?? []) brandingByOrg.set(item.organization_id,item);
+  const companyCards=await Promise.all((memberships||[]).map(async m=>{
     const company=names.get(m.organization_id);
-    return {id:m.organization_id,name:company?.name||"Entreprise",currency:company?.currency||"MGA",role:m.role,created:m.role==="owner"};
-  });
+    const visual=brandingByOrg.get(m.organization_id);
+    let logoUrl=visual?.logo_url || null;
+    if(visual?.logo_storage_path){
+      const {data:signedLogo,error:signedLogoError}=await supabase.storage
+        .from("organization-branding").createSignedUrl(visual.logo_storage_path,3600);
+      if(!signedLogoError)logoUrl=signedLogo?.signedUrl || logoUrl;
+    }
+    if(logoUrl && !/^https:\/\//i.test(logoUrl))logoUrl=null;
+    return {id:m.organization_id,name:company?.name||"Entreprise",tradeName:visual?.trade_name||null,logoUrl,currency:company?.currency||"MGA",role:m.role,created:m.role==="owner"};
+  }));
   return <main className="auth authPremium" style={{maxWidth:960,margin:"0 auto"}}>
     <p className="eyebrow">MAGNISA — Compte personnel</p>
     <h1>Mon espace MAGNISA</h1>
@@ -78,8 +93,8 @@ export default async function PersonalSpace() {
       </div> : <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,280px),1fr))",gap:12,marginTop:16}}>
         {companyCards.map(company=><article key={company.id} className="card" style={{padding:16,display:"grid",gap:10}}>
           <div style={{display:"flex",alignItems:"center",gap:12}}>
-            <div aria-hidden="true" style={{width:44,height:44,borderRadius:12,display:"grid",placeItems:"center",fontWeight:700,background:"var(--surface-muted, #eef2f8)"}}>{company.name.slice(0,2).toUpperCase()}</div>
-            <div style={{minWidth:0}}><h3 style={{margin:0,overflowWrap:"anywhere"}}>{company.name}</h3><small className="muted">{company.currency}</small></div>
+            {company.logoUrl ? <img src={company.logoUrl} alt={"Logo " + company.name} style={{width:44,height:44,borderRadius:12,objectFit:"contain",background:"var(--surface-muted, #eef2f8)",padding:4}}/> : <div aria-hidden="true" style={{width:44,height:44,borderRadius:12,display:"grid",placeItems:"center",fontWeight:700,background:"var(--surface-muted, #eef2f8)"}}>{company.name.slice(0,2).toUpperCase()}</div>}
+            <div style={{minWidth:0}}><h3 style={{margin:0,overflowWrap:"anywhere"}}>{company.name}</h3>{company.tradeName && <small className="muted">{company.tradeName} · </small>}<small className="muted">{company.currency}</small></div>
           </div>
           <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
             <span className="badge">{company.created?"Créée par moi":"Entreprise rejointe"}</span>
