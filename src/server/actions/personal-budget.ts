@@ -16,9 +16,9 @@ export async function unlockPersonalBudgetAction(formData: FormData) {
   const sessionId = getSessionIdFromAccessToken(verified.data.session?.access_token);
   if (!sessionId) throw new Error("Impossible de sécuriser la session du budget personnel.");
   const admin = createAdminClient();
-  const { error: revokeError } = await admin.from("personal_budget_access_grants").delete().eq("user_id", user.id);
+  const { error: revokeError } = await (admin as any).from("personal_budget_access_grants").delete().eq("user_id", user.id);
   if (revokeError) throw new Error("Impossible de réinitialiser l’autorisation du budget personnel.");
-  const { error: grantError } = await admin.from("personal_budget_access_grants").insert({
+  const { error: grantError } = await (admin as any).from("personal_budget_access_grants").insert({
     user_id: user.id,
     session_id: sessionId,
     expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
