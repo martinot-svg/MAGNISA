@@ -18,6 +18,16 @@ async function makeUser(label) {
   const client = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } });
   const signed = await client.auth.signInWithPassword({ email, password });
   if (signed.error) throw signed.error;
+  const claims = JSON.parse(Buffer.from(signed.data.session.access_token.split(".")[1], "base64url").toString("utf8"));
+  if (label === "owner") {
+    if (!claims.session_id) throw new Error("Supabase access token has no session_id claim.");
+    const grant = await admin.from("personal_budget_access_grants").insert({
+      user_id: created.data.user.id,
+      session_id: claims.session_id,
+      expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+    });
+    if (grant.error) throw grant.error;
+  }
   return { id: created.data.user.id, client };
 }
 
@@ -69,6 +79,11 @@ const hiddenBalances = await other.client.from("personal_budget_account_balances
 if (hiddenBalances.error || hiddenBalances.data.length !== 0) throw new Error("Second user can read another user's personal budget balance view.");
 const hiddenReports = await other.client.from("personal_budget_monthly_reports").select("month").eq("user_id", owner.id);
 if (hiddenReports.error || hiddenReports.data.length !== 0) throw new Error("Second user can read another user's personal budget report view.");
+
+const noGrantInsert = await other.client.from("personal_budget_accounts").insert({
+  user_id: other.id, name: "No password grant", currency: "MGA", opening_balance: 0,
+});
+if (!noGrantInsert.error) throw new Error("Authenticated user without a session-scoped password grant can write personal budget data.");
 
 const forgedInsert = await other.client.from("personal_budget_accounts").insert({
   user_id: owner.id, name: "Tentative de falsification", currency: "MGA", opening_balance: 0,
