@@ -462,6 +462,9 @@ jobs:
       - name: Test payroll payment lifecycle and idempotency
         run: node scripts/ci/payroll-payment-integration.mjs
 
+      - name: Seed an isolated organization for personal workspace browser journeys
+        run: node scripts/ci/seed-personal-space-ui-organization.mjs
+
       - name: Start MAGNISA locally
         id: app_server
         run: |
