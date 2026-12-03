@@ -24,6 +24,15 @@ try {
   await page.locator('.mg-app[data-mg-hydrated="true"]').waitFor({ timeout: 20000 });
 
   await page.getByRole("button", { name: "Ouvrir le menu des modules" }).click();
+  await page.getByRole("link", { name: "Changer d’entreprise" }).click();
+  await page.waitForURL(url => url.pathname === "/choisir-organisation", { timeout: 30000 });
+  const switchForm = page.locator('form').filter({ has: page.locator('input[name="organization_id"]') }).first();
+  await switchForm.locator('input[name="password"]').fill(password);
+  await switchForm.locator("button").click();
+  await page.waitForURL(url => url.pathname === "/dashboard" || url.pathname === "/", { timeout: 30000 });
+  await page.locator('.mg-app[data-mg-hydrated="true"]').waitFor({ timeout: 20000 });
+
+  await page.getByRole("button", { name: "Ouvrir le menu des modules" }).click();
   await page.getByRole("button", { name: "Quitter cet espace" }).click();
   await page.getByRole("button", { name: "Confirmer le retour au compte personnel" }).click();
   await page.waitForURL(url => url.pathname === "/espace-personnel", { timeout: 30000 });
