@@ -76,6 +76,13 @@ export async function GET(_:Request,{params}:{params:Promise<{id:string}>}){
  const result=[
   row([str("COMPTE DE RÉSULTAT"),str(s.year.label)]),
   ...accountRows("Produits",s.income),...accountRows("Charges",s.expenses),
+  row([str("SYNTHÈSE PCG 2005")]),
+  ...s.incomeStatementPresentation.rows.map(x=>row([str(x.label),num(x.amount)])),
+  row([str("Résultat opérationnel"),num(s.incomeStatementPresentation.totals.operatingResult)]),
+  row([str("Résultat financier"),num(s.incomeStatementPresentation.totals.financialResult)]),
+  row([str("Résultat avant impôt"),num(s.incomeStatementPresentation.totals.resultBeforeTax)]),
+  row([str("Impôts sur les résultats"),num(s.incomeStatementPresentation.totals.incomeTax)]),
+  row([str("Résultat net PCG"),num(s.incomeStatementPresentation.totals.netResult)]),
   row([str("Résultat de l'exercice"),num(s.profit)]),
  ];
  const equity=[row([str("VARIATION DES CAPITAUX PROPRES")]),row([str("Compte"),str("Intitulé"),str("Solde ouverture"),str("Augmentations"),str("Diminutions"),str("Solde clôture")]),
