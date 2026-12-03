@@ -129,6 +129,6 @@ export default async function PersonalBudgetPage() {
         {reports.map((r:any)=><tr key={r.month+r.currency}><td>{new Intl.DateTimeFormat("fr-FR",{month:"long",year:"numeric",timeZone:"UTC"}).format(new Date(r.month))} · {r.currency}</td><td>{money(Number(r.total_income),r.currency)}</td><td>{money(Number(r.total_expenses),r.currency)}</td><td>{money(Number(r.net_total),r.currency)}</td><td>{r.transaction_count}</td></tr>)}
       </tbody></table></div>}
     </section>
-    <p><Link href="/espace-personnel" className="button">Retour à Mon espace MAGNISA</Link></p>
+    <form action={returnToPersonalSpaceAction}><button className="button" type="submit">Quitter le budget et revenir à Mon espace MAGNISA</button></form>
   </main>;
 }
