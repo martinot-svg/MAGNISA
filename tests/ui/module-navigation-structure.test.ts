@@ -121,7 +121,7 @@ describe("MAGNISA categorized module navigation", () => {
     expect(appShell).not.toContain('"inventory-counts": "accounting.view"');
     expect(appShell).toContain('"magnibox-admin": "users.manage"');
     expect(appShell).toContain('children: permissions.has("settings.manage")');
-    expect(appShell).toContain('child.key !== "identity-admin"');
+    expect(appShell).toContain("filterVisibleSubmodules(item.children)");
   });
 
   it("renders nested routes without bypassing server-side feature permissions", () => {
@@ -131,7 +131,7 @@ describe("MAGNISA categorized module navigation", () => {
     expect(appShell).toContain("getEffectivePermissions");
     expect(appShell).toContain("const filterVisibleSubmodules = (items: AppSubmodule[]): AppSubmodule[]");
     expect(appShell).toContain("filterVisibleSubmodules(item.children)");
-    expect(appShell).toContain("filterVisibleSubmodules(submodules[feature.key])");
+    expect(appShell).toContain("filterVisibleSubmodules(submodules[feature.key] ?? [])");
     expect(workspace).toContain("mg-nav-subitems");
     expect(workspace).toContain("mg-nav-nested");
     expect(workspace).toContain("aria-current");
