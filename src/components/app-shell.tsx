@@ -1,5 +1,6 @@
 import { FormDialog } from "@/components/form-dialog";
 import { signOut } from "@/server/actions/auth";
+import { returnToPersonalSpaceAction } from "@/server/actions/organization";
 import { requireOrganization } from "@/lib/current-org";
 import { FEATURE_CATALOG, type FeatureKey } from "@/lib/features";
 import { getEffectivePermissions, type Permission } from "@/lib/permissions";
@@ -167,12 +168,17 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
         userId={user.id} organizationId={organizationId} initialUnread={unreadCount ?? 0}
       />}
       signOut={
-        <FormDialog title="Se déconnecter" buttonLabel="Se déconnecter" buttonClassName="button ghost">
-          <form action={signOut}>
-            <p>Confirme la fermeture de ta session MAGNISA.</p>
-            <button className="button ghost">Confirmer la déconnexion</button>
+        <div className="mg-session-actions">
+          <form action={returnToPersonalSpaceAction}>
+            <button className="button ghost" type="submit">Quitter l'organisation</button>
           </form>
-        </FormDialog>
+          <FormDialog title="Quitter MAGNISA" buttonLabel="Quitter MAGNISA" buttonClassName="button ghost">
+            <form action={signOut}>
+              <p>Cette action ferme complètement ta session MAGNISA. Tu devras te reconnecter pour accéder à ton compte.</p>
+              <button className="button ghost" type="submit">Confirmer la déconnexion complète</button>
+            </form>
+          </FormDialog>
+        </div>
       }
     >{children}</AppWorkspace>
   );
