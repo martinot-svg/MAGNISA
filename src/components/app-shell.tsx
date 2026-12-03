@@ -179,7 +179,6 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
       : undefined,
   });
   links.push({ key: "profile", label: "Mon profil", href: "/mon-profil", group: "Administration & paramètres" });
-  links.push({ key: "personal-space", label: "Mon espace", href: "/espace-personnel", group: "Compte personnel" });
   links.push({ key: "change-organization", label: "Changer d’entreprise", href: "/choisir-organisation", group: "Compte personnel" });
   const groupOrder = [
     "Vue générale",
