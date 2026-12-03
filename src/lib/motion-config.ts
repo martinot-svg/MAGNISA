@@ -1,7 +1,7 @@
 /** Transitions courtes et partagées, sans mouvement imposé aux utilisateurs sensibles. */
 export const motionTiming = {
-  fast: { duration: 0.16, ease: "easeOut" as const },
-  standard: { duration: 0.22, ease: "easeOut" as const },
+  fast: { duration: 0.08, ease: "easeOut" as const },
+  standard: { duration: 0.14, ease: "easeOut" as const },
   modal: { type: "spring" as const, stiffness: 340, damping: 34, mass: 0.8 },
   none: { duration: 0 },
 };
