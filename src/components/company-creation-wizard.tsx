@@ -9,7 +9,6 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { extractLogoPalette, LOGO_MIME_EXT, validLogoFile } from "@/lib/company/logo-palette";
 import { createCompanyFromForm, saveCompanyOnboardingBranding, type CreateCompanyState } from "@/server/actions/company-onboarding";
 import { selectOrganizationAction } from "@/server/actions/organization";
-import { selectOrganizationAction } from "@/server/actions/organization";
 import type { LocalitySuggestion } from "@/lib/geo/madagascar-localities";
 import { InternationalPhoneInput } from "@/components/international-phone-input";
 
