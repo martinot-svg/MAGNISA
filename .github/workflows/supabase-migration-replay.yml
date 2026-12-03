@@ -404,12 +404,12 @@ jobs:
           echo "::add-mask::$TEST_PASSWORD"
           echo "TEST_PASSWORD=$TEST_PASSWORD" >> "$GITHUB_ENV"
 
+      - name: Verify personal budget session grants, two-user RLS and invitation lifecycle
+        run: node scripts/ci/personal-budget-rls-integration.mjs
+
       - name: Create authenticated local test user
         id: ui_user
         run: node scripts/ci/create-payroll-ui-user.mjs
-
-      - name: Exercise personal budget isolation and invitation history with two users
-        run: node scripts/ci/personal-budget-rls-integration.mjs
 
       - name: Verify MAGNIBOX internal collaboration, access isolation and notifications
         run: node scripts/ci/magnibox-internal-mail-integration.mjs
