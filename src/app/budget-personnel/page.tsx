@@ -48,8 +48,8 @@ export default async function PersonalBudgetPage() {
   const transactions = transactionsResult.data ?? [];
   const goals = goalsResult.data ?? [];
   const reports = reportsResult.data ?? [];
-  const categoryNames = new Map(categories.map((item: any) => [item.id, item.name]));
-  const accountNames = new Map(accounts.map((item: any) => [item.account_id, item.account_name]));
+  const categoryNames = new Map<string, string>(categories.map((item: any) => [String(item.id), String(item.name)]));
+  const accountNames = new Map<string, string>(accounts.map((item: any) => [String(item.account_id), String(item.account_name)]));
   const accountCurrencies = [...new Set(accounts.map((item: any) => item.currency))] as string[];
 
   return <main className="auth authPremium" style={{maxWidth:1120,margin:"0 auto",paddingBottom:40}}>
