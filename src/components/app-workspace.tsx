@@ -88,7 +88,7 @@ export function AppWorkspace({ links, notifications, signOut, children }: {
             <motion.button key="backdrop" className="mg-backdrop" type="button"
               aria-label="Fermer la navigation" onClick={() => setOpen(false)}
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-              transition={{ duration: reducedMotion ? 0 : .18 }} />
+              transition={{ duration: reducedMotion ? 0 : motionTiming.fast.duration }} />
           ) : null}
         </AnimatePresence>
         <aside className="mg-sidebar" id="mg-nav" ref={navigation} aria-label="Navigation des modules"
