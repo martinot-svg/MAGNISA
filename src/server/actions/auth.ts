@@ -269,7 +269,7 @@ export async function signIn(formData: FormData) {
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password: parsed.data.password });
   if (error) return { error: "Connexion impossible. Vérifie tes identifiants." };
-  redirect("/dashboard");
+  redirect("/espace-personnel");
 }
 
 export async function signOut() {
