@@ -269,8 +269,11 @@ export async function signIn(formData: FormData) {
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password: parsed.data.password });
-  if (error) return { error: "Connexion impossible. Vérifie tes identifiants." };
+  const { data: signedIn, error } = await supabase.auth.signInWithPassword({ email, password: parsed.data.password });
+  if (error || !signedIn.user) return { error: "Connexion impossible. Vérifie tes identifiants." };
+  const admin = createAdminClient();
+  const { error: revokeError } = await admin.from("personal_budget_access_grants").delete().eq("user_id", signedIn.user.id);
+  if (revokeError) return { error: "Impossible de réinitialiser les autorisations des espaces personnels. Réessaie." };
   const cookieStore = await cookies();
   cookieStore.delete("magnisa_active_org");
   cookieStore.delete(PERSONAL_BUDGET_ACCESS_COOKIE);
@@ -279,6 +282,12 @@ export async function signIn(formData: FormData) {
 
 export async function signOut() {
   const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (user) {
+    const admin = createAdminClient();
+    const { error } = await admin.from("personal_budget_access_grants").delete().eq("user_id", user.id);
+    if (error) throw new Error("Impossible de verrouiller le budget personnel avant la déconnexion.");
+  }
   await supabase.auth.signOut();
   const cookieStore = await cookies();
   cookieStore.delete(PERSONAL_BUDGET_ACCESS_COOKIE);
@@ -311,6 +320,12 @@ export async function updatePassword(formData: FormData) {
   const supabase = await createClient();
   const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
   if (error) return { error: "Impossible de modifier le mot de passe." };
+  const { data: { user } } = await supabase.auth.getUser();
+  if (user) {
+    const admin = createAdminClient();
+    const { error: revokeError } = await admin.from("personal_budget_access_grants").delete().eq("user_id", user.id);
+    if (revokeError) return { error: "Mot de passe modifié, mais impossible de révoquer les anciennes autorisations d’espace." };
+  }
   return { success: "Mot de passe modifié. Tu peux continuer à utiliser MAGNISA." };
 }
 
