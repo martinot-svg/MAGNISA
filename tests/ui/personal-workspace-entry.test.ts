@@ -8,6 +8,8 @@ describe("MAGNISA personal workspace entry", () => {
   const chooser = readFileSync("src/app/choisir-organisation/page.tsx", "utf8");
   const appShell = readFileSync("src/components/app-shell.tsx", "utf8");
   const workspace = readFileSync("src/components/app-workspace.tsx", "utf8");
+  const companyAction = readFileSync("src/server/actions/company-onboarding.ts", "utf8");
+  const companyWizard = readFileSync("src/components/company-creation-wizard.tsx", "utf8");
 
   it("sends successful password sign-ins to the personal workspace", () => {
     expect(auth).toContain('redirect("/espace-personnel")');
@@ -25,6 +27,13 @@ describe("MAGNISA personal workspace entry", () => {
     expect(personal).toContain("Ouvrir cette entreprise");
     expect(personal).toContain("Créée par moi");
     expect(personal).toContain("Entreprise rejointe");
+  });
+
+  it("does not auto-select a company immediately after creation", () => {
+    expect(companyAction).not.toContain('cookieStore.set("magnisa_active_org"');
+    expect(companyAction).toContain('revalidatePath("/espace-personnel")');
+    expect(companyWizard).toContain("Retour à mes entreprises");
+    expect(companyWizard).toContain("selectOrganizationAction");
   });
 
   it("keeps invitation acceptance in the personal workspace", () => {
