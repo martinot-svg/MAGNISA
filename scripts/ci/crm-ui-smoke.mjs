@@ -128,7 +128,8 @@ try {
     }));
     throw new Error(`CRM intervention FormDialog did not become visible after trigger click: ${JSON.stringify(state)}; page errors: ${pageErrors.join(" | ") || "none"}`);
   });
-  assert(await interventionDialog.locator("tbody tr").count() === 11, "The configurable intervention catalog must show 11 types.");
+  const interventionRowCount = await page.locator(".magnisa-modal-panel tbody tr").count();
+  assert(interventionRowCount === 11, `The configurable intervention catalog must show 11 types; found ${interventionRowCount}.`);
   // React may re-render the modal immediately after opening. A detached close
   // button is not a business failure if the dialog has already closed.
   if (await interventionDialog.isVisible()) {
