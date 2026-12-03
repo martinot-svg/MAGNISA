@@ -1,12 +1,14 @@
 "use client";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { extractLogoPalette, LOGO_MIME_EXT, validLogoFile } from "@/lib/company/logo-palette";
 import { saveCompanyOnboardingBranding } from "@/server/actions/company-onboarding";
 
 /** Direct private Storage uploads avoid Next.js Server Action body-size limits.
  * Original images are retained. Effective maximum is the plan's Storage cap. */
-export function CompanyBrandingUploader({organizationId,disabled}:{organizationId:string;disabled:boolean}) {
+export function CompanyBrandingUploader({organizationId,disabled,logoUrl}:{organizationId:string;disabled:boolean;logoUrl:string|null}) {
+  const router=useRouter();
   const [color,setColor] = useState<File|null>(null);
   const [inverse,setInverse] = useState<File|null>(null);
   const [pending,setPending] = useState(false);
@@ -36,11 +38,17 @@ export function CompanyBrandingUploader({organizationId,disabled}:{organizationI
       if(r.error)throw new Error(r.error);
       setMessage("Logos enregistrés. Les couleurs proposées sont modifiables dans la charte documentaire.");
       setColor(null);setInverse(null);
+      router.refresh();
     }catch(error){setFailed(true);setMessage(error instanceof Error?error.message:"Importation interrompue.");}
     finally{setPending(false);}
   }
   if(disabled)return null;
   return <div className="card section">
+    <h3>Identité visuelle de l’entreprise</h3>
+    <div className="grid2" style={{alignItems:"center",marginBottom:16}}>
+      <div className="field"><strong>Logo enregistré</strong><div className="logoPreview" style={{marginTop:8,minHeight:88,minWidth:160,display:"flex",alignItems:"center",justifyContent:"center"}}>{logoUrl?<img src={logoUrl} alt="Logo actuellement enregistré" style={{maxWidth:"100%",maxHeight:88,objectFit:"contain"}}/>:<span className="muted">Aucun logo enregistré</span>}</div><small className="muted">Aperçu du logo associé à cette entreprise.</small></div>
+      <div className="field"><strong>État du logo</strong><p className="muted">{logoUrl?"Logo enregistré et chargé depuis le stockage de l’entreprise.":"Importe un logo pour l’afficher ici et dans les documents."}</p></div>
+    </div>
     <h3>Importer les logos couleur et inverse</h3>
     <p className="muted">Importation directe et sécurisée, sans petite limite arbitraire. Le forfait gratuit permet jusqu'à 50 Mo par fichier, selon la configuration du stockage.</p>
     <div className="grid2">
