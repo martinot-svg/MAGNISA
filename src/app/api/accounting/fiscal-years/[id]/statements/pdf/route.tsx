@@ -80,6 +80,9 @@ export async function GET(_:Request,{params}:{params:Promise<{id:string}>}){
    <Text style={styles.section}>2. COMPTE DE RÉSULTAT</Text>
    <Table title="Produits" rows={s.income} currency={s.currency}/>
    <Table title="Charges" rows={s.expenses} currency={s.currency}/>
+   <Text style={styles.note}>Synthèse par rubriques PCG 2005</Text>
+   {s.incomeStatementPresentation.rows.map(r=><Text style={styles.note} key={r.key}>{r.label} : {money(r.amount,s.currency)}</Text>)}
+   <Text style={styles.note}>Résultat opérationnel : {money(s.incomeStatementPresentation.totals.operatingResult,s.currency)} • Résultat financier : {money(s.incomeStatementPresentation.totals.financialResult,s.currency)} • Résultat avant impôt : {money(s.incomeStatementPresentation.totals.resultBeforeTax,s.currency)} • Résultat net PCG : {money(s.incomeStatementPresentation.totals.netResult,s.currency)}</Text>
    <Text>Résultat de l'exercice : {money(s.profit,s.currency)}</Text>
    <Text style={styles.section}>3. VARIATION DES CAPITAUX PROPRES</Text>
    {s.equityChanges.map(r=><Text style={styles.note} key={r.code}>{r.code} {r.label} • Ouverture {money(r.opening,s.currency)} • Augmentations {money(r.increase,s.currency)} • Diminutions {money(r.decrease,s.currency)} • Clôture {money(r.closing,s.currency)}</Text>)}
@@ -89,7 +92,7 @@ export async function GET(_:Request,{params}:{params:Promise<{id:string}>}){
    <Text style={styles.section}>5. ANNEXE</Text>
    {s.notes.map((r,i)=><Text style={styles.note} key={i}>{i+1}. {r}</Text>)}
    <Text style={styles.section}>Contrôles de préparation</Text>
-   <Text style={styles.note}>Bilan prêt à être validé : {s.controls.balanceSheetReady?"Oui":"Non"} • Actif : {s.controls.assetPresentationReady?"Validé":"À compléter"} • Passif : {s.controls.passifPresentationReady?"Validé":"À compléter"} • Écart actif / passif : {money(s.totals.balanceDifference,s.currency)}</Text>
+   <Text style={styles.note}>Bilan prêt à être validé : {s.controls.balanceSheetReady?"Oui":"Non"} • Actif : {s.controls.assetPresentationReady?"Validé":"À compléter"} • Passif : {s.controls.passifPresentationReady?"Validé":"À compléter"} • Compte de résultat PCG : {s.controls.incomeStatementPresentationReady?"Validé":"À compléter"} • Écart actif / passif : {money(s.totals.balanceDifference,s.currency)}</Text>
    <Text style={styles.note}>Exercice clôturé : {s.controls.isClosed?"Oui":"Non"} • Comptes non imputés : {s.controls.unmapped} • Écritures déséquilibrées : {s.controls.unbalancedEntries} • Flux non classés : {s.controls.unclassifiedCashFlowEntries} • Écart de trésorerie : {money(s.controls.cashFlowReconciliationDifference,s.currency)} • Bilan équilibré : {Math.abs(s.totals.balanceDifference)<0.01?"Oui":"Non"} • Ventilation PCG de l’actif : {s.controls.assetPresentationReady?"Validée":"À compléter"} • Ventilation PCG du passif : {s.controls.passifPresentationReady?"Validée":"À compléter"} • Rapprochement trésorerie : {s.controls.cashReconciliationReady?"Validé":"À compléter"} • Inventaire physique : {s.controls.inventoryCountReady?"Validé":"À compléter"}</Text><Text style={styles.warning}>Rapprochement du flux opérationnel avec le résultat avant impôt : {s.controls.operatingCashFlowReconciliationReady?"Validé":"À construire"}. Présentation PCG complète : {s.controls.pcgPresentationReady?"Validée":"À compléter"}. Cet export demeure un document de travail.</Text>
    <Text style={styles.note}>Document généré par MAGNISA. L'arrêté des états financiers demeure sous la responsabilité des dirigeants et nécessite la validation des informations complémentaires de l'annexe.</Text>
   </Page>
