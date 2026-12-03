@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 
 const ACCESS_COOKIE = "magnisa_personal_budget_access";
 
@@ -12,7 +12,7 @@ export function createPersonalBudgetAccessToken(userId: string) {
   const payload = Buffer.from(JSON.stringify({
     sub: userId,
     exp: Date.now() + 60 * 60 * 1000,
-    nonce: crypto.randomUUID(),
+    nonce: randomUUID(),
   })).toString("base64url");
   const signature = createHmac("sha256", secret()).update(payload).digest("base64url");
   return payload + "." + signature;
