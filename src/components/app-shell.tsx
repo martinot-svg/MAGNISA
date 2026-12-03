@@ -169,9 +169,12 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
       />}
       signOut={
         <div className="mg-session-actions">
-          <form action={returnToPersonalSpaceAction}>
-            <button className="button ghost" type="submit">Quitter l'organisation</button>
-          </form>
+          <FormDialog title="Quitter l'organisation" buttonLabel="Retour au compte personnel" buttonClassName="button ghost">
+            <form action={returnToPersonalSpaceAction}>
+              <p>Tu quittes l'espace de travail de cette entreprise, mais ta session MAGNISA reste ouverte.</p>
+              <button className="button ghost" type="submit">Confirmer le retour au compte personnel</button>
+            </form>
+          </FormDialog>
           <FormDialog title="Quitter MAGNISA" buttonLabel="Quitter MAGNISA" buttonClassName="button ghost">
             <form action={signOut}>
               <p>Cette action ferme complètement ta session MAGNISA. Tu devras te reconnecter pour accéder à ton compte.</p>
