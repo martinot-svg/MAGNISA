@@ -271,6 +271,9 @@ export async function signIn(formData: FormData) {
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password: parsed.data.password });
   if (error) return { error: "Connexion impossible. Vérifie tes identifiants." };
+  const cookieStore = await cookies();
+  cookieStore.delete("magnisa_active_org");
+  cookieStore.delete(PERSONAL_BUDGET_ACCESS_COOKIE);
   redirect("/espace-personnel");
 }
 
