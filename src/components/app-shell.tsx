@@ -90,7 +90,6 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
 
   const submodules: Partial<Record<FeatureKey, Array<{ key: string; label: string; href: string; children?: Array<{ key: string; label: string; href: string }> }>>> = {
     orbit: [
-      { key: "orbit-inbox", label: "Inbox", href: "/orbit/inbox" },
       { key: "orbit-planner", label: "Planner", href: "/orbit/planner" },
       { key: "orbit-time", label: "Gestion du temps", href: "/orbit/time" },
       { key: "orbit-actions", label: "Tâches et actions", href: "/orbit/action" },
