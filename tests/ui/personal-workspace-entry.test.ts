@@ -55,7 +55,9 @@ describe("MAGNISA personal workspace entry", () => {
   });
 
   it("exposes a persistent path back to personal space from company navigation", () => {
-    expect(appShell).toContain('href: "/quitter-espace"');
+    expect(appShell).toContain("leaveSpace={<form action={returnToPersonalSpaceAction}");
+    expect(workspace).toContain('<div className="mg-sidebar-footer">{leaveSpace}{signOut}</div>');
+    expect(workspace).toContain("{leaveSpace}");
     expect(appShell).toContain('href: "/choisir-organisation"');
     expect(appShell).toContain('buttonLabel="Quitter cet espace"');
     expect(appShell).toContain("Quitter cet espace");
