@@ -6,6 +6,20 @@ declare
   constraint_definition text;
   function_is_definer boolean;
 begin
+  if to_regclass('public.personal_budget_access_grants') is null
+     or not (select relrowsecurity from pg_class where oid = 'public.personal_budget_access_grants'::regclass) then
+    raise exception 'Session-scoped personal budget access grant table must exist with RLS enabled';
+  end if;
+  if has_table_privilege('anon', 'public.personal_budget_access_grants', 'SELECT')
+     or has_table_privilege('authenticated', 'public.personal_budget_access_grants', 'SELECT')
+     or has_table_privilege('authenticated', 'public.personal_budget_access_grants', 'INSERT')
+     or has_table_privilege('authenticated', 'public.personal_budget_access_grants', 'UPDATE')
+     or has_table_privilege('authenticated', 'public.personal_budget_access_grants', 'DELETE')
+     or not has_table_privilege('service_role', 'public.personal_budget_access_grants', 'INSERT')
+     or not has_table_privilege('service_role', 'public.personal_budget_access_grants', 'DELETE') then
+    raise exception 'Only the trusted server service role may manage personal budget access grants';
+  end if;
+
   foreach t in array array[
     'personal_budget_accounts',
     'personal_budget_categories',
@@ -45,8 +59,9 @@ begin
     from pg_policies
     where schemaname = 'public' and tablename = t
       and policyname = replace(t, 'personal_budget_', 'personal_budget_') || '_owner_all';
-    if policy_expression is null or policy_expression not like '%auth.uid()%' or policy_expression not like '%user_id%' then
-      raise exception 'Owner-only RLS policy is missing or unsafe on public.%', t;
+    if policy_expression is null or policy_expression not like '%auth.uid()%' or
+       policy_expression not like '%user_id%' or policy_expression not like '%has_personal_budget_access%' then
+      raise exception 'Owner-only and session-authorized RLS policy is missing or unsafe on public.%', t;
     end if;
     if not has_table_privilege('authenticated', 'public.' || t, 'SELECT')
        or not has_table_privilege('authenticated', 'public.' || t, 'INSERT')
@@ -133,6 +148,16 @@ begin
   if function_is_definer is distinct from true then
     raise exception 'Invitation history trigger function must be SECURITY DEFINER';
   end if;
+  if not exists (
+    select 1 from pg_proc
+    where oid = 'public.has_personal_budget_access()'::regprocedure
+      and prosecdef
+  ) or not has_function_privilege('authenticated', 'public.has_personal_budget_access()', 'EXECUTE')
+     or has_function_privilege('anon', 'public.has_personal_budget_access()', 'EXECUTE')
+     or has_function_privilege('service_role', 'public.has_personal_budget_access()', 'EXECUTE') then
+    raise exception 'Session-scoped personal budget RLS helper must be SECURITY DEFINER and callable only by authenticated policy evaluation';
+  end if;
+
   if has_function_privilege('authenticated', 'public.capture_organization_invitation_history()', 'EXECUTE')
      or has_function_privilege('service_role', 'public.capture_organization_invitation_history()', 'EXECUTE')
      or has_function_privilege('authenticated', 'public.enforce_personal_budget_transaction_integrity()', 'EXECUTE')
