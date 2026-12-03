@@ -128,7 +128,7 @@ create policy personal_budget_goals_owner_all on public.personal_budget_goals
   with check (user_id = (select auth.uid()));
 
 revoke all on public.personal_budget_accounts, public.personal_budget_categories,
-  public.personal_budget_transactions, public.personal_budget_goals from anon, public;
+  public.personal_budget_transactions, public.personal_budget_goals from anon, public, service_role;
 grant select, insert, update, delete on public.personal_budget_accounts,
   public.personal_budget_categories, public.personal_budget_transactions,
   public.personal_budget_goals to authenticated;
