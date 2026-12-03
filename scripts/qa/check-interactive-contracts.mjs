@@ -131,7 +131,7 @@ for (const file of walk(sourceRoot)) {
 
 const appShellPath = "src/components/app-shell.tsx";
 const appShellSource = fs.readFileSync(path.join(root, appShellPath), "utf8");
-const sessionDialogCount = (appShellSource.match(/<FormDialog\\b/g) || []).length;
+const sessionDialogCount = (appShellSource.match(/<FormDialog\b/g) || []).length;
 if (sessionDialogCount !== 2) {
   failures.push(`${appShellPath} expected 2 explicit session dialogs (organization exit and full logout), found ${sessionDialogCount}`);
 }
