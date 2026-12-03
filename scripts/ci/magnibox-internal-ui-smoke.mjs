@@ -191,7 +191,7 @@ try {
   if(domainRequest.status!=="pending")throw Error("Domain must not auto-activate");
   await a.page.getByRole("link",{name:"Vérifier le domaine et les DNS"}).click();
   await a.page.getByRole("heading",{name:"Vérifier "+requestedDomain}).first().waitFor({state:"visible",timeout:30000});
-  await a.page.getByText("magnisa-orbit="+domainRequest.verification_token).waitFor({timeout:30000});
+  await a.page.getByText("magnisa-orbit="+domainRequest.verification_token).first().waitFor({state:"visible",timeout:30000});
   if(await a.page.getByRole("button",{name:"Valider le domaine"}).count())
     throw Error("Domain may not be validated without real DNS proof");
   await a.page.goto(base+"/orbit/magnibox/domaines",{waitUntil:"domcontentloaded"});

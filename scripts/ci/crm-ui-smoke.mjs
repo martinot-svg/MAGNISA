@@ -68,12 +68,12 @@ try {
   await page.getByRole("heading", { name: "Prospects" }).waitFor();
   await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
   await page.getByRole("link", { name: "Configurer les interventions" }).click();
-  await page.getByRole("heading", { name: "Types d'intervention" }).waitFor();
+  await page.getByRole("heading", { name: "Types d'intervention" }).first().waitFor({ state: "visible", timeout: 20000 });
   // The settings route is a hard navigation too: wait for client hydration before
   // clicking the FormDialog trigger, otherwise the server-rendered button is inert.
   await waitForWorkspace(page);
   // The editable catalog is intentionally inside the shared FormDialog.
-  const interventionTrigger = page.locator('button[aria-haspopup="dialog"]').filter({ hasText: "Enregistrer la configuration" });
+  const interventionTrigger = page.locator('button[aria-haspopup="dialog"]').filter({ hasText: "Enregistrer la configuration" }).first();
   await interventionTrigger.waitFor({ state: "visible", timeout: 20000 });
   await page.waitForFunction(
     (element) => element instanceof HTMLButtonElement && element.dataset.formDialogHydrated === "true",
