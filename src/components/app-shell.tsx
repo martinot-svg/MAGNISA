@@ -145,15 +145,26 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
     "prospect-settings": "commissions.policy.manage",
     "document-identity": "settings.manage",
   };
+  const filterVisibleSubmodules = (items: AppSubmodule[]): AppSubmodule[] =>
+    items.flatMap(item => {
+      if (submodulePermission[item.key] && !permissions.has(submodulePermission[item.key])) {
+        return [];
+      }
+      const children = item.children ? filterVisibleSubmodules(item.children) : undefined;
+      return [{
+        ...item,
+        ...(children?.length ? { children } : { children: undefined }),
+      }];
+    });
+
   const links: WorkspaceLink[] = visible.map(feature => ({
     key: feature.key,
     label: feature.label,
     href: feature.href,
     group: feature.group,
-    children: submodules[feature.key]?.filter(child =>
-      child.key !== "identity-admin" &&
-      (!submodulePermission[child.key] || permissions.has(submodulePermission[child.key]))
-    ),
+    children: submodules[feature.key]
+      ? filterVisibleSubmodules(submodules[feature.key] ?? [])
+      : undefined,
   }));
 
   links.push({
