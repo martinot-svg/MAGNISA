@@ -52,7 +52,7 @@ describe("MAGNISA personal workspace entry", () => {
   });
 
   it("exposes a persistent path back to personal space from company navigation", () => {
-    expect(appShell).toContain('href: "/espace-personnel"');
+    expect(appShell).toContain('href: "/quitter-espace"');
     expect(appShell).toContain('href: "/choisir-organisation"');
     expect(appShell).toContain('buttonLabel="Quitter cet espace"');
     expect(workspace).toContain("Quitter cet espace");
