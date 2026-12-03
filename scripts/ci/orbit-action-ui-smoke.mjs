@@ -32,7 +32,9 @@ try {
   await page.locator('input[name="email"]').fill(email);
   await page.locator('input[name="password"]').fill(password);
   await page.getByRole("button",{name:"Se connecter"}).click();
-  await page.waitForURL(u=>u.pathname!=="/login",{timeout:30000});
+  await page.waitForURL(u=>u.pathname==="/espace-personnel",{timeout:30000});
+  await page.getByRole("button",{name:"Ouvrir cette entreprise"}).click();
+  await page.waitForURL(u=>u.pathname==="/dashboard"||u.pathname==="/",{timeout:30000});
   await page.goto(base+"/orbit/action/taches",{waitUntil:"domcontentloaded"});
   await page.locator('.mg-app[data-mg-hydrated="true"]').waitFor({timeout:25000});
   await page.getByRole("heading",{name:"Tâches et responsabilités"}).waitFor({timeout:20000});
