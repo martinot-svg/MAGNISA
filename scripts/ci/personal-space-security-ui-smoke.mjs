@@ -44,6 +44,15 @@ try {
 
     if (viewport.name === "mobile") {
       await page.getByRole("button", { name: "Ouvrir le menu des modules" }).click();
+      await page.getByRole("link", { name: "Mon espace" }).click();
+      await page.waitForURL(url => url.pathname === "/espace-personnel", { timeout: 30000 });
+      const reopenButton = page.getByRole("button", { name: "Ouvrir cette entreprise" }).first();
+      const reopenForm = reopenButton.locator("xpath=ancestor::form");
+      await reopenForm.locator('input[name="password"]').fill(password);
+      await reopenButton.click();
+      await page.waitForURL(url => url.pathname === "/dashboard", { timeout: 30000 });
+      await page.locator('.mg-app[data-mg-hydrated="true"]').waitFor({ timeout: 20000 });
+      await page.getByRole("button", { name: "Ouvrir le menu des modules" }).click();
       await page.locator(".mg-sidebar-footer").getByRole("button", { name: "Quitter cet espace" }).click();
       await page.getByRole("button", { name: "Retour au compte personnel" }).click();
     } else {
