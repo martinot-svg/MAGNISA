@@ -23,7 +23,9 @@ try {
   await page.waitForURL(url => url.pathname === "/dashboard" || url.pathname === "/", { timeout: 30000 });
   await page.locator('.mg-app[data-mg-hydrated="true"]').waitFor({ timeout: 20000 });
 
+  await page.getByRole("button", { name: "Ouvrir le menu des modules" }).click();
   await page.getByRole("button", { name: "Quitter cet espace" }).click();
+  await page.getByRole("button", { name: "Confirmer le retour au compte personnel" }).click();
   await page.waitForURL(url => url.pathname === "/espace-personnel", { timeout: 30000 });
   await page.getByRole("link", { name: "Ouvrir mon budget personnel" }).click();
   await page.getByRole("heading", { name: "Confirmer ton identité" }).waitFor({ timeout: 20000 });
