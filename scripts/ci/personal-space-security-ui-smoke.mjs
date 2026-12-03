@@ -53,10 +53,10 @@ try {
       await page.waitForURL(url => url.pathname === "/dashboard", { timeout: 30000 });
       await page.locator('.mg-app[data-mg-hydrated="true"]').waitFor({ timeout: 20000 });
       await page.getByRole("button", { name: "Ouvrir le menu des modules" }).click();
-      await page.locator(".mg-sidebar-footer").getByRole("button", { name: "Quitter cet espace" }).click();
+      await page.locator(".mg-sidebar-footer").getByRole("button", { name: "Quitter le budget et revenir à Mon espace MAGNISA" }).click();
       await page.getByRole("button", { name: "Retour au compte personnel" }).click();
     } else {
-      await page.locator(".mg-topbar-right").getByRole("button", { name: "Quitter cet espace" }).click();
+      await page.locator(".mg-topbar-right").getByRole("button", { name: "Quitter le budget et revenir à Mon espace MAGNISA" }).click();
     }
     await page.waitForURL(url => url.pathname === "/espace-personnel", { timeout: 30000 });
 
@@ -66,14 +66,14 @@ try {
     await page.getByRole("button", { name: "Déverrouiller mon budget" }).click();
     await page.getByRole("heading", { name: "Mon budget personnel" }).waitFor({ timeout: 30000 });
 
-    await page.getByRole("button", { name: "Quitter cet espace" }).click();
+    await page.getByRole("button", { name: "Quitter le budget et revenir à Mon espace MAGNISA" }).click();
     await page.waitForURL(url => url.pathname === "/espace-personnel", { timeout: 30000 });
     await page.goto(base + "/budget-personnel", { waitUntil: "domcontentloaded" });
     await page.getByRole("heading", { name: "Confirmer ton identité" }).waitFor({ timeout: 20000 });
     await page.locator('input[name="password"]').fill(password);
     await page.getByRole("button", { name: "Déverrouiller mon budget" }).click();
     await page.getByRole("heading", { name: "Mon budget personnel" }).waitFor({ timeout: 30000 });
-    await page.getByRole("button", { name: "Quitter cet espace" }).click();
+    await page.getByRole("button", { name: "Quitter le budget et revenir à Mon espace MAGNISA" }).click();
     await page.waitForURL(url => url.pathname === "/espace-personnel", { timeout: 30000 });
     await page.close();
     console.log("PASS " + viewport.name + ": login, password-gated company open/switch, universal exit, budget unlock and relock.");
