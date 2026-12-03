@@ -89,18 +89,30 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
     return !requiredPermission || permissions.has(requiredPermission);
   });
 
+  // Navigation fonctionnelle centralisée : seules les routes réellement présentes
+  // sont exposées. Les autorisations restent évaluées côté serveur.
   const submodules: Partial<Record<FeatureKey, Array<{ key: string; label: string; href: string; children?: Array<{ key: string; label: string; href: string }> }>>> = {
     orbit: [
       { key: "orbit-planner", label: "Planner", href: "/orbit/planner" },
       { key: "orbit-time", label: "Gestion du temps", href: "/orbit/time" },
-      { key: "orbit-actions", label: "Tâches et actions", href: "/orbit/action" },
+      { key: "orbit-actions", label: "Tâches et actions", href: "/orbit/action", children: [
+        { key: "orbit-action-tasks", label: "Tâches", href: "/orbit/action/taches" },
+      ] },
       { key: "magnibox", label: "MAGNIBOX", href: "/orbit/magnibox", children: [
         { key: "magnibox-messages", label: "Messagerie", href: "/orbit/magnibox/messagerie" },
-        { key: "magnibox-inboxes", label: "Boîtes", href: "/orbit/magnibox/boites" },
-        { key: "magnibox-mail", label: "Courrier", href: "/orbit/magnibox/courrier" },
+        { key: "magnibox-inboxes", label: "Boîtes & collaborateurs", href: "/orbit/magnibox/boites" },
+        { key: "magnibox-mail", label: "Courrier professionnel", href: "/orbit/magnibox/courrier" },
         { key: "magnibox-agenda", label: "Agenda", href: "/orbit/magnibox/agenda" },
+        { key: "magnibox-internal", label: "Espace interne", href: "/orbit/magnibox/interne" },
+        { key: "magnibox-domains", label: "Domaines professionnels", href: "/orbit/magnibox/domaines" },
+        { key: "magnibox-free-domains", label: "Domaines gratuits", href: "/orbit/magnibox/domaines-gratuits" },
+        { key: "magnibox-extensions", label: "Extensions de domaines", href: "/orbit/magnibox/extensions" },
         { key: "magnibox-admin", label: "Administration", href: "/orbit/magnibox/administration" },
-      ].filter(child => child.key !== "magnibox-admin" || permissions.has("users.manage")) },
+        { key: "magnibox-config", label: "Configuration technique", href: "/orbit/magnibox/configuration" },
+      ] },
+    ],
+    prospects: [
+      { key: "prospect-settings", label: "Types d'intervention", href: "/prospects/settings" },
     ],
     quotes: [{ key: "quote-create", label: "Nouveau devis", href: "/devis/nouveau" }],
     invoices: [{ key: "invoice-create", label: "Nouvelle facture", href: "/factures/nouvelle" }],
@@ -119,11 +131,17 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
     document_templates: [
       { key: "document-models", label: "Modèles de documents", href: "/modeles-documents" },
       { key: "document-history", label: "Historique des modèles", href: "/modeles-documents/historique" },
+      { key: "document-identity", label: "Identité visuelle & documents", href: "/identite-documents" },
     ],
-
   };
   const submodulePermission: Record<string, Permission> = {
+    "magnibox-domains": "users.manage",
+    "magnibox-free-domains": "users.manage",
+    "magnibox-extensions": "users.manage",
     "magnibox-admin": "users.manage",
+    "magnibox-config": "users.manage",
+    "prospect-settings": "commissions.policy.manage",
+    "document-identity": "settings.manage",
   };
   const links: WorkspaceLink[] = visible.map(feature => ({
     key: feature.key,
@@ -142,7 +160,9 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
     href: "/notifications",
     group: "Communication & collaboration",
     children: permissions.has("settings.manage")
-      ? [{ key: "notification-settings", label: "Paramètres des notifications", href: "/notifications/parametres" }]
+      ? [{ key: "notification-settings", label: "Paramètres des notifications", href: "/notifications/parametres", children: [
+          { key: "notification-contracts", label: "Rappels de fin de contrats", href: "/notifications/parametres/contrats" },
+        ] }]
       : undefined,
   });
   links.push({ key: "profile", label: "Mon profil", href: "/mon-profil", group: "Administration & paramètres" });
