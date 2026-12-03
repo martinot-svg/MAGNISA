@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/current-org";
-import { createPersonalBudgetAccessToken, PERSONAL_BUDGET_ACCESS_COOKIE, verifyPersonalBudgetAccessToken } from "@/lib/auth/personal-budget-access";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { createPersonalBudgetAccessToken, getSessionIdFromAccessToken, PERSONAL_BUDGET_ACCESS_COOKIE, verifyPersonalBudgetAccessToken } from "@/lib/auth/personal-budget-access";
 
 export async function unlockPersonalBudgetAction(formData: FormData) {
   const { supabase, user } = await requireUser();
@@ -12,6 +13,17 @@ export async function unlockPersonalBudgetAction(formData: FormData) {
   if (!password || !user.email) throw new Error("Saisis le mot de passe de ton compte MAGNISA.");
   const verified = await supabase.auth.signInWithPassword({ email: user.email, password });
   if (verified.error) throw new Error("Mot de passe incorrect. Le budget personnel reste verrouillé.");
+  const sessionId = getSessionIdFromAccessToken(verified.data.session?.access_token);
+  if (!sessionId) throw new Error("Impossible de sécuriser la session du budget personnel.");
+  const admin = createAdminClient();
+  const { error: revokeError } = await admin.from("personal_budget_access_grants").delete().eq("user_id", user.id);
+  if (revokeError) throw new Error("Impossible de réinitialiser l’autorisation du budget personnel.");
+  const { error: grantError } = await admin.from("personal_budget_access_grants").insert({
+    user_id: user.id,
+    session_id: sessionId,
+    expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+  });
+  if (grantError) throw new Error("Impossible d’autoriser l’accès sécurisé au budget personnel.");
   const cookieStore = await cookies();
   cookieStore.delete("magnisa_active_org");
   cookieStore.set(PERSONAL_BUDGET_ACCESS_COOKIE, createPersonalBudgetAccessToken(user.id), {
