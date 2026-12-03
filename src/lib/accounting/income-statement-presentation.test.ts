@@ -24,7 +24,7 @@ describe("classifyPcgIncomeStatementAccount", () => {
   it("does not guess when the code or account kind is inconsistent", () => {
     expect(classifyPcgIncomeStatementAccount("706", "expense")).toBeNull();
     expect(classifyPcgIncomeStatementAccount("661", "income")).toBeNull();
-    expect(classifyPcgIncomeStatementAccount("411", "asset" as never)).toBeNull();
+    expect(classifyPcgIncomeStatementAccount("411", "income")).toBeNull();
     expect(classifyPcgIncomeStatementAccount("ABC", "income")).toBeNull();
   });
 });
@@ -63,7 +63,7 @@ describe("buildPcgIncomeStatementPresentation", () => {
   it("blocks unmapped non-zero accounts rather than omitting them from the result", () => {
     const result = buildPcgIncomeStatementPresentation([
       { code: "706", label: "Prestations", kind: "income", balance: 100 },
-      { code: "699", label: "Compte inconnu", kind: "expense", balance: 10 },
+      { code: "699", label: "Code incompatible avec la nature du compte", kind: "income", balance: 10 },
     ]);
     expect(result.unmappedAccounts.map((line) => line.code)).toEqual(["699"]);
     expect(result.ready).toBe(false);
@@ -72,7 +72,7 @@ describe("buildPcgIncomeStatementPresentation", () => {
 
   it("ignores zero balances without creating false blockers", () => {
     const result = buildPcgIncomeStatementPresentation([
-      { code: "699", label: "Compte sans mouvement", kind: "expense", balance: 0 },
+      { code: "699", label: "Compte sans mouvement", kind: "income", balance: 0 },
     ]);
     expect(result.ready).toBe(true);
     expect(result.unmappedAccounts).toHaveLength(0);
