@@ -149,4 +149,11 @@ if (fullHistory.error || fullHistory.data.length !== 2 ||
   throw fullHistory.error || new Error("Invitation deletion was not retained as a revoked history event.");
 }
 
-console.log("PASS personal budget two-user RLS isolation, account balances and invitation history lifecycle.");
+const revokeOwnerGrant = await admin.from("personal_budget_access_grants").delete().eq("user_id", owner.id);
+if (revokeOwnerGrant.error) throw revokeOwnerGrant.error;
+const lockedAfterRevoke = await owner.client.from("personal_budget_accounts").select("id").eq("id", accountId);
+if (lockedAfterRevoke.error || lockedAfterRevoke.data.length !== 0) {
+  throw new Error("Revoking the password grant must immediately block direct Supabase budget access.");
+}
+
+console.log("PASS session-scoped password grants, two-user personal budget RLS isolation, account balances and invitation history lifecycle.");
