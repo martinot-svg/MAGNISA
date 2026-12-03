@@ -156,7 +156,7 @@ export function AppWorkspace({ links, notifications, signOut, children }: {
               {notifications}
             </div>
           </header>
-          <AnimatePresence initial={false} mode="wait">
+          <AnimatePresence initial={false}>
             <motion.div key={pathname} className="mg-content"
               initial={reducedMotion ? false : motionVariants.fade.initial}
               animate={motionVariants.fade.animate}
