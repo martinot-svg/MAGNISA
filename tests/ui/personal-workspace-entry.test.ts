@@ -27,6 +27,8 @@ describe("MAGNISA personal workspace entry", () => {
     expect(personal).toContain("Ouvrir cette entreprise");
     expect(personal).toContain("Créée par moi");
     expect(personal).toContain("Entreprise rejointe");
+    expect(personal).toContain('from("company_settings_member_view")');
+    expect(personal).toContain("createSignedUrl");
   });
 
   it("does not auto-select a company immediately after creation", () => {
