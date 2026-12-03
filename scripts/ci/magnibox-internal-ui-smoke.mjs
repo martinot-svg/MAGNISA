@@ -47,6 +47,19 @@ async function login(user) {
   await page.locator("main").waitFor({timeout:25000});
   return {page,context};
 }
+
+async function openOrganizationSession(page,user,organizationName) {
+  // Every member must explicitly open the protected tenant after login.
+  await page.goto(base+"/espace-personnel",{waitUntil:"domcontentloaded"});
+  await page.getByRole("heading",{name:"Mon espace MAGNISA",exact:true}).waitFor({timeout:20000});
+  const companyCard=page.locator("main article").filter({
+    has:page.getByRole("heading",{name:organizationName,exact:true})
+  }).first();
+  await companyCard.waitFor({state:"visible",timeout:15000});
+  await companyCard.locator('input[name="password"]').fill(user.password);
+  await companyCard.getByRole("button",{name:"Ouvrir cette entreprise",exact:true}).click();
+  await page.waitForURL(u=>u.pathname==="/dashboard",{timeout:20000});
+}
 // A streamed Next.js page can expose its trigger before the nested client dialog
 // is interactive. Verify that the dialog really opened, retrying only lost clicks.
 async function reloadForFreshRender(page){
@@ -89,18 +102,8 @@ async function openDialog(page,label,scope=page){
 
 try {
   const a=await login(owner);
-  // Tenant access must follow the same explicit company-selection flow as production.
-  // Creating a membership does not set magnisa_active_org; opening /orbit directly
-  // correctly redirects to the personal workspace until the user reauthenticates.
-  await a.page.goto(base+"/espace-personnel",{waitUntil:"domcontentloaded"});
-  await a.page.getByRole("heading",{name:"Mon espace MAGNISA",exact:true}).waitFor({timeout:20000});
-  const companyCard=a.page.locator("main article").filter({
-    has:a.page.getByRole("heading",{name:organizationName,exact:true})
-  }).first();
-  await companyCard.waitFor({state:"visible",timeout:15000});
-  await companyCard.locator('input[name="password"]').fill(owner.password);
-  await companyCard.getByRole("button",{name:"Ouvrir cette entreprise",exact:true}).click();
-  await a.page.waitForURL(u=>u.pathname==="/dashboard",{timeout:20000});
+  // Both owner and collaborator must explicitly select and unlock the tenant.
+  await openOrganizationSession(a.page,owner,organizationName);
   await a.page.goto(base+"/orbit",{waitUntil:"domcontentloaded"});
   await a.page.getByRole("heading",{name:"Magnisa Orbit",exact:true}).waitFor({timeout:20000});
   for(const moduleName of ["Magnibox","Magnisa Planner","Magnisa Time","Magnisa Action"]) {
@@ -312,6 +315,7 @@ try {
   await a.context.close();
 
   const b=await login(employee);
+  await openOrganizationSession(b.page,employee,organizationName);
   await b.page.goto(base+"/orbit/magnibox/domaines/"+domainRequest.id,{waitUntil:"domcontentloaded"});
   await b.page.getByRole("alert").waitFor({timeout:20000});
   if(await b.page.getByText("magnisa-orbit="+domainRequest.verification_token).count())
