@@ -4,6 +4,7 @@ import Link from "next/link";
 import {requirePermission} from "@/lib/permissions";
 import {revalidatePath} from "next/cache";
 import {requireOrganization} from "@/lib/current-org";
+import {resolveOrganizationLogoUrl} from "@/lib/storage/organization-logo";
 
 async function saveTemplate(fd:FormData){
  "use server";
@@ -38,6 +39,7 @@ export default async function Templates(){
   supabase.from("document_templates").select("*").eq("organization_id",organizationId).eq("is_default",true),
   supabase.from("company_settings_member_view").select("*").eq("organization_id",organizationId).maybeSingle()
  ]);
+ const logoUrl=await resolveOrganizationLogoUrl(supabase,settings||{});
  const map=new Map((data ?? []).map((x:any)=>[x.document_type,x]));
  return <><div className="pageHead"><div><p className="eyebrow">Documents</p><h1>Modèles de documents</h1><Link href="/modeles-documents/historique" className="button">Historique et versions</Link><p>Modèles indépendants pour devis, factures, bulletins et rapports. Les options HT/TTC sont indépendantes pour chaque document commercial.</p></div></div>
  <div className="grid2">{(["quote","invoice","payslip","report"] as const).map(type=>{
@@ -56,7 +58,7 @@ export default async function Templates(){
    {[["show_logo","Afficher le logo",cfg.showLogo!==false],["show_slogan","Afficher le slogan",cfg.showSlogan!==false],["show_tax_id","Afficher le NIF",cfg.showTaxId!==false],["show_stat_id","Afficher le STAT",cfg.showStatId!==false],["show_registry_id","Afficher le RCS",cfg.showRegistryId!==false],["show_bank_details","Afficher les coordonnées bancaires",cfg.showBankDetails!==false],["show_amount_words","Afficher le montant en lettres",cfg.showAmountInWords!==false],["show_tax_column","Afficher la colonne taxe",cfg.showTaxColumn!==false]].map(([name,label,checked]:any)=><label key={name} style={{display:"flex",gap:9,alignItems:"center"}}><input style={{width:"auto"}} type="checkbox" name={name} defaultChecked={checked}/>{label}</label>)}
    <button className="button primary">Enregistrer le modèle</button>
   </form></FormDialog>
-  <div className="documentPreview" style={{marginTop:20,"--preview-color":cfg.primaryColor||settings?.primary_color||"#1663FF"} as any}><div className="paper"><div className="paperHeader"><div className="paperBrand"><strong>{settings?.trade_name||settings?.legal_name||"Votre entreprise"}</strong><small>{settings?.slogan||"Votre slogan"}</small><small>{settings?.address||"Adresse de l'entreprise"}</small></div><div style={{textAlign:"right"}}><strong>{title.toUpperCase()}</strong><div style={{fontSize:8,marginTop:4}}>Aperçu du modèle</div></div></div>
+  <div className="documentPreview" style={{marginTop:20,"--preview-color":cfg.primaryColor||settings?.primary_color||"#1663FF"} as any}><div className="paper"><div className="paperHeader"><div className="paperBrand">{logoUrl?<img src={logoUrl} alt="Logo de l’entreprise" style={{display:"block",width:120,height:48,objectFit:"contain",objectPosition:"left center",marginBottom:4}}/>:<strong>{settings?.trade_name||settings?.legal_name||"Votre entreprise"}</strong>}<small>{settings?.slogan||"Votre slogan"}</small><small>{settings?.address||"Adresse de l'entreprise"}</small></div><div style={{textAlign:"right"}}><strong>{title.toUpperCase()}</strong><div style={{fontSize:8,marginTop:4}}>Aperçu du modèle</div></div></div>
   <div className="paperTable"><div><strong>Prestation</strong><strong>Qté</strong>{mode!=="none"&&<strong>{mode==="ht"?"Montant HT":mode==="ttc"?"Montant TTC":"HT / TTC"}</strong>}</div><div><span>Exemple de ligne</span><span>1</span>{mode!=="none"&&<span>{mode==="ht"?"100 000 Ar HT":mode==="ttc"?"120 000 Ar TTC":"100 000 / 120 000 Ar"}</span>}</div></div>
   {mode!=="none"&&<div className="paperTotals">{(mode==="ht"||mode==="both")&&<span>Total HT : 100 000 Ar</span>}{mode==="both"&&<span>TVA : 20 000 Ar</span>}{(mode==="ttc"||mode==="both")&&<strong>Total TTC : 120 000 Ar</strong>}</div>}
   <div className="paperFooter">{cfg.footerText||settings?.legal_mentions||"Mentions et informations de votre entreprise"}</div></div></div></div>;
