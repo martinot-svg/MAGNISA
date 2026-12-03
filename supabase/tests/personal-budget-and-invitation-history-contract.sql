@@ -25,6 +25,14 @@ begin
        or has_table_privilege('anon', 'public.' || t, 'DELETE') then
       raise exception 'Anonymous role has a direct table privilege on public.%', t;
     end if;
+    if t <> 'organization_invitation_history' and (
+       has_table_privilege('service_role', 'public.' || t, 'SELECT')
+       or has_table_privilege('service_role', 'public.' || t, 'INSERT')
+       or has_table_privilege('service_role', 'public.' || t, 'UPDATE')
+       or has_table_privilege('service_role', 'public.' || t, 'DELETE')
+    ) then
+      raise exception 'Service role must not access isolated personal budget data directly: public.%', t;
+    end if;
   end loop;
 
   foreach t in array array[
