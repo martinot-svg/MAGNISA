@@ -370,6 +370,7 @@ try {
   console.log("SCENARIO 6/7: réception, lecture et réponse entre collaborateurs");
 
   const c=await login(owner);
+  await openOrganizationSession(c.page,owner,organizationName);
   await c.page.goto(base+"/orbit/magnibox/messagerie",{waitUntil:"domcontentloaded"});
   await c.page.getByText(replySubject).first().waitFor({timeout:20000});
   // Forward the received reply to a third internal mailbox.
