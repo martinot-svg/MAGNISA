@@ -5,10 +5,10 @@
 :root{
   --mg-ease:cubic-bezier(.22,1,.36,1);
   --mg-t-fast:.15s;--mg-t-base:.25s;--mg-t-reveal:.4s;
-  --mg-focus:#0a4fe0;
+  --mg-focus:var(--mg-border-focus);
   --mg-control-h:44px;
   --mg-gutter:clamp(16px,2.4vw,32px);
-  --mg-text-secondary:#5b6b84; /* contraste AA sur fond blanc */
+   /* contraste AA sur fond blanc */
 }
 
 /* ---------- Typographie ---------- */
@@ -37,7 +37,7 @@ td,th,.metric,.magnisa-kpi-value{font-variant-numeric:tabular-nums}
 td{font-size:.9375rem;vertical-align:middle;line-height:1.4}
 th{font-size:.75rem;letter-spacing:.04em;font-weight:600;line-height:1.3;color:var(--mg-text-secondary)}
 tbody tr{transition:background-color var(--mg-t-fast) var(--mg-ease)}
-tbody tr:hover{background:#f7faff}
+tbody tr:hover{background:var(--mg-bg-surface-subtle)}
 .tableWrap{overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
 
 /* ---------- Contrôles : 44 px mini hors tableaux, focus visible ---------- */
@@ -50,16 +50,16 @@ a:focus-visible,button:focus-visible,summary:focus-visible,[tabindex]:focus-visi
 input:focus-visible,select:focus-visible,textarea:focus-visible{
   outline:3px solid var(--mg-focus);outline-offset:2px}
 input:focus-visible,select:focus-visible,textarea:focus-visible{outline-offset:0;border-color:var(--mg-focus)}
-.appShell aside a:focus-visible,.appShell aside button:focus-visible{outline-color:#7fb4ff}
-.field input[aria-invalid="true"],.field select[aria-invalid="true"],input:user-invalid,select:user-invalid,textarea:user-invalid{border-color:#b42318}
+.appShell aside a:focus-visible,.appShell aside button:focus-visible{outline-color:var(--mg-border-focus)}
+.field input[aria-invalid="true"],.field select[aria-invalid="true"],input:user-invalid,select:user-invalid,textarea:user-invalid{border-color:var(--mg-status-danger-solid)}
 
 /* ---------- Cartes : survol discret et homogène ---------- */
 .card,.featurePanel{transition:box-shadow var(--mg-t-base) var(--mg-ease),border-color var(--mg-t-base) var(--mg-ease)}
-.appShell .grid4>.card:hover,.appShell .grid3>.card:hover{border-color:#cdd9ee;box-shadow:0 12px 32px rgba(27,42,79,.07)}
+.appShell .grid4>.card:hover,.appShell .grid3>.card:hover{border-color:var(--mg-border-default);box-shadow:0 12px 32px rgba(27,42,79,.07)}
 
 /* ---------- Navigation latérale ---------- */
 .appShell nav a{transition:background-color var(--mg-t-fast) var(--mg-ease),color var(--mg-t-fast) var(--mg-ease);min-height:40px;display:flex;align-items:center}
-.appShell nav a[aria-current="page"]{background:rgba(255,255,255,.1);color:#fff}
+.appShell nav a[aria-current="page"]{background:rgba(255,255,255,.1);color:var(--mg-bg-surface)}
 
 /* ---------- Marges et zones de sécurité ---------- */
 html body .appShell>main{
@@ -110,7 +110,7 @@ html body .appShell>main{
 [data-mg-reveal].is-in{opacity:1;transform:none}
 
 /* Squelette de chargement réutilisable (réduit le CLS) */
-.mg-skeleton{border-radius:10px;background:linear-gradient(90deg,#e9eef6 25%,#f6f8fc 50%,#e9eef6 75%);background-size:200% 100%;animation:mg-shimmer 1.4s linear infinite}
+.mg-skeleton{border-radius:10px;background:linear-gradient(90deg,var(--mg-bg-surface-subtle) 25%,var(--mg-bg-canvas) 50%,var(--mg-bg-surface-subtle) 75%);background-size:200% 100%;animation:mg-shimmer 1.4s linear infinite}
 @keyframes mg-shimmer{to{background-position:-200% 0}}
 
 /* ---------- Accessibilité : mouvement réduit ---------- */
@@ -145,11 +145,11 @@ html body .appShell>main{
   overflow-wrap:anywhere;
 }
 .appShell .card{
-  border-color:#e4eaf3;
+  border-color:var(--mg-border-default);
   box-shadow:0 8px 26px rgba(27,42,79,.045);
 }
 .appShell .card:focus-within{
-  border-color:#c8d7f1;
+  border-color:var(--mg-border-strong);
 }
 .appShell .section{
   min-width:0;
@@ -183,14 +183,14 @@ html body .appShell>main{
   min-width:0;
 }
 .appShell .field label{
-  color:#344054;
+  color:var(--mg-neutral-800);
 }
 .appShell input:not([type=checkbox]):not([type=radio]):not([type=range]),
 .appShell select,
 .appShell textarea{
-  border-color:#d7e0ed;
+  border-color:var(--mg-border-default);
   border-radius:10px;
-  background-color:#fff;
+  background-color:var(--mg-bg-surface);
 }
 .appShell textarea{
   min-height:112px;
@@ -198,8 +198,8 @@ html body .appShell>main{
 .appShell input:disabled,
 .appShell select:disabled,
 .appShell textarea:disabled{
-  background:#f2f4f7;
-  color:#667085;
+  background:var(--mg-bg-surface-subtle);
+  color:var(--mg-text-secondary);
   cursor:not-allowed;
 }
 .appShell .button.primary{
@@ -245,15 +245,15 @@ html body .appShell>main{
   padding:8px 12px;
   border:1px solid transparent;
   border-radius:10px;
-  background:#f3f6fb;
-  color:#475467;
+  background:var(--mg-bg-surface-subtle);
+  color:var(--mg-text-secondary);
   cursor:pointer;
   font-weight:600;
 }
 .invoice-tracker-tabs button.active{
-  color:#1249bd;
-  border-color:#cbdaf7;
-  background:#edf4ff;
+  color:var(--mg-text-link);
+  border-color:var(--mg-border-focus);
+  background:var(--mg-nav-item-active-bg);
 }
 .invoice-tracker-search{
   flex:1 1 240px;
@@ -274,8 +274,8 @@ html body .appShell>main{
   font-size:.8125rem;
 }
 .invoice-status-late{
-  background:#fff1f0;
-  color:#b42318;
+  background:var(--mg-status-danger-bg);
+  color:var(--mg-status-danger-solid);
 }
 
 /* ---------- Dialogues : lisibilité sur petit écran ---------- */
