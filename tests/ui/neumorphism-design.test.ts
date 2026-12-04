@@ -138,7 +138,7 @@ describe("MAGNISA Design System", () => {
     expect(themeCss).not.toMatch(/#[0-9a-fA-F]{3,8}/);
     expect(designCss).not.toMatch(/#[0-9a-fA-F]{3,8}/);
     expect(shellCss).not.toMatch(/#[0-9a-fA-F]{3,8}/);
-    for (const stylesheet of [designCss, shellCss, globalCss, themeCss]) {
+    for (const stylesheet of [designCss, shellCss, globalCss, themeCss, landingCss]) {
       expect(stylesheet).not.toMatch(/var\(--mg-(?:blue|neutral|violet|indigo|magenta|cyan)-/);
     }
     expect(shellCss).toContain("--mg-gradient:var(--mg-gradient-brand)");
