@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
-import { Bell, BarChart3, Building2, CircleDollarSign, ChevronLeft, ChevronRight, FileText, LayoutDashboard, Menu, Package, PanelLeftClose, PanelLeftOpen, Orbit, Settings2, ShoppingCart, Users, Wallet, X, Folder, Search, Home } from "lucide-react";
+import { Bell, BarChart3, Building2, CircleDollarSign, ChevronLeft, ChevronRight, FileText, LayoutDashboard, Menu, Package, PanelLeftClose, PanelLeftOpen, Orbit, Settings2, ShoppingCart, Users, Wallet, X, Folder, Search } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
 import { motionTiming, motionVariants } from "@/lib/motion-config";
 
@@ -97,16 +97,16 @@ export function AppWorkspace({ links, categories, notifications, signOut, leaveS
     : (categoryLinks.get(activeCategory ?? "") ?? []);
   const currentTitle = selectedPath.length ? selectedPath[selectedPath.length - 1].label : activeCategory;
   const filteredItems = currentItems.filter(item => item.label.toLocaleLowerCase().includes(search.toLocaleLowerCase()));
-  const selectNode = (node: NavNode) => {
-    if (hasChildren(node)) setSelectedPath(path => [...path, node]);
-    else { setOpen(false); window.location.assign(node.href); }
+  const selectNode = (node: NavNode, depth = selectedPath.length) => {
+    if (hasChildren(node)) setSelectedPath(path => [...path.slice(0, depth), node]);
+    else { setOpen(false); router.push(node.href); }
   };
   const goBack = () => {
     if (selectedPath.length) setSelectedPath(path => path.slice(0, -1));
     else setActiveCategory(null);
     setSearch("");
   };
-  const renderNode = (node: NavNode, compact = false) => {
+  const renderNode = (node: NavNode, depth = selectedPath.length) => {
     const Icon = iconFor(node.key);
     const expandable = hasChildren(node);
     const active = pathContains(pathname, node.href);
