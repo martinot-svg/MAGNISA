@@ -108,6 +108,7 @@ describe("MAGNISA Design System", () => {
     const designCss = read("src/app/magnisa-ds.css");
     const shellCss = read("src/app/magnisa-neumorphism.css");
     const globalCss = read("src/app/globals.css");
+    const dashboardCss = globalCss.slice(globalCss.indexOf("/* MAGNISA dashboard and financial tracking"), globalCss.indexOf("/* Keep invalid form submissions"));
     expect(shell).toContain('<ThemeToggle />');
     expect(toggle).toContain('localStorage.getItem(STORAGE_KEY)');
     expect(toggle).toContain('localStorage.setItem(STORAGE_KEY, next)');
@@ -120,6 +121,9 @@ describe("MAGNISA Design System", () => {
     expect(shellCss).not.toMatch(/#[0-9a-fA-F]{3,8}/);
     expect(shellCss).toContain("--mg-gradient:var(--mg-gradient-brand)");
     expect(globalCss).toContain("--blue:var(--mg-blue-500)");
+    expect(dashboardCss).not.toMatch(/#[0-9a-fA-F]{3,8}/);
+    expect(dashboardCss).toContain("var(--mg-chart-1)");
+    expect(dashboardCss).toContain("var(--mg-status-success-solid)");
   });
 
   it("loads theme overrides after the legacy application layers", () => {
