@@ -1,9 +1,9 @@
 "use client";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
-import { Bell, BarChart3, Building2, CircleDollarSign, ChevronRight, FileText, LayoutDashboard, Menu, Package, PanelLeftClose, PanelLeftOpen, Orbit, Settings2, ShoppingCart, Users, Wallet, X } from "lucide-react";
+import { Bell, BarChart3, Building2, CircleDollarSign, ChevronLeft, ChevronRight, FileText, LayoutDashboard, Menu, Package, PanelLeftClose, PanelLeftOpen, Orbit, Settings2, ShoppingCart, Users, Wallet, X, Folder, Search, Home } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
 import { motionTiming, motionVariants } from "@/lib/motion-config";
 
@@ -23,10 +23,18 @@ function iconFor(key: string) {
   if (key === "notifications") return Bell;
   return BarChart3;
 }
+type NavNode = WorkspaceLink | WorkspaceSubLink;
+function hasChildren(node: NavNode): node is NavNode & { children: WorkspaceSubLink[] } {
+  return Boolean(node.children?.length);
+}
+function pathContains(pathname: string, href: string) {
+  return pathname === href || (href !== "/dashboard" && pathname.startsWith(href + "/"));
+}
 
-/** Navigation uniquement : autorisations et modules actifs restent calculés côté serveur. */
-export function AppWorkspace({ links, notifications, signOut, leaveSpace, children }: {
+/** Navigation hiérarchique : données et autorisations fournies par le serveur. */
+export function AppWorkspace({ links, categories, notifications, signOut, leaveSpace, children }: {
   links: WorkspaceLink[];
+  categories: string[];
   notifications: ReactNode;
   signOut: ReactNode;
   leaveSpace: ReactNode;
@@ -36,9 +44,11 @@ export function AppWorkspace({ links, notifications, signOut, leaveSpace, childr
   const reducedMotion = useReducedMotion();
   const [collapsed, setCollapsed] = useState(false);
   const [narrow, setNarrow] = useState(false);
-  // Keep the off-canvas navigation out of the tab order until hydration knows the viewport.
   const [hydrated, setHydrated] = useState(false);
   const [open, setOpen] = useState(false);
+  const [activeCategory, setActiveCategory] = useState<string | null>(null);
+  const [selectedPath, setSelectedPath] = useState<WorkspaceSubLink[]>([]);
+  const [search, setSearch] = useState("");
   const menuButton = useRef<HTMLButtonElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const navigation = useRef<HTMLElement>(null);
@@ -51,7 +61,7 @@ export function AppWorkspace({ links, notifications, signOut, leaveSpace, childr
     media.addEventListener("change", refresh);
     return () => media.removeEventListener("change", refresh);
   }, []);
-  useEffect(() => { setOpen(false); }, [pathname]);
+  useEffect(() => { setOpen(false); setActiveCategory(null); setSelectedPath([]); }, [pathname]);
   useEffect(() => {
     if (!narrow || !open) return;
     const previousOverflow = document.body.style.overflow;
@@ -60,116 +70,147 @@ export function AppWorkspace({ links, notifications, signOut, leaveSpace, childr
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
-        setOpen(false);
-        menuButton.current?.focus();
+        if (selectedPath.length) setSelectedPath(current => current.slice(0, -1));
+        else if (activeCategory) setActiveCategory(null);
+        else { setOpen(false); menuButton.current?.focus(); }
       }
       if (event.key === "Tab" && navigation.current) {
-        const nodes = Array.from(navigation.current.querySelectorAll<HTMLElement>('a[href],button:not(:disabled)'));
+        const nodes = Array.from(navigation.current.querySelectorAll<HTMLElement>('a[href],button:not(:disabled),input:not(:disabled)'));
         if (!nodes.length) return;
         const first = nodes[0], last = nodes[nodes.length - 1];
-        if (event.shiftKey && document.activeElement === first) {
-          event.preventDefault(); last.focus();
-        } else if (!event.shiftKey && document.activeElement === last) {
-          event.preventDefault(); first.focus();
-        }
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
       }
     };
     document.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [narrow, open]);
+    return () => { document.body.style.overflow = previousOverflow; document.removeEventListener("keydown", onKey); };
+  }, [narrow, open, activeCategory, selectedPath.length]);
 
-  let previousGroup = "";
+  const categoryLinks = useMemo(() => {
+    const grouped = new Map<string, WorkspaceLink[]>();
+    for (const category of categories) grouped.set(category, links.filter(link => link.group === category));
+    return grouped;
+  }, [categories, links]);
+  const currentItems: NavNode[] = selectedPath.length
+    ? (selectedPath[selectedPath.length - 1].children ?? [])
+    : (categoryLinks.get(activeCategory ?? "") ?? []);
+  const currentTitle = selectedPath.length ? selectedPath[selectedPath.length - 1].label : activeCategory;
+  const filteredItems = currentItems.filter(item => item.label.toLocaleLowerCase().includes(search.toLocaleLowerCase()));
+  const selectNode = (node: NavNode) => {
+    if (hasChildren(node)) setSelectedPath(path => [...path, node]);
+    else { setOpen(false); window.location.assign(node.href); }
+  };
+  const goBack = () => {
+    if (selectedPath.length) setSelectedPath(path => path.slice(0, -1));
+    else setActiveCategory(null);
+    setSearch("");
+  };
+  const renderNode = (node: NavNode, compact = false) => {
+    const Icon = iconFor(node.key);
+    const expandable = hasChildren(node);
+    const active = pathContains(pathname, node.href);
+    return (
+      <button key={node.key} type="button" className={"mg-nav-card" + (active ? " is-active" : "")}
+        onClick={() => selectNode(node)} aria-current={active ? "page" : undefined}
+        aria-haspopup={expandable ? "true" : undefined}>
+        <span className="mg-nav-card-icon"><Icon size={19} aria-hidden="true" /></span>
+        <span className="mg-nav-card-label">{node.label}</span>
+        {expandable ? <ChevronRight size={17} aria-hidden="true" /> : <span className="mg-nav-card-open">Ouvrir</span>}
+      </button>
+    );
+  };
+  const renderCategory = (category: string) => {
+    const count = categoryLinks.get(category)?.length ?? 0;
+    return (
+      <button key={category} type="button" className={"mg-category-card" + (activeCategory === category ? " is-active" : "")}
+        onClick={() => { setActiveCategory(category); setSelectedPath([]); setSearch(""); }}>
+        <span className="mg-category-icon"><Folder size={19} aria-hidden="true" /></span>
+        <span className="mg-category-label">{category}</span>
+        <span className="mg-category-count">{count}</span>
+        <ChevronRight size={17} aria-hidden="true" />
+      </button>
+    );
+  };
+  const desktopPanel = (title: string, items: NavNode[], level: number) => (
+    <section className="mg-cascade-panel" key={title + level} aria-label={title}>
+      <div className="mg-cascade-heading"><span>{title}</span><small>{items.length} élément{items.length > 1 ? "s" : ""}</small></div>
+      <div className="mg-cascade-list">{items.map(item => renderNode(item))}</div>
+    </section>
+  );
+
   return (
     <MotionConfig reducedMotion="user">
       <div data-mg-hydrated={hydrated ? "true" : "false"} className={"appShell mg-app" + (collapsed ? " mg-collapsed" : "") + (open ? " mg-drawer-open" : "")}>
         <AnimatePresence>
-          {narrow && open ? (
-            <motion.button key="backdrop" className="mg-backdrop" type="button"
-              aria-label="Fermer la navigation" onClick={() => setOpen(false)}
-              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-              transition={{ duration: reducedMotion ? 0 : motionTiming.fast.duration }} />
-          ) : null}
+          {narrow && open ? <motion.button key="backdrop" className="mg-backdrop" type="button" aria-label="Fermer la navigation"
+            onClick={() => setOpen(false)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            transition={{ duration: reducedMotion ? 0 : motionTiming.fast.duration }} /> : null}
         </AnimatePresence>
-        <aside className="mg-sidebar" id="mg-nav" ref={navigation} aria-label="Navigation des modules"
-          inert={!open && (narrow || !hydrated)}>
+        <aside className="mg-sidebar" id="mg-nav" ref={navigation} aria-label="Navigation des modules" inert={!open && (narrow || !hydrated)}>
           <div className="mg-brand-row">
             <BrandMark href="/dashboard" compact />
-            <button type="button" className="mg-icon-button mg-collapse-trigger"
-              aria-label={collapsed ? "Développer la navigation" : "Réduire la navigation"}
-              title={collapsed ? "Développer la navigation" : "Réduire la navigation"}
-              aria-expanded={!collapsed} onClick={() => setCollapsed(v => !v)}>
+            <button type="button" className="mg-icon-button mg-collapse-trigger" aria-label={collapsed ? "Développer la navigation" : "Réduire la navigation"}
+              title={collapsed ? "Développer la navigation" : "Réduire la navigation"} aria-expanded={!collapsed} onClick={() => setCollapsed(v => !v)}>
               {collapsed ? <PanelLeftOpen size={19} /> : <PanelLeftClose size={19} />}
             </button>
-            <button type="button" className="mg-icon-button mg-drawer-close" ref={closeButton}
-              aria-label="Fermer le menu" onClick={() => { setOpen(false); menuButton.current?.focus(); }}><X size={20} /></button>
+            <button type="button" className="mg-icon-button mg-drawer-close" ref={closeButton} aria-label="Fermer le menu"
+              onClick={() => { setOpen(false); menuButton.current?.focus(); }}><X size={20} /></button>
           </div>
-          <nav aria-label="Modules MAGNISA">
-            {links.map(link => {
-              const newGroup = link.group !== previousGroup;
-              previousGroup = link.group;
-              const Icon = iconFor(link.key);
-              const active = pathname === link.href || (link.href !== "/dashboard" && pathname.startsWith(link.href + "/"));
-              return (
-                <div key={link.key} className="mg-nav-row">
-                  {newGroup ? <div className="mg-nav-group">{link.group}</div> : null}
-                  <Link href={link.href} className="mg-nav-link" aria-current={active ? "page" : undefined}
-                    title={collapsed && !narrow ? link.label : undefined} onClick={() => setOpen(false)}>
-                    <Icon size={18} aria-hidden="true" />
-                    <span className="mg-nav-label">{link.label}</span>
-                    {active ? <ChevronRight size={14} className="mg-nav-chevron" aria-hidden="true" /> : null}
-                  </Link>
-                  {!collapsed && link.children?.length ? (
-                    <div className="mg-nav-subitems" aria-label={`Sous-modules de ${link.label}`}>
-                      {link.children.map(child => {
-                        const childActive = pathname === child.href || pathname.startsWith(child.href + "/");
-                        return (
-                          <div key={child.key} className="mg-nav-subgroup">
-                            <Link href={child.href} className="mg-nav-sublink" aria-current={childActive ? "page" : undefined} onClick={() => setOpen(false)}>{child.label}</Link>
-                            {child.children?.length ? <div className="mg-nav-subitems mg-nav-nested" aria-label={`Sous-modules de ${child.label}`}>
-                              {child.children.map(nested => {
-                                const nestedActive = pathname === nested.href || pathname.startsWith(nested.href + "/");
-                                return <Link key={nested.key} href={nested.href} className="mg-nav-sublink" aria-current={nestedActive ? "page" : undefined} onClick={() => setOpen(false)}>{nested.label}</Link>;
-                              })}
-                            </div> : null}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  ) : null}
-                </div>
-              );
-            })}
+          <div className="mg-sidebar-caption">CATÉGORIES MAGNISA</div>
+          <nav className="mg-category-list" aria-label="Catégories MAGNISA">
+            {categories.map(renderCategory)}
           </nav>
           <div className="mg-sidebar-footer">{leaveSpace}{signOut}</div>
         </aside>
         <main className="mg-main" id="contenu-principal">
           <header className="mg-topbar">
             <div className="mg-topbar-left">
-              <button type="button" className="mg-icon-button mg-menu-trigger" ref={menuButton}
-                aria-label="Ouvrir le menu des modules" aria-controls="mg-nav" aria-expanded={open}
-                onClick={() => setOpen(true)}><Menu size={21} /></button>
+              <button type="button" className="mg-icon-button mg-menu-trigger" ref={menuButton} aria-label="Ouvrir le menu des catégories"
+                aria-controls="mg-nav" aria-expanded={open} onClick={() => setOpen(true)}><Menu size={21} /></button>
               <div className="mg-topbar-title"><small>MAGNISA</small><strong>Espace de travail</strong></div>
             </div>
-            <div className="mg-topbar-right">
-              {leaveSpace}
-              <Link className="mg-topbar-link" href="/choisir-organisation">Changer d’entreprise</Link>
-              <Link className="mg-topbar-link" href="/dashboard">Tableau de bord</Link>
-              {notifications}
-            </div>
+            <div className="mg-topbar-right">{leaveSpace}<Link className="mg-topbar-link" href="/choisir-organisation">Changer d’entreprise</Link>
+              <Link className="mg-topbar-link" href="/dashboard">Tableau de bord</Link>{notifications}</div>
           </header>
+          <div className="mg-cascade-shell">
+            {!narrow ? (
+              <div className="mg-cascade-desktop" aria-label="Navigation hiérarchique">
+                <section className="mg-cascade-panel mg-cascade-categories" aria-label="Catégories">
+                  <div className="mg-cascade-heading"><span>Catégories</span><small>{categories.length}</small></div>
+                  <div className="mg-cascade-list">{categories.map(renderCategory)}</div>
+                </section>
+                {activeCategory ? desktopPanel(activeCategory, categoryLinks.get(activeCategory) ?? [], 1) : null}
+                {selectedPath.map((node, index) => desktopPanel(node.label, node.children ?? [], index + 2))}
+              </div>
+            ) : null}
+          </div>
           <AnimatePresence initial={false}>
             <motion.div key={pathname} className="mg-content"
-              initial={reducedMotion ? false : motionVariants.fade.initial}
-              animate={motionVariants.fade.animate}
+              initial={reducedMotion ? false : motionVariants.fade.initial} animate={motionVariants.fade.animate}
               exit={reducedMotion ? undefined : motionVariants.fade.exit}
-              transition={reducedMotion ? motionTiming.none : motionTiming.fast}>
-              {children}
-            </motion.div>
+              transition={reducedMotion ? motionTiming.none : motionTiming.fast}>{children}</motion.div>
           </AnimatePresence>
         </main>
+
+        {narrow && open ? (
+          <div className="mg-mobile-nav" role="dialog" aria-modal="true" aria-label="Navigation MAGNISA">
+            <div className="mg-mobile-nav-header">
+              <BrandMark href="/dashboard" compact />
+              <button type="button" className="mg-icon-button" aria-label="Fermer la navigation" onClick={() => setOpen(false)}><X size={20}/></button>
+            </div>
+            {activeCategory || selectedPath.length ? (
+              <button type="button" className="mg-mobile-back" onClick={goBack}><ChevronLeft size={18}/><span>{selectedPath.length ? (selectedPath.length > 1 ? selectedPath[selectedPath.length - 2].label : activeCategory) : "Toutes les catégories"}</span></button>
+            ) : null}
+            <div className="mg-mobile-nav-title">{currentTitle ?? "Catégories MAGNISA"}</div>
+            <label className="mg-mobile-search"><Search size={17}/><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Rechercher..." /></label>
+            <div className="mg-mobile-nav-list">
+              {!activeCategory ? categories.filter(item => item.toLocaleLowerCase().includes(search.toLocaleLowerCase())).map(renderCategory)
+                : filteredItems.map(item => renderNode(item))}
+              {activeCategory && filteredItems.length === 0 ? <p className="mg-nav-empty">Aucun élément accessible dans cette catégorie.</p> : null}
+            </div>
+            <div className="mg-mobile-nav-footer">{leaveSpace}{signOut}</div>
+          </div>
+        ) : null}
       </div>
     </MotionConfig>
   );
