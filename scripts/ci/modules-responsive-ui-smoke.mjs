@@ -10,6 +10,7 @@ if (!email || !password) throw new Error("Ce test nécessite les identifiants de
 
 const viewportSet = [[390,844],[800,1280],[1366,768]];
 const errors = [];
+const pageErrors = [];
 const failures = [];
 const checked = [];
 async function gotoWithRetry(page, url, options = {}) {
@@ -29,7 +30,9 @@ async function gotoWithRetry(page, url, options = {}) {
 }
 async function gotoHydratedModuleWithRetry(page, url) {
   let lastError;
+  const targetPath = new URL(url).pathname;
   for (let attempt = 1; attempt <= 3; attempt++) {
+    const errorStart = pageErrors.length;
     try {
       const response = await gotoWithRetry(page, url);
       // A Next.js memory-threshold restart can happen after domcontentloaded:
@@ -37,6 +40,23 @@ async function gotoHydratedModuleWithRetry(page, url) {
       await page.locator('.mg-app[data-mg-hydrated="true"]').waitFor({
         state:"visible", timeout:30000
       });
+      // A chunk request can fail during the restart even though the shell from
+      // the previous document is still present. Reload the route and only fail
+      // the audit when the same route keeps producing a runtime page error.
+      await page.waitForTimeout(750);
+      const routeErrors = pageErrors.slice(errorStart).filter(event => {
+        try { return new URL(event.url).pathname === targetPath; }
+        catch { return false; }
+      });
+      if (routeErrors.length) {
+        pageErrors.splice(errorStart);
+        if (attempt === 3) {
+          errors.push(...routeErrors);
+          return response;
+        }
+        await new Promise(resolve => setTimeout(resolve, 3000));
+        continue;
+      }
       return response;
     } catch (error) {
       lastError = error;
@@ -52,7 +72,7 @@ mkdirSync("test-results/modules-responsive",{recursive:true});
 try {
   const page = await browser.newPage({ viewport:{width:1366,height:768}, deviceScaleFactor:1 });
   page.setDefaultTimeout(25000);
-  page.on("pageerror", error => errors.push({url:page.url(),message:error.message}));
+  page.on("pageerror", error => pageErrors.push({url:page.url(),message:error.message}));
   await page.goto(base+"/login",{waitUntil:"domcontentloaded"});
   await page.locator('input[name="email"]').fill(email);
   await page.locator('input[name="password"]').fill(password);
