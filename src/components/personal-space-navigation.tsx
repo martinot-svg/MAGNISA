@@ -24,9 +24,11 @@ function CardIcon({ name, active }: { name: IconName; active: boolean }) {
     <svg className={styles.icon} viewBox="0 0 24 24" width="24" height="24" fill={fill} aria-hidden="true" focusable="false">
       <defs>
         <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="var(--mg-logo-cyan)" />
-          <stop offset="48%" stopColor="var(--mg-logo-blue)" />
-          <stop offset="100%" stopColor="var(--mg-logo-magenta)" />
+          <stop offset="0%" stopColor="var(--mg-cyan-400)" />
+          <stop offset="35%" stopColor="var(--mg-blue-500)" />
+          <stop offset="55%" stopColor="var(--mg-indigo-500)" />
+          <stop offset="78%" stopColor="var(--mg-violet-500)" />
+          <stop offset="100%" stopColor="var(--mg-magenta-500)" />
         </linearGradient>
       </defs>
       {name === "identity" && <><circle cx="12" cy="7.2" r="4.1" /><path d="M3.3 21c.35-4.55 3.8-7.1 8.7-7.1s8.35 2.55 8.7 7.1c.03.42-.3.75-.72.75H4.02c-.42 0-.75-.33-.72-.75Z" /></>}
