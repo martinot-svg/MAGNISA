@@ -271,3 +271,43 @@
   background: var(--mg-status-danger-bg);
   border-color: var(--mg-status-danger-bg);
 }
+
+
+/* Portals (ModalFrame) render under document.body, outside .mg-app. */
+.magnisa-modal-panel {
+  color: var(--mg-text-primary) !important;
+  background: var(--mg-bg-surface) !important;
+  border-color: var(--mg-border-default) !important;
+}
+.magnisa-modal-panel :is(input, select, textarea) {
+  color: var(--mg-text-primary);
+  background: var(--mg-bg-surface);
+  border-color: var(--mg-border-strong);
+}
+.magnisa-modal-panel :is(label, small, .muted) {
+  color: var(--mg-text-secondary);
+}
+:root[data-theme="dark"] .magnisa-modal-backdrop {
+  background: var(--mg-bg-overlay) !important;
+}
+:root[data-theme="dark"] .magnisa-modal-panel {
+  color: var(--mg-text-primary) !important;
+  background: var(--mg-bg-surface) !important;
+  border-color: var(--mg-border-default) !important;
+  box-shadow: var(--mg-shadow-popover) !important;
+}
+:root[data-theme="dark"] .magnisa-modal-panel :is(input, select, textarea) {
+  color: var(--mg-text-primary);
+  background: var(--mg-bg-surface-subtle);
+  border-color: var(--mg-border-strong);
+}
+:root[data-theme="dark"] .magnisa-modal-panel .error {
+  color: var(--mg-status-danger-fg);
+  background: var(--mg-status-danger-bg);
+  border-color: var(--mg-status-danger-bg);
+}
+:root[data-theme="dark"] .magnisa-modal-panel .success {
+  color: var(--mg-status-success-fg);
+  background: var(--mg-status-success-bg);
+  border-color: var(--mg-status-success-bg);
+}
