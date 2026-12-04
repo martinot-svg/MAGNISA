@@ -116,7 +116,6 @@ html body .mg-app.mg-collapsed .mg-nav-link{justify-content:center;padding:10px}
   --violet:var(--mg-violet-500);--magenta:var(--mg-magenta-500);--brand:var(--mg-action-primary-bg);--brand2:var(--mg-indigo-500);
  }
  .mg-app .magnisa-dashboard .magnisa-chart-card>div{min-width:0;max-width:100%}
-}
 
 /* Les graphiques du tableau de bord restent dans leur cellule Bento, à toutes largeurs. */
 html body .mg-app .magnisa-dashboard .magnisa-chart-card svg{
