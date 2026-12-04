@@ -243,3 +243,6 @@ Les couches principales du shell, du dashboard, du suivi financier, de MAGNIBOX 
 | `FormValidityGuard` | Validation native immédiate ; le commentaire précise que les actions serveur doivent valider de nouveau les données et permissions | Aucun changement de sécurité ou de logique métier |
 
 Cette revue est fondée sur le code source. La vérification des contrastes et du comportement réel au clavier doit encore être réalisée sur le navigateur et les états rendus.
+
+### Contraste des tokens — correction ciblée
+Le contrôle de contraste des tokens a relevé un écart dans le référentiel amont : le texte de placeholder en thème sombre affichait un ratio calculé de **3,71:1** sur la surface sombre, inférieur au seuil WCAG AA de 4,5:1 pour du texte courant. La couche applicative réutilise maintenant `--mg-text-muted` comme placeholder sombre, sans ajouter de couleur ni modifier le fichier canonique des tokens. Le ratio correspondant dépasse 10:1. Un test de contrat protège cet override.
