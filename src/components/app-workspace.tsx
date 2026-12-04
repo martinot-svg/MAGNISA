@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { Bell, BarChart3, Briefcase, Building2, Calculator, CircleDollarSign, ChevronLeft, ChevronRight, FileText, FolderKanban, Gauge, LayoutDashboard, Menu, MessagesSquare, Package, PanelLeftClose, PanelLeftOpen, Orbit, Scale, Settings2, ShoppingCart, Users, Wallet, WalletCards, X, Search, type LucideIcon } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { motionTiming, motionVariants } from "@/lib/motion-config";
 
 export type WorkspaceSubLink = { key: string; label: string; href: string; children?: WorkspaceSubLink[] };
@@ -188,7 +189,7 @@ export function AppWorkspace({ links, categories, notifications, signOut, leaveS
                 aria-controls="mg-nav" aria-expanded={open} onClick={() => setOpen(true)}><Menu size={21} /></button>
               <div className="mg-topbar-title"><small>MAGNISA</small><strong>Espace de travail</strong></div>
             </div>
-            <div className="mg-topbar-right"><Link className="mg-topbar-link" href="/choisir-organisation">Changer d’entreprise</Link>{notifications}</div>
+            <div className="mg-topbar-right"><ThemeToggle /><Link className="mg-topbar-link" href="/choisir-organisation">Changer d’entreprise</Link>{notifications}</div>
           </header>
           <div className="mg-cascade-shell">
             {!narrow ? (
