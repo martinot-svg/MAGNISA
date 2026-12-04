@@ -81,7 +81,7 @@ export default async function PersonalSpace() {
     <h1>Mon espace MAGNISA</h1>
     <p className="muted">Ton point d’entrée personnel pour retrouver tes entreprises, tes invitations et tes finances personnelles.</p>
     <PersonalSpaceNavigation />
-    <div className="card section"><h2>Mon identité</h2>
+    <div className="card section" id="identite"><h2>Mon identité</h2>
       <p><strong>{profile?.full_name||"Profil à compléter"}</strong></p>
       <p>@{profile?.username||"à définir"} · {profile?.email||user.email||""}</p>
       <p className="muted">ID MAGNISA : {profile?.public_id||"Attribution en cours"}</p>
@@ -150,6 +150,12 @@ export default async function PersonalSpace() {
       <p>Un espace financier personnel, distinct des budgets et de la comptabilité de tes entreprises.</p>
       <p className="muted">Revenus, dépenses, catégories, soldes, objectifs d’épargne et rapports mensuels.</p>
       <Link className="button primary" href="/budget-personnel">Ouvrir mon budget personnel</Link>
+    </section>
+    <section className="card section" id="parametres-personnels" aria-labelledby="personal-settings-title">
+      <h2 id="personal-settings-title">Paramètres personnels</h2>
+      <p>Les réglages de compte actuellement disponibles portent sur les informations du profil et la résidence. Ils sont conservés dans le module « Mon profil » de l’espace applicatif.</p>
+      <p className="muted">Aucun réglage personnel de session ou de notification distinct n’est exposé dans cet espace à ce jour. Les paramètres propres à une entreprise restent accessibles selon les permissions de cette organisation.</p>
+      <Link className="button" href="/choisir-organisation">Choisir une entreprise pour accéder à Mon profil</Link>
     </section>
   </main>;
 }
