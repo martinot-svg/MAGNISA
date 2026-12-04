@@ -55,11 +55,11 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline-offset:0
 
 /* ---------- Cartes : survol discret et homogène ---------- */
 .card,.featurePanel{transition:box-shadow var(--mg-t-base) var(--mg-ease),border-color var(--mg-t-base) var(--mg-ease)}
-.appShell .grid4>.card:hover,.appShell .grid3>.card:hover{border-color:var(--mg-border-default);box-shadow:0 12px 32px rgba(27,42,79,.07)}
+.appShell .grid4>.card:hover,.appShell .grid3>.card:hover{border-color:var(--mg-border-default);box-shadow:0 12px 32px color-mix(in srgb, var(--mg-nav-bg) 7.000000000000001%, transparent)}
 
 /* ---------- Navigation latérale ---------- */
 .appShell nav a{transition:background-color var(--mg-t-fast) var(--mg-ease),color var(--mg-t-fast) var(--mg-ease);min-height:40px;display:flex;align-items:center}
-.appShell nav a[aria-current="page"]{background:rgba(255,255,255,.1);color:var(--mg-bg-surface)}
+.appShell nav a[aria-current="page"]{background:color-mix(in srgb, var(--mg-bg-surface) 10%, transparent);color:var(--mg-bg-surface)}
 
 /* ---------- Marges et zones de sécurité ---------- */
 html body .appShell>main{
@@ -88,7 +88,7 @@ html body .appShell>main{
   .appShell nav::-webkit-scrollbar{display:none}
   .appShell nav>div>div{display:none}            /* intitulés de groupe masqués, liens conservés */
   .appShell nav>div{flex:0 0 auto}
-  .appShell nav a{white-space:nowrap;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.05)}
+  .appShell nav a{white-space:nowrap;padding:8px 14px;border-radius:999px;background:color-mix(in srgb, var(--mg-bg-surface) 5%, transparent)}
 }
 
 /* ---------- Smartphone ---------- */
@@ -128,7 +128,7 @@ html body .appShell{
 }
 html body .appShell>aside{
   min-width:0;
-  box-shadow:8px 0 28px rgba(12,22,48,.06);
+  box-shadow:8px 0 28px color-mix(in srgb, var(--mg-nav-bg) 6%, transparent);
 }
 html body .appShell>main{
   min-width:0;
@@ -146,7 +146,7 @@ html body .appShell>main{
 }
 .appShell .card{
   border-color:var(--mg-border-default);
-  box-shadow:0 8px 26px rgba(27,42,79,.045);
+  box-shadow:0 8px 26px color-mix(in srgb, var(--mg-nav-bg) 4.5%, transparent);
 }
 .appShell .card:focus-within{
   border-color:var(--mg-border-strong);
@@ -203,10 +203,10 @@ html body .appShell>main{
   cursor:not-allowed;
 }
 .appShell .button.primary{
-  box-shadow:0 7px 18px rgba(22,99,255,.16);
+  box-shadow:0 7px 18px color-mix(in srgb, var(--mg-action-primary-bg) 16%, transparent);
 }
 .appShell .button.primary:hover:not(:disabled){
-  box-shadow:0 10px 24px rgba(22,99,255,.23);
+  box-shadow:0 10px 24px color-mix(in srgb, var(--mg-action-primary-bg) 23%, transparent);
 }
 
 /* ---------- Facturation : synthèse et filtres adaptatifs ---------- */
@@ -294,7 +294,7 @@ html body .appShell>main{
   html body .appShell>aside{
     width:100%;
     min-height:0;
-    box-shadow:0 8px 24px rgba(12,22,48,.10);
+    box-shadow:0 8px 24px color-mix(in srgb, var(--mg-nav-bg) 10%, transparent);
   }
   html body .appShell>main{
     padding-top:18px;
