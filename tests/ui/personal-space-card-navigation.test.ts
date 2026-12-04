@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 describe("Personal space card navigation", () => {
   const page = readFileSync("src/app/espace-personnel/page.tsx", "utf8");
-    const navigation = readFileSync("src/components/personal-space-navigation.tsx", "utf8");
+  const navigation = readFileSync("src/components/personal-space-navigation.tsx", "utf8");
   const styles = readFileSync("src/components/personal-space-navigation.module.css", "utf8");
 
   it("exposes exactly seven direct navigation cards", () => {
@@ -23,6 +23,8 @@ describe("Personal space card navigation", () => {
     expect(page).toContain('id="historique-invitations"');
     expect(page).toContain('id="parametres-personnels"');
     expect(page).toContain("Aucun réglage personnel de session ou de notification distinct");
+    expect(page).toContain('href="#menu-compte-personnel"');
+    expect(navigation).toContain('id="menu-compte-personnel"');
   });
 
   it("keeps the required responsive grid and semantic theme tokens", () => {
@@ -40,7 +42,10 @@ describe("Personal space card navigation", () => {
     expect(navigation).toContain('width="24" height="24"');
     expect(navigation).toContain("fill={fill}");
     expect(navigation).toContain('"currentColor"');
-    expect(navigation).toContain("var(--mg-logo-cyan)");
-    expect(navigation).toContain("var(--mg-logo-magenta)");
+    expect(navigation).toContain("var(--mg-cyan-400)");
+    expect(navigation).toContain("var(--mg-indigo-500)");
+    expect(navigation).toContain("var(--mg-violet-500)");
+    expect(navigation).toContain("var(--mg-magenta-500)");
+    expect(navigation).toContain('href="/images/personal-space/budget-personnel.svg"');
   });
 });
