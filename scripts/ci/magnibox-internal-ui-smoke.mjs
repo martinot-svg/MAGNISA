@@ -119,7 +119,7 @@ try {
   }
   // Use only the MAGNIBOX workspace; legacy messaging routes are not browser-test targets.
   await a.page.goto(base+"/orbit/magnibox",{waitUntil:"domcontentloaded"});
-  await a.page.getByRole("heading",{name:"Bienvenue dans MAGNIBOX"}).waitFor({timeout:20000});
+  await a.page.getByRole("heading",{name:"MAGNIBOX",exact:true}).waitFor({timeout:20000});
   await a.page.getByRole("link",{name:"Ouvrir la messagerie"}).waitFor({timeout:15000});
   await a.page.goto(base+"/orbit/magnibox/boites",{waitUntil:"domcontentloaded"});
   await a.page.getByRole("heading",{name:"Boîtes et collaborateurs"}).waitFor({timeout:20000});
