@@ -1,5 +1,4 @@
 "use server";
-import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/current-org";
 import { companyOnboardingSchema } from "@/lib/company/onboarding-schema";
@@ -37,8 +36,8 @@ export async function createCompanyFromForm(
     console.error("[company-onboarding] creation failed", error?.code || "invalid_return");
     return invalidState("La création de l'entreprise n'a pas abouti. Vérifie les données et réessaie.");
   }
-  const cookieStore = await cookies();
-  cookieStore.set("magnisa_active_org", data, { httpOnly:true, sameSite:"lax", secure:process.env.NODE_ENV==="production", path:"/" });
+  // La création ne sélectionne pas automatiquement l’entreprise : elle apparaît dans l’espace personnel.
+  revalidatePath("/espace-personnel");
   revalidatePath("/choisir-organisation");
   revalidatePath("/parametres");
   revalidatePath("/", "layout");

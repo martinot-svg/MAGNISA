@@ -54,6 +54,11 @@ try {
   await page.locator('input[name="email"]').fill(email);
   await page.locator('input[name="password"]').fill(password);
   await page.getByRole("button", { name: "Se connecter" }).click();
+  await page.waitForURL((target) => target.pathname === "/espace-personnel", { timeout: 30000 });
+  const openCompanyButton = page.getByRole("button", { name: "Ouvrir cette entreprise" }).first();
+  const openCompanyForm = openCompanyButton.locator("xpath=ancestor::form");
+  await openCompanyForm.locator('input[name="password"]').fill(password);
+  await openCompanyButton.click();
   await page.waitForURL((target) => target.pathname === "/dashboard", { timeout: 30000 });
 
   await page.goto(`${baseUrl}/commandes`, { waitUntil: "domcontentloaded" });

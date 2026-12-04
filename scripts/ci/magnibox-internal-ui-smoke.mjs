@@ -24,8 +24,9 @@ const employee=await makeUser("employee");
 const authenticated=createClient(url,anon,{auth:{persistSession:false,autoRefreshToken:false}});
 const signed=await authenticated.auth.signInWithPassword({email:owner.email,password:owner.password});
 if(signed.error)throw signed.error;
+const organizationName=`Entreprise MAGNIBOX UI ${fixture}`;
 const {data:organizationId,error:orgError}=await authenticated.rpc("create_organization",{
-  p_name:`Entreprise MAGNIBOX UI ${fixture}`,p_currency:"MGA"
+  p_name:organizationName,p_currency:"MGA"
 });
 if(orgError||typeof organizationId!=="string")throw orgError||new Error("Entreprise isolée indisponible");
 const member=await admin.from("organization_members").insert({
@@ -45,6 +46,19 @@ async function login(user) {
   await page.waitForURL(u=>u.pathname!=="/login",{timeout:30000});
   await page.locator("main").waitFor({timeout:25000});
   return {page,context};
+}
+
+async function openOrganizationSession(page,user,organizationName) {
+  // Every member must explicitly open the protected tenant after login.
+  await page.goto(base+"/espace-personnel",{waitUntil:"domcontentloaded"});
+  await page.getByRole("heading",{name:"Mon espace MAGNISA",exact:true}).waitFor({timeout:20000});
+  const companyCard=page.locator("main article").filter({
+    has:page.getByRole("heading",{name:organizationName,exact:true})
+  }).first();
+  await companyCard.waitFor({state:"visible",timeout:15000});
+  await companyCard.locator('input[name="password"]').fill(user.password);
+  await companyCard.getByRole("button",{name:"Ouvrir cette entreprise",exact:true}).click();
+  await page.waitForURL(u=>u.pathname==="/dashboard",{timeout:20000});
 }
 // A streamed Next.js page can expose its trigger before the nested client dialog
 // is interactive. Verify that the dialog really opened, retrying only lost clicks.
@@ -88,9 +102,10 @@ async function openDialog(page,label,scope=page){
 
 try {
   const a=await login(owner);
-  // Orbit must work with the same MAGNISA login and the existing tenant.
+  // Both owner and collaborator must explicitly select and unlock the tenant.
+  await openOrganizationSession(a.page,owner,organizationName);
   await a.page.goto(base+"/orbit",{waitUntil:"domcontentloaded"});
-  await a.page.getByRole("heading",{name:"Magnisa Orbit"}).waitFor({timeout:20000});
+  await a.page.getByRole("heading",{name:"Magnisa Orbit",exact:true}).waitFor({timeout:20000});
   for(const moduleName of ["Magnibox","Magnisa Planner","Magnisa Time","Magnisa Action"]) {
     await a.page.getByRole("link",{name:moduleName,exact:true}).first().waitFor({timeout:15000});
   }
@@ -300,6 +315,7 @@ try {
   await a.context.close();
 
   const b=await login(employee);
+  await openOrganizationSession(b.page,employee,organizationName);
   await b.page.goto(base+"/orbit/magnibox/domaines/"+domainRequest.id,{waitUntil:"domcontentloaded"});
   await b.page.getByRole("alert").waitFor({timeout:20000});
   if(await b.page.getByText("magnisa-orbit="+domainRequest.verification_token).count())
@@ -354,6 +370,7 @@ try {
   console.log("SCENARIO 6/7: réception, lecture et réponse entre collaborateurs");
 
   const c=await login(owner);
+  await openOrganizationSession(c.page,owner,organizationName);
   await c.page.goto(base+"/orbit/magnibox/messagerie",{waitUntil:"domcontentloaded"});
   await c.page.getByText(replySubject).first().waitFor({timeout:20000});
   // Forward the received reply to a third internal mailbox.

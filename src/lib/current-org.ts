@@ -51,7 +51,7 @@ export async function requireOrganization() {
     throw new Error("Impossible de charger les organisations autorisées.");
   }
 
-  if (!memberships?.length) redirect("/onboarding");
+  if (!memberships?.length) redirect("/espace-personnel");
 
   const cookieStore = await cookies();
   const selectedOrganizationId = cookieStore.get("magnisa_active_org")?.value;
@@ -71,13 +71,7 @@ export async function requireOrganization() {
     };
   }
 
-  if (memberships.length > 1) redirect("/choisir-organisation");
-
-  const membership = memberships[0];
-  return {
-    supabase,
-    user,
-    organizationId: membership.organization_id as string,
-    role: membership.role as string,
-  };
+  // L’accès à une entreprise doit toujours résulter d’un choix explicite.
+  // Même avec une seule adhésion, l’espace personnel reste la destination par défaut.
+  redirect("/espace-personnel");
 }

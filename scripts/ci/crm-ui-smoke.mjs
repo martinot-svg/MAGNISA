@@ -17,7 +17,8 @@ const { data: authData, error: authError } = await userClient.auth.signInWithPas
 if (authError || !authData.user) throw authError ?? new Error("Unable to authenticate CRM smoke user.");
 const userId = authData.user.id;
 const { data: membership, error: membershipError } = await admin.from("organization_members")
-  .select("organization_id,role,status").eq("user_id", userId).eq("status", "active").single();
+  .select("organization_id,role,status").eq("user_id", userId).eq("status", "active").eq("role", "owner")
+  .order("created_at", { ascending: true }).limit(1).maybeSingle();
 if (membershipError || !membership) throw membershipError ?? new Error("CRM smoke user has no active organization.");
 if (membership.role !== "owner") throw new Error("CRM smoke user must be the isolated organization owner.");
 const collaboratorEmail = "crm-ui-contributor@" + Date.now() + ".magnisa.test";
@@ -61,7 +62,13 @@ try {
   await page.locator('input[name="email"]').fill(email);
   await page.locator('input[name="password"]').fill(password);
   await page.getByRole("button", { name: "Se connecter" }).click();
+  await page.waitForURL((target) => target.pathname === "/espace-personnel", { timeout: 30000 });
+  const openCompanyButton = page.getByRole("button", { name: "Ouvrir cette entreprise" }).first();
+  const openCompanyForm = openCompanyButton.locator("xpath=ancestor::form");
+  await openCompanyForm.locator('input[name="password"]').fill(password);
+  await openCompanyButton.click();
   await page.waitForURL((target) => target.pathname === "/dashboard", { timeout: 30000 });
+  await waitForWorkspace(page);
 
   await page.goto(`${baseUrl}/prospects`, { waitUntil: "domcontentloaded" });
   await waitForWorkspace(page);
@@ -123,7 +130,8 @@ try {
     }));
     throw new Error(`CRM intervention FormDialog did not become visible after trigger click: ${JSON.stringify(state)}; page errors: ${pageErrors.join(" | ") || "none"}`);
   });
-  assert(await interventionDialog.locator("tbody tr").count() === 11, "The configurable intervention catalog must show 11 types.");
+  const interventionRowCount = await page.locator(".magnisa-modal-panel tbody tr").count();
+  assert(interventionRowCount === 11, `The configurable intervention catalog must show 11 types; found ${interventionRowCount}.`);
   // React may re-render the modal immediately after opening. A detached close
   // button is not a business failure if the dialog has already closed.
   if (await interventionDialog.isVisible()) {

@@ -15,8 +15,7 @@ export default async function SelectOrganizationPage() {
     .order("created_at", { ascending: true });
 
   if (error) throw new Error("Impossible de charger tes organisations.");
-  if (!memberships?.length) redirect("/onboarding");
-  if (memberships.length === 1) redirect("/");
+  if (!memberships?.length) redirect("/espace-personnel");
 
   const { data: organizations, error: organizationsError } = await supabase
     .from("organizations")
@@ -44,11 +43,11 @@ export default async function SelectOrganizationPage() {
         <p className="eyebrow">Espace sécurisé</p>
         <h1>Choisir une organisation</h1>
         <p className="muted">
-          Ton compte dispose de plusieurs accès. Choisis l'entreprise sur
-          laquelle tu souhaites travailler.
+          Ton compte dispose de plusieurs accès. Choisis explicitement l’entreprise sur laquelle tu souhaites travailler. Même si tu n’en as qu’une, tu gardes le contrôle de ton espace personnel.
         </p>
       </div>
 
+      <Link href="/espace-personnel" className="button">Retour à mon espace personnel</Link>
       <Link href="/creer-entreprise" className="button">+ Créer une nouvelle entreprise</Link>
       {memberships.map((membership) => (
         <form
@@ -61,6 +60,7 @@ export default async function SelectOrganizationPage() {
             name="organization_id"
             value={membership.organization_id}
           />
+          <label>Mot de passe MAGNISA<input name="password" type="password" autoComplete="current-password" required /></label>
           <button className="button primary" type="submit">
             {names.get(membership.organization_id) || "Organisation"}
           </button>

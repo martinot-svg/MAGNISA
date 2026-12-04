@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
-import { Bell, BarChart3, CircleDollarSign, ChevronRight, FileText, LayoutDashboard, Menu, Package, PanelLeftClose, PanelLeftOpen, Orbit, Settings2, ShoppingCart, Users, Wallet, X } from "lucide-react";
+import { Bell, BarChart3, Building2, CircleDollarSign, ChevronRight, FileText, LayoutDashboard, Menu, Package, PanelLeftClose, PanelLeftOpen, Orbit, Settings2, ShoppingCart, Users, Wallet, X } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
 import { motionTiming, motionVariants } from "@/lib/motion-config";
 
@@ -12,6 +12,7 @@ export type WorkspaceLink = { key: string; label: string; href: string; group: s
 function iconFor(key: string) {
   if (key === "dashboard") return LayoutDashboard;
   if (key === "orbit" || key === "magnibox") return Orbit;
+  if (key === "change-organization") return Building2;
   if (["clients","prospects","users","payroll","commissions","profile"].includes(key)) return Users;
   if (["invoices","quotes","reports","financial_statements","document_templates"].includes(key)) return FileText;
   if (["suppliers","orders","procurement","customer_mandates"].includes(key)) return ShoppingCart;
@@ -24,10 +25,11 @@ function iconFor(key: string) {
 }
 
 /** Navigation uniquement : autorisations et modules actifs restent calculés côté serveur. */
-export function AppWorkspace({ links, notifications, signOut, children }: {
+export function AppWorkspace({ links, notifications, signOut, leaveSpace, children }: {
   links: WorkspaceLink[];
   notifications: ReactNode;
   signOut: ReactNode;
+  leaveSpace: ReactNode;
   children: ReactNode;
 }) {
   const pathname = usePathname();
@@ -141,7 +143,7 @@ export function AppWorkspace({ links, notifications, signOut, children }: {
               );
             })}
           </nav>
-          <div className="mg-sidebar-footer">{signOut}</div>
+          <div className="mg-sidebar-footer">{leaveSpace}{signOut}</div>
         </aside>
         <main className="mg-main" id="contenu-principal">
           <header className="mg-topbar">
@@ -152,6 +154,8 @@ export function AppWorkspace({ links, notifications, signOut, children }: {
               <div className="mg-topbar-title"><small>MAGNISA</small><strong>Espace de travail</strong></div>
             </div>
             <div className="mg-topbar-right">
+              {leaveSpace}
+              <Link className="mg-topbar-link" href="/choisir-organisation">Changer d’entreprise</Link>
               <Link className="mg-topbar-link" href="/dashboard">Tableau de bord</Link>
               {notifications}
             </div>

@@ -11,6 +11,8 @@ import { headers } from "next/headers";
 import { isAtLeast18, isValidBirthDate } from "@/lib/auth/majority";
 import { normalizeSignupPhone } from "@/lib/auth/phone";
 import { getCountriesShort } from "countrycitystatejson";
+import { cookies } from "next/headers";
+import { PERSONAL_BUDGET_ACCESS_COOKIE } from "@/lib/auth/personal-budget-access";
 
 const signupSchema = z.object({
   email: z.string().email(),
@@ -267,14 +269,29 @@ export async function signIn(formData: FormData) {
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password: parsed.data.password });
-  if (error) return { error: "Connexion impossible. Vérifie tes identifiants." };
-  redirect("/dashboard");
+  const { data: signedIn, error } = await supabase.auth.signInWithPassword({ email, password: parsed.data.password });
+  if (error || !signedIn.user) return { error: "Connexion impossible. Vérifie tes identifiants." };
+  const admin = createAdminClient();
+  const { error: revokeError } = await (admin as any).from("personal_budget_access_grants").delete().eq("user_id", signedIn.user.id);
+  if (revokeError) return { error: "Impossible de réinitialiser les autorisations des espaces personnels. Réessaie." };
+  const cookieStore = await cookies();
+  cookieStore.delete("magnisa_active_org");
+  cookieStore.delete(PERSONAL_BUDGET_ACCESS_COOKIE);
+  redirect("/espace-personnel");
 }
 
 export async function signOut() {
   const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (user) {
+    const admin = createAdminClient();
+    const { error } = await (admin as any).from("personal_budget_access_grants").delete().eq("user_id", user.id);
+    if (error) throw new Error("Impossible de verrouiller le budget personnel avant la déconnexion.");
+  }
   await supabase.auth.signOut();
+  const cookieStore = await cookies();
+  cookieStore.delete(PERSONAL_BUDGET_ACCESS_COOKIE);
+  cookieStore.delete("magnisa_active_org");
   redirect("/");
 }
 
@@ -303,6 +320,14 @@ export async function updatePassword(formData: FormData) {
   const supabase = await createClient();
   const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
   if (error) return { error: "Impossible de modifier le mot de passe." };
+  const { data: { user } } = await supabase.auth.getUser();
+  if (user) {
+    const admin = createAdminClient();
+    const { error: revokeError } = await (admin as any).from("personal_budget_access_grants").delete().eq("user_id", user.id);
+    if (revokeError) return { error: "Mot de passe modifié, mais impossible de révoquer les anciennes autorisations d’espace." };
+    const cookieStore = await cookies();
+    cookieStore.delete(PERSONAL_BUDGET_ACCESS_COOKIE);
+  }
   return { success: "Mot de passe modifié. Tu peux continuer à utiliser MAGNISA." };
 }
 

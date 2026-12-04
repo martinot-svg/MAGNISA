@@ -57,12 +57,18 @@ try {
   await page.locator('input[name="email"]').fill(email);
   await page.locator('input[name="password"]').fill(password);
   await page.getByRole("button",{name:"Se connecter"}).click();
+  await page.waitForURL(url=>url.pathname==="/espace-personnel",{timeout:30000});
+  const openCompanyButton = page.getByRole("button", { name: "Ouvrir cette entreprise" }).first();
+  const openCompanyForm = openCompanyButton.locator("xpath=ancestor::form");
+  await openCompanyForm.locator('input[name="password"]').fill(password);
+  await openCompanyButton.click();
   await page.waitForURL(url=>url.pathname==="/dashboard",{timeout:30000});
   await page.locator('.mg-app[data-mg-hydrated="true"]').waitFor({timeout:20000});
 
   // Discover the real menu: do not assume a role can access optional or disabled modules.
   const modules = await page.locator(".mg-sidebar nav a.mg-nav-link").evaluateAll(anchors =>
     anchors.map(a=>({label:a.textContent.trim().replace(/\s+/g," "),path:new URL(a.href).pathname}))
+      .filter(item=>!["/espace-personnel","/choisir-organisation","/quitter-espace"].includes(item.path))
   );
   const unique = [...new Map(modules.map(m=>[m.path,m])).values()];
   if(unique.length < 20) throw new Error("Le menu de recette ne couvre pas assez de modules : "+unique.length);
