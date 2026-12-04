@@ -353,4 +353,7 @@
   :root:not([data-theme]) {
     --mg-text-placeholder: var(--mg-text-muted);
   }
+  :root:not([data-theme]) .mg-app {
+    color-scheme: dark;
+  }
 }
