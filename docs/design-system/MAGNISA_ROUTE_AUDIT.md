@@ -102,3 +102,25 @@ Aucune route, permission, donnée, action serveur, migration ou intégration n'a
 - `orbit/magnibox/magnibox.css` : palette de navigation et de cartes migrée vers les tokens ; aucune valeur HEX ne subsiste dans cette feuille.
 
 Les littéraux conservés dans `bibliotheque-documents` servent à représenter une feuille imprimée et des lignes d'aperçu ; ils ne constituent pas la palette de l'interface. Les couleurs de marque dans les sélecteurs de charte sont des valeurs de données destinées aux documents, et non des couleurs CSS de composants.
+
+
+## Répartition des 93 routes par domaine Next.js
+
+| Domaine | Routes |
+|---|---:|
+| Orbit et MAGNIBOX | 18 |
+| Pages publiques et authentification | 12 |
+| Emprunts | 5 |
+| Paie | 4 |
+| Clients | 3 |
+| Devis | 3 |
+| Factures | 3 |
+| Notifications | 3 |
+| Prospects | 3 |
+| Fiscalité sociale | 2 |
+| Modèles de documents | 2 |
+| Trésorerie | 2 |
+| Autres modules métier à route unique | 33 |
+| **Total** | **93** |
+
+Les 81 routes restantes après les 12 routes publiques/authentification appartiennent au groupe authentifié `(app)`. La répartition ci-dessus est fondée sur le premier segment de route Next.js ; elle ne remplace pas le regroupement fonctionnel détaillé dans le catalogue de modules.
