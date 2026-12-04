@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/current-org";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isAtLeast18, isValidBirthDate } from "@/lib/auth/majority";
 import { selectOrganizationAction } from "@/server/actions/organization";
+import { History } from "lucide-react";
 
 async function respondToInvitation(formData: FormData) {
   "use server";
