@@ -4,10 +4,11 @@ import { useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
 
 type ThemeMode = "light" | "dark" | "system";
+type ResolvedTheme = "light" | "dark";
 
 const STORAGE_KEY = "magnisa-theme";
 
-function getSystemTheme(): "light" | "dark" {
+function getSystemTheme(): ResolvedTheme {
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
@@ -22,44 +23,62 @@ function applyTheme(mode: ThemeMode) {
   root.style.colorScheme = mode;
 }
 
+function readStoredMode(): ThemeMode {
+  const stored = window.localStorage.getItem(STORAGE_KEY);
+  return stored === "light" || stored === "dark" || stored === "system" ? stored : "system";
+}
+
 export function ThemeToggle() {
   const [mode, setMode] = useState<ThemeMode>("system");
-  const [resolved, setResolved] = useState<"light" | "dark">("light");
+  const [resolved, setResolved] = useState<ResolvedTheme>("light");
 
   useEffect(() => {
-    const stored = window.localStorage.getItem(STORAGE_KEY);
-    const initial: ThemeMode = stored === "light" || stored === "dark" ? stored : "system";
     const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const sync = () => setResolved(initial === "system" ? (media.matches ? "dark" : "light") : initial);
-    setMode(initial);
-    sync();
-    applyTheme(initial);
+    const sync = (nextMode: ThemeMode) => {
+      setMode(nextMode);
+      setResolved(nextMode === "system" ? (media.matches ? "dark" : "light") : nextMode);
+      applyTheme(nextMode);
+    };
+
+    sync(readStoredMode());
+
     const onSystemChange = () => {
-      if (window.localStorage.getItem(STORAGE_KEY) === null) {
+      if (readStoredMode() === "system") {
         setResolved(media.matches ? "dark" : "light");
         applyTheme("system");
       }
     };
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === STORAGE_KEY || event.key === null) sync(readStoredMode());
+    };
+
     media.addEventListener("change", onSystemChange);
-    return () => media.removeEventListener("change", onSystemChange);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      media.removeEventListener("change", onSystemChange);
+      window.removeEventListener("storage", onStorage);
+    };
   }, []);
 
-  const toggle = () => {
-    const next = resolved === "dark" ? "light" : "dark";
+  const cycleTheme = () => {
+    const next: ThemeMode = mode === "system" ? "dark" : mode === "dark" ? "light" : "system";
     window.localStorage.setItem(STORAGE_KEY, next);
     setMode(next);
-    setResolved(next);
+    const nextResolved = next === "system" ? getSystemTheme() : next;
+    setResolved(nextResolved);
     applyTheme(next);
   };
+
+  const nextLabel = mode === "system" ? "sombre" : mode === "dark" ? "clair" : "automatique";
 
   return (
     <button
       type="button"
       className="mg-icon-button mg-theme-toggle"
-      onClick={toggle}
-      aria-label={resolved === "dark" ? "Activer le thème clair" : "Activer le thème sombre"}
+      onClick={cycleTheme}
+      aria-label={`Passer au thème ${nextLabel}`}
       aria-pressed={resolved === "dark"}
-      title={mode === "system" ? `Thème système · ${resolved === "dark" ? "sombre" : "clair"}` : `Thème ${resolved === "dark" ? "sombre" : "clair"}`}
+      title={`Thème ${mode === "system" ? "automatique" : mode === "dark" ? "sombre" : "clair"} · actuellement ${resolved === "dark" ? "sombre" : "clair"}`}
     >
       {resolved === "dark" ? <Sun size={19} aria-hidden="true" /> : <Moon size={19} aria-hidden="true" />}
     </button>
