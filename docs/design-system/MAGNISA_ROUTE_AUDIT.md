@@ -91,3 +91,14 @@ Le nombre indiqué correspond aux occurrences de l'attribut JSX `style={{...}}`,
 - Les couleurs de charte documentaire, les graphiques et les statuts doivent être conservés dans leurs rôles respectifs, sans être assimilés à une palette concurrente de l'interface.
 
 Aucune route, permission, donnée, action serveur, migration ou intégration n'a été modifiée par cet audit statique.
+
+## Corrections de routes effectuées sur la branche de thème
+
+- `clients/[id]` : bordures de sections basculées vers `--mg-border-default`.
+- `orbit/magnibox/agenda` et `orbit/time` : bordures de cellules basculées vers `--mg-border-default`.
+- `paie/parametres` : retours de statut basculés vers les couleurs fonctionnelles succès/erreur.
+- `espace-personnel` : fond de l'avatar/du logo de secours basculé vers `--mg-bg-surface-subtle`.
+- `parametres` et `modeles-documents` : valeurs par défaut de charte documentaire alignées sur les ancres officielles bleu et violet ; les valeurs déjà enregistrées par les organisations restent prioritaires.
+- `orbit/magnibox/magnibox.css` : palette de navigation et de cartes migrée vers les tokens ; aucune valeur HEX ne subsiste dans cette feuille.
+
+Les littéraux conservés dans `bibliotheque-documents` servent à représenter une feuille imprimée et des lignes d'aperçu ; ils ne constituent pas la palette de l'interface. Les couleurs de marque dans les sélecteurs de charte sont des valeurs de données destinées aux documents, et non des couleurs CSS de composants.
