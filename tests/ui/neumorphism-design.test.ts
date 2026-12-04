@@ -151,6 +151,7 @@ describe("MAGNISA Design System", () => {
     expect(landingCss).toContain("var(--mg-action-primary-bg)");
     expect(landingCss).toContain("var(--mg-action-accent-bg)");
     expect(themeCss).not.toMatch(/#[0-9a-fA-F]{3,8}/);
+    expect(globalCss).not.toMatch(/#[0-9a-fA-F]{3,8}/);
     expect(designCss).not.toMatch(/#[0-9a-fA-F]{3,8}/);
     expect(shellCss).not.toMatch(/#[0-9a-fA-F]{3,8}/);
     for (const stylesheet of [designCss, shellCss, globalCss, themeCss, landingCss]) {
