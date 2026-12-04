@@ -246,3 +246,13 @@ Cette revue est fondée sur le code source. La vérification des contrastes et d
 
 ### Contraste des tokens — correction ciblée
 Le contrôle de contraste des tokens a relevé un écart dans le référentiel amont : le texte de placeholder en thème sombre affichait un ratio calculé de **3,71:1** sur la surface sombre, inférieur au seuil WCAG AA de 4,5:1 pour du texte courant. La couche applicative réutilise maintenant `--mg-text-muted` comme placeholder sombre, sans ajouter de couleur ni modifier le fichier canonique des tokens. Le ratio correspondant dépasse 10:1. Un test de contrat protège cet override.
+
+### Suppression des dernières palettes CSS parallèles
+Le balayage des styles partagés a aussi détecté des couleurs RGBA héritées (cyan/bleu/violet et ombres bleu marine). Elles ont été converties en `color-mix()` à partir des tokens sémantiques officiels dans :
+- `globals.css` (palette globale et dashboard),
+- `magnisa-ds.css`,
+- `magnisa-neumorphism.css`,
+- `magnibox.css`,
+- `premium-v2.css`, `signature.css` et `landing-motion.css`.
+
+Les feuilles de style principales ci-dessus ne contiennent plus de palette HEX/RGBA codée en dur. Les valeurs primitives de couleur ont été remplacées par les rôles sémantiques (texte, surface, action, navigation, statut, graphique). Les valeurs de charte documentaire stockées dans les pages de configuration restent des données métier et ne sont pas assimilées à une palette CSS.
