@@ -132,15 +132,17 @@ describe("MAGNISA categorized module navigation", () => {
     expect(appShell).toContain("const filterVisibleSubmodules = (items: AppSubmodule[]): AppSubmodule[]");
     expect(appShell).toContain("filterVisibleSubmodules(item.children)");
     expect(appShell).toContain("filterVisibleSubmodules(submodules[feature.key] ?? [])");
-    expect(workspace).toContain("mg-nav-subitems");
-    expect(workspace).toContain("mg-nav-nested");
+    expect(workspace).toContain("mg-cascade-desktop");
+    expect(workspace).toContain("mg-mobile-nav");
+    expect(workspace).toContain("selectedPath");
     expect(workspace).toContain("aria-current");
   });
   it("styles visible nested navigation and preserves the agreed hierarchy", () => {
     const styles = read("src/app/magnisa-neumorphism.css");
     const shell = read("src/components/app-shell.tsx");
     const workspace = read("src/components/app-workspace.tsx");
-    expect(workspace).toContain("mg-nav-group");
+    expect(workspace).toContain("mg-category-card");
+    expect(workspace).toContain("mg-cascade-panel");
     expect(workspace).not.toContain('mode="wait"');
     expect(styles).toContain(".mg-nav-subitems");
     expect(styles).toContain(".mg-nav-sublink");
