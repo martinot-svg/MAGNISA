@@ -5,6 +5,8 @@ import { requireUser } from "@/lib/current-org";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isAtLeast18, isValidBirthDate } from "@/lib/auth/majority";
 import { selectOrganizationAction } from "@/server/actions/organization";
+import { PersonalSpaceNavigation } from "@/components/personal-space-navigation";
+import personalSpaceStyles from "@/components/personal-space-navigation.module.css";
 
 async function respondToInvitation(formData: FormData) {
   "use server";
@@ -74,17 +76,19 @@ export default async function PersonalSpace() {
     if(logoUrl && !/^https:\/\//i.test(logoUrl))logoUrl=null;
     return {id:m.organization_id,name:company?.name||"Entreprise",tradeName:visual?.trade_name||null,logoUrl,currency:company?.currency||"MGA",role:m.role,created:m.role==="owner"};
   }));
-  return <main className="auth authPremium" style={{maxWidth:960,margin:"0 auto"}}>
+  return <main className={`auth authPremium ${personalSpaceStyles.page}`} style={{maxWidth:1120,margin:"0 auto"}}>
     <p className="eyebrow">MAGNISA — Compte personnel</p>
     <h1>Mon espace MAGNISA</h1>
     <p className="muted">Ton point d’entrée personnel pour retrouver tes entreprises, tes invitations et tes finances personnelles.</p>
-    <div className="card section"><h2>Mon identité</h2>
+    <PersonalSpaceNavigation />
+    <div className="card section" id="identite"><h2>Mon identité</h2>
       <p><strong>{profile?.full_name||"Profil à compléter"}</strong></p>
       <p>@{profile?.username||"à définir"} · {profile?.email||user.email||""}</p>
       <p className="muted">ID MAGNISA : {profile?.public_id||"Attribution en cours"}</p>
       <p className="muted">Ton compte personnel est indépendant des données de chaque entreprise.</p>
+      <p><Link className="muted" href="#menu-compte-personnel">↑ Retour au menu du compte personnel</Link></p>
     </div>
-    <section className="card section" aria-labelledby="personal-companies-title">
+    <section className="card section" id="mes-entreprises" aria-labelledby="personal-companies-title">
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}>
         <div><h2 id="personal-companies-title">Mes entreprises</h2><p className="muted">Entreprises auxquelles tu as accès.</p></div>
         <Link href="/creer-entreprise" className="button primary">+ Créer une entreprise</Link>
@@ -110,6 +114,7 @@ export default async function PersonalSpace() {
           </form>
         </article>)}
       </div>}
+      <p><Link className="muted" href="#menu-compte-personnel">↑ Retour au menu du compte personnel</Link></p>
     </section>
     <section className="card section" id="invitations"><h2>Mes invitations</h2>
       {!pendingInvitations.length ? <p>Aucune invitation en attente.</p> :
@@ -137,16 +142,25 @@ export default async function PersonalSpace() {
             </li>
           ))}
         </ul>}
+      <p><Link className="muted" href="#menu-compte-personnel">↑ Retour au menu du compte personnel</Link></p>
     </section>
-    <section className="card section" aria-labelledby="invitation-history-title"><h2 id="invitation-history-title">Historique des invitations</h2>
+    <section className="card section" id="historique-invitations" aria-labelledby="invitation-history-title"><h2 id="invitation-history-title">Historique des invitations</h2>
       {!historyRows.length ? <p className="muted">Aucune invitation passée pour le moment.</p> : <div className="tableWrap"><table><thead><tr><th>Entreprise</th><th>Rôle</th><th>Statut</th><th>Reçue le</th><th>Réponse le</th></tr></thead><tbody>
         {historyRows.map((item:any)=><tr key={item.id}><td>{item.organization_name||"Entreprise"}</td><td>{item.role}</td><td>{item.status==="accepted"?"Acceptée":item.status==="declined"?"Refusée":item.status==="revoked"?"Retirée":"En attente"}</td><td>{new Date(item.invited_at).toLocaleDateString("fr-FR")}</td><td>{item.responded_at?new Date(item.responded_at).toLocaleDateString("fr-FR"):"—"}</td></tr>)}
       </tbody></table></div>}
+      <p><Link className="muted" href="#menu-compte-personnel">↑ Retour au menu du compte personnel</Link></p>
     </section>
     <section className="card section"><h2>Mon budget personnel</h2>
       <p>Un espace financier personnel, distinct des budgets et de la comptabilité de tes entreprises.</p>
       <p className="muted">Revenus, dépenses, catégories, soldes, objectifs d’épargne et rapports mensuels.</p>
       <Link className="button primary" href="/budget-personnel">Ouvrir mon budget personnel</Link>
+    </section>
+    <section className="card section" id="parametres-personnels" aria-labelledby="personal-settings-title">
+      <h2 id="personal-settings-title">Paramètres personnels</h2>
+      <p>Les réglages de compte actuellement disponibles portent sur les informations du profil et la résidence. Ils sont conservés dans le module « Mon profil » de l’espace applicatif.</p>
+      <p className="muted">Aucun réglage personnel de session ou de notification distinct n’est exposé dans cet espace à ce jour. Les paramètres propres à une entreprise restent accessibles selon les permissions de cette organisation.</p>
+      <Link className="button" href="/choisir-organisation">Choisir une entreprise pour accéder à Mon profil</Link>
+      <p><Link className="muted" href="#menu-compte-personnel">↑ Retour au menu du compte personnel</Link></p>
     </section>
   </main>;
 }
