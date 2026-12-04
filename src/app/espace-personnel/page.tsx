@@ -6,6 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { isAtLeast18, isValidBirthDate } from "@/lib/auth/majority";
 import { selectOrganizationAction } from "@/server/actions/organization";
 import { PersonalSpaceNavigation } from "@/components/personal-space-navigation";
+import personalSpaceStyles from "@/components/personal-space-navigation.module.css";
 
 async function respondToInvitation(formData: FormData) {
   "use server";
@@ -75,7 +76,7 @@ export default async function PersonalSpace() {
     if(logoUrl && !/^https:\/\//i.test(logoUrl))logoUrl=null;
     return {id:m.organization_id,name:company?.name||"Entreprise",tradeName:visual?.trade_name||null,logoUrl,currency:company?.currency||"MGA",role:m.role,created:m.role==="owner"};
   }));
-  return <main className="auth authPremium" style={{maxWidth:1120,margin:"0 auto"}}>
+  return <main className={`auth authPremium ${personalSpaceStyles.page}`} style={{maxWidth:1120,margin:"0 auto"}}>
     <p className="eyebrow">MAGNISA — Compte personnel</p>
     <h1>Mon espace MAGNISA</h1>
     <p className="muted">Ton point d’entrée personnel pour retrouver tes entreprises, tes invitations et tes finances personnelles.</p>
