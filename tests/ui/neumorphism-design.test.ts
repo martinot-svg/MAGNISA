@@ -90,6 +90,12 @@ describe("MAGNISA Design System", () => {
         scopedToken(scope, "--mg-action-primary-text"),
         scopedToken(scope, "--mg-action-primary-bg"),
       )).toBeGreaterThanOrEqual(4.5);
+      for (const status of ["success", "warning", "danger"]) {
+        expect(contrast(
+          scopedToken(scope, `--mg-status-${status}-fg`),
+          scopedToken(scope, `--mg-status-${status}-bg`),
+        )).toBeGreaterThanOrEqual(4.5);
+      }
     }
   });
 
