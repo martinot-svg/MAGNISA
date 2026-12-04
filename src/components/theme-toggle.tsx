@@ -35,7 +35,7 @@ export function ThemeToggle() {
     sync();
     applyTheme(initial);
     const onSystemChange = () => {
-      if (initial === "system") {
+      if (window.localStorage.getItem(STORAGE_KEY) === null) {
         setResolved(media.matches ? "dark" : "light");
         applyTheme("system");
       }
