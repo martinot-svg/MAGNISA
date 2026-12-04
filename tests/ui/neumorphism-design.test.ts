@@ -144,10 +144,10 @@ describe("MAGNISA Design System", () => {
     expect(themeCss).toContain(":root[data-theme=\"dark\"] .magnisa-modal-panel");
     expect(notifications).toContain("var(--mg-status-danger-solid)");
     expect(notifications).toContain("var(--mg-status-warning-fg)");
-    expect(notifications).not.toMatch(/#[0-9a-fA-F]{3,8}|rgba?\\(/);
+    expect(notifications).not.toMatch(/#[0-9a-fA-F]{3,8}|rgba?\(/);
     expect(modalFrame).toContain("var(--mg-bg-overlay)");
     expect(modalFrame).toContain("var(--mg-shadow-popover)");
-    expect(modalFrame).not.toMatch(/#[0-9a-fA-F]{3,8}|rgba?\\(/);
+    expect(modalFrame).not.toMatch(/#[0-9a-fA-F]{3,8}|rgba?\(/);
     expect(magniboxCss).not.toMatch(/#[0-9a-fA-F]{3,8}/);
     for (const legacyColor of ["#1663FF", "#18C9F5", "#7948F5", "#714BFF", "#D93CFF"]) {
       expect(landingCss).not.toContain(legacyColor);
