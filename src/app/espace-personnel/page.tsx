@@ -86,6 +86,7 @@ export default async function PersonalSpace() {
       <p>@{profile?.username||"à définir"} · {profile?.email||user.email||""}</p>
       <p className="muted">ID MAGNISA : {profile?.public_id||"Attribution en cours"}</p>
       <p className="muted">Ton compte personnel est indépendant des données de chaque entreprise.</p>
+      <p><Link className="muted" href="#menu-compte-personnel">↑ Retour au menu du compte personnel</Link></p>
     </div>
     <section className="card section" id="mes-entreprises" aria-labelledby="personal-companies-title">
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}>
@@ -113,6 +114,7 @@ export default async function PersonalSpace() {
           </form>
         </article>)}
       </div>}
+      <p><Link className="muted" href="#menu-compte-personnel">↑ Retour au menu du compte personnel</Link></p>
     </section>
     <section className="card section" id="invitations"><h2>Mes invitations</h2>
       {!pendingInvitations.length ? <p>Aucune invitation en attente.</p> :
@@ -140,11 +142,13 @@ export default async function PersonalSpace() {
             </li>
           ))}
         </ul>}
+      <p><Link className="muted" href="#menu-compte-personnel">↑ Retour au menu du compte personnel</Link></p>
     </section>
     <section className="card section" id="historique-invitations" aria-labelledby="invitation-history-title"><h2 id="invitation-history-title">Historique des invitations</h2>
       {!historyRows.length ? <p className="muted">Aucune invitation passée pour le moment.</p> : <div className="tableWrap"><table><thead><tr><th>Entreprise</th><th>Rôle</th><th>Statut</th><th>Reçue le</th><th>Réponse le</th></tr></thead><tbody>
         {historyRows.map((item:any)=><tr key={item.id}><td>{item.organization_name||"Entreprise"}</td><td>{item.role}</td><td>{item.status==="accepted"?"Acceptée":item.status==="declined"?"Refusée":item.status==="revoked"?"Retirée":"En attente"}</td><td>{new Date(item.invited_at).toLocaleDateString("fr-FR")}</td><td>{item.responded_at?new Date(item.responded_at).toLocaleDateString("fr-FR"):"—"}</td></tr>)}
       </tbody></table></div>}
+      <p><Link className="muted" href="#menu-compte-personnel">↑ Retour au menu du compte personnel</Link></p>
     </section>
     <section className="card section"><h2>Mon budget personnel</h2>
       <p>Un espace financier personnel, distinct des budgets et de la comptabilité de tes entreprises.</p>
@@ -156,6 +160,7 @@ export default async function PersonalSpace() {
       <p>Les réglages de compte actuellement disponibles portent sur les informations du profil et la résidence. Ils sont conservés dans le module « Mon profil » de l’espace applicatif.</p>
       <p className="muted">Aucun réglage personnel de session ou de notification distinct n’est exposé dans cet espace à ce jour. Les paramètres propres à une entreprise restent accessibles selon les permissions de cette organisation.</p>
       <Link className="button" href="/choisir-organisation">Choisir une entreprise pour accéder à Mon profil</Link>
+      <p><Link className="muted" href="#menu-compte-personnel">↑ Retour au menu du compte personnel</Link></p>
     </section>
   </main>;
 }
