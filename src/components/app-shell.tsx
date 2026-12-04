@@ -199,7 +199,7 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <AppWorkspace
       links={links}
-      categories={groupOrder}
+      categories={groupOrder.filter(group => group !== "Compte personnel")}
       notifications={<NotificationBell
         userId={user.id} organizationId={organizationId} initialUnread={unreadCount ?? 0}
       />}
