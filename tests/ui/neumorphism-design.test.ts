@@ -86,6 +86,20 @@ describe("MAGNISA Design System", () => {
         scopedToken(scope, "--mg-text-secondary"),
         scopedToken(scope, "--mg-bg-surface"),
       )).toBeGreaterThanOrEqual(4.5);
+      for (const textToken of ["--mg-text-muted", "--mg-text-link"]) {
+        expect(contrast(
+          scopedToken(scope, textToken),
+          scopedToken(scope, "--mg-bg-surface"),
+        )).toBeGreaterThanOrEqual(4.5);
+      }
+      expect(contrast(
+        scopedToken(scope, "--mg-nav-item-fg"),
+        scopedToken(scope, "--mg-nav-bg"),
+      )).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(
+        scopedToken(scope, "--mg-nav-item-active-fg"),
+        scopedToken(scope, "--mg-nav-item-active-bg"),
+      )).toBeGreaterThanOrEqual(4.5);
       expect(contrast(
         scopedToken(scope, "--mg-action-primary-text"),
         scopedToken(scope, "--mg-action-primary-bg"),
