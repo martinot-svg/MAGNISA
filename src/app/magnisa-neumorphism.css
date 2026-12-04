@@ -200,3 +200,43 @@ html body .mg-app .mg-sidebar nav .mg-nav-sublink[aria-current="page"]{
 .mg-app .mg-session-actions{display:grid;gap:8px}
 .mg-app .mg-session-actions>form,.mg-app .mg-session-actions .form-dialog{width:100%}
 .mg-app .mg-session-actions .button{width:100%;justify-content:center}
+
+
+/* Navigation en cascade MAGNISA : panneaux latéraux sur ordinateur, parcours plein écran sur mobile. */
+.mg-app .mg-sidebar-caption{padding:8px 10px 5px;color:#65748c;font-size:10px;font-weight:850;letter-spacing:.12em}
+.mg-app .mg-category-list{display:grid;gap:5px;overflow:auto;min-height:0;flex:1;padding:4px 3px 12px}
+.mg-app .mg-category-card,.mg-app .mg-nav-card{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:10px 11px;border:1px solid #dce5f0;border-radius:12px;background:#f8faff;color:#263a59;text-align:left;font:inherit;font-size:13px;font-weight:650;cursor:pointer;transition:background .15s,border-color .15s,box-shadow .15s}
+.mg-app .mg-category-card:hover,.mg-app .mg-nav-card:hover{background:#fff;border-color:#b9cbed;box-shadow:var(--mg-soft)}
+.mg-app .mg-category-card.is-active,.mg-app .mg-nav-card.is-active{background:#e8f0ff;border-color:#9bb9f5;color:#123c9e}
+.mg-app .mg-category-icon,.mg-app .mg-nav-card-icon{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;border-radius:10px;background:#e8eef9;color:#3158a8}
+.mg-app .mg-category-label,.mg-app .mg-nav-card-label{flex:1;min-width:0;overflow-wrap:anywhere}
+.mg-app .mg-category-count{display:grid;place-items:center;min-width:22px;height:22px;padding:0 5px;border-radius:99px;background:#e9eef7;color:#52627b;font-size:11px}
+.mg-app .mg-nav-card-open{font-size:11px;color:#58709a;font-weight:700}
+.mg-app .mg-cascade-shell{position:relative;z-index:50}
+.mg-app .mg-cascade-desktop{position:fixed;z-index:100;top:72px;bottom:0;left:264px;display:flex;align-items:stretch;gap:0;max-width:calc(100vw - 264px);overflow-x:auto;overscroll-behavior-x:contain;pointer-events:none}
+.mg-app.mg-collapsed .mg-cascade-desktop{left:80px;max-width:calc(100vw - 80px)}
+.mg-app .mg-cascade-panel{display:flex;flex-direction:column;gap:12px;width:310px;min-width:270px;max-width: min(310px,32vw);padding:18px 14px;background:#f5f8fd;border-right:1px solid #d7e1ef;box-shadow:12px 0 28px rgba(24,44,84,.09);overflow:auto;pointer-events:auto;animation:mg-cascade-in .18s ease-out}
+.mg-app .mg-cascade-categories{display:none}
+.mg-app .mg-cascade-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 4px 12px;border-bottom:1px solid #dbe4f1;color:#172d50;font-size:14px;font-weight:850}
+.mg-app .mg-cascade-heading small{color:#73819a;font-size:11px;font-weight:650}
+.mg-app .mg-cascade-list{display:grid;align-content:start;gap:8px}
+.mg-app .mg-content{position:relative;z-index:0}
+.mg-app .mg-mobile-nav{display:flex;flex-direction:column;position:fixed;inset:0;z-index:150;padding:14px 16px max(16px,env(safe-area-inset-bottom));background:#f4f7fc;color:#172d50;overflow:auto;animation:mg-cascade-in .18s ease-out}
+.mg-app .mg-mobile-nav-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:15px;border-bottom:1px solid #dbe4f1}
+.mg-app .mg-mobile-back{display:flex;align-items:center;gap:7px;align-self:flex-start;margin:14px 0 8px;padding:8px 10px;border:0;border-radius:10px;background:#e8eef8;color:#29466f;font-size:13px;font-weight:700}
+.mg-app .mg-mobile-nav-title{padding:12px 0;color:#172d50;font-size:20px;font-weight:850}
+.mg-app .mg-mobile-search{display:flex;align-items:center;gap:9px;min-height:46px;margin:0 0 14px;padding:0 13px;border:1px solid #d4dfed;border-radius:12px;background:#fff;color:#64748b}
+.mg-app .mg-mobile-search input{width:100%;min-width:0;border:0!important;outline:0!important;background:transparent!important;box-shadow:none!important;color:#172d50;font:inherit}
+.mg-app .mg-mobile-nav-list{display:grid;align-content:start;gap:8px;flex:1}
+.mg-app .mg-mobile-nav-footer{display:grid;gap:8px;margin-top:18px;padding-top:12px;border-top:1px solid #dbe4f1}
+.mg-app .mg-nav-empty{padding:18px;color:#64748b;font-size:13px}
+@keyframes mg-cascade-in{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:translateX(0)}}
+@media(max-width:1023px){
+ .mg-app .mg-category-list,.mg-app .mg-sidebar-caption{display:none}
+ .mg-app .mg-cascade-desktop{display:none}
+ .mg-app .mg-mobile-nav{display:flex}
+}
+@media(prefers-reduced-motion:reduce){.mg-app .mg-cascade-panel,.mg-app .mg-mobile-nav{animation:none}}
+
+/* Le nouveau parcours mobile remplace le tiroir historique : un seul panneau plein écran. */
+@media(max-width:1023px){html body .mg-app>.mg-sidebar{display:none!important}}
