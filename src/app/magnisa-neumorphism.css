@@ -237,3 +237,6 @@ html body .mg-app .mg-sidebar nav .mg-nav-sublink[aria-current="page"]{
  .mg-app .mg-mobile-nav{display:flex}
 }
 @media(prefers-reduced-motion:reduce){.mg-app .mg-cascade-panel,.mg-app .mg-mobile-nav{animation:none}}
+
+/* Le nouveau parcours mobile remplace le tiroir historique : un seul panneau plein écran. */
+@media(max-width:1023px){html body .mg-app>.mg-sidebar{display:none!important}}
