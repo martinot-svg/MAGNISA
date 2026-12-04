@@ -5,6 +5,7 @@ import "./globals.css";
 import "./magnisa-ds.css";
 import "./magnisa-ds-tables.css";
 import "./magnisa-neumorphism.css";
+import "./magnisa-theme.css";
 import { FormValidityGuard } from "@/components/form-validity-guard";
 import { MotionReveal } from "@/components/motion-reveal";
 
