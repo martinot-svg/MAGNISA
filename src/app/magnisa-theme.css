@@ -311,3 +311,34 @@
   background: var(--mg-status-success-bg);
   border-color: var(--mg-status-success-bg);
 }
+
+
+/* Functional status colors are semantic in both themes. */
+.mg-app .badge.ok,
+.mg-app .success {
+  color: var(--mg-status-success-fg);
+  background: var(--mg-status-success-bg);
+  border-color: var(--mg-status-success-bg);
+}
+.mg-app .badge.attention,
+.mg-app .badge.watch {
+  color: var(--mg-status-warning-fg);
+  background: var(--mg-status-warning-bg);
+  border-color: var(--mg-status-warning-bg);
+}
+.mg-app .badge.critical,
+.mg-app .error {
+  color: var(--mg-status-danger-fg);
+  background: var(--mg-status-danger-bg);
+  border-color: var(--mg-status-danger-bg);
+}
+.mg-app .button.danger {
+  color: var(--mg-action-primary-text);
+  background: var(--mg-status-danger-solid);
+  border-color: var(--mg-status-danger-solid);
+}
+:root[data-theme="dark"] .mg-app .button.danger {
+  color: var(--mg-action-primary-text);
+  background: var(--mg-status-danger-solid);
+  border-color: var(--mg-status-danger-solid);
+}
