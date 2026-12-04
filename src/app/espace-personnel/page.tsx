@@ -98,7 +98,7 @@ export default async function PersonalSpace() {
     </div>
     <section className="card section" aria-labelledby="personal-companies-title">
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}>
-        <div id="personal-companies-title"><PersonalSpaceCardHeading title="Mes entreprises" description="Entreprises auxquelles tu as accès." icon="/images/personal-space/entreprises.svg"/></div>
+        <div id="personal-companies-title"><PersonalSpaceCardHeading title="Mes entreprises" description="Entreprises auxquelles tu as accès." icon="/images/personal-space/entreprises.png"/></div>
         <Link href="/creer-entreprise" className="button primary">+ Créer une entreprise</Link>
       </div>
       {!companyCards.length ? <div style={{padding:20,marginTop:12,border:"1px dashed var(--line)",borderRadius:12}}>
@@ -123,7 +123,7 @@ export default async function PersonalSpace() {
         </article>)}
       </div>}
     </section>
-    <section className="card section" id="invitations"><PersonalSpaceCardHeading title="Mes invitations" description="Invitations reçues pour rejoindre une entreprise." icon="/images/personal-space/invitations.svg"/>
+    <section className="card section" id="invitations"><PersonalSpaceCardHeading title="Mes invitations" description="Invitations reçues pour rejoindre une entreprise." icon="/images/personal-space/invitations.png"/>
       {!pendingInvitations.length ? <p>Aucune invitation en attente.</p> :
         <ul>
           {pendingInvitations.map((invitation: {organization_id:string;organization_name:string;role:string;invited_at:string}) => (
@@ -155,7 +155,7 @@ export default async function PersonalSpace() {
         {historyRows.map((item:any)=><tr key={item.id}><td>{item.organization_name||"Entreprise"}</td><td>{item.role}</td><td>{item.status==="accepted"?"Acceptée":item.status==="declined"?"Refusée":item.status==="revoked"?"Retirée":"En attente"}</td><td>{new Date(item.invited_at).toLocaleDateString("fr-FR")}</td><td>{item.responded_at?new Date(item.responded_at).toLocaleDateString("fr-FR"):"—"}</td></tr>)}
       </tbody></table></div>}
     </section>
-    <section className="card section"><PersonalSpaceCardHeading title="Mon budget personnel" description="Gère tes finances personnelles en toute autonomie." icon="/images/personal-space/budget-personnel.svg"/>
+    <section className="card section"><PersonalSpaceCardHeading title="Mon budget personnel" description="Gère tes finances personnelles en toute autonomie." icon="/images/personal-space/budget-personnel.png"/>
       <p>Un espace financier personnel, distinct des budgets et de la comptabilité de tes entreprises.</p>
       <p className="muted">Revenus, dépenses, catégories, soldes, objectifs d’épargne et rapports mensuels.</p>
       <Link className="button primary" href="/budget-personnel">Ouvrir mon budget personnel</Link>
