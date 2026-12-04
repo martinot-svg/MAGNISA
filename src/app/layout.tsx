@@ -1,5 +1,6 @@
 import type {Metadata, Viewport} from "next";
 import {Inter} from "next/font/google";
+import "./magnisa.tokens.css";
 import "./globals.css";
 import "./magnisa-ds.css";
 import "./magnisa-ds-tables.css";
