@@ -112,7 +112,7 @@ describe("MAGNISA Design System", () => {
     expect(themeCss).toContain(':root[data-theme="dark"] .mg-app');
     expect(themeCss).toContain("var(--mg-bg-canvas)");
     expect(themeCss).toContain("var(--mg-text-primary)");
-    expect(themeCss).not.toMatch(/#[0-9a-fA-F]{3,8}\\b/);
+    expect(themeCss).not.toMatch(/#[0-9a-fA-F]{3,8}/);
   });
 
   it("loads theme overrides after the legacy application layers", () => {
