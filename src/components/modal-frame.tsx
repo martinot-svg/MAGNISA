@@ -121,7 +121,7 @@ export function ModalFrame({
         alignItems: "center",
         justifyContent: "center",
         padding: "clamp(10px, 3vw, 28px)",
-        background: "rgba(15, 23, 42, .48)",
+        background: "var(--mg-bg-overlay)",
         backdropFilter: "blur(5px)",
         WebkitBackdropFilter: "blur(5px)",
       }}
@@ -146,10 +146,10 @@ export function ModalFrame({
           minHeight: 0,
           overflow: "hidden",
           padding: 0,
-          background: "var(--card, #fff)",
-          color: "var(--ink, #172033)",
+          background: "var(--mg-bg-surface)",
+          color: "var(--mg-text-primary)",
           borderRadius: 18,
-          boxShadow: "0 24px 80px rgba(0, 0, 0, .28)",
+          boxShadow: "var(--mg-shadow-popover)",
         }}
       >
         <header
@@ -160,8 +160,8 @@ export function ModalFrame({
             justifyContent: "space-between",
             gap: 16,
             padding: "16px 20px",
-            borderBottom: "1px solid var(--line, #e5e7eb)",
-            background: "var(--card, #fff)",
+            borderBottom: "1px solid var(--mg-border-default)",
+            background: "var(--mg-bg-surface)",
           }}
         >
           <h2 id={titleId} style={{ margin: 0, fontSize: 18, lineHeight: 1.35 }}>{title}</h2>
