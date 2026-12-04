@@ -118,7 +118,7 @@
 
 - `src/app/onboarding/page.tsx`
 
-## page.tsx (1)
+## Accueil public (1)
 
 - `src/app/page.tsx`
 
