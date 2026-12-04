@@ -183,3 +183,37 @@ Les feuilles `premium-v2.css`, `signature.css`, `landing-motion.css`, `magnibox.
 Le fichier `docs/design-system/MAGNISA_ROUTE_INVENTORY.md` a été ajouté à la branche d'audit. Il répertorie les **93 routes Next.js** détectées sur `main` au commit de référence `c7d3990488dca13a17dc04851fc3ad304ee90e34`, dont 81 routes dans le groupe authentifié `(app)`.
 
 Cet inventaire sert de base à l'audit page par page. Il ne remplace pas la cartographie des composants, layouts, API routes et états conditionnels.
+
+
+## 12. Remédiation CSS et fondation du thème — PR #527
+
+**Branche :** `feat/design-system-theme-foundation`  
+**Pull request :** https://github.com/martinot-svg/MAGNISA/pull/527 (brouillon)
+
+### Modifications proposées sur la branche
+- `src/components/theme-toggle.tsx` : commutateur clair/sombre accessible, préférence sauvegardée dans `localStorage`, prise en compte du thème système et écoute des changements système uniquement lorsqu'aucun choix manuel n'a été enregistré.
+- `src/app/magnisa-theme.css` : couche de thème utilisant les tokens sémantiques pour le shell, la navigation, les cartes, champs, tableaux, boutons et états.
+- `src/app/layout.tsx` : import de la couche de thème après les styles existants.
+- `src/components/app-workspace.tsx` : commutateur placé dans la barre supérieure.
+- `src/app/magnisa-neumorphism.css` : palette parallèle remplacée par des alias vers les tokens canoniques ; valeurs hexadécimales supprimées de cette feuille.
+- `src/app/magnisa-ds.css` : valeurs hexadécimales supprimées et variables de focus/texte raccordées au référentiel sémantique.
+- `src/app/globals.css` : variables globales de palette converties en alias des tokens ; styles du dashboard et du suivi des factures migrés vers les tokens sémantiques, graphiques et statuts.
+- `src/magnisa-ds.css` : fichier dupliqué non importé par le layout et sans import référencé dans la recherche de code supprimé de la branche.
+
+### Contrôles statiques
+- Les feuilles `magnisa-ds.css` et `magnisa-neumorphism.css` ne contiennent plus de littéraux HEX sur la branche.
+- Le bloc dashboard/suivi des factures de `globals.css` ne contient plus de littéraux HEX.
+- La nouvelle feuille `magnisa-theme.css` n'embarque pas de palette HEX ; elle consomme les tokens officiels.
+- Des tests de contrat ont été ajoutés pour contrôler le chargement, la persistance, le thème sombre et l'utilisation des tokens.
+
+**Attention :** ces résultats sont des contrôles statiques de source. Ils ne prouvent pas encore que chaque composant rendu est conforme en thème sombre ou WCAG AA. Le rendu visuel, les contrastes calculés sur les états réels et les tests de non-régression restent obligatoires.
+
+## 13. Audit statique des 93 routes
+
+Le fichier `docs/design-system/MAGNISA_ROUTE_AUDIT.md` consigne le balayage source des **93/93 fichiers `page.tsx`** :
+- 32 routes comportent au moins un attribut JSX `style={{...}}`, pour 171 occurrences ;
+- 8 routes contiennent une ou plusieurs couleurs HEX littérales ;
+- les couleurs doivent être qualifiées avant migration, car certaines appartiennent à des aperçus de documents ou à des états métier ;
+- les styles inline dynamiques ne doivent pas être supprimés lorsqu'ils expriment une donnée ou un état calculé.
+
+Cet audit est un inventaire statique de toutes les routes, pas encore une revue visuelle page par page. Les vérifications navigateur clair/sombre et responsive restent à faire sur chaque domaine fonctionnel.
