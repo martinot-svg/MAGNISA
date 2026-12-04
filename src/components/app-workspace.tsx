@@ -111,7 +111,7 @@ export function AppWorkspace({ links, categories, notifications, signOut, leaveS
     const expandable = hasChildren(node);
     const active = pathContains(pathname, node.href);
     return (
-      <button key={node.key} type="button" className={"mg-nav-card" + (active ? " is-active" : "")}
+      <button key={node.key} type="button" className={"mg-nav-card" + (active ? " is-active" : "")} data-nav-href={node.href}
         onClick={() => selectNode(node, depth)} aria-current={active ? "page" : undefined}
         aria-haspopup={expandable ? "true" : undefined}>
         <span className="mg-nav-card-icon"><Icon size={19} aria-hidden="true" /></span>
