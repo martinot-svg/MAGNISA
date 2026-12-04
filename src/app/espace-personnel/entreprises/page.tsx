@@ -15,7 +15,9 @@ export default async function PersonalCompaniesPage() {
   ]);
   if (organizationsResult.error || brandingResult.error) throw new Error("Impossible de charger les informations des entreprises.");
   const organizations = new Map((organizationsResult.data || []).map(item => [item.id, item]));
-  const branding = new Map((brandingResult.data || []).map((item: any) => [item.organization_id, item]));
+  type CompanyBranding = { organization_id: string; trade_name: string | null; logo_url: string | null; logo_storage_path: string | null };
+  const brandingRows = (brandingResult.data || []) as CompanyBranding[];
+  const branding = new Map<string, CompanyBranding>(brandingRows.map(item => [item.organization_id, item]));
   const cards = await Promise.all((memberships || []).map(async membership => {
     const company = organizations.get(membership.organization_id), visual = branding.get(membership.organization_id);
     let logoUrl = visual?.logo_url || null;
@@ -25,7 +27,7 @@ export default async function PersonalCompaniesPage() {
     }
     if (logoUrl && !/^https:\/\//i.test(logoUrl)) logoUrl = null;
     return { id: membership.organization_id, name: company?.name || "Entreprise", tradeName: visual?.trade_name || null, logoUrl,
-      currency: company?.currency || "MGA", role: membership.role, created: membership.role === "owner" };
+      currency: company?.currency || "MGA", role: membership.role };
   }));
   return <PersonalSpaceDetail title="Mes entreprises" description="Entreprises auxquelles ton compte dispose d'un accès actif.">
     <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}><Link href="/creer-entreprise" className="button primary">+ Créer une entreprise</Link><Link href="/choisir-organisation" className="button">Organisations et accès</Link></div>
@@ -37,7 +39,7 @@ export default async function PersonalCompaniesPage() {
               <div aria-hidden="true" style={{ width: 44, height: 44, borderRadius: 12, display: "grid", placeItems: "center", fontWeight: 700, background: "var(--surface-muted)" }}>{company.name.slice(0, 2).toUpperCase()}</div>}
             <div><h2>{company.name}</h2>{company.tradeName ? <small className="muted">{company.tradeName} · </small> : null}<small className="muted">{company.currency}</small></div>
           </div>
-          <p><span className="badge">{company.created ? "Créée par moi" : "Entreprise rejointe"}</span> <span className="badge">Rôle : {company.role}</span></p>
+          <p><span className="badge">{company.role === "owner" ? "Accès propriétaire" : "Accès membre"}</span> <span className="badge">Rôle : {company.role}</span></p>
           <form action={selectOrganizationAction}><input type="hidden" name="organization_id" value={company.id} />
             <label>Mot de passe MAGNISA<input name="password" type="password" autoComplete="current-password" required /></label>
             <button className="button primary" type="submit" style={{ width: "100%" }}>Ouvrir cette entreprise</button>
