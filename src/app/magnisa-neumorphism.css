@@ -1,7 +1,7 @@
 /* MAGNISA — Neumorphism Premium. Styles additifs sur les pages authentifiées. */
 :root{
- --mg-cyan:var(--mg-logo-cyan);--mg-blue:var(--mg-blue-500);--mg-navy:var(--mg-blue-700);--mg-indigo:var(--mg-indigo-500);
- --mg-violet:var(--mg-violet-500);--mg-magenta:var(--mg-magenta-500);--mg-shadow-deep:var(--mg-violet-900);--mg-heading:var(--mg-text-primary);
+ --mg-cyan:var(--mg-logo-cyan);--mg-blue:var(--mg-action-primary-bg);--mg-navy:var(--mg-text-link);--mg-indigo:var(--mg-action-primary-hover);
+ --mg-violet:var(--mg-action-accent-bg);--mg-magenta:var(--mg-logo-magenta);--mg-shadow-deep:var(--mg-nav-bg);--mg-heading:var(--mg-text-primary);
  --mg-gradient:var(--mg-gradient-brand);
  --mg-active:var(--mg-gradient-brand-deep);
  --mg-background:var(--mg-bg-canvas);--mg-surface:var(--mg-bg-surface);--mg-text:var(--mg-text-primary);--mg-muted:var(--mg-text-secondary);
@@ -24,14 +24,14 @@ html body .mg-app .mg-sidebar nav .mg-nav-link{display:flex;align-items:center;g
 html body .mg-app .mg-sidebar nav .mg-nav-link:hover{background:var(--mg-bg-surface);box-shadow:var(--mg-soft);color:var(--mg-heading)}
 html body .mg-app .mg-sidebar nav .mg-nav-link[aria-current="page"]{color:var(--mg-bg-surface);background:var(--mg-active);box-shadow:0 7px 17px rgba(40,58,186,.22)}
 .mg-app .mg-sidebar-footer{flex-shrink:0;border-top:1px solid var(--mg-border-default);padding:12px 4px 1px}
-.mg-app .mg-sidebar-footer .button.ghost{width:100%;min-height:44px;color:var(--mg-blue-900);background:var(--mg-bg-surface);border:1px solid var(--mg-border-default);box-shadow:var(--mg-soft)}
+.mg-app .mg-sidebar-footer .button.ghost{width:100%;min-height:44px;color:var(--mg-text-primary);background:var(--mg-bg-surface);border:1px solid var(--mg-border-default);box-shadow:var(--mg-soft)}
 html body .mg-app>.mg-main{min-width:0;width:100%;max-width:none;padding:0}
 .mg-app .mg-topbar{position:sticky;top:0;z-index:40;min-height:72px;padding:12px clamp(16px,2.5vw,32px);display:flex;align-items:center;justify-content:space-between;gap:16px;background:rgba(248,250,254,.96);backdrop-filter:blur(14px);border-bottom:1px solid var(--mg-border-default)}
 .mg-app .mg-topbar-left,.mg-app .mg-topbar-right{display:flex;align-items:center;gap:13px;min-width:0}
 .mg-app .mg-topbar-title{display:grid;gap:2px;line-height:1.2}
 .mg-app .mg-topbar-title small{font-size:10px;color:var(--mg-text-link);letter-spacing:.15em;font-weight:800}
 .mg-app .mg-topbar-title strong{color:var(--mg-heading);font-size:15px}
-.mg-app .mg-topbar-link{font-size:13px;font-weight:700;color:var(--mg-blue-700);border:1px solid var(--mg-border-default);border-radius:11px;background:var(--mg-bg-surface);padding:10px 13px}
+.mg-app .mg-topbar-link{font-size:13px;font-weight:700;color:var(--mg-text-link);border:1px solid var(--mg-border-default);border-radius:11px;background:var(--mg-bg-surface);padding:10px 13px}
 .mg-app .mg-content{min-width:0;max-width:1920px;margin:0 auto;padding:clamp(16px,2.5vw,32px)}
 .mg-app .mg-content>.pageHead{padding-top:3px}
 .mg-app .pageHead h1,.mg-app .section h2,.mg-app .card h2,.mg-app .card h3{color:var(--mg-heading)}
@@ -42,10 +42,10 @@ html body .mg-app .card,html body .mg-app .featurePanel{background:var(--mg-bg-s
 .mg-app .metric,.mg-app .magnisa-kpi-value{color:var(--mg-heading);font-variant-numeric:tabular-nums}
 .mg-app .button{min-height:44px;border-radius:12px;box-shadow:var(--mg-soft);transition:box-shadow .2s,transform .2s}
 .mg-app .button:active:not(:disabled){transform:translateY(1px);box-shadow:var(--mg-inset)}
-html body .mg-app .button.primary{color:var(--mg-bg-surface);background:var(--mg-blue-500);border-color:var(--mg-blue-500);box-shadow:0 6px 15px rgba(0,88,241,.18)}
+html body .mg-app .button.primary{color:var(--mg-bg-surface);background:var(--mg-action-primary-bg);border-color:var(--mg-action-primary-bg);box-shadow:0 6px 15px rgba(0,88,241,.18)}
 html body .mg-app .pageHead .button.primary{background:var(--mg-active);border-color:transparent}
 .mg-app .field input:not([type=checkbox]):not([type=radio]),.mg-app .field select,.mg-app .field textarea{min-width:0;background:var(--mg-bg-surface-subtle);border:1px solid var(--mg-border-strong);border-radius:12px;box-shadow:var(--mg-inset);color:var(--mg-text)}
-.mg-app :is(a,button,input,select,textarea,[tabindex]):focus-visible{outline:3px solid var(--mg-blue-500);outline-offset:3px}
+.mg-app :is(a,button,input,select,textarea,[tabindex]):focus-visible{outline:3px solid var(--mg-action-primary-bg);outline-offset:3px}
 .mg-app :is(button,.button):disabled{cursor:not-allowed;opacity:.6}
 html body .mg-app .tableWrap{width:100%;max-width:100%;min-width:0;overflow-x:auto;overflow-y:auto;overscroll-behavior-x:contain;border:1px solid var(--mg-border-default);border-radius:15px;background:var(--mg-bg-surface);box-shadow:var(--mg-soft)}
 html body .mg-app .tableWrap>table,html body .mg-app table{table-layout:auto;min-width:100%;max-width:none;border-spacing:0}
@@ -95,7 +95,7 @@ html body .mg-app.mg-collapsed .mg-nav-link{justify-content:center;padding:10px}
 .mg-app .magnisa-dashboard .magnisa-kpi-value{font-size:clamp(1.15rem,2vw,2.25rem);white-space:nowrap!important;overflow-wrap:normal!important;word-break:normal;overflow-x:auto;max-width:100%;scrollbar-width:thin}
 .mg-app .magnisa-dashboard .magnisa-kpi-value>span{white-space:nowrap}
 .mg-app .magnisa-dashboard-toolbar select,.mg-app .magnisa-dashboard-toolbar .input{background:var(--mg-bg-surface-subtle);color:var(--mg-text);border:1px solid var(--mg-border-strong);border-radius:12px;min-height:44px;box-shadow:var(--mg-inset)}
-.mg-app .magnisa-dashboard-toolbar .btn,.mg-app .magnisa-chart-tools .btn,.mg-app .magnisa-kpi-card .btn{background:var(--mg-bg-surface-subtle);border:1px solid var(--mg-border-default);color:var(--mg-blue-900);min-height:36px;border-radius:10px;box-shadow:var(--mg-soft)}
+.mg-app .magnisa-dashboard-toolbar .btn,.mg-app .magnisa-chart-tools .btn,.mg-app .magnisa-kpi-card .btn{background:var(--mg-bg-surface-subtle);border:1px solid var(--mg-border-default);color:var(--mg-text-primary);min-height:36px;border-radius:10px;box-shadow:var(--mg-soft)}
 .mg-app .magnisa-dashboard-toolbar .btn:active,.mg-app .magnisa-chart-tools .btn:active{box-shadow:var(--mg-inset)}
 .mg-app .magnisa-dashboard .magnisa-chart-card{min-width:0}
 .mg-app .magnisa-dashboard .magnisa-chart-card svg{max-width:100%;height:auto}
@@ -112,8 +112,8 @@ html body .mg-app.mg-collapsed .mg-nav-link{justify-content:center;padding:10px}
 /* Couleurs héritées : tous les modules utilisent la même palette, sans toucher au site public. */
 .mg-app{
   --bg:var(--mg-bg-canvas);--card:var(--mg-bg-surface);--ink:var(--mg-text-primary);--muted:var(--mg-text-secondary);--line:var(--mg-border-default);
-  --cyan:var(--mg-logo-cyan);--blue:var(--mg-blue-500);--deep:var(--mg-blue-700);
-  --violet:var(--mg-violet-500);--magenta:var(--mg-magenta-500);--brand:var(--mg-action-primary-bg);--brand2:var(--mg-indigo-500);
+  --cyan:var(--mg-logo-cyan);--blue:var(--mg-action-primary-bg);--deep:var(--mg-text-link);
+  --violet:var(--mg-action-accent-bg);--magenta:var(--mg-logo-magenta);--brand:var(--mg-action-primary-bg);--brand2:var(--mg-action-primary-hover);
  }
  .mg-app .magnisa-dashboard .magnisa-chart-card>div{min-width:0;max-width:100%}
 
@@ -168,12 +168,12 @@ html body .mg-app .mg-sidebar nav .mg-nav-sublink{
   transition:background .16s,color .16s,border-color .16s;
 }
 html body .mg-app .mg-sidebar nav .mg-nav-sublink:hover{
-  color:var(--mg-blue-900);
+  color:var(--mg-text-primary);
   background:var(--mg-bg-surface);
   border-color:var(--mg-border-default);
 }
 html body .mg-app .mg-sidebar nav .mg-nav-sublink[aria-current="page"]{
-  color:var(--mg-blue-500);
+  color:var(--mg-action-primary-bg);
   background:var(--mg-nav-item-active-bg);
   border-color:var(--mg-border-focus);
   font-weight:800;
