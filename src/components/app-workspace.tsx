@@ -139,6 +139,7 @@ export function AppWorkspace({ links, categories, notifications, signOut, leaveS
   };
   const renderCategory = (category: string) => {
     const count = categoryLinks.get(category)?.length ?? 0;
+    const CategoryIcon = CATEGORY_ICONS[category] ?? FolderKanban;
     return (
       <button key={category} type="button" className={"mg-category-card" + (activeCategory === category ? " is-active" : "")}
         onClick={() => { setActiveCategory(category); setSelectedPath([]); setSearch(""); }}>
