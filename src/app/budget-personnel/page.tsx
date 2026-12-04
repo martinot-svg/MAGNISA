@@ -54,7 +54,7 @@ export default async function PersonalBudgetPage() {
 
   return <main className="auth authPremium" style={{maxWidth:1120,margin:"0 auto",paddingBottom:40}}>
     <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}>
-      <div><p className="eyebrow">MAGNISA — Compte personnel</p><h1>Mon budget personnel</h1><p className="muted">Tes finances personnelles, séparées des données de toutes tes entreprises.</p></div>
+      <div><p className="eyebrow">MAGNISA — Compte personnel</p><h1>Mon budget personnel</h1><p className="muted">Revenus, dépenses et épargne personnels.</p></div>
       <form action={returnToPersonalSpaceAction}><button className="button" type="submit">Quitter cet espace</button></form>
     </div>
 
@@ -129,6 +129,5 @@ export default async function PersonalBudgetPage() {
         {reports.map((r:any)=><tr key={r.month+r.currency}><td>{new Intl.DateTimeFormat("fr-FR",{month:"long",year:"numeric",timeZone:"UTC"}).format(new Date(r.month))} · {r.currency}</td><td>{money(Number(r.total_income),r.currency)}</td><td>{money(Number(r.total_expenses),r.currency)}</td><td>{money(Number(r.net_total),r.currency)}</td><td>{r.transaction_count}</td></tr>)}
       </tbody></table></div>}
     </section>
-    <form action={returnToPersonalSpaceAction}><button className="button" type="submit">Quitter le budget et revenir à Mon espace MAGNISA</button></form>
   </main>;
 }

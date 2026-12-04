@@ -86,10 +86,10 @@ export default async function PersonalSpace() {
     </div>
     <section className="card section" aria-labelledby="personal-companies-title">
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}>
-        <div><h2 id="personal-companies-title">Mes entreprises</h2><p className="muted">Toutes les entreprises sur lesquelles tu disposes d’un accès actif.</p></div>
+        <div><h2 id="personal-companies-title">Mes entreprises</h2><p className="muted">Entreprises auxquelles tu as accès.</p></div>
         <Link href="/creer-entreprise" className="button primary">+ Créer une entreprise</Link>
       </div>
-      {!companyCards.length ? <div className="card" style={{padding:20,marginTop:12}}>
+      {!companyCards.length ? <div style={{padding:20,marginTop:12,border:"1px dashed var(--line)",borderRadius:12}}>
         <p><strong>Aucune entreprise pour le moment.</strong></p>
         <p className="muted">Tu peux créer ton premier espace professionnel ou consulter tes invitations.</p>
         <Link href="/espace-personnel#invitations" className="button">Consulter mes invitations</Link>
@@ -102,7 +102,6 @@ export default async function PersonalSpace() {
           <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
             <span className="badge">{company.created?"Créée par moi":"Entreprise rejointe"}</span>
             <span className="badge">Rôle : {company.role}</span>
-            <span className="badge">Accès actif</span>
           </div>
           <form action={selectOrganizationAction}>
             <input type="hidden" name="organization_id" value={company.id}/>
@@ -148,9 +147,6 @@ export default async function PersonalSpace() {
       <p>Un espace financier personnel, distinct des budgets et de la comptabilité de tes entreprises.</p>
       <p className="muted">Revenus, dépenses, catégories, soldes, objectifs d’épargne et rapports mensuels.</p>
       <Link className="button primary" href="/budget-personnel">Ouvrir mon budget personnel</Link>
-    </section>
-    <section className="card section"><h2>Préférences et sécurité</h2>
-      <p>La gestion détaillée du profil et des sessions sera complétée dans les paramètres personnels.</p>
     </section>
   </main>;
 }
