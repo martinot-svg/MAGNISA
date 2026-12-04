@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/current-org";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isAtLeast18, isValidBirthDate } from "@/lib/auth/majority";
 import { selectOrganizationAction } from "@/server/actions/organization";
+import { History } from "lucide-react";
 
 async function respondToInvitation(formData: FormData) {
   "use server";
@@ -138,7 +139,7 @@ export default async function PersonalSpace() {
           ))}
         </ul>}
     </section>
-    <section className="card section" aria-labelledby="invitation-history-title"><h2 id="invitation-history-title">Historique des invitations</h2>
+    <section className="card section" aria-labelledby="invitation-history-title"><div style={{display:"flex",alignItems:"center",gap:10}}><History size={20} strokeWidth={1.8} aria-hidden="true"/><h2 id="invitation-history-title" style={{margin:0}}>Historique des invitations</h2></div>
       {!historyRows.length ? <p className="muted">Aucune invitation passée pour le moment.</p> : <div className="tableWrap"><table><thead><tr><th>Entreprise</th><th>Rôle</th><th>Statut</th><th>Reçue le</th><th>Réponse le</th></tr></thead><tbody>
         {historyRows.map((item:any)=><tr key={item.id}><td>{item.organization_name||"Entreprise"}</td><td>{item.role}</td><td>{item.status==="accepted"?"Acceptée":item.status==="declined"?"Refusée":item.status==="revoked"?"Retirée":"En attente"}</td><td>{new Date(item.invited_at).toLocaleDateString("fr-FR")}</td><td>{item.responded_at?new Date(item.responded_at).toLocaleDateString("fr-FR"):"—"}</td></tr>)}
       </tbody></table></div>}
