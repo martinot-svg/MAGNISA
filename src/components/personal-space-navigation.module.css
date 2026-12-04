@@ -1,0 +1,103 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 22px 0 30px;
+}
+.card {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  min-height: 112px;
+  padding: 16px 14px;
+  border: 1px solid var(--mg-border-default);
+  border-radius: var(--mg-radius-lg);
+  background: var(--mg-bg-surface);
+  color: var(--mg-text-primary);
+  box-shadow: var(--mg-shadow-sm);
+  text-decoration: none;
+  transition: border-color var(--mg-duration-base) var(--mg-ease-standard),
+    background-color var(--mg-duration-base) var(--mg-ease-standard),
+    box-shadow var(--mg-duration-base) var(--mg-ease-standard),
+    transform var(--mg-duration-base) var(--mg-ease-standard);
+}
+.card:hover {
+  border-color: var(--mg-logo-azure);
+  background: var(--mg-bg-surface-raised);
+  box-shadow: var(--mg-shadow-md);
+  transform: translateY(-2px);
+}
+.card:focus-visible {
+  outline: 2px solid var(--mg-border-focus);
+  outline-offset: 3px;
+}
+.iconWrap {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  color: var(--mg-text-secondary);
+}
+.icon { display: block; width: 24px; height: 24px; }
+.copy {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  flex: 1;
+}
+.title {
+  display: block;
+  color: var(--mg-text-primary);
+  font-size: 14px;
+  line-height: 1.35;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.description {
+  display: block;
+  color: var(--mg-text-secondary);
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.chevron {
+  color: var(--mg-text-muted);
+  font-size: 14px;
+  line-height: 1;
+  flex: 0 0 auto;
+}
+.active {
+  border-color: transparent;
+  background: var(--mg-bg-surface);
+  box-shadow: inset 0 0 0 1px var(--mg-border-focus), var(--mg-shadow-md);
+}
+.active .iconWrap { color: var(--mg-logo-azure); }
+.active .title {
+  color: transparent;
+  background: var(--mg-gradient-brand);
+  background-clip: text;
+  -webkit-background-clip: text;
+}
+.active .chevron {
+  color: var(--mg-logo-azure);
+}
+@media (min-width: 768px) {
+  .grid { gap: 14px; }
+  .card { min-height: 120px; padding: 18px 16px; }
+}
+@media (min-width: 1100px) {
+  .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 420px) {
+  .grid { gap: 9px; }
+  .card { min-height: 116px; padding: 12px 10px; }
+  .title { font-size: 13px; }
+  .description { font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card { transition: none; }
+  .card:hover { transform: none; }
+}
