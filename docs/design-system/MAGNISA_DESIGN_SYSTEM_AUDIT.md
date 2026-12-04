@@ -217,3 +217,6 @@ Le fichier `docs/design-system/MAGNISA_ROUTE_AUDIT.md` consigne le balayage sour
 - les styles inline dynamiques ne doivent pas être supprimés lorsqu'ils expriment une donnée ou un état calculé.
 
 Cet audit est un inventaire statique de toutes les routes, pas encore une revue visuelle page par page. Les vérifications navigateur clair/sombre et responsive restent à faire sur chaque domaine fonctionnel.
+
+### Corrections ciblées après le balayage des routes
+Les premières corrections ont été appliquées sur la branche de thème : détail client, cellules d'agenda/temps, notifications, paramètres de paie, espace personnel, navigation MAGNIBOX et valeurs par défaut de charte documentaire. Les valeurs de charte déjà sauvegardées par les entreprises ne sont pas écrasées.
