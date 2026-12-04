@@ -43,6 +43,29 @@ describe("MAGNISA categorized module navigation", () => {
     expect(read("src/components/app-shell.tsx")).not.toContain('label: "Inbox"');
   });
 
+
+  it("assigns a dedicated semantic Lucide icon to every navigation category", () => {
+    const workspace = read("src/components/app-workspace.tsx");
+    const categoryIcons = [
+      '"Vue générale": Gauge',
+      '"Gestion commerciale": Briefcase',
+      '"Finance & trésorerie": WalletCards',
+      '"Comptabilité & fiscalité": Calculator',
+      '"Gestion sociale": Scale',
+      '"Ressources humaines & paie": Users',
+      '"Achats & approvisionnements": ShoppingCart',
+      '"Gestion des stocks & articles": Package',
+      '"Projets & activités": FolderKanban',
+      '"Documents & identité": FileText',
+      '"Communication & collaboration": MessagesSquare',
+      '"Administration & paramètres": Settings2',
+    ];
+    for (const mapping of categoryIcons) expect(workspace).toContain(mapping);
+    expect(workspace).toContain('const CategoryIcon = CATEGORY_ICONS[category]');
+    expect(workspace).toContain('<CategoryIcon size={19}');
+    expect(workspace).not.toContain('<Folder size={19}');
+  });
+
   it("keeps real nested routes attached to their parent modules", () => {
     const shell = read("src/components/app-shell.tsx");
     const routes = shell + read("src/lib/features.ts");

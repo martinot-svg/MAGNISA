@@ -3,12 +3,29 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
-import { Bell, BarChart3, Building2, CircleDollarSign, ChevronLeft, ChevronRight, FileText, LayoutDashboard, Menu, Package, PanelLeftClose, PanelLeftOpen, Orbit, Settings2, ShoppingCart, Users, Wallet, X, Folder, Search } from "lucide-react";
+import { Bell, BarChart3, Briefcase, Building2, Calculator, CircleDollarSign, ChevronLeft, ChevronRight, FileText, FolderKanban, Gauge, LayoutDashboard, Menu, MessagesSquare, Package, PanelLeftClose, PanelLeftOpen, Orbit, Scale, Settings2, ShoppingCart, Users, Wallet, WalletCards, X, Search, type LucideIcon } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
 import { motionTiming, motionVariants } from "@/lib/motion-config";
 
 export type WorkspaceSubLink = { key: string; label: string; href: string; children?: WorkspaceSubLink[] };
 export type WorkspaceLink = { key: string; label: string; href: string; group: string; children?: WorkspaceSubLink[] };
+
+/** Iconographie officielle des catégories : un symbole métier stable sur PC et mobile. */
+const CATEGORY_ICONS: Record<string, LucideIcon> = {
+  "Vue générale": Gauge,
+  "Gestion commerciale": Briefcase,
+  "Finance & trésorerie": WalletCards,
+  "Comptabilité & fiscalité": Calculator,
+  "Gestion sociale": Scale,
+  "Ressources humaines & paie": Users,
+  "Achats & approvisionnements": ShoppingCart,
+  "Gestion des stocks & articles": Package,
+  "Projets & activités": FolderKanban,
+  "Documents & identité": FileText,
+  "Communication & collaboration": MessagesSquare,
+  "Administration & paramètres": Settings2,
+};
+
 function iconFor(key: string) {
   if (key === "dashboard") return LayoutDashboard;
   if (key === "orbit" || key === "magnibox") return Orbit;
@@ -122,10 +139,11 @@ export function AppWorkspace({ links, categories, notifications, signOut, leaveS
   };
   const renderCategory = (category: string) => {
     const count = categoryLinks.get(category)?.length ?? 0;
+    const CategoryIcon = CATEGORY_ICONS[category] ?? FolderKanban;
     return (
       <button key={category} type="button" className={"mg-category-card" + (activeCategory === category ? " is-active" : "")}
         onClick={() => { setActiveCategory(category); setSelectedPath([]); setSearch(""); }}>
-        <span className="mg-category-icon"><Folder size={19} aria-hidden="true" /></span>
+        <span className="mg-category-icon"><CategoryIcon size={19} strokeWidth={1.9} aria-hidden="true" /></span>
         <span className="mg-category-label">{category}</span>
         <span className="mg-category-count">{count}</span>
         <ChevronRight size={17} aria-hidden="true" />
