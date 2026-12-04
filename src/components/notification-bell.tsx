@@ -164,7 +164,7 @@ export function NotificationBell({ userId, organizationId, initialUnread = 0 }: 
         <Bell size={19} />
         {unread > 0 && <span style={{ position: "absolute", top: -5, right: -5, minWidth: 18, height: 18, padding: "0 4px", borderRadius: 20, background: "var(--mg-status-danger-solid)", color: "var(--mg-action-primary-text)", fontSize: 10, fontWeight: 700, display: "grid", placeItems: "center" }}>{unread > 99 ? "99+" : unread}</span>}
       </button>
-      {open && <div role="dialog" aria-label="Notifications récentes" style={{ position: "absolute", zIndex: 80, right: 0, top: 50, width: "min(380px, calc(100vw - 28px))", background: "var(--mg-bg-surface)", border: "1px solid var(--mg-border-default)", borderRadius: 16, boxShadow: "0 18px 48px rgba(15,23,42,.16)", overflow: "hidden", color: "var(--mg-text-primary)" }}>
+      {open && <div role="dialog" aria-label="Notifications récentes" style={{ position: "absolute", zIndex: 80, right: 0, top: 50, width: "min(380px, calc(100vw - 28px))", background: "var(--mg-bg-surface)", border: "1px solid var(--mg-border-default)", borderRadius: 16, boxShadow: "var(--mg-shadow-popover)", overflow: "hidden", color: "var(--mg-text-primary)" }}>
         <div style={{ padding: "14px 16px", display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid var(--mg-border-default)" }}>
           <strong style={{ fontSize: 14 }}>Notifications {unread > 0 ? `(${unread})` : ""}</strong>
           <button type="button" disabled={loading || unread === 0} onClick={() => void markAllRead()} style={{ border: 0, background: "transparent", color: "var(--mg-action-primary-bg)", fontSize: 12, cursor: "pointer" }}>Tout lire</button>
