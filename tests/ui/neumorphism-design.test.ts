@@ -158,7 +158,7 @@ describe("MAGNISA Design System", () => {
       expect(stylesheet).not.toMatch(/var\(--mg-(?:blue|neutral|violet|indigo|magenta|cyan)-/);
     }
     expect(shellCss).toContain("--mg-gradient:var(--mg-gradient-brand)");
-    expect(globalCss).toContain("--blue:var(--mg-blue-500)");
+    expect(globalCss).toContain("--blue:var(--mg-action-primary-bg)");
     expect(dashboardCss).not.toMatch(/#[0-9a-fA-F]{3,8}/);
     expect(dashboardCss).toContain("var(--mg-chart-1)");
     expect(dashboardCss).toContain("var(--mg-status-success-solid)");
