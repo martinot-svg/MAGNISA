@@ -213,7 +213,7 @@ html body .mg-app .mg-sidebar nav .mg-nav-sublink[aria-current="page"]{
 .mg-app .mg-category-count{display:grid;place-items:center;min-width:22px;height:22px;padding:0 5px;border-radius:99px;background:#e9eef7;color:#52627b;font-size:11px}
 .mg-app .mg-nav-card-open{font-size:11px;color:#58709a;font-weight:700}
 .mg-app .mg-cascade-shell{position:relative;z-index:50}
-.mg-app .mg-cascade-desktop{position:fixed;z-index:100;top:72px;bottom:0;left:264px;display:flex;align-items:stretch;gap:0;max-width:calc(100vw - 264px);pointer-events:none}
+.mg-app .mg-cascade-desktop{position:fixed;z-index:100;top:72px;bottom:0;left:264px;display:flex;align-items:stretch;gap:0;max-width:calc(100vw - 264px);overflow-x:auto;overscroll-behavior-x:contain;pointer-events:none}
 .mg-app.mg-collapsed .mg-cascade-desktop{left:80px;max-width:calc(100vw - 80px)}
 .mg-app .mg-cascade-panel{display:flex;flex-direction:column;gap:12px;width:310px;min-width:270px;max-width: min(310px,32vw);padding:18px 14px;background:#f5f8fd;border-right:1px solid #d7e1ef;box-shadow:12px 0 28px rgba(24,44,84,.09);overflow:auto;pointer-events:auto;animation:mg-cascade-in .18s ease-out}
 .mg-app .mg-cascade-categories{display:none}
