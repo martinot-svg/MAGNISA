@@ -5,8 +5,6 @@ import { requireUser } from "@/lib/current-org";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isAtLeast18, isValidBirthDate } from "@/lib/auth/majority";
 import { selectOrganizationAction } from "@/server/actions/organization";
-import { History } from "lucide-react";
-import type { ReactNode } from "react";
 
 async function respondToInvitation(formData: FormData) {
   "use server";
@@ -38,19 +36,6 @@ async function respondToInvitation(formData: FormData) {
   revalidatePath("/choisir-organisation");
   // Accepter une invitation ajoute l'entreprise à la liste, sans l'ouvrir.
   if (accept) redirect("/espace-personnel");
-}
-
-
-function PersonalSpaceCardHeading({ title, description, icon }: { title: string; description: string; icon: ReactNode }) {
-  return <div style={{display:"flex",alignItems:"center",gap:14,minWidth:0}}>
-    <div aria-hidden="true" style={{width:"clamp(56px, 18vw, 76px)",height:"clamp(56px, 18vw, 76px)",display:"grid",placeItems:"center",flexShrink:0}}>
-      {icon}
-    </div>
-    <div style={{minWidth:0,flex:1}}>
-      <h2 style={{margin:0,overflowWrap:"anywhere"}}>{title}</h2>
-      <p className="muted" style={{margin:"4px 0 0"}}>{description}</p>
-    </div>
-  </div>;
 }
 
 export default async function PersonalSpace() {
@@ -101,7 +86,7 @@ export default async function PersonalSpace() {
     </div>
     <section className="card section" aria-labelledby="personal-companies-title">
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}>
-        <div id="personal-companies-title"><PersonalSpaceCardHeading title="Mes entreprises" description="Entreprises auxquelles tu as accès." icon={<img src="/images/personal-space/entreprises.png" alt="" width={76} height={76} style={{width:"100%",height:"100%",objectFit:"contain"}}/>}/></div>
+        <div><h2 id="personal-companies-title">Mes entreprises</h2><p className="muted">Entreprises auxquelles tu as accès.</p></div>
         <Link href="/creer-entreprise" className="button primary">+ Créer une entreprise</Link>
       </div>
       {!companyCards.length ? <div style={{padding:20,marginTop:12,border:"1px dashed var(--line)",borderRadius:12}}>
@@ -111,7 +96,7 @@ export default async function PersonalSpace() {
       </div> : <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,280px),1fr))",gap:12,marginTop:16}}>
         {companyCards.map(company=><article key={company.id} className="card" style={{padding:16,display:"grid",gap:10}}>
           <div style={{display:"flex",alignItems:"center",gap:12}}>
-            {company.logoUrl ? <img src={company.logoUrl} alt={"Logo " + company.name} style={{width:44,height:44,borderRadius:12,objectFit:"contain",background:"var(--mg-bg-surface-subtle)",padding:4}}/> : <div aria-hidden="true" style={{width:44,height:44,borderRadius:12,display:"grid",placeItems:"center",fontWeight:700,background:"var(--mg-bg-surface-subtle)"}}>{company.name.slice(0,2).toUpperCase()}</div>}
+            {company.logoUrl ? <img src={company.logoUrl} alt={"Logo " + company.name} style={{width:44,height:44,borderRadius:12,objectFit:"contain",background:"var(--surface-muted, #eef2f8)",padding:4}}/> : <div aria-hidden="true" style={{width:44,height:44,borderRadius:12,display:"grid",placeItems:"center",fontWeight:700,background:"var(--surface-muted, #eef2f8)"}}>{company.name.slice(0,2).toUpperCase()}</div>}
             <div style={{minWidth:0}}><h3 style={{margin:0,overflowWrap:"anywhere"}}>{company.name}</h3>{company.tradeName && <small className="muted">{company.tradeName} · </small>}<small className="muted">{company.currency}</small></div>
           </div>
           <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
@@ -126,7 +111,7 @@ export default async function PersonalSpace() {
         </article>)}
       </div>}
     </section>
-    <section className="card section" id="invitations"><PersonalSpaceCardHeading title="Mes invitations" description="Invitations reçues pour rejoindre une entreprise." icon={<img src="/images/personal-space/invitations.png" alt="" width={76} height={76} style={{width:"100%",height:"100%",objectFit:"contain"}}/>}/>
+    <section className="card section" id="invitations"><h2>Mes invitations</h2>
       {!pendingInvitations.length ? <p>Aucune invitation en attente.</p> :
         <ul>
           {pendingInvitations.map((invitation: {organization_id:string;organization_name:string;role:string;invited_at:string}) => (
@@ -153,12 +138,12 @@ export default async function PersonalSpace() {
           ))}
         </ul>}
     </section>
-    <section className="card section" aria-labelledby="invitation-history-title"><div id="invitation-history-title"><PersonalSpaceCardHeading title="Historique des invitations" description="Retrouve les invitations reçues et leurs réponses." icon={<History size={36} strokeWidth={1.8} aria-hidden="true" style={{color:"var(--mg-action-primary, currentColor)"}}/>}/></div>
+    <section className="card section" aria-labelledby="invitation-history-title"><h2 id="invitation-history-title">Historique des invitations</h2>
       {!historyRows.length ? <p className="muted">Aucune invitation passée pour le moment.</p> : <div className="tableWrap"><table><thead><tr><th>Entreprise</th><th>Rôle</th><th>Statut</th><th>Reçue le</th><th>Réponse le</th></tr></thead><tbody>
         {historyRows.map((item:any)=><tr key={item.id}><td>{item.organization_name||"Entreprise"}</td><td>{item.role}</td><td>{item.status==="accepted"?"Acceptée":item.status==="declined"?"Refusée":item.status==="revoked"?"Retirée":"En attente"}</td><td>{new Date(item.invited_at).toLocaleDateString("fr-FR")}</td><td>{item.responded_at?new Date(item.responded_at).toLocaleDateString("fr-FR"):"—"}</td></tr>)}
       </tbody></table></div>}
     </section>
-    <section className="card section"><PersonalSpaceCardHeading title="Mon budget personnel" description="Gère tes finances personnelles en toute autonomie." icon={<img src="/images/personal-space/budget-personnel.png" alt="" width={76} height={76} style={{width:"100%",height:"100%",objectFit:"contain"}}/>}/>
+    <section className="card section"><h2>Mon budget personnel</h2>
       <p>Un espace financier personnel, distinct des budgets et de la comptabilité de tes entreprises.</p>
       <p className="muted">Revenus, dépenses, catégories, soldes, objectifs d’épargne et rapports mensuels.</p>
       <Link className="button primary" href="/budget-personnel">Ouvrir mon budget personnel</Link>
