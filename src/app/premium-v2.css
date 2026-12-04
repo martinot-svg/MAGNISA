@@ -12,7 +12,7 @@
 .premiumV2 .signatureBtnOutline{border:1px solid var(--mg-border-strong);background:var(--mg-bg-surface)}
 .premiumV2 .signatureBtn:hover{transform:translateY(-2px);box-shadow:0 14px 25px color-mix(in srgb, var(--mg-text-link) 15%, transparent)}
 .premiumV2 .signatureHero{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(160deg,var(--mg-bg-surface-subtle) 0%,var(--mg-bg-surface-subtle) 60%,var(--mg-bg-surface-subtle) 100%);padding:58px 5% 74px;min-height:660px}
-.premiumV2 .premiumGrid{position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:linear-gradient(rgba(54,94,154,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(54,94,154,.045) 1px,transparent 1px);background-size:96px 96px;mask-image:linear-gradient(110deg,transparent 18%,#000 100%)}
+.premiumV2 .premiumGrid{position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:linear-gradient(color-mix(in srgb, var(--mg-text-link) 4.5%, transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb, var(--mg-text-link) 4.5%, transparent) 1px,transparent 1px);background-size:96px 96px;mask-image:linear-gradient(110deg,transparent 18%,#000 100%)}
 .premiumV2 .premiumAmbient{position:absolute;z-index:-1;right:-240px;top:-280px;width:850px;height:850px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb, var(--mg-action-accent-bg) 11%, transparent),color-mix(in srgb, var(--mg-logo-cyan) 4.5%, transparent) 47%,transparent 70%);pointer-events:none}
 .premiumV2 .signatureHero:before{display:none}
 .premiumV2 .signatureHeroInner{max-width:1300px;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);align-items:center;gap:clamp(30px,4vw,62px)}
@@ -106,10 +106,10 @@
 @keyframes magniHaloTwo{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(-8vw,9vh,0) scale(1.09)}}
 @keyframes magniHaloThree{from{transform:translate3d(0,0,0)}to{transform:translate3d(-6vw,-8vh,0)}}
 /* Background stays visible through deliberately softened sections. */
-.premiumV2 .signatureHero{background:linear-gradient(160deg,rgba(248,251,255,.75),rgba(242,247,253,.55))!important}
+.premiumV2 .signatureHero{background:linear-gradient(160deg,color-mix(in srgb, var(--mg-bg-surface-subtle) 75%, transparent),color-mix(in srgb, var(--mg-bg-surface-subtle) 55%, transparent))!important}
 .premiumV2 .signatureProduct{background:color-mix(in srgb, var(--mg-bg-surface) 79%, transparent)!important}
-.premiumV2 .signatureWorkflow{background:rgba(240,245,252,.83)!important}
-.premiumV2 .signatureSecurity{background:rgba(248,250,255,.78)!important}
+.premiumV2 .signatureWorkflow{background:color-mix(in srgb, var(--mg-bg-surface-subtle) 83%, transparent)!important}
+.premiumV2 .signatureSecurity{background:color-mix(in srgb, var(--mg-bg-surface-subtle) 78%, transparent)!important}
 .premiumV2 .signatureAnalysis{background:linear-gradient(125deg,var(--mg-nav-bg),var(--mg-text-primary) 75%,var(--mg-text-primary))!important}
 @media(max-width:700px){
  .premiumV2 .motionBgGrid{background-size:64px 64px;opacity:.33;animation:none}
