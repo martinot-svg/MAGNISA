@@ -148,8 +148,8 @@ describe("MAGNISA Design System", () => {
     for (const legacyColor of ["#1663FF", "#18C9F5", "#7948F5", "#714BFF", "#D93CFF"]) {
       expect(landingCss).not.toContain(legacyColor);
     }
-    expect(landingCss).toContain("var(--mg-blue-500)");
-    expect(landingCss).toContain("var(--mg-violet-500)");
+    expect(landingCss).toContain("var(--mg-action-primary-bg)");
+    expect(landingCss).toContain("var(--mg-action-accent-bg)");
     expect(themeCss).not.toMatch(/#[0-9a-fA-F]{3,8}/);
     expect(designCss).not.toMatch(/#[0-9a-fA-F]{3,8}/);
     expect(shellCss).not.toMatch(/#[0-9a-fA-F]{3,8}/);
