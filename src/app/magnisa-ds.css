@@ -183,7 +183,7 @@ html body .appShell>main{
   min-width:0;
 }
 .appShell .field label{
-  color:var(--mg-neutral-800);
+  color:var(--mg-text-primary);
 }
 .appShell input:not([type=checkbox]):not([type=radio]):not([type=range]),
 .appShell select,
