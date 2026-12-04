@@ -220,3 +220,12 @@ Cet audit est un inventaire statique de toutes les routes, pas encore une revue 
 
 ### Corrections ciblées après le balayage des routes
 Les premières corrections ont été appliquées sur la branche de thème : détail client, cellules d'agenda/temps, notifications, paramètres de paie, espace personnel, navigation MAGNIBOX et valeurs par défaut de charte documentaire. Les valeurs de charte déjà sauvegardées par les entreprises ne sont pas écrasées.
+
+### Harmonisation des pages publiques et de la marque
+- `premium-v2.css`, `signature.css` et `landing-motion.css` ont été raccordées aux tokens officiels de marque, de surface, de texte et de bordure.
+- Les anciennes ancres concurrentes bleu/cyan/violet ont été remplacées par les tokens du logo.
+- Les valeurs `#000` conservées dans ces feuilles sont limitées aux masques/dégradés de transparence, pas à une palette d'interface.
+- Les couleurs de charte documentaire restent des données configurables et ne sont pas supprimées.
+
+### Couverture du socle CSS
+Les couches principales du shell, du dashboard, du suivi financier, de MAGNIBOX et des pages publiques sont désormais raccordées au référentiel officiel sur la branche. Les feuilles historiques ne sont pas toutes supprimées : leurs responsabilités sont conservées, mais leurs couleurs sont progressivement dérivées des tokens.
