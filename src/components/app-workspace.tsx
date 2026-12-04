@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { Bell, BarChart3, Building2, CircleDollarSign, ChevronLeft, ChevronRight, FileText, LayoutDashboard, Menu, Package, PanelLeftClose, PanelLeftOpen, Orbit, Settings2, ShoppingCart, Users, Wallet, X, Folder, Search, Home } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
@@ -41,6 +41,7 @@ export function AppWorkspace({ links, categories, notifications, signOut, leaveS
   children: ReactNode;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const reducedMotion = useReducedMotion();
   const [collapsed, setCollapsed] = useState(false);
   const [narrow, setNarrow] = useState(false);
@@ -111,7 +112,7 @@ export function AppWorkspace({ links, categories, notifications, signOut, leaveS
     const active = pathContains(pathname, node.href);
     return (
       <button key={node.key} type="button" className={"mg-nav-card" + (active ? " is-active" : "")}
-        onClick={() => selectNode(node)} aria-current={active ? "page" : undefined}
+        onClick={() => selectNode(node, depth)} aria-current={active ? "page" : undefined}
         aria-haspopup={expandable ? "true" : undefined}>
         <span className="mg-nav-card-icon"><Icon size={19} aria-hidden="true" /></span>
         <span className="mg-nav-card-label">{node.label}</span>
@@ -134,7 +135,7 @@ export function AppWorkspace({ links, categories, notifications, signOut, leaveS
   const desktopPanel = (title: string, items: NavNode[], level: number) => (
     <section className="mg-cascade-panel" key={title + level} aria-label={title}>
       <div className="mg-cascade-heading"><span>{title}</span><small>{items.length} élément{items.length > 1 ? "s" : ""}</small></div>
-      <div className="mg-cascade-list">{items.map(item => renderNode(item))}</div>
+      <div className="mg-cascade-list">{items.map(item => renderNode(item, level - 1))}</div>
     </section>
   );
 
