@@ -269,7 +269,7 @@ export default async function magniboxAgenda({
                     event.start_day <= day.date && event.end_day >= day.date,
                   );
                   return (
-                    <div key={day.date} style={{ minHeight: 92, border: "1px solid var(--line, #d6dbe3)", borderRadius: 10, padding: 7 }}>
+                    <div key={day.date} style={{ minHeight: 92, border: "1px solid var(--mg-border-default)", borderRadius: 10, padding: 7 }}>
                       <strong>{day.day}</strong>
                       {scheduled.slice(0, 2).map((event) => (
                         <p key={event.id} title={event.title}
