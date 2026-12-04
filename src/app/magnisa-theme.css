@@ -357,3 +357,74 @@
     color-scheme: dark;
   }
 }
+
+
+/* Thème sombre global : pages publiques, authentification et contrôles hors app shell. */
+:root[data-theme="dark"] body {
+  background: var(--mg-bg-canvas);
+  color: var(--mg-text-primary);
+}
+:root[data-theme="dark"] :is(.auth, .securityBand, .flowRibbon div, .featurePanel, .card, .panel, .empty, .tableWrap) {
+  color: var(--mg-text-primary);
+  background: var(--mg-bg-surface);
+  border-color: var(--mg-border-default);
+}
+:root[data-theme="dark"] :is(.auth, .securityBand, .flowRibbon div, .featurePanel) :is(h1, h2, h3, p, label, small, span) {
+  color: inherit;
+}
+:root[data-theme="dark"] :is(.auth, .magnisa-modal-panel) :is(input, select, textarea) {
+  color: var(--mg-text-primary);
+  background: var(--mg-bg-surface-subtle);
+  border-color: var(--mg-border-strong);
+}
+:root[data-theme="dark"] .button:not(.primary) {
+  color: var(--mg-text-primary);
+  background: var(--mg-bg-surface-subtle);
+  border-color: var(--mg-border-default);
+}
+:root[data-theme="dark"] .publicHeader {
+  background: color-mix(in srgb, var(--mg-bg-surface) 90%, transparent);
+  border-color: var(--mg-border-default);
+}
+:root[data-theme="dark"] .publicFooter {
+  color: var(--mg-text-muted);
+  border-color: var(--mg-border-default);
+}
+:root[data-theme="dark"] .flowRibbon div {
+  color: var(--mg-text-primary);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) body {
+    background: var(--mg-bg-canvas);
+    color: var(--mg-text-primary);
+  }
+  :root:not([data-theme]) :is(.auth, .securityBand, .flowRibbon div, .featurePanel, .card, .panel, .empty, .tableWrap) {
+    color: var(--mg-text-primary);
+    background: var(--mg-bg-surface);
+    border-color: var(--mg-border-default);
+  }
+  :root:not([data-theme]) :is(.auth, .securityBand, .flowRibbon div, .featurePanel) :is(h1, h2, h3, p, label, small, span) {
+    color: inherit;
+  }
+  :root:not([data-theme]) :is(.auth, .magnisa-modal-panel) :is(input, select, textarea) {
+    color: var(--mg-text-primary);
+    background: var(--mg-bg-surface-subtle);
+    border-color: var(--mg-border-strong);
+  }
+  :root:not([data-theme]) .button:not(.primary) {
+    color: var(--mg-text-primary);
+    background: var(--mg-bg-surface-subtle);
+    border-color: var(--mg-border-default);
+  }
+  :root:not([data-theme]) .publicHeader {
+    background: color-mix(in srgb, var(--mg-bg-surface) 90%, transparent);
+    border-color: var(--mg-border-default);
+  }
+  :root:not([data-theme]) .publicFooter {
+    color: var(--mg-text-muted);
+    border-color: var(--mg-border-default);
+  }
+  :root:not([data-theme]) .flowRibbon div {
+    color: var(--mg-text-primary);
+  }
+}
