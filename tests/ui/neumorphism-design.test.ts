@@ -86,10 +86,30 @@ describe("MAGNISA Design System", () => {
         scopedToken(scope, "--mg-text-secondary"),
         scopedToken(scope, "--mg-bg-surface"),
       )).toBeGreaterThanOrEqual(4.5);
+      for (const textToken of ["--mg-text-muted", "--mg-text-link"]) {
+        expect(contrast(
+          scopedToken(scope, textToken),
+          scopedToken(scope, "--mg-bg-surface"),
+        )).toBeGreaterThanOrEqual(4.5);
+      }
+      expect(contrast(
+        scopedToken(scope, "--mg-nav-item-fg"),
+        scopedToken(scope, "--mg-nav-bg"),
+      )).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(
+        scopedToken(scope, "--mg-nav-item-active-fg"),
+        scopedToken(scope, "--mg-nav-item-active-bg"),
+      )).toBeGreaterThanOrEqual(4.5);
       expect(contrast(
         scopedToken(scope, "--mg-action-primary-text"),
         scopedToken(scope, "--mg-action-primary-bg"),
       )).toBeGreaterThanOrEqual(4.5);
+      for (const status of ["success", "warning", "danger"]) {
+        expect(contrast(
+          scopedToken(scope, `--mg-status-${status}-fg`),
+          scopedToken(scope, `--mg-status-${status}-bg`),
+        )).toBeGreaterThanOrEqual(4.5);
+      }
     }
   });
 
@@ -101,6 +121,63 @@ describe("MAGNISA Design System", () => {
     expect(appCss).toContain("max-width:1023px");
     expect(appCss).toContain("max-width:620px");
   });
+
+  it("provides a persisted theme switch in the authenticated workspace", () => {
+    const toggle = read("src/components/theme-toggle.tsx");
+    const themeCss = read("src/app/magnisa-theme.css");
+    const designCss = read("src/app/magnisa-ds.css");
+    const shellCss = read("src/app/magnisa-neumorphism.css");
+    const globalCss = read("src/app/globals.css");
+    const dashboardCss = globalCss.slice(globalCss.indexOf("/* MAGNISA dashboard and financial tracking"), globalCss.indexOf("/* Keep invalid form submissions"));
+    const notifications = read("src/components/notification-bell.tsx");
+    const modalFrame = read("src/components/modal-frame.tsx");
+    const magniboxCss = read("src/app/(app)/orbit/magnibox/magnibox.css");
+    const landingCss = read("src/app/premium-v2.css") + read("src/app/signature.css") + read("src/app/landing-motion.css");
+    expect(shell).toContain('<ThemeToggle />');
+    expect(toggle).toContain('localStorage.getItem(STORAGE_KEY)');
+    expect(toggle).toContain('localStorage.setItem(STORAGE_KEY, next)');
+    expect(toggle).toContain('root.dataset.theme = mode');
+    expect(themeCss).toContain(':root[data-theme="dark"] .mg-app');
+    expect(themeCss).toContain(":root:not([data-theme]) .mg-app");
+    expect(themeCss).toContain("color-scheme: dark;");
+    expect(themeCss).toContain("var(--mg-bg-canvas)");
+    expect(themeCss).toContain("var(--mg-text-primary)");
+    expect(themeCss).toContain("--mg-text-placeholder: var(--mg-text-muted);");
+    expect(themeCss).toContain(":root[data-theme=\"dark\"] .magnisa-modal-panel");
+    expect(notifications).toContain("var(--mg-status-danger-solid)");
+    expect(notifications).toContain("var(--mg-status-warning-fg)");
+    expect(notifications).not.toMatch(/#[0-9a-fA-F]{3,8}|rgba?\(/);
+    expect(modalFrame).toContain("var(--mg-bg-overlay)");
+    expect(modalFrame).toContain("var(--mg-shadow-popover)");
+    expect(modalFrame).not.toMatch(/#[0-9a-fA-F]{3,8}|rgba?\(/);
+    expect(magniboxCss).not.toMatch(/#[0-9a-fA-F]{3,8}/);
+    for (const legacyColor of ["#1663FF", "#18C9F5", "#7948F5", "#714BFF", "#D93CFF"]) {
+      expect(landingCss).not.toContain(legacyColor);
+    }
+    expect(landingCss).toContain("var(--mg-action-primary-bg)");
+    expect(landingCss).toContain("var(--mg-action-accent-bg)");
+    expect(themeCss).not.toMatch(/#[0-9a-fA-F]{3,8}/);
+    expect(globalCss).not.toMatch(/#[0-9a-fA-F]{3,8}/);
+    expect(designCss).not.toMatch(/#[0-9a-fA-F]{3,8}/);
+    expect(shellCss).not.toMatch(/#[0-9a-fA-F]{3,8}/);
+    for (const stylesheet of [designCss, shellCss, globalCss, themeCss, landingCss, magniboxCss]) {
+      expect(stylesheet).not.toMatch(/var\(--mg-(?:blue|neutral|violet|indigo|magenta|cyan)-/);
+      expect(stylesheet).not.toMatch(/rgba?\(/);
+    }
+    expect(shellCss).toContain("--mg-gradient:var(--mg-gradient-brand)");
+    expect(globalCss).toContain("--blue:var(--mg-action-primary-bg)");
+    expect(dashboardCss).not.toMatch(/#[0-9a-fA-F]{3,8}/);
+    expect(dashboardCss).toContain("var(--mg-chart-1)");
+    expect(dashboardCss).toContain("var(--mg-status-success-solid)");
+  });
+
+  it("loads theme overrides after the legacy application layers", () => {
+    const themeImport = layout.indexOf('import "./magnisa-theme.css";');
+    const neumorphismImport = layout.indexOf('import "./magnisa-neumorphism.css";');
+    expect(neumorphismImport).toBeGreaterThanOrEqual(0);
+    expect(themeImport).toBeGreaterThan(neumorphismImport);
+  });
+
 
   it("uses reduced-motion-aware transitions", () => {
     expect(shell).toContain('from "motion/react"');

@@ -109,7 +109,7 @@ export default async function PersonalSpace() {
       </div> : <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,280px),1fr))",gap:12,marginTop:16}}>
         {companyCards.map(company=><article key={company.id} className="card" style={{padding:16,display:"grid",gap:10}}>
           <div style={{display:"flex",alignItems:"center",gap:12}}>
-            {company.logoUrl ? <img src={company.logoUrl} alt={"Logo " + company.name} style={{width:44,height:44,borderRadius:12,objectFit:"contain",background:"var(--surface-muted, #eef2f8)",padding:4}}/> : <div aria-hidden="true" style={{width:44,height:44,borderRadius:12,display:"grid",placeItems:"center",fontWeight:700,background:"var(--surface-muted, #eef2f8)"}}>{company.name.slice(0,2).toUpperCase()}</div>}
+            {company.logoUrl ? <img src={company.logoUrl} alt={"Logo " + company.name} style={{width:44,height:44,borderRadius:12,objectFit:"contain",background:"var(--mg-bg-surface-subtle)",padding:4}}/> : <div aria-hidden="true" style={{width:44,height:44,borderRadius:12,display:"grid",placeItems:"center",fontWeight:700,background:"var(--mg-bg-surface-subtle)"}}>{company.name.slice(0,2).toUpperCase()}</div>}
             <div style={{minWidth:0}}><h3 style={{margin:0,overflowWrap:"anywhere"}}>{company.name}</h3>{company.tradeName && <small className="muted">{company.tradeName} · </small>}<small className="muted">{company.currency}</small></div>
           </div>
           <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>

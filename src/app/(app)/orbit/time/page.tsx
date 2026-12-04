@@ -51,7 +51,7 @@ export default async function OrbitTimePage({
                   project.start_date <= day.date && project.end_date >= day.date,
                 );
                 return (
-                  <div key={day.date} style={{ minHeight: 88, border: "1px solid var(--line, #d6dbe3)", padding: 7, borderRadius: 10 }}>
+                  <div key={day.date} style={{ minHeight: 88, border: "1px solid var(--mg-border-default)", padding: 7, borderRadius: 10 }}>
                     <strong>{day.day}</strong>
                     {assigned.slice(0, 2).map(project => (
                       <p key={project.id} title={project.name} style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontSize: 12 }}>

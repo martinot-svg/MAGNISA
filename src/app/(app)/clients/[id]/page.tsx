@@ -155,7 +155,7 @@ export default async function ClientDetail({ params }: { params: Promise<{ id: s
               {emailRows.map((mail: any) => (
                 <div
                   key={mail.id}
-                  style={{ border: "1px solid #e5e7eb", borderRadius: 12, padding: 12 }}
+                  style={{ border: "1px solid var(--mg-border-default)", borderRadius: 12, padding: 12 }}
                 >
                   <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
                     <strong>{mail.subject || "(Sans objet)"}</strong>
@@ -185,7 +185,7 @@ export default async function ClientDetail({ params }: { params: Promise<{ id: s
           <div className="card">
             <h2>Devis</h2>
             {!quoteRows.length ? <p className="muted">Aucun devis.</p> : quoteRows.map((q: any) => (
-              <div key={q.id} style={{ padding: "8px 0", borderBottom: "1px solid #eef1f5" }}>
+              <div key={q.id} style={{ padding: "8px 0", borderBottom: "1px solid var(--mg-border-default)" }}>
                 <Link href={`/devis/${q.id}`}><b>{q.number}</b></Link> · {q.status}
               </div>
             ))}
@@ -193,7 +193,7 @@ export default async function ClientDetail({ params }: { params: Promise<{ id: s
           <div className="card">
             <h2>Abonnements et prestations récurrentes</h2>
             {!recurringContractRows.length ? <p className="muted">Aucun contrat récurrent associé à ce client.</p> : recurringContractRows.map((contract: any) => (
-              <div key={contract.id} style={{ padding: "10px 0", borderBottom: "1px solid #eef1f5" }}>
+              <div key={contract.id} style={{ padding: "10px 0", borderBottom: "1px solid var(--mg-border-default)" }}>
                 <div className="actions">
                   <strong>{contract.description || "Prestation récurrente"}</strong>
                   <span className="badge">{contract.status === "active" ? "Active" : contract.status === "suspended" ? "Suspendue" : contract.status === "cancelled" ? "Résiliée" : contract.status}</span>
@@ -215,7 +215,7 @@ export default async function ClientDetail({ params }: { params: Promise<{ id: s
           <div className="card">
             <h2>Commandes</h2>
             {!orderRows.length ? <p className="muted">Aucune commande.</p> : orderRows.map((order: any) => (
-              <div key={order.id} style={{ padding: "8px 0", borderBottom: "1px solid #eef1f5" }}>
+              <div key={order.id} style={{ padding: "8px 0", borderBottom: "1px solid var(--mg-border-default)" }}>
                 <strong>{order.number || "Commande"}</strong> · {order.status}
                 <div className="muted">{order.order_date || formatDateTimeDisplay(order.created_at)} · Total : {Number(order.total || 0).toLocaleString("fr-FR")}</div>
               </div>
@@ -224,7 +224,7 @@ export default async function ClientDetail({ params }: { params: Promise<{ id: s
           <div className="card">
             <h2>Factures</h2>
             {!invoiceRows.length ? <p className="muted">Aucune facture.</p> : invoiceRows.map((invoice: any) => (
-              <div key={invoice.id} style={{ padding: "8px 0", borderBottom: "1px solid #eef1f5" }}>
+              <div key={invoice.id} style={{ padding: "8px 0", borderBottom: "1px solid var(--mg-border-default)" }}>
                 <Link href={`/factures/${invoice.id}`}><b>{invoice.number}</b></Link> · {invoice.status}
               </div>
             ))}
@@ -251,7 +251,7 @@ export default async function ClientDetail({ params }: { params: Promise<{ id: s
           <div className="card">
             <h2>Projets & missions</h2>
             {!projectRows.length ? <p className="muted">Aucun projet.</p> : projectRows.map((project: any) => (
-              <div key={project.id} style={{ padding: "8px 0", borderBottom: "1px solid #eef1f5" }}>
+              <div key={project.id} style={{ padding: "8px 0", borderBottom: "1px solid var(--mg-border-default)" }}>
                 <b>{project.name}</b> · {project.status}
               </div>
             ))}

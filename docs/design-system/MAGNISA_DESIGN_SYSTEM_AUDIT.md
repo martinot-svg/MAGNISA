@@ -183,3 +183,76 @@ Les feuilles `premium-v2.css`, `signature.css`, `landing-motion.css`, `magnibox.
 Le fichier `docs/design-system/MAGNISA_ROUTE_INVENTORY.md` a été ajouté à la branche d'audit. Il répertorie les **93 routes Next.js** détectées sur `main` au commit de référence `c7d3990488dca13a17dc04851fc3ad304ee90e34`, dont 81 routes dans le groupe authentifié `(app)`.
 
 Cet inventaire sert de base à l'audit page par page. Il ne remplace pas la cartographie des composants, layouts, API routes et états conditionnels.
+
+
+## 12. Remédiation CSS et fondation du thème — PR #527
+
+**Branche :** `feat/design-system-theme-foundation`  
+**Pull request :** https://github.com/martinot-svg/MAGNISA/pull/527 (brouillon)
+
+### Modifications proposées sur la branche
+- `src/components/theme-toggle.tsx` : commutateur clair/sombre accessible, préférence sauvegardée dans `localStorage`, prise en compte du thème système et écoute des changements système uniquement lorsqu'aucun choix manuel n'a été enregistré.
+- `src/app/magnisa-theme.css` : couche de thème utilisant les tokens sémantiques pour le shell, la navigation, les cartes, champs, tableaux, boutons et états.
+- `src/app/layout.tsx` : import de la couche de thème après les styles existants.
+- `src/components/app-workspace.tsx` : commutateur placé dans la barre supérieure.
+- `src/app/magnisa-neumorphism.css` : palette parallèle remplacée par des alias vers les tokens canoniques ; valeurs hexadécimales supprimées de cette feuille.
+- `src/app/magnisa-ds.css` : valeurs hexadécimales supprimées et variables de focus/texte raccordées au référentiel sémantique.
+- `src/app/globals.css` : variables globales de palette converties en alias des tokens ; styles du dashboard et du suivi des factures migrés vers les tokens sémantiques, graphiques et statuts.
+- `src/magnisa-ds.css` : fichier dupliqué non importé par le layout et sans import référencé dans la recherche de code supprimé de la branche.
+
+### Contrôles statiques
+- Les feuilles `magnisa-ds.css` et `magnisa-neumorphism.css` ne contiennent plus de littéraux HEX sur la branche.
+- Le bloc dashboard/suivi des factures de `globals.css` ne contient plus de littéraux HEX.
+- La nouvelle feuille `magnisa-theme.css` n'embarque pas de palette HEX ; elle consomme les tokens officiels.
+- Des tests de contrat ont été ajoutés pour contrôler le chargement, la persistance, le thème sombre et l'utilisation des tokens.
+
+**Attention :** ces résultats sont des contrôles statiques de source. Ils ne prouvent pas encore que chaque composant rendu est conforme en thème sombre ou WCAG AA. Le rendu visuel, les contrastes calculés sur les états réels et les tests de non-régression restent obligatoires.
+
+## 13. Audit statique des 93 routes
+
+Le fichier `docs/design-system/MAGNISA_ROUTE_AUDIT.md` consigne le balayage source des **93/93 fichiers `page.tsx`** :
+- 32 routes comportent au moins un attribut JSX `style={{...}}`, pour 171 occurrences ;
+- 8 routes contiennent une ou plusieurs couleurs HEX littérales ;
+- les couleurs doivent être qualifiées avant migration, car certaines appartiennent à des aperçus de documents ou à des états métier ;
+- les styles inline dynamiques ne doivent pas être supprimés lorsqu'ils expriment une donnée ou un état calculé.
+
+Cet audit est un inventaire statique de toutes les routes, pas encore une revue visuelle page par page. Les vérifications navigateur clair/sombre et responsive restent à faire sur chaque domaine fonctionnel.
+
+### Corrections ciblées après le balayage des routes
+Les premières corrections ont été appliquées sur la branche de thème : détail client, cellules d'agenda/temps, notifications, paramètres de paie, espace personnel, navigation MAGNIBOX et valeurs par défaut de charte documentaire. Les valeurs de charte déjà sauvegardées par les entreprises ne sont pas écrasées.
+
+### Harmonisation des pages publiques et de la marque
+- `premium-v2.css`, `signature.css` et `landing-motion.css` ont été raccordées aux tokens officiels de marque, de surface, de texte et de bordure.
+- Les anciennes ancres concurrentes bleu/cyan/violet ont été remplacées par les tokens du logo.
+- Les valeurs `#000` conservées dans ces feuilles sont limitées aux masques/dégradés de transparence, pas à une palette d'interface.
+- Les couleurs de charte documentaire restent des données configurables et ne sont pas supprimées.
+
+### Couverture du socle CSS
+Les couches principales du shell, du dashboard, du suivi financier, de MAGNIBOX et des pages publiques sont désormais raccordées au référentiel officiel sur la branche. Les feuilles historiques ne sont pas toutes supprimées : leurs responsabilités sont conservées, mais leurs couleurs sont progressivement dérivées des tokens.
+
+## 14. Revue des composants partagés
+
+| Composant | Constat source | Action de conformité |
+|---|---|---|
+| `AppWorkspace` | Navigation catégorisée, panneau mobile, fermeture clavier, `aria-current`, contenu inerte pendant l'ouverture du tiroir | Thème et boutons partagés harmonisés ; tests structurels conservés |
+| `ModalFrame` | Portal vers `document.body`, `role=dialog`, `aria-modal`, focus trap, fermeture Escape contrôlée, inert sur l'arrière-plan, restauration du focus | Ajout de styles sémantiques pour le portal hors de `.mg-app`, y compris en thème sombre |
+| `FormDialog` | Cycle de formulaire et actions serveur encapsulés autour de `ModalFrame` | Préserver les actions et la validation serveur ; pas de réécriture métier |
+| `NotificationBell` | Notifications filtrées par organisation et destinataire, abonnement realtime, lecture individuelle/totale | Couleurs de priorité, badge, surfaces et texte basculés vers les tokens sémantiques |
+| `BrandMark` | Logo officiel affiché via l'image de marque, alternative textuelle et lien accessible | Aucune altération du logo |
+| `MotionReveal` | Révélation conditionnelle et exclusion des tableaux/formulaires/modales | Respect de `prefers-reduced-motion` conservé |
+| `FormValidityGuard` | Validation native immédiate ; le commentaire précise que les actions serveur doivent valider de nouveau les données et permissions | Aucun changement de sécurité ou de logique métier |
+
+Cette revue est fondée sur le code source. La vérification des contrastes et du comportement réel au clavier doit encore être réalisée sur le navigateur et les états rendus.
+
+### Contraste des tokens — correction ciblée
+Le contrôle de contraste des tokens a relevé un écart dans le référentiel amont : le texte de placeholder en thème sombre affichait un ratio calculé de **3,71:1** sur la surface sombre, inférieur au seuil WCAG AA de 4,5:1 pour du texte courant. La couche applicative réutilise maintenant `--mg-text-muted` comme placeholder sombre, sans ajouter de couleur ni modifier le fichier canonique des tokens. Le ratio correspondant dépasse 10:1. Un test de contrat protège cet override.
+
+### Suppression des dernières palettes CSS parallèles
+Le balayage des styles partagés a aussi détecté des couleurs RGBA héritées (cyan/bleu/violet et ombres bleu marine). Elles ont été converties en `color-mix()` à partir des tokens sémantiques officiels dans :
+- `globals.css` (palette globale et dashboard),
+- `magnisa-ds.css`,
+- `magnisa-neumorphism.css`,
+- `magnibox.css`,
+- `premium-v2.css`, `signature.css` et `landing-motion.css`.
+
+Les feuilles de style principales ci-dessus ne contiennent plus de palette HEX/RGBA codée en dur. Les valeurs primitives de couleur ont été remplacées par les rôles sémantiques (texte, surface, action, navigation, statut, graphique). Les valeurs de charte documentaire stockées dans les pages de configuration restent des données métier et ne sont pas assimilées à une palette CSS.
