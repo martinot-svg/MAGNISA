@@ -102,6 +102,26 @@ describe("MAGNISA Design System", () => {
     expect(appCss).toContain("max-width:620px");
   });
 
+  it("provides a persisted theme switch in the authenticated workspace", () => {
+    const toggle = read("src/components/theme-toggle.tsx");
+    const themeCss = read("src/app/magnisa-theme.css");
+    expect(shell).toContain('<ThemeToggle />');
+    expect(toggle).toContain('localStorage.getItem(STORAGE_KEY)');
+    expect(toggle).toContain('localStorage.setItem(STORAGE_KEY, next)');
+    expect(toggle).toContain('root.dataset.theme = mode');
+    expect(themeCss).toContain(':root[data-theme="dark"] .mg-app');
+    expect(themeCss).toContain("var(--mg-bg-canvas)");
+    expect(themeCss).toContain("var(--mg-text-primary)");
+    expect(themeCss).not.toMatch(/#[0-9a-fA-F]{3,8}\\b/);
+  });
+
+  it("loads theme overrides after the legacy application layers", () => {
+    const themeImport = layout.indexOf('import "./magnisa-theme.css";');
+    const neumorphismImport = layout.indexOf('import "./magnisa-neumorphism.css";');
+    expect(neumorphismImport).toBeGreaterThanOrEqual(0);
+    expect(themeImport).toBeGreaterThan(neumorphismImport);
+  });
+
   it("uses reduced-motion-aware transitions", () => {
     expect(shell).toContain('from "motion/react"');
     expect(shell).toContain('reducedMotion="user"');
