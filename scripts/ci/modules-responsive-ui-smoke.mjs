@@ -65,11 +65,18 @@ try {
   await page.waitForURL(url=>url.pathname==="/dashboard",{timeout:30000});
   await page.locator('.mg-app[data-mg-hydrated="true"]').waitFor({timeout:20000});
 
-  // Discover the real menu: do not assume a role can access optional or disabled modules.
-  const modules = await page.locator(".mg-sidebar nav a.mg-nav-link").evaluateAll(anchors =>
-    anchors.map(a=>({label:a.textContent.trim().replace(/\s+/g," "),path:new URL(a.href).pathname}))
-      .filter(item=>!["/espace-personnel","/choisir-organisation","/quitter-espace"].includes(item.path))
-  );
+  // Discover authorized routes from the visible cascade panels.
+  const categoryCount = await page.locator(".mg-sidebar .mg-category-card").count();
+  const modules = [];
+  for (let index = 0; index < categoryCount; index++) {
+    await page.locator(".mg-sidebar .mg-category-card").nth(index).click();
+    const panel = page.locator(".mg-cascade-panel:not(.mg-cascade-categories) .mg-nav-card");
+    await panel.first().waitFor({state:"visible"}).catch(()=>{});
+    modules.push(...await panel.evaluateAll(cards =>
+      cards.map(card=>({label:card.textContent.trim().replace(/\\s+/g," "),path:card.getAttribute("data-nav-href")}))
+        .filter(item=>item.path && item.path.startsWith("/"))
+    ));
+  }
   const unique = [...new Map(modules.map(m=>[m.path,m])).values()];
   if(unique.length < 20) throw new Error("Le menu de recette ne couvre pas assez de modules : "+unique.length);
 
