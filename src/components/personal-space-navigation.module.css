@@ -101,3 +101,41 @@
   .card { transition: none; }
   .card:hover { transform: none; }
 }
+
+/* Theme-aware surface treatment for the existing personal-space page. */
+.page {
+  width: 100%;
+  padding: clamp(16px, 3vw, 30px);
+  border: 1px solid var(--mg-border-default);
+  border-radius: var(--mg-radius-xl);
+  background: var(--mg-bg-canvas);
+  color: var(--mg-text-primary);
+  box-shadow: none;
+}
+.page :global(.card) {
+  border-color: var(--mg-border-default);
+  background: var(--mg-bg-surface);
+  color: var(--mg-text-primary);
+  box-shadow: var(--mg-shadow-sm);
+}
+.page :global(.muted) { color: var(--mg-text-secondary); }
+.page :global(.badge) {
+  border: 1px solid var(--mg-border-default);
+  background: var(--mg-bg-surface-subtle);
+  color: var(--mg-text-secondary);
+}
+.page :global(input),
+.page :global(select),
+.page :global(textarea) {
+  border-color: var(--mg-border-strong);
+  background: var(--mg-bg-surface);
+  color: var(--mg-text-primary);
+}
+.page :global(.tableWrap) {
+  border-color: var(--mg-border-default);
+  background: var(--mg-bg-surface);
+}
+.page :global(th) {
+  background: var(--mg-bg-surface-subtle);
+  color: var(--mg-text-secondary);
+}
