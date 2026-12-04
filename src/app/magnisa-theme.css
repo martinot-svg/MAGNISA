@@ -342,3 +342,15 @@
   background: var(--mg-status-danger-solid);
   border-color: var(--mg-status-danger-solid);
 }
+
+
+/* The upstream placeholder token is too dim in dark mode (3.71:1).
+   Reuse the semantic muted-text token to meet WCAG AA without adding a new color. */
+:root[data-theme="dark"] {
+  --mg-text-placeholder: var(--mg-text-muted);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --mg-text-placeholder: var(--mg-text-muted);
+  }
+}
