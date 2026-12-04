@@ -8,13 +8,13 @@ import styles from "./personal-space-navigation.module.css";
 type IconName = "identity" | "companies" | "access" | "invitations" | "history" | "wallet" | "settings";
 
 const cards: Array<{ id: string; title: string; description: string; href: string; icon: IconName }> = [
-  { id: "identity", title: "Mon identité", description: "Profil, coordonnées et informations du compte.", href: "/mon-profil", icon: "identity" },
+  { id: "identity", title: "Mon identité", description: "Profil, coordonnées et informations du compte.", href: "#identite", icon: "identity" },
   { id: "companies", title: "Mes entreprises", description: "Entreprises associées et espaces professionnels.", href: "#mes-entreprises", icon: "companies" },
   { id: "access", title: "Organisations et accès", description: "Rôles, adhésions et sélection sécurisée.", href: "/choisir-organisation", icon: "access" },
   { id: "invitations", title: "Mes invitations", description: "Invitations reçues et réponses en attente.", href: "#invitations", icon: "invitations" },
   { id: "history", title: "Historique des invitations", description: "Invitations précédentes, dates et statuts.", href: "#historique-invitations", icon: "history" },
   { id: "wallet", title: "Budget personnel", description: "Soldes, revenus, dépenses et épargne.", href: "/budget-personnel", icon: "wallet" },
-  { id: "settings", title: "Paramètres", description: "Informations du compte et résidence.", href: "/mon-profil#parametres-personnels", icon: "settings" },
+  { id: "settings", title: "Paramètres", description: "Informations du compte et résidence.", href: "#parametres-personnels", icon: "settings" },
 ];
 
 function CardIcon({ name, active }: { name: IconName; active: boolean }) {
