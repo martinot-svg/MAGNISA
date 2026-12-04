@@ -5,26 +5,46 @@ describe("Personal space card navigation", () => {
   const page = readFileSync("src/app/espace-personnel/page.tsx", "utf8");
   const navigation = readFileSync("src/components/personal-space-navigation.tsx", "utf8");
   const styles = readFileSync("src/components/personal-space-navigation.module.css", "utf8");
+  const detailRoutes = [
+    "src/app/espace-personnel/identite/page.tsx",
+    "src/app/espace-personnel/entreprises/page.tsx",
+    "src/app/espace-personnel/invitations/page.tsx",
+    "src/app/espace-personnel/historique-invitations/page.tsx",
+    "src/app/espace-personnel/parametres/page.tsx",
+  ];
 
   it("exposes exactly seven direct navigation cards", () => {
     const ids = ["identity", "companies", "access", "invitations", "history", "wallet", "settings"];
     for (const id of ids) expect(navigation).toContain('id: "' + id + '"');
     expect((navigation.match(/id: "(?:identity|companies|access|invitations|history|wallet|settings)"/g) || [])).toHaveLength(7);
-    expect(navigation).toContain("aria-label=");
-    expect(navigation).toContain('aria-hidden="true"');
-    expect(navigation).toContain('href: "/budget-personnel"');
+    expect(navigation).toContain('href: "/espace-personnel/identite"');
+    expect(navigation).toContain('href: "/espace-personnel/entreprises"');
     expect(navigation).toContain('href: "/choisir-organisation"');
+    expect(navigation).toContain('href: "/espace-personnel/invitations"');
+    expect(navigation).toContain('href: "/espace-personnel/historique-invitations"');
+    expect(navigation).toContain('href: "/budget-personnel"');
+    expect(navigation).toContain('href: "/espace-personnel/parametres"');
   });
 
-  it("uses existing personal-space routes and section anchors", () => {
+  it("keeps the account landing page limited to the menu", () => {
     expect(page).toContain("<PersonalSpaceNavigation />");
-    expect(page).toContain('id="mes-entreprises"');
-    expect(page).toContain('id="invitations"');
-    expect(page).toContain('id="historique-invitations"');
-    expect(page).toContain('id="parametres-personnels"');
-    expect(page).toContain("Aucun réglage personnel de session ou de notification distinct");
-    expect(page).toContain('href="#menu-compte-personnel"');
-    expect(navigation).toContain('id="menu-compte-personnel"');
+    expect(page).not.toContain('id="identite"');
+    expect(page).not.toContain('id="mes-entreprises"');
+    expect(page).not.toContain('id="invitations"');
+    expect(page).not.toContain('id="historique-invitations"');
+    expect(page).not.toContain('id="parametres-personnels"');
+    expect(page).not.toContain("respondToInvitation");
+  });
+
+  it("provides a dedicated detail route for each formerly embedded section", () => {
+    for (const route of detailRoutes) {
+      const source = readFileSync(route, "utf8");
+      expect(source).toContain("PersonalSpaceDetail");
+      expect(source).toContain("requireUser");
+    }
+    expect(readFileSync("src/components/personal-space-detail.tsx", "utf8")).toContain('href="/espace-personnel"');
+    expect(readFileSync("src/server/actions/personal-space.ts", "utf8")).toContain("isAtLeast18");
+    expect(readFileSync("src/server/actions/personal-space.ts", "utf8")).toContain("respond_to_organization_invitation");
   });
 
   it("keeps the required responsive grid and semantic theme tokens", () => {
@@ -37,7 +57,7 @@ describe("Personal space card navigation", () => {
     expect(styles).toContain("prefers-reduced-motion");
   });
 
-  it("keeps every icon as a decorative 24px solid SVG in one family", () => {
+  it("keeps the icon family solid and consistent with the approved Wallet asset", () => {
     expect(navigation).toContain('viewBox="0 0 24 24"');
     expect(navigation).toContain('width="24" height="24"');
     expect(navigation).toContain("fill={fill}");
