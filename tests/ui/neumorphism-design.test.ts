@@ -138,6 +138,8 @@ describe("MAGNISA Design System", () => {
     expect(toggle).toContain('localStorage.setItem(STORAGE_KEY, next)');
     expect(toggle).toContain('root.dataset.theme = mode');
     expect(themeCss).toContain(':root[data-theme="dark"] .mg-app');
+    expect(themeCss).toContain(":root:not([data-theme]) .mg-app");
+    expect(themeCss).toContain("color-scheme: dark;");
     expect(themeCss).toContain("var(--mg-bg-canvas)");
     expect(themeCss).toContain("var(--mg-text-primary)");
     expect(themeCss).toContain("--mg-text-placeholder: var(--mg-text-muted);");
