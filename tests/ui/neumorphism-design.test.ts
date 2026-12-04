@@ -130,6 +130,7 @@ describe("MAGNISA Design System", () => {
     const globalCss = read("src/app/globals.css");
     const dashboardCss = globalCss.slice(globalCss.indexOf("/* MAGNISA dashboard and financial tracking"), globalCss.indexOf("/* Keep invalid form submissions"));
     const notifications = read("src/components/notification-bell.tsx");
+    const modalFrame = read("src/components/modal-frame.tsx");
     const magniboxCss = read("src/app/(app)/orbit/magnibox/magnibox.css");
     const landingCss = read("src/app/premium-v2.css") + read("src/app/signature.css") + read("src/app/landing-motion.css");
     expect(shell).toContain('<ThemeToggle />');
@@ -143,7 +144,10 @@ describe("MAGNISA Design System", () => {
     expect(themeCss).toContain(":root[data-theme=\"dark\"] .magnisa-modal-panel");
     expect(notifications).toContain("var(--mg-status-danger-solid)");
     expect(notifications).toContain("var(--mg-status-warning-fg)");
-    expect(notifications).not.toMatch(/#[0-9a-fA-F]{3,8}/);
+    expect(notifications).not.toMatch(/#[0-9a-fA-F]{3,8}|rgba?\\(/);
+    expect(modalFrame).toContain("var(--mg-bg-overlay)");
+    expect(modalFrame).toContain("var(--mg-shadow-popover)");
+    expect(modalFrame).not.toMatch(/#[0-9a-fA-F]{3,8}|rgba?\\(/);
     expect(magniboxCss).not.toMatch(/#[0-9a-fA-F]{3,8}/);
     for (const legacyColor of ["#1663FF", "#18C9F5", "#7948F5", "#714BFF", "#D93CFF"]) {
       expect(landingCss).not.toContain(legacyColor);
