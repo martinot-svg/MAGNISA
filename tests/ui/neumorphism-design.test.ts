@@ -125,6 +125,7 @@ describe("MAGNISA Design System", () => {
     expect(themeCss).toContain(':root[data-theme="dark"] .mg-app');
     expect(themeCss).toContain("var(--mg-bg-canvas)");
     expect(themeCss).toContain("var(--mg-text-primary)");
+    expect(themeCss).toContain("--mg-text-placeholder: var(--mg-text-muted);");
     expect(themeCss).toContain(":root[data-theme=\"dark\"] .magnisa-modal-panel");
     expect(notifications).toContain("var(--mg-status-danger-solid)");
     expect(notifications).toContain("var(--mg-status-warning-fg)");
