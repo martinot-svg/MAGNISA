@@ -229,3 +229,17 @@ Les premières corrections ont été appliquées sur la branche de thème : dét
 
 ### Couverture du socle CSS
 Les couches principales du shell, du dashboard, du suivi financier, de MAGNIBOX et des pages publiques sont désormais raccordées au référentiel officiel sur la branche. Les feuilles historiques ne sont pas toutes supprimées : leurs responsabilités sont conservées, mais leurs couleurs sont progressivement dérivées des tokens.
+
+## 14. Revue des composants partagés
+
+| Composant | Constat source | Action de conformité |
+|---|---|---|
+| `AppWorkspace` | Navigation catégorisée, panneau mobile, fermeture clavier, `aria-current`, contenu inerte pendant l'ouverture du tiroir | Thème et boutons partagés harmonisés ; tests structurels conservés |
+| `ModalFrame` | Portal vers `document.body`, `role=dialog`, `aria-modal`, focus trap, fermeture Escape contrôlée, inert sur l'arrière-plan, restauration du focus | Ajout de styles sémantiques pour le portal hors de `.mg-app`, y compris en thème sombre |
+| `FormDialog` | Cycle de formulaire et actions serveur encapsulés autour de `ModalFrame` | Préserver les actions et la validation serveur ; pas de réécriture métier |
+| `NotificationBell` | Notifications filtrées par organisation et destinataire, abonnement realtime, lecture individuelle/totale | Couleurs de priorité, badge, surfaces et texte basculés vers les tokens sémantiques |
+| `BrandMark` | Logo officiel affiché via l'image de marque, alternative textuelle et lien accessible | Aucune altération du logo |
+| `MotionReveal` | Révélation conditionnelle et exclusion des tableaux/formulaires/modales | Respect de `prefers-reduced-motion` conservé |
+| `FormValidityGuard` | Validation native immédiate ; le commentaire précise que les actions serveur doivent valider de nouveau les données et permissions | Aucun changement de sécurité ou de logique métier |
+
+Cette revue est fondée sur le code source. La vérification des contrastes et du comportement réel au clavier doit encore être réalisée sur le navigateur et les états rendus.
