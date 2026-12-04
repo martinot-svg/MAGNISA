@@ -147,14 +147,14 @@ export function AppWorkspace({ links, categories, notifications, signOut, leaveS
             onClick={() => setOpen(false)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             transition={{ duration: reducedMotion ? 0 : motionTiming.fast.duration }} /> : null}
         </AnimatePresence>
-        <aside className="mg-sidebar" id="mg-nav" ref={navigation} aria-label="Navigation des modules" inert={!open && (narrow || !hydrated)}>
+        <aside className="mg-sidebar" id="mg-nav" aria-label="Navigation des modules" inert={!open && (narrow || !hydrated)}>
           <div className="mg-brand-row">
             <BrandMark href="/dashboard" compact />
             <button type="button" className="mg-icon-button mg-collapse-trigger" aria-label={collapsed ? "Développer la navigation" : "Réduire la navigation"}
               title={collapsed ? "Développer la navigation" : "Réduire la navigation"} aria-expanded={!collapsed} onClick={() => setCollapsed(v => !v)}>
               {collapsed ? <PanelLeftOpen size={19} /> : <PanelLeftClose size={19} />}
             </button>
-            <button type="button" className="mg-icon-button mg-drawer-close" ref={closeButton} aria-label="Fermer le menu"
+            <button type="button" className="mg-icon-button mg-drawer-close" aria-label="Fermer le menu"
               onClick={() => { setOpen(false); menuButton.current?.focus(); }}><X size={20} /></button>
           </div>
           <div className="mg-sidebar-caption">CATÉGORIES MAGNISA</div>
@@ -194,10 +194,10 @@ export function AppWorkspace({ links, categories, notifications, signOut, leaveS
         </main>
 
         {narrow && open ? (
-          <div className="mg-mobile-nav" role="dialog" aria-modal="true" aria-label="Navigation MAGNISA">
+          <div className="mg-mobile-nav" ref={navigation} role="dialog" aria-modal="true" aria-label="Navigation MAGNISA">
             <div className="mg-mobile-nav-header">
               <BrandMark href="/dashboard" compact />
-              <button type="button" className="mg-icon-button" aria-label="Fermer la navigation" onClick={() => setOpen(false)}><X size={20}/></button>
+              <button type="button" className="mg-icon-button" ref={closeButton} aria-label="Fermer la navigation" onClick={() => setOpen(false)}><X size={20}/></button>
             </div>
             {activeCategory || selectedPath.length ? (
               <button type="button" className="mg-mobile-back" onClick={goBack}><ChevronLeft size={18}/><span>{selectedPath.length ? (selectedPath.length > 1 ? selectedPath[selectedPath.length - 2].label : activeCategory) : "Toutes les catégories"}</span></button>
