@@ -38,6 +38,18 @@ async function respondToInvitation(formData: FormData) {
   if (accept) redirect("/espace-personnel");
 }
 
+
+function PersonalSpaceCardHeading({ title, description, icon }: { title: string; description: string; icon: string }) {
+  return <div style={{display:"flex",alignItems:"center",gap:14,minWidth:0}}>
+    <img src={icon} alt="" aria-hidden="true" width={76} height={76}
+      style={{width:76,height:76,objectFit:"contain",flexShrink:0}}/>
+    <div style={{minWidth:0}}>
+      <h2 style={{margin:0}}>{title}</h2>
+      <p className="muted" style={{margin:"4px 0 0"}}>{description}</p>
+    </div>
+  </div>;
+}
+
 export default async function PersonalSpace() {
   const { supabase, user } = await requireUser();
 
@@ -86,7 +98,7 @@ export default async function PersonalSpace() {
     </div>
     <section className="card section" aria-labelledby="personal-companies-title">
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}>
-        <div><h2 id="personal-companies-title">Mes entreprises</h2><p className="muted">Entreprises auxquelles tu as accès.</p></div>
+        <div id="personal-companies-title"><PersonalSpaceCardHeading title="Mes entreprises" description="Entreprises auxquelles tu as accès." icon="/images/personal-space/entreprises.svg"/></div>
         <Link href="/creer-entreprise" className="button primary">+ Créer une entreprise</Link>
       </div>
       {!companyCards.length ? <div style={{padding:20,marginTop:12,border:"1px dashed var(--line)",borderRadius:12}}>
@@ -111,7 +123,7 @@ export default async function PersonalSpace() {
         </article>)}
       </div>}
     </section>
-    <section className="card section" id="invitations"><h2>Mes invitations</h2>
+    <section className="card section" id="invitations"><PersonalSpaceCardHeading title="Mes invitations" description="Invitations reçues pour rejoindre une entreprise." icon="/images/personal-space/invitations.svg"/>
       {!pendingInvitations.length ? <p>Aucune invitation en attente.</p> :
         <ul>
           {pendingInvitations.map((invitation: {organization_id:string;organization_name:string;role:string;invited_at:string}) => (
@@ -138,12 +150,12 @@ export default async function PersonalSpace() {
           ))}
         </ul>}
     </section>
-    <section className="card section" aria-labelledby="invitation-history-title"><h2 id="invitation-history-title">Historique des invitations</h2>
+    <section className="card section" aria-labelledby="invitation-history-title"><div id="invitation-history-title"><PersonalSpaceCardHeading title="Historique des invitations" description="Retrouve les invitations reçues et leurs réponses." icon="/images/personal-space/historique-invitations.svg"/></div>
       {!historyRows.length ? <p className="muted">Aucune invitation passée pour le moment.</p> : <div className="tableWrap"><table><thead><tr><th>Entreprise</th><th>Rôle</th><th>Statut</th><th>Reçue le</th><th>Réponse le</th></tr></thead><tbody>
         {historyRows.map((item:any)=><tr key={item.id}><td>{item.organization_name||"Entreprise"}</td><td>{item.role}</td><td>{item.status==="accepted"?"Acceptée":item.status==="declined"?"Refusée":item.status==="revoked"?"Retirée":"En attente"}</td><td>{new Date(item.invited_at).toLocaleDateString("fr-FR")}</td><td>{item.responded_at?new Date(item.responded_at).toLocaleDateString("fr-FR"):"—"}</td></tr>)}
       </tbody></table></div>}
     </section>
-    <section className="card section"><h2>Mon budget personnel</h2>
+    <section className="card section"><PersonalSpaceCardHeading title="Mon budget personnel" description="Gère tes finances personnelles en toute autonomie." icon="/images/personal-space/budget-personnel.svg"/>
       <p>Un espace financier personnel, distinct des budgets et de la comptabilité de tes entreprises.</p>
       <p className="muted">Revenus, dépenses, catégories, soldes, objectifs d’épargne et rapports mensuels.</p>
       <Link className="button primary" href="/budget-personnel">Ouvrir mon budget personnel</Link>
