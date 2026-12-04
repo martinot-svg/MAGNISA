@@ -83,7 +83,7 @@ export default async function MyMagnisaProfile() {
           <p>Identité permanente sur toutes tes entreprises. Ton numéro public ne dévoile pas ton lieu ni ton ordre d'inscription.</p>
         </div>
       </div>
-      <div className="section grid2">
+      <div className="section grid2" id="parametres-personnels">
         <section className="card">
           <p className="eyebrow">Mon identité</p>
           <h2>{profile.full_name || "Profil à compléter"}</h2>
