@@ -3,8 +3,7 @@ import { describe, expect, it } from "vitest";
 
 describe("Personal space card navigation", () => {
   const page = readFileSync("src/app/espace-personnel/page.tsx", "utf8");
-  const profile = readFileSync("src/app/(app)/mon-profil/page.tsx", "utf8");
-  const navigation = readFileSync("src/components/personal-space-navigation.tsx", "utf8");
+    const navigation = readFileSync("src/components/personal-space-navigation.tsx", "utf8");
   const styles = readFileSync("src/components/personal-space-navigation.module.css", "utf8");
 
   it("exposes exactly seven direct navigation cards", () => {
@@ -22,7 +21,8 @@ describe("Personal space card navigation", () => {
     expect(page).toContain('id="mes-entreprises"');
     expect(page).toContain('id="invitations"');
     expect(page).toContain('id="historique-invitations"');
-    expect(profile).toContain('id="parametres-personnels"');
+    expect(page).toContain('id="parametres-personnels"');
+    expect(page).toContain("Aucun réglage personnel de session ou de notification distinct");
   });
 
   it("keeps the required responsive grid and semantic theme tokens", () => {
