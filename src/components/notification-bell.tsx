@@ -20,10 +20,10 @@ type NotificationRow = {
 };
 
 const priorityColor: Record<string, string> = {
-  info: "#64748b",
-  attention: "#d97706",
-  urgent: "#ea580c",
-  critical: "#dc2626",
+  info: "var(--mg-status-info-fg)",
+  attention: "var(--mg-status-warning-fg)",
+  urgent: "var(--mg-status-warning-solid)",
+  critical: "var(--mg-status-danger-fg)",
 };
 
 export function NotificationBell({ userId, organizationId, initialUnread = 0 }: {
@@ -160,29 +160,29 @@ export function NotificationBell({ userId, organizationId, initialUnread = 0 }: 
     <div style={{ position: "relative" }}>
       <button type="button" aria-label="Ouvrir les notifications" aria-expanded={open}
         onClick={() => { setOpen((v) => !v); if (!open) void refresh().catch(() => setError("Impossible de charger les notifications. Réessaie.")); }}
-        style={{ position: "relative", width: 42, height: 42, border: "1px solid var(--border, #e2e8f0)", borderRadius: 12, background: "var(--card, #fff)", color: "inherit", display: "grid", placeItems: "center", cursor: "pointer" }}>
+        style={{ position: "relative", width: 42, height: 42, border: "1px solid var(--border, #e2e8f0)", borderRadius: 12, background: "var(--mg-bg-surface)", color: "inherit", display: "grid", placeItems: "center", cursor: "pointer" }}>
         <Bell size={19} />
-        {unread > 0 && <span style={{ position: "absolute", top: -5, right: -5, minWidth: 18, height: 18, padding: "0 4px", borderRadius: 20, background: "#dc2626", color: "#fff", fontSize: 10, fontWeight: 700, display: "grid", placeItems: "center" }}>{unread > 99 ? "99+" : unread}</span>}
+        {unread > 0 && <span style={{ position: "absolute", top: -5, right: -5, minWidth: 18, height: 18, padding: "0 4px", borderRadius: 20, background: "var(--mg-status-danger-solid)", color: "var(--mg-action-primary-text)", fontSize: 10, fontWeight: 700, display: "grid", placeItems: "center" }}>{unread > 99 ? "99+" : unread}</span>}
       </button>
-      {open && <div role="dialog" aria-label="Notifications récentes" style={{ position: "absolute", zIndex: 80, right: 0, top: 50, width: "min(380px, calc(100vw - 28px))", background: "var(--card, #fff)", border: "1px solid var(--border, #e2e8f0)", borderRadius: 16, boxShadow: "0 18px 48px rgba(15,23,42,.16)", overflow: "hidden", color: "var(--foreground, #0f172a)" }}>
+      {open && <div role="dialog" aria-label="Notifications récentes" style={{ position: "absolute", zIndex: 80, right: 0, top: 50, width: "min(380px, calc(100vw - 28px))", background: "var(--mg-bg-surface)", border: "1px solid var(--border, #e2e8f0)", borderRadius: 16, boxShadow: "0 18px 48px rgba(15,23,42,.16)", overflow: "hidden", color: "var(--mg-text-primary)" }}>
         <div style={{ padding: "14px 16px", display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid var(--border, #e2e8f0)" }}>
           <strong style={{ fontSize: 14 }}>Notifications {unread > 0 ? `(${unread})` : ""}</strong>
-          <button type="button" disabled={loading || unread === 0} onClick={() => void markAllRead()} style={{ border: 0, background: "transparent", color: "var(--primary, #2563eb)", fontSize: 12, cursor: "pointer" }}>Tout lire</button>
+          <button type="button" disabled={loading || unread === 0} onClick={() => void markAllRead()} style={{ border: 0, background: "transparent", color: "var(--mg-action-primary-bg)", fontSize: 12, cursor: "pointer" }}>Tout lire</button>
         </div>
         {error && <p role="alert" className="error" style={{ margin: 0, padding: "8px 16px" }}>{error}</p>}
         <div style={{ maxHeight: 390, overflowY: "auto" }}>
-          {items.length === 0 ? <div style={{ padding: 28, textAlign: "center", color: "#64748b", fontSize: 13 }}>Aucune notification pour le moment.</div> :
-            items.map((item) => <button type="button" key={item.id} onClick={() => void openNotification(item)} style={{ display: "block", width: "100%", textAlign: "left", padding: "13px 16px", border: 0, borderBottom: "1px solid var(--border, #e2e8f0)", background: item.read_at ? "transparent" : "rgba(37,99,235,.045)", cursor: "pointer", color: "inherit" }}>
+          {items.length === 0 ? <div style={{ padding: 28, textAlign: "center", color: "var(--mg-text-secondary)", fontSize: 13 }}>Aucune notification pour le moment.</div> :
+            items.map((item) => <button type="button" key={item.id} onClick={() => void openNotification(item)} style={{ display: "block", width: "100%", textAlign: "left", padding: "13px 16px", border: 0, borderBottom: "1px solid var(--border, #e2e8f0)", background: item.read_at ? "transparent" : "var(--mg-nav-item-active-bg)", cursor: "pointer", color: "inherit" }}>
               <span style={{ display: "flex", alignItems: "center", gap: 7 }}>
-                {!item.read_at && <span style={{ width: 7, height: 7, borderRadius: 20, background: "#2563eb" }} />}
+                {!item.read_at && <span style={{ width: 7, height: 7, borderRadius: 20, background: "var(--mg-action-primary-bg)" }} />}
                 <strong style={{ fontSize: 13, flex: 1 }}>{item.title}</strong>
                 <span style={{ width: 7, height: 7, borderRadius: 20, background: priorityColor[item.priority] }} />
               </span>
-              <span style={{ display: "block", fontSize: 12, color: "var(--muted-foreground, #64748b)", lineHeight: 1.45, marginTop: 5 }}>{item.body}</span>
-              <span style={{ display: "block", fontSize: 10, color: "#94a3b8", marginTop: 6 }}>{formatDateTimeDisplay(item.created_at)}</span>
+              <span style={{ display: "block", fontSize: 12, color: "var(--mg-text-secondary)", lineHeight: 1.45, marginTop: 5 }}>{item.body}</span>
+              <span style={{ display: "block", fontSize: 10, color: "var(--mg-text-muted)", marginTop: 6 }}>{formatDateTimeDisplay(item.created_at)}</span>
             </button>)}
         </div>
-        <Link href="/notifications" onClick={() => setOpen(false)} style={{ padding: 13, display: "flex", justifyContent: "center", gap: 7, color: "var(--primary, #2563eb)", textDecoration: "none", fontSize: 12, fontWeight: 650 }}>
+        <Link href="/notifications" onClick={() => setOpen(false)} style={{ padding: 13, display: "flex", justifyContent: "center", gap: 7, color: "var(--mg-action-primary-bg)", textDecoration: "none", fontSize: 12, fontWeight: 650 }}>
           Voir toutes les notifications <ExternalLink size={13} />
         </Link>
       </div>}
