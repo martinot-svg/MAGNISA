@@ -56,7 +56,7 @@ try {
         documentWidth: document.documentElement.scrollWidth,
         viewportWidth: document.documentElement.clientWidth,
         shellWidth: shell?.getBoundingClientRect().width ?? 0,
-        navCount: nav?.querySelectorAll("a[href]").length ?? 0,
+        navCount: nav?.querySelectorAll(".mg-category-card").length ?? 0,
         navVisible: !!sidebar && sidebar.getBoundingClientRect().right > 0,
         navInert: sidebar?.inert,
         buttonVisible: !!document.querySelector(".mg-menu-trigger") && getComputedStyle(document.querySelector(".mg-menu-trigger")).display !== "none",
@@ -111,17 +111,10 @@ try {
     if(width < 1024) {
       assert(state.buttonVisible,`Bouton de menu invisible à ${width}px`);
       assert(state.navInert,"La sidebar masquée doit être inaccessible au clavier.");
-      await page.getByRole("button",{name:"Ouvrir le menu des modules"}).click();
-      await page.waitForFunction(() => {
-        const sidebar = document.querySelector(".mg-sidebar");
-        return sidebar && sidebar.getBoundingClientRect().left >= -1 && !sidebar.inert;
-      }, null, { timeout: 5000 });
-      const openState = await page.locator(".mg-sidebar").evaluate(el=>({
-        left:el.getBoundingClientRect().left,
-        visible:el.getBoundingClientRect().right>0,
-        inert:el.inert,
-      }));
-      assert(openState.visible && !openState.inert,`Menu mobile ne s'ouvre pas à ${width}px`);
+      await page.getByRole("button",{name:"Ouvrir le menu des catégories"}).click();
+      await page.locator(".mg-mobile-nav[role=dialog]").waitFor({state:"visible"});
+      const openState = await page.locator(".mg-mobile-nav").evaluate(el=>({visible:el.getBoundingClientRect().width>0}));
+      assert(openState.visible,"Menu mobile ne s'ouvre pas à "+width+"px");
       await page.keyboard.press("Escape");
       await page.waitForFunction(()=>document.querySelector(".mg-sidebar")?.inert === true);
     } else {
