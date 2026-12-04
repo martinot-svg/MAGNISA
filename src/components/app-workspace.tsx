@@ -52,7 +52,7 @@ export function AppWorkspace({ links, categories, notifications, signOut, leaveS
   const [search, setSearch] = useState("");
   const menuButton = useRef<HTMLButtonElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
-  const navigation = useRef<HTMLElement>(null);
+  const navigation = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const media = window.matchMedia("(max-width: 1023px)");
