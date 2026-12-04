@@ -109,6 +109,7 @@ describe("MAGNISA Design System", () => {
     const shellCss = read("src/app/magnisa-neumorphism.css");
     const globalCss = read("src/app/globals.css");
     const dashboardCss = globalCss.slice(globalCss.indexOf("/* MAGNISA dashboard and financial tracking"), globalCss.indexOf("/* Keep invalid form submissions"));
+    const notifications = read("src/components/notification-bell.tsx");
     expect(shell).toContain('<ThemeToggle />');
     expect(toggle).toContain('localStorage.getItem(STORAGE_KEY)');
     expect(toggle).toContain('localStorage.setItem(STORAGE_KEY, next)');
@@ -116,6 +117,10 @@ describe("MAGNISA Design System", () => {
     expect(themeCss).toContain(':root[data-theme="dark"] .mg-app');
     expect(themeCss).toContain("var(--mg-bg-canvas)");
     expect(themeCss).toContain("var(--mg-text-primary)");
+    expect(themeCss).toContain(":root[data-theme=\"dark\"] .magnisa-modal-panel");
+    expect(notifications).toContain("var(--mg-status-danger-solid)");
+    expect(notifications).toContain("var(--mg-status-warning-fg)");
+    expect(notifications).not.toMatch(/#[0-9a-fA-F]{3,8}/);
     expect(themeCss).not.toMatch(/#[0-9a-fA-F]{3,8}/);
     expect(designCss).not.toMatch(/#[0-9a-fA-F]{3,8}/);
     expect(shellCss).not.toMatch(/#[0-9a-fA-F]{3,8}/);
