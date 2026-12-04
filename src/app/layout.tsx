@@ -1,5 +1,6 @@
 import type {Metadata, Viewport} from "next";
 import {Inter} from "next/font/google";
+import Script from "next/script";
 import "./magnisa.tokens.css";
 import "./globals.css";
 import "./magnisa-ds.css";
@@ -17,5 +18,5 @@ export const viewport:Viewport={width:"device-width",initialScale:1,viewportFit:
 const themeBootstrap = `(function(){try{var key="magnisa-theme";var mode=localStorage.getItem(key);var root=document.documentElement;if(mode==="light"||mode==="dark"){root.dataset.theme=mode;root.style.colorScheme=mode;}else{root.removeAttribute("data-theme");root.style.colorScheme=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}}catch(_){}})();`;
 
 export default function RootLayout({children}:{children:React.ReactNode}){
-  return <html lang="fr" className={inter.variable} suppressHydrationWarning><head><script dangerouslySetInnerHTML={{__html:themeBootstrap}} /></head><body><FormValidityGuard /><MotionReveal />{children}</body></html>;
+  return <html lang="fr" className={inter.variable} suppressHydrationWarning><body><Script id="magnisa-theme-bootstrap" strategy="beforeInteractive">{themeBootstrap}</Script><FormValidityGuard /><MotionReveal />{children}</body></html>;
 }
