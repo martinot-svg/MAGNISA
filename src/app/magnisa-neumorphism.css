@@ -10,7 +10,7 @@
  --mg-inset:var(--mg-shadow-sm);
 }
 html body .appShell.mg-app{grid-template-columns:264px minmax(0,1fr);gap:0;align-items:stretch;background:var(--mg-background);color:var(--mg-text);min-width:0;min-height:100dvh}
-html body .mg-app>.mg-sidebar{display:flex;flex-direction:column;position:sticky;top:0;height:100dvh;min-height:0;width:100%;min-width:0;padding:14px 12px;background:var(--mg-bg-canvas);color:var(--mg-heading);border-right:1px solid var(--mg-border-default);box-shadow:7px 0 22px rgba(42,57,96,.06);overflow:hidden;z-index:60}
+html body .mg-app>.mg-sidebar{display:flex;flex-direction:column;position:sticky;top:0;height:100dvh;min-height:0;width:100%;min-width:0;padding:14px 12px;background:var(--mg-bg-canvas);color:var(--mg-heading);border-right:1px solid var(--mg-border-default);box-shadow:7px 0 22px color-mix(in srgb, var(--mg-nav-bg) 6%, transparent);overflow:hidden;z-index:60}
 .mg-app .mg-brand-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 5px 16px}
 .mg-app .mg-brand-row>a{min-width:0;overflow:hidden}
 .mg-app .brandWords strong{color:var(--mg-heading)}.mg-app .brandWords small{color:var(--mg-muted)}
@@ -22,11 +22,11 @@ html body .mg-app .mg-sidebar nav{display:block;flex:1;min-height:0;overflow-x:h
 html body .mg-app .mg-sidebar nav .mg-nav-link{display:flex;align-items:center;gap:10px;min-height:44px;padding:10px 11px;color:var(--mg-nav-item-fg);background:transparent;border-radius:12px;border:1px solid transparent;white-space:normal;font-size:13px;font-weight:650;line-height:1.3;transition:background .18s,box-shadow .18s}
 .mg-app .mg-nav-link>svg{flex-shrink:0}.mg-app .mg-nav-label{flex:1;min-width:0}
 html body .mg-app .mg-sidebar nav .mg-nav-link:hover{background:var(--mg-bg-surface);box-shadow:var(--mg-soft);color:var(--mg-heading)}
-html body .mg-app .mg-sidebar nav .mg-nav-link[aria-current="page"]{color:var(--mg-bg-surface);background:var(--mg-active);box-shadow:0 7px 17px rgba(40,58,186,.22)}
+html body .mg-app .mg-sidebar nav .mg-nav-link[aria-current="page"]{color:var(--mg-bg-surface);background:var(--mg-active);box-shadow:0 7px 17px color-mix(in srgb, var(--mg-action-primary-hover) 22%, transparent)}
 .mg-app .mg-sidebar-footer{flex-shrink:0;border-top:1px solid var(--mg-border-default);padding:12px 4px 1px}
 .mg-app .mg-sidebar-footer .button.ghost{width:100%;min-height:44px;color:var(--mg-text-primary);background:var(--mg-bg-surface);border:1px solid var(--mg-border-default);box-shadow:var(--mg-soft)}
 html body .mg-app>.mg-main{min-width:0;width:100%;max-width:none;padding:0}
-.mg-app .mg-topbar{position:sticky;top:0;z-index:40;min-height:72px;padding:12px clamp(16px,2.5vw,32px);display:flex;align-items:center;justify-content:space-between;gap:16px;background:rgba(248,250,254,.96);backdrop-filter:blur(14px);border-bottom:1px solid var(--mg-border-default)}
+.mg-app .mg-topbar{position:sticky;top:0;z-index:40;min-height:72px;padding:12px clamp(16px,2.5vw,32px);display:flex;align-items:center;justify-content:space-between;gap:16px;background:color-mix(in srgb, var(--mg-bg-surface-subtle) 96%, transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--mg-border-default)}
 .mg-app .mg-topbar-left,.mg-app .mg-topbar-right{display:flex;align-items:center;gap:13px;min-width:0}
 .mg-app .mg-topbar-title{display:grid;gap:2px;line-height:1.2}
 .mg-app .mg-topbar-title small{font-size:10px;color:var(--mg-text-link);letter-spacing:.15em;font-weight:800}
@@ -42,7 +42,7 @@ html body .mg-app .card,html body .mg-app .featurePanel{background:var(--mg-bg-s
 .mg-app .metric,.mg-app .magnisa-kpi-value{color:var(--mg-heading);font-variant-numeric:tabular-nums}
 .mg-app .button{min-height:44px;border-radius:12px;box-shadow:var(--mg-soft);transition:box-shadow .2s,transform .2s}
 .mg-app .button:active:not(:disabled){transform:translateY(1px);box-shadow:var(--mg-inset)}
-html body .mg-app .button.primary{color:var(--mg-bg-surface);background:var(--mg-action-primary-bg);border-color:var(--mg-action-primary-bg);box-shadow:0 6px 15px rgba(0,88,241,.18)}
+html body .mg-app .button.primary{color:var(--mg-bg-surface);background:var(--mg-action-primary-bg);border-color:var(--mg-action-primary-bg);box-shadow:0 6px 15px color-mix(in srgb, var(--mg-action-primary-bg) 18%, transparent)}
 html body .mg-app .pageHead .button.primary{background:var(--mg-active);border-color:transparent}
 .mg-app .field input:not([type=checkbox]):not([type=radio]),.mg-app .field select,.mg-app .field textarea{min-width:0;background:var(--mg-bg-surface-subtle);border:1px solid var(--mg-border-strong);border-radius:12px;box-shadow:var(--mg-inset);color:var(--mg-text)}
 .mg-app :is(a,button,input,select,textarea,[tabindex]):focus-visible{outline:3px solid var(--mg-action-primary-bg);outline-offset:3px}
@@ -63,13 +63,13 @@ html body .appShell.mg-app.mg-collapsed{grid-template-columns:80px minmax(0,1fr)
 html body .mg-app.mg-collapsed .mg-nav-link{justify-content:center;padding:10px}
 .mg-app.mg-collapsed .mg-sidebar-footer .button{font-size:0}
 .mg-app.mg-collapsed .mg-sidebar-footer .button:before{content:"↪";font-size:19px}
-.magnisa-modal-backdrop{background:rgba(12,26,75,.46)!important;backdrop-filter:blur(7px)!important}
-.magnisa-modal-panel{border:1px solid var(--mg-border-default)!important;border-radius:20px!important;box-shadow:0 25px 75px rgba(17,32,81,.22)!important}
+.magnisa-modal-backdrop{background:color-mix(in srgb, var(--mg-nav-bg) 46%, transparent)!important;backdrop-filter:blur(7px)!important}
+.magnisa-modal-panel{border:1px solid var(--mg-border-default)!important;border-radius:20px!important;box-shadow:0 25px 75px color-mix(in srgb, var(--mg-nav-bg) 22%, transparent)!important}
 @media(max-width:1023px){
  html body .appShell.mg-app,html body .appShell.mg-app.mg-collapsed{grid-template-columns:minmax(0,1fr)}
- html body .mg-app>.mg-sidebar{position:fixed;top:0;bottom:0;left:0;z-index:120;height:100dvh;width:min(320px,calc(100vw - 44px));transform:translateX(-105%);transition:transform .24s cubic-bezier(.22,1,.36,1);box-shadow:18px 0 50px rgba(14,27,75,.2)}
+ html body .mg-app>.mg-sidebar{position:fixed;top:0;bottom:0;left:0;z-index:120;height:100dvh;width:min(320px,calc(100vw - 44px));transform:translateX(-105%);transition:transform .24s cubic-bezier(.22,1,.36,1);box-shadow:18px 0 50px color-mix(in srgb, var(--mg-nav-bg) 20%, transparent)}
  html body .mg-app.mg-drawer-open>.mg-sidebar{transform:translateX(0)}
- .mg-app .mg-backdrop{display:block;position:fixed;inset:0;width:100vw;height:100dvh;z-index:115;border:0;background:rgba(12,26,75,.44)}
+ .mg-app .mg-backdrop{display:block;position:fixed;inset:0;width:100vw;height:100dvh;z-index:115;border:0;background:color-mix(in srgb, var(--mg-nav-bg) 44%, transparent)}
  .mg-app .mg-menu-trigger,.mg-app .mg-drawer-close{display:inline-grid}
  .mg-app .mg-collapse-trigger{display:none}
  .mg-app .grid4{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -201,7 +201,7 @@ html body .mg-app .mg-sidebar nav .mg-nav-sublink[aria-current="page"]{
 .mg-app .mg-cascade-shell{position:relative;z-index:50}
 .mg-app .mg-cascade-desktop{position:fixed;z-index:100;top:72px;bottom:0;left:264px;display:flex;align-items:stretch;gap:0;max-width:calc(100vw - 264px);overflow-x:auto;overscroll-behavior-x:contain;pointer-events:none}
 .mg-app.mg-collapsed .mg-cascade-desktop{left:80px;max-width:calc(100vw - 80px)}
-.mg-app .mg-cascade-panel{display:flex;flex-direction:column;gap:12px;width:310px;min-width:270px;max-width: min(310px,32vw);padding:18px 14px;background:var(--mg-bg-surface-subtle);border-right:1px solid var(--mg-border-default);box-shadow:12px 0 28px rgba(24,44,84,.09);overflow:auto;pointer-events:auto;animation:mg-cascade-in .18s ease-out}
+.mg-app .mg-cascade-panel{display:flex;flex-direction:column;gap:12px;width:310px;min-width:270px;max-width: min(310px,32vw);padding:18px 14px;background:var(--mg-bg-surface-subtle);border-right:1px solid var(--mg-border-default);box-shadow:12px 0 28px color-mix(in srgb, var(--mg-nav-bg) 9%, transparent);overflow:auto;pointer-events:auto;animation:mg-cascade-in .18s ease-out}
 .mg-app .mg-cascade-categories{display:none}
 .mg-app .mg-cascade-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 4px 12px;border-bottom:1px solid var(--mg-border-default);color:var(--mg-text-primary);font-size:14px;font-weight:850}
 .mg-app .mg-cascade-heading small{color:var(--mg-text-secondary);font-size:11px;font-weight:650}
