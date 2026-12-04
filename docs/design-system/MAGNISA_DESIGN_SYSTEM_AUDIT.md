@@ -176,3 +176,10 @@ Une analyse textuelle des fichiers CSS du dépôt `main` a relevé les volumes s
 ### Qualification nécessaire avant migration
 Les feuilles `premium-v2.css`, `signature.css`, `landing-motion.css`, `magnibox.css` et le `globals.css` racine ne doivent pas être fusionnées ou supprimées sur la seule base de leur nom. Leur graphe d'import, leurs sélecteurs et les routes qui les utilisent doivent être établis. Les couleurs de charte documentaire et les visuels marketing ne doivent pas être confondus avec les couleurs de l'interface métier.
 
+
+
+## 11. Inventaire des routes livré
+
+Le fichier `docs/design-system/MAGNISA_ROUTE_INVENTORY.md` a été ajouté à la branche d'audit. Il répertorie les **93 routes Next.js** détectées sur `main` au commit de référence `c7d3990488dca13a17dc04851fc3ad304ee90e34`, dont 81 routes dans le groupe authentifié `(app)`.
+
+Cet inventaire sert de base à l'audit page par page. Il ne remplace pas la cartographie des composants, layouts, API routes et états conditionnels.
