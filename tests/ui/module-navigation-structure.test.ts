@@ -134,6 +134,7 @@ describe("MAGNISA categorized module navigation", () => {
     expect(appShell).toContain("filterVisibleSubmodules(submodules[feature.key] ?? [])");
     expect(workspace).toContain("mg-cascade-desktop");
     expect(workspace).toContain("mg-mobile-nav");
+    expect(appShell).toContain('categories={groupOrder.filter(group => group !== "Compte personnel")}');
     expect(workspace).toContain("selectedPath");
     expect(workspace).toContain("aria-current");
   });
