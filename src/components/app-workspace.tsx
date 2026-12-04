@@ -56,7 +56,7 @@ export function AppWorkspace({ links, categories, notifications, signOut, leaveS
 
   useEffect(() => {
     const media = window.matchMedia("(max-width: 1023px)");
-    const refresh = () => { setNarrow(media.matches); if (!media.matches) setOpen(false); };
+    const refresh = () => { setNarrow(media.matches); if (!media.matches) setOpen(false); else { setActiveCategory(null); setSelectedPath([]); } };
     refresh();
     setHydrated(true);
     media.addEventListener("change", refresh);
