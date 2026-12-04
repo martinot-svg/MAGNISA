@@ -60,7 +60,7 @@ export function PersonalSpaceNavigation() {
   }, [pathname]);
 
   return (
-    <nav className={styles.grid} aria-label="Navigation du compte personnel">
+    <nav id="menu-compte-personnel" className={styles.grid} aria-label="Navigation du compte personnel">
       {cards.map(card => {
         const active = selected === card.id;
         return (
