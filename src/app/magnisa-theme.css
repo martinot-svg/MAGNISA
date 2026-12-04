@@ -1,0 +1,273 @@
+/* MAGNISA — couche de thème applicatif.
+   Les couleurs proviennent exclusivement des tokens sémantiques canoniques. */
+
+.mg-app {
+  background: var(--mg-bg-canvas);
+  color: var(--mg-text-primary);
+  color-scheme: light;
+}
+.mg-app .mg-sidebar {
+  background: var(--mg-nav-bg);
+  color: var(--mg-nav-item-fg);
+  border-color: var(--mg-nav-border);
+}
+.mg-app .mg-topbar,
+.mg-app .mg-mobile-nav {
+  background: var(--mg-bg-surface);
+  color: var(--mg-text-primary);
+  border-color: var(--mg-border-default);
+}
+.mg-app .mg-topbar-title strong,
+.mg-app .mg-page-title,
+.mg-app .pageHead h1,
+.mg-app .section h2,
+.mg-app .card h2,
+.mg-app .card h3,
+.mg-app .metric,
+.mg-app .magnisa-kpi-value {
+  color: var(--mg-text-primary);
+}
+.mg-app .mg-topbar-title small,
+.mg-app .mg-sidebar-caption,
+.mg-app .mg-cascade-heading small,
+.mg-app .mg-content .muted,
+.mg-app .pageHead p {
+  color: var(--mg-text-secondary);
+}
+.mg-app .mg-icon-button {
+  color: var(--mg-nav-item-fg);
+  background: var(--mg-bg-surface);
+  border-color: var(--mg-border-default);
+  box-shadow: var(--mg-shadow-sm);
+}
+.mg-app .mg-icon-button:hover {
+  background: var(--mg-bg-surface-subtle);
+}
+.mg-app .mg-topbar-link {
+  color: var(--mg-text-link);
+  background: var(--mg-bg-surface);
+  border-color: var(--mg-border-default);
+}
+.mg-app .mg-category-card,
+.mg-app .mg-nav-card {
+  color: var(--mg-nav-item-fg);
+  background: var(--mg-bg-surface-subtle);
+  border-color: var(--mg-border-default);
+}
+.mg-app .mg-category-card:hover,
+.mg-app .mg-nav-card:hover {
+  color: var(--mg-text-primary);
+  background: var(--mg-nav-item-hover-bg);
+  border-color: var(--mg-border-strong);
+}
+.mg-app .mg-category-card.is-active,
+.mg-app .mg-nav-card.is-active {
+  color: var(--mg-nav-item-active-fg);
+  background: var(--mg-nav-item-active-bg);
+  border-color: var(--mg-border-focus);
+}
+.mg-app .mg-category-icon,
+.mg-app .mg-nav-card-icon,
+.mg-app .mg-category-count {
+  color: var(--mg-nav-item-fg);
+  background: var(--mg-bg-surface-raised);
+}
+.mg-app .mg-category-count,
+.mg-app .mg-nav-card-open {
+  color: var(--mg-text-secondary);
+}
+.mg-app .mg-cascade-panel {
+  color: var(--mg-text-primary);
+  background: var(--mg-bg-surface-subtle);
+  border-color: var(--mg-border-default);
+}
+.mg-app .mg-cascade-heading {
+  color: var(--mg-text-primary);
+  border-color: var(--mg-border-default);
+}
+.mg-app .mg-mobile-back {
+  color: var(--mg-text-primary);
+  background: var(--mg-bg-surface-subtle);
+}
+.mg-app .mg-mobile-search {
+  color: var(--mg-text-secondary);
+  background: var(--mg-bg-surface);
+  border-color: var(--mg-border-default);
+}
+.mg-app .mg-mobile-search input {
+  color: var(--mg-text-primary);
+}
+.mg-app .mg-nav-empty {
+  color: var(--mg-text-secondary);
+}
+.mg-app .card,
+.mg-app .featurePanel,
+.mg-app .empty,
+.mg-app .panel,
+.mg-app .modal,
+.mg-app [role="dialog"] {
+  color: var(--mg-text-primary);
+  background-color: var(--mg-bg-surface);
+  border-color: var(--mg-border-default);
+}
+.mg-app .field :is(input, select, textarea),
+.mg-app :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]) {
+  color: var(--mg-text-primary);
+  background-color: var(--mg-bg-surface);
+  border-color: var(--mg-border-strong);
+}
+.mg-app :is(input, textarea)::placeholder {
+  color: var(--mg-text-placeholder);
+}
+.mg-app .tableWrap {
+  background: var(--mg-bg-surface);
+  border-color: var(--mg-border-default);
+}
+.mg-app table th {
+  color: var(--mg-text-secondary);
+  background: var(--mg-bg-surface-subtle);
+  border-color: var(--mg-border-default);
+}
+.mg-app table td {
+  color: var(--mg-text-primary);
+  border-color: var(--mg-border-default);
+}
+.mg-app tbody tr:hover {
+  background: var(--mg-nav-item-hover-bg);
+}
+.mg-app .button.primary {
+  color: var(--mg-action-primary-text);
+  background: var(--mg-action-primary-bg);
+  border-color: var(--mg-action-primary-bg);
+}
+.mg-app .button.primary:hover {
+  background: var(--mg-action-primary-hover);
+  border-color: var(--mg-action-primary-hover);
+}
+.mg-app .button:not(.primary) {
+  color: var(--mg-text-primary);
+  border-color: var(--mg-border-default);
+}
+.mg-app :is(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline-color: var(--mg-border-focus);
+}
+
+:root[data-theme="dark"] .mg-app {
+  color-scheme: dark;
+  background: var(--mg-bg-canvas);
+  color: var(--mg-text-primary);
+}
+:root[data-theme="dark"] .mg-app .mg-sidebar,
+:root[data-theme="dark"] .mg-app .mg-mobile-nav {
+  background: var(--mg-nav-bg);
+  color: var(--mg-nav-item-fg);
+  border-color: var(--mg-nav-border);
+  box-shadow: var(--mg-shadow-lg);
+}
+:root[data-theme="dark"] .mg-app .mg-topbar {
+  background: var(--mg-bg-surface);
+  border-color: var(--mg-border-default);
+}
+:root[data-theme="dark"] .mg-app .mg-content {
+  background: var(--mg-bg-canvas);
+}
+:root[data-theme="dark"] .mg-app .card,
+:root[data-theme="dark"] .mg-app .featurePanel,
+:root[data-theme="dark"] .mg-app .empty,
+:root[data-theme="dark"] .mg-app .panel,
+:root[data-theme="dark"] .mg-app [role="dialog"] {
+  background: var(--mg-bg-surface);
+  color: var(--mg-text-primary);
+  border-color: var(--mg-border-default);
+  box-shadow: var(--mg-shadow-md);
+}
+:root[data-theme="dark"] .mg-app .mg-cascade-panel {
+  background: var(--mg-bg-surface-subtle);
+  border-color: var(--mg-border-default);
+}
+:root[data-theme="dark"] .mg-app .mg-category-card,
+:root[data-theme="dark"] .mg-app .mg-nav-card {
+  background: var(--mg-bg-surface);
+  color: var(--mg-nav-item-fg);
+  border-color: var(--mg-border-default);
+}
+:root[data-theme="dark"] .mg-app .mg-category-card:hover,
+:root[data-theme="dark"] .mg-app .mg-nav-card:hover {
+  background: var(--mg-nav-item-hover-bg);
+  border-color: var(--mg-border-strong);
+}
+:root[data-theme="dark"] .mg-app .mg-category-card.is-active,
+:root[data-theme="dark"] .mg-app .mg-nav-card.is-active {
+  background: var(--mg-nav-item-active-bg);
+  color: var(--mg-nav-item-active-fg);
+  border-color: var(--mg-border-focus);
+}
+:root[data-theme="dark"] .mg-app .mg-category-icon,
+:root[data-theme="dark"] .mg-app .mg-nav-card-icon,
+:root[data-theme="dark"] .mg-app .mg-category-count {
+  background: var(--mg-bg-surface-raised);
+  color: var(--mg-text-secondary);
+}
+:root[data-theme="dark"] .mg-app .mg-mobile-search {
+  background: var(--mg-bg-surface);
+  border-color: var(--mg-border-default);
+}
+:root[data-theme="dark"] .mg-app .mg-mobile-search input {
+  background: transparent !important;
+  color: var(--mg-text-primary);
+}
+:root[data-theme="dark"] .mg-app .field :is(input, select, textarea),
+:root[data-theme="dark"] .mg-app :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]) {
+  background: var(--mg-bg-surface-subtle);
+  color: var(--mg-text-primary);
+  border-color: var(--mg-border-strong);
+  box-shadow: none;
+}
+:root[data-theme="dark"] .mg-app .tableWrap {
+  background: var(--mg-bg-surface);
+  border-color: var(--mg-border-default);
+}
+:root[data-theme="dark"] .mg-app table th {
+  background: var(--mg-bg-surface-subtle);
+  color: var(--mg-text-secondary);
+  border-color: var(--mg-border-default);
+}
+:root[data-theme="dark"] .mg-app table td {
+  color: var(--mg-text-primary);
+  border-color: var(--mg-border-default);
+}
+:root[data-theme="dark"] .mg-app tbody tr:hover {
+  background: var(--mg-nav-item-hover-bg);
+}
+:root[data-theme="dark"] .mg-app .button.primary {
+  background: var(--mg-action-primary-bg);
+  color: var(--mg-action-primary-text);
+  border-color: var(--mg-action-primary-bg);
+}
+:root[data-theme="dark"] .mg-app .button:not(.primary) {
+  color: var(--mg-text-primary);
+  background: var(--mg-bg-surface-subtle);
+  border-color: var(--mg-border-default);
+}
+:root[data-theme="dark"] .mg-app .badge {
+  color: var(--mg-text-secondary);
+  background: var(--mg-bg-surface-subtle);
+}
+:root[data-theme="dark"] .mg-app .badge.ok,
+:root[data-theme="dark"] .mg-app .success {
+  color: var(--mg-status-success-fg);
+  background: var(--mg-status-success-bg);
+  border-color: var(--mg-status-success-bg);
+}
+:root[data-theme="dark"] .mg-app .badge.attention,
+:root[data-theme="dark"] .mg-app .badge.watch {
+  color: var(--mg-status-warning-fg);
+  background: var(--mg-status-warning-bg);
+  border-color: var(--mg-status-warning-bg);
+}
+:root[data-theme="dark"] .mg-app .badge.critical,
+:root[data-theme="dark"] .mg-app .error {
+  color: var(--mg-status-danger-fg);
+  background: var(--mg-status-danger-bg);
+  border-color: var(--mg-status-danger-bg);
+}
