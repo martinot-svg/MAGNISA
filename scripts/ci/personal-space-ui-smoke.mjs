@@ -50,13 +50,19 @@ try {
       cardCount:element.querySelectorAll(":scope > a").length,
       documentWidth:document.documentElement.scrollWidth,
       viewportWidth:document.documentElement.clientWidth,
-      heights:[...element.querySelectorAll(":scope > a")].map(card=>Math.round(card.getBoundingClientRect().height)),
+      cards:[...element.querySelectorAll(":scope > a")].map(card=>({top:Math.round(card.getBoundingClientRect().top),height:Math.round(card.getBoundingClientRect().height)})),
     }));
     const expectedColumns = width >= 1100 ? 3 : 2;
     assert(layout.columns===expectedColumns, "Grille incorrecte à "+width+"px : "+layout.columns+" colonnes.");
     assert(layout.cardCount===7, "Nombre de cartes incorrect à "+width+"px : "+layout.cardCount);
     assert(layout.documentWidth<=layout.viewportWidth+3, "Débordement horizontal du Compte personnel à "+width+"px.");
-    assert(new Set(layout.heights).size<=2, "Hauteurs de cartes incohérentes à "+width+"px.");
+    const rowHeights = new Map();
+    for (const card of layout.cards) {
+      const row = rowHeights.get(card.top) || [];
+      row.push(card.height);
+      rowHeights.set(card.top,row);
+    }
+    assert([...rowHeights.values()].every(row=>Math.max(...row)-Math.min(...row)<=1), "Cartes d'une même ligne de hauteurs incohérentes à "+width+"px.");
     await page.screenshot({path:resolve("test-results/personal-space/menu-"+width+".png"),fullPage:true});
 
     for (const route of routes) {
