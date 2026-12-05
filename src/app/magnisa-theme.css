@@ -152,127 +152,6 @@
   outline-color: var(--mg-border-focus);
 }
 
-:root[data-theme="dark"] .mg-app {
-  color-scheme: dark;
-  background: var(--mg-bg-canvas);
-  color: var(--mg-text-primary);
-}
-:root[data-theme="dark"] .mg-app .mg-sidebar,
-:root[data-theme="dark"] .mg-app .mg-mobile-nav {
-  background: var(--mg-nav-bg);
-  color: var(--mg-nav-item-fg);
-  border-color: var(--mg-nav-border);
-  box-shadow: var(--mg-shadow-lg);
-}
-:root[data-theme="dark"] .mg-app .mg-topbar {
-  background: var(--mg-bg-surface);
-  border-color: var(--mg-border-default);
-}
-:root[data-theme="dark"] .mg-app .mg-content {
-  background: var(--mg-bg-canvas);
-}
-:root[data-theme="dark"] .mg-app .card,
-:root[data-theme="dark"] .mg-app .featurePanel,
-:root[data-theme="dark"] .mg-app .empty,
-:root[data-theme="dark"] .mg-app .panel,
-:root[data-theme="dark"] .mg-app [role="dialog"] {
-  background: var(--mg-bg-surface);
-  color: var(--mg-text-primary);
-  border-color: var(--mg-border-default);
-  box-shadow: var(--mg-shadow-md);
-}
-:root[data-theme="dark"] .mg-app .mg-cascade-panel {
-  background: var(--mg-bg-surface-subtle);
-  border-color: var(--mg-border-default);
-}
-:root[data-theme="dark"] .mg-app .mg-category-card,
-:root[data-theme="dark"] .mg-app .mg-nav-card {
-  background: var(--mg-bg-surface);
-  color: var(--mg-nav-item-fg);
-  border-color: var(--mg-border-default);
-}
-:root[data-theme="dark"] .mg-app .mg-category-card:hover,
-:root[data-theme="dark"] .mg-app .mg-nav-card:hover {
-  background: var(--mg-nav-item-hover-bg);
-  border-color: var(--mg-border-strong);
-}
-:root[data-theme="dark"] .mg-app .mg-category-card.is-active,
-:root[data-theme="dark"] .mg-app .mg-nav-card.is-active {
-  background: var(--mg-nav-item-active-bg);
-  color: var(--mg-nav-item-active-fg);
-  border-color: var(--mg-border-focus);
-}
-:root[data-theme="dark"] .mg-app .mg-category-icon,
-:root[data-theme="dark"] .mg-app .mg-nav-card-icon,
-:root[data-theme="dark"] .mg-app .mg-category-count {
-  background: var(--mg-bg-surface-raised);
-  color: var(--mg-text-secondary);
-}
-:root[data-theme="dark"] .mg-app .mg-mobile-search {
-  background: var(--mg-bg-surface);
-  border-color: var(--mg-border-default);
-}
-:root[data-theme="dark"] .mg-app .mg-mobile-search input {
-  background: transparent !important;
-  color: var(--mg-text-primary);
-}
-:root[data-theme="dark"] .mg-app .field :is(input, select, textarea),
-:root[data-theme="dark"] .mg-app :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]) {
-  background: var(--mg-bg-surface-subtle);
-  color: var(--mg-text-primary);
-  border-color: var(--mg-border-strong);
-  box-shadow: none;
-}
-:root[data-theme="dark"] .mg-app .tableWrap {
-  background: var(--mg-bg-surface);
-  border-color: var(--mg-border-default);
-}
-:root[data-theme="dark"] .mg-app table th {
-  background: var(--mg-bg-surface-subtle);
-  color: var(--mg-text-secondary);
-  border-color: var(--mg-border-default);
-}
-:root[data-theme="dark"] .mg-app table td {
-  color: var(--mg-text-primary);
-  border-color: var(--mg-border-default);
-}
-:root[data-theme="dark"] .mg-app tbody tr:hover {
-  background: var(--mg-nav-item-hover-bg);
-}
-:root[data-theme="dark"] .mg-app .button.primary {
-  background: var(--mg-action-primary-bg);
-  color: var(--mg-action-primary-text);
-  border-color: var(--mg-action-primary-bg);
-}
-:root[data-theme="dark"] .mg-app .button:not(.primary) {
-  color: var(--mg-text-primary);
-  background: var(--mg-bg-surface-subtle);
-  border-color: var(--mg-border-default);
-}
-:root[data-theme="dark"] .mg-app .badge {
-  color: var(--mg-text-secondary);
-  background: var(--mg-bg-surface-subtle);
-}
-:root[data-theme="dark"] .mg-app .badge.ok,
-:root[data-theme="dark"] .mg-app .success {
-  color: var(--mg-status-success-fg);
-  background: var(--mg-status-success-bg);
-  border-color: var(--mg-status-success-bg);
-}
-:root[data-theme="dark"] .mg-app .badge.attention,
-:root[data-theme="dark"] .mg-app .badge.watch {
-  color: var(--mg-status-warning-fg);
-  background: var(--mg-status-warning-bg);
-  border-color: var(--mg-status-warning-bg);
-}
-:root[data-theme="dark"] .mg-app .badge.critical,
-:root[data-theme="dark"] .mg-app .error {
-  color: var(--mg-status-danger-fg);
-  background: var(--mg-status-danger-bg);
-  border-color: var(--mg-status-danger-bg);
-}
-
-
 /* Portals (ModalFrame) render under document.body, outside .mg-app. */
 .magnisa-modal-panel {
   color: var(--mg-text-primary) !important;
@@ -287,32 +166,6 @@
 .magnisa-modal-panel :is(label, small, .muted) {
   color: var(--mg-text-secondary);
 }
-:root[data-theme="dark"] .magnisa-modal-backdrop {
-  background: var(--mg-bg-overlay) !important;
-}
-:root[data-theme="dark"] .magnisa-modal-panel {
-  color: var(--mg-text-primary) !important;
-  background: var(--mg-bg-surface) !important;
-  border-color: var(--mg-border-default) !important;
-  box-shadow: var(--mg-shadow-popover) !important;
-}
-:root[data-theme="dark"] .magnisa-modal-panel :is(input, select, textarea) {
-  color: var(--mg-text-primary);
-  background: var(--mg-bg-surface-subtle);
-  border-color: var(--mg-border-strong);
-}
-:root[data-theme="dark"] .magnisa-modal-panel .error {
-  color: var(--mg-status-danger-fg);
-  background: var(--mg-status-danger-bg);
-  border-color: var(--mg-status-danger-bg);
-}
-:root[data-theme="dark"] .magnisa-modal-panel .success {
-  color: var(--mg-status-success-fg);
-  background: var(--mg-status-success-bg);
-  border-color: var(--mg-status-success-bg);
-}
-
-
 /* Functional status colors are semantic in both themes. */
 .mg-app .badge.ok,
 .mg-app .success {
@@ -336,24 +189,4 @@
   color: var(--mg-action-primary-text);
   background: var(--mg-status-danger-solid);
   border-color: var(--mg-status-danger-solid);
-}
-:root[data-theme="dark"] .mg-app .button.danger {
-  color: var(--mg-action-primary-text);
-  background: var(--mg-status-danger-solid);
-  border-color: var(--mg-status-danger-solid);
-}
-
-
-/* The upstream placeholder token is too dim in dark mode (3.71:1).
-   Reuse the semantic muted-text token to meet WCAG AA without adding a new color. */
-:root[data-theme="dark"] {
-  --mg-text-placeholder: var(--mg-text-muted);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) {
-    --mg-text-placeholder: var(--mg-text-muted);
-  }
-  :root:not([data-theme]) .mg-app {
-    color-scheme: dark;
-  }
 }

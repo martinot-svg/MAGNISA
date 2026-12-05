@@ -54,7 +54,7 @@ describe("MAGNISA Design System", () => {
     }
   });
 
-  it("provides semantic tokens for both light and dark themes", () => {
+  it("provides the canonical semantic tokens for the light theme", () => {
     const semantic = [
       "--mg-bg-canvas",
       "--mg-bg-surface",
@@ -72,12 +72,13 @@ describe("MAGNISA Design System", () => {
     for (const name of semantic) {
       expect(tokens).toContain(`${name}:`);
     }
-    expect(tokens).toContain('[data-theme="dark"]');
-    expect(tokens).toContain("@media (prefers-color-scheme: dark)");
+    expect(tokens).not.toContain('[data-theme="dark"]');
+    expect(tokens).not.toContain("@media (prefers-color-scheme: dark)");
+    expect(tokens).toContain("color-scheme: light;");
   });
 
-  it("keeps semantic text and primary-action contrast at WCAG AA in both token themes", () => {
-    for (const scope of [":root {", '[data-theme="dark"] {']) {
+  it("keeps semantic text and primary-action contrast at WCAG AA in the light theme", () => {
+    for (const scope of [":root {"]) {
       expect(contrast(
         scopedToken(scope, "--mg-text-primary"),
         scopedToken(scope, "--mg-bg-surface"),
@@ -122,8 +123,7 @@ describe("MAGNISA Design System", () => {
     expect(appCss).toContain("max-width:620px");
   });
 
-  it("provides a persisted theme switch in the authenticated workspace", () => {
-    const toggle = read("src/components/theme-toggle.tsx");
+  it("keeps the authenticated workspace on the single light theme", () => {
     const themeCss = read("src/app/magnisa-theme.css");
     const designCss = read("src/app/magnisa-ds.css");
     const shellCss = read("src/app/magnisa-neumorphism.css");
@@ -133,17 +133,11 @@ describe("MAGNISA Design System", () => {
     const modalFrame = read("src/components/modal-frame.tsx");
     const magniboxCss = read("src/app/(app)/orbit/magnibox/magnibox.css");
     const landingCss = read("src/app/premium-v2.css") + read("src/app/signature.css") + read("src/app/landing-motion.css");
-    expect(shell).toContain('<ThemeToggle />');
-    expect(toggle).toContain('localStorage.getItem(STORAGE_KEY)');
-    expect(toggle).toContain('localStorage.setItem(STORAGE_KEY, next)');
-    expect(toggle).toContain('root.dataset.theme = mode');
-    expect(themeCss).toContain(':root[data-theme="dark"] .mg-app');
-    expect(themeCss).toContain(":root:not([data-theme]) .mg-app");
-    expect(themeCss).toContain("color-scheme: dark;");
-    expect(themeCss).toContain("var(--mg-bg-canvas)");
+    expect(shell).not.toContain("ThemeToggle");
+    expect(themeCss).not.toMatch(/data-theme|prefers-color-scheme|color-scheme:\s*dark/);
+    expect(tokens).not.toMatch(/data-theme|prefers-color-scheme|color-scheme:\s*dark/);
+    expect(tokens).toContain("color-scheme: light;");
     expect(themeCss).toContain("var(--mg-text-primary)");
-    expect(themeCss).toContain("--mg-text-placeholder: var(--mg-text-muted);");
-    expect(themeCss).toContain(":root[data-theme=\"dark\"] .magnisa-modal-panel");
     expect(notifications).toContain("var(--mg-status-danger-solid)");
     expect(notifications).toContain("var(--mg-status-warning-fg)");
     expect(notifications).not.toMatch(/#[0-9a-fA-F]{3,8}|rgba?\(/);
