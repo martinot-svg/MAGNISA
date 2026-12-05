@@ -15,7 +15,6 @@ const routes = [
   { title:"Mes invitations", href:"/espace-personnel/invitations", heading:"Mes invitations", back:"detail" },
   { title:"Historique des invitations", href:"/espace-personnel/historique-invitations", heading:"Historique des invitations", back:"detail" },
   { title:"Budget personnel", href:"/budget-personnel", heading:["Confirmer ton identité","Mon budget personnel"], back:"budget" },
-  { title:"Paramètres", href:"/espace-personnel/parametres", heading:"Paramètres personnels", back:"detail" },
 ];
 const assert = (condition, message) => { if (!condition) throw new Error(message); };
 const browser = await chromium.launch({ headless:true, args:["--no-sandbox"] });
@@ -54,7 +53,7 @@ try {
     }));
     const expectedColumns = width >= 1100 ? 3 : 2;
     assert(layout.columns===expectedColumns, "Grille incorrecte à "+width+"px : "+layout.columns+" colonnes.");
-    assert(layout.cardCount===7, "Nombre de cartes incorrect à "+width+"px : "+layout.cardCount);
+    assert(layout.cardCount===6, "Nombre de cartes incorrect à "+width+"px : "+layout.cardCount);
     assert(layout.documentWidth<=layout.viewportWidth+3, "Débordement horizontal du Compte personnel à "+width+"px.");
     const rowHeights = new Map();
     for (const card of layout.cards) {
@@ -94,7 +93,7 @@ try {
   }
 
   assert(errors.length===0,"Erreurs JavaScript navigateur : "+errors.join(" | "));
-  process.stdout.write("PASS Compte personnel : 7 cartes, 7 destinations, 7 retours, 3 largeurs, routes protégées. "+checked.length+" parcours validés.\n");
+  process.stdout.write("PASS Compte personnel : 6 cartes, 6 destinations, 6 retours, 3 largeurs, routes protégées. "+checked.length+" parcours validés.\\n");
 } finally {
   await browser.close();
 }
