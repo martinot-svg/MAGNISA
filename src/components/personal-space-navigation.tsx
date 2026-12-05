@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import styles from "./personal-space-navigation.module.css";
 
-type IconName = "identity" | "companies" | "access" | "invitations" | "history" | "wallet" | "settings";
+type IconName = "identity" | "companies" | "access" | "invitations" | "history" | "wallet";
 
 const cards: Array<{ id: string; title: string; description: string; href: string; icon: IconName }> = [
   { id: "identity", title: "Mon identité", description: "Profil, coordonnées et informations du compte.", href: "/espace-personnel/identite", icon: "identity" },
@@ -13,7 +13,6 @@ const cards: Array<{ id: string; title: string; description: string; href: strin
   { id: "invitations", title: "Mes invitations", description: "Invitations reçues et réponses en attente.", href: "/espace-personnel/invitations", icon: "invitations" },
   { id: "history", title: "Historique des invitations", description: "Invitations précédentes, dates et statuts.", href: "/espace-personnel/historique-invitations", icon: "history" },
   { id: "wallet", title: "Budget personnel", description: "Soldes, revenus, dépenses et épargne.", href: "/budget-personnel", icon: "wallet" },
-  { id: "settings", title: "Paramètres", description: "Informations du compte et résidence.", href: "/espace-personnel/parametres", icon: "settings" },
 ];
 
 function CardIcon({ name, active }: { name: IconName; active: boolean }) {
@@ -32,7 +31,6 @@ function CardIcon({ name, active }: { name: IconName; active: boolean }) {
       {name === "invitations" && <path d="M3 5.5A2.5 2.5 0 0 1 5.5 3h13A2.5 2.5 0 0 1 21 5.5v13a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 18.5v-13Zm2 .3v.45l7 5.25 7-5.25V5.8c0-.44-.36-.8-.8-.8H5.8c-.44 0-.8.36-.8.8Zm14 2.95-6.4 4.8a1 1 0 0 1-1.2 0L5 8.75v9.75c0 .44.36.8.8.8h12.4c.44 0 .8-.36.8-.8V8.75Z" />}
       {name === "history" && <><path d="M12 3a9 9 0 1 1-8.4 5.78l1.86.74A7 7 0 1 0 12 5V2l4 3.5L12 9V6.98A7 7 0 0 0 12 7a5 5 0 1 0 5 5h2a7 7 0 1 1-7-7Z" /><path d="M11 8h2v4.1l2.7 1.62-1.03 1.72L11 13V8Z" /></>}
       {name === "wallet" && <image href="/images/personal-space/budget-personnel.svg" x="0" y="0" width="24" height="24" preserveAspectRatio="xMidYMid meet" />}
-      {name === "settings" && <><path d="m19.4 13.5 1.35 1.05-1.6 2.78-1.63-.66a7.8 7.8 0 0 1-1.42.82L15.85 19h-3.2l-.25-1.51a7.8 7.8 0 0 1-1.42-.82l-1.63.66-1.6-2.78 1.35-1.05a7.2 7.2 0 0 1 0-1.64L7.75 10.8l1.6-2.78 1.63.66a7.8 7.8 0 0 1 1.42-.82L12.65 6h3.2l.25 1.86a7.8 7.8 0 0 1 1.42.82l1.63-.66 1.6 2.78-1.35 1.06a7.2 7.2 0 0 1 0 1.64ZM14.25 15a2.32 2.32 0 1 0 0-4.64 2.32 2.32 0 0 0 0 4.64Z" /><path d="M5 4.5A1.5 1.5 0 1 1 2 4.5a1.5 1.5 0 0 1 3 0Z" /></>}
     </svg>
   );
 }
