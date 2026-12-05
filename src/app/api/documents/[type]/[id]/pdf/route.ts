@@ -20,9 +20,13 @@ export async function GET(
   const { supabase, organizationId } = ctx;
   const documentType = type as DocumentType;
   const printRequested = new URL(request.url).searchParams.get("print") === "1";
+  const documentActionAllowed = await canDocumentAction(
+    ctx,
+    printRequested ? "documents.print" : "documents.export",
+    documentType,
+  );
   const allowed =
-    (await canDocumentAction(ctx, "documents.export", documentType)) &&
-    (!printRequested || (await canDocumentAction(ctx, "documents.print", documentType))) &&
+    documentActionAllowed &&
     (await hasPermission(ctx, type === "quote" ? "sales.view" : "billing.view"));
   if (!allowed) return new NextResponse("Accès interdit.", { status: 403 });
 
