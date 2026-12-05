@@ -51,7 +51,7 @@ describe("MAGNISA personal workspace entry", () => {
     expect(navigation).toContain('href: "/espace-personnel/entreprises"');
     expect(navigation).toContain('href: "/espace-personnel/invitations"');
     expect(navigation).toContain('href: "/espace-personnel/historique-invitations"');
-    expect(navigation).toContain('href: "/espace-personnel/parametres"');
+    expect(navigation).not.toContain('href: "/espace-personnel/parametres"');\n    expect(navigation).not.toContain('title: "Paramètres"');
     expect(personal).toContain("<PersonalSpaceNavigation />");
     expect(personal).not.toContain("organization_invitation_history");
   });
