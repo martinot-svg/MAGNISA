@@ -3,6 +3,7 @@ import Link from "next/link";
 import { BrandMark } from "@/components/brand-mark";
 import { requireUser } from "@/lib/current-org";
 import { selectOrganizationAction } from "@/server/actions/organization";
+import { PendingSubmitButton } from "@/components/pending-submit-button";
 
 export default async function SelectOrganizationPage() {
   const { supabase, user } = await requireUser();
@@ -61,9 +62,9 @@ export default async function SelectOrganizationPage() {
             value={membership.organization_id}
           />
           <label>Mot de passe MAGNISA<input name="password" type="password" autoComplete="current-password" required /></label>
-          <button className="button primary" type="submit">
+          <PendingSubmitButton pendingLabel="Ouverture en cours…">
             {names.get(membership.organization_id) || "Organisation"}
-          </button>
+          </PendingSubmitButton>
         </form>
       ))}
     </main>
