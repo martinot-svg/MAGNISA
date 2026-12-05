@@ -1,7 +1,7 @@
 import { FormDialog } from "@/components/form-dialog";
 import { requirePermission } from "@/lib/permissions";
 import { getEmailTemplate, renderEmailTemplate } from "@/lib/magnibox/templates";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { requireOrganization } from "@/lib/current-org";
 import { money } from "@/lib/money";
 import { acceptQuote, addQuoteLine, duplicateQuoteAction } from "@/server/actions/core";
