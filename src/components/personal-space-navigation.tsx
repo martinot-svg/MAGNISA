@@ -17,19 +17,17 @@ const cards: Array<{ id: string; title: string; description: string; href: strin
 
 function CardIcon({ name }: { name: IconName }) {
   const gradientId = `personal-space-gradient-${name}`;
-  const surface = "var(--mg-bg-surface)";
+  const surface = "#ffffff";
   return (
     <svg className={styles.icon} viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
       <defs>
         <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="var(--mg-cyan-400)" />
-          <stop offset="35%" stopColor="var(--mg-blue-500)" />
-          <stop offset="55%" stopColor="var(--mg-indigo-500)" />
-          <stop offset="78%" stopColor="var(--mg-violet-500)" />
-          <stop offset="100%" stopColor="var(--mg-magenta-500)" />
+          <stop offset="0%" stopColor="#08d4ff" />
+          <stop offset="48%" stopColor="#0754e8" />
+          <stop offset="100%" stopColor="#d800f5" />
         </linearGradient>
       </defs>
-      <g fill={`url(#${gradientId})`} stroke={surface} strokeWidth="1.05" strokeLinejoin="round" strokeLinecap="round">
+      <g fill={`url(#${gradientId})`} stroke={surface} strokeWidth="0.72" strokeLinejoin="round" strokeLinecap="round">
         {name === "identity" && <>
           <circle cx="12" cy="7.2" r="4.1" />
           <path d="M3.3 20.8c.35-4.45 3.8-6.9 8.7-6.9s8.35 2.45 8.7 6.9c.03.42-.3.75-.72.75H4.02c-.42 0-.75-.33-.72-.75Z" />
@@ -45,7 +43,7 @@ function CardIcon({ name }: { name: IconName }) {
         </>}
         {name === "invitations" && <>
           <path d="M3 5.5A2.5 2.5 0 0 1 5.5 3h13A2.5 2.5 0 0 1 21 5.5v13a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 18.5v-13Z" />
-          <path d="m5 6.2 7 5.25 7-5.25M5 8.75v9.75c0 .44.36.8.8.8h12.4c.44 0 .8-.36.8-.8V8.75l-6.4 4.8a1 1 0 0 1-1.2 0L5 8.75Z" fill="none" stroke={surface} strokeWidth="1.35" />
+          <path d="m5 6.2 7 5.25 7-5.25M5 8.75v9.75c0 .44.36.8.8.8h12.4c.44 0 .8-.36.8-.8V8.75l-6.4 4.8a1 1 0 0 1-1.2 0L5 8.75Z" fill="none" stroke={surface} strokeWidth="0.72" />
         </>}
         {name === "history" && <>
           <path d="M12 3a9 9 0 1 1-8.4 5.78l1.86.74A7 7 0 1 0 12 5V2l4 3.5L12 9V6.98A7 7 0 0 0 12 7a5 5 0 1 0 5 5h2a7 7 0 1 1-7-7Z" />
