@@ -92,6 +92,16 @@ try {
     }
   }
 
+  // Profile editing must remain reachable for accounts with no active organization.
+  await page.goto(base+"/espace-personnel/identite",{waitUntil:"domcontentloaded"});
+  await page.getByRole("link",{name:"Modifier mon profil"}).click();
+  await page.waitForURL(url=>url.pathname==="/espace-personnel/identite/modifier",{timeout:20000});
+  await page.getByRole("heading",{name:"Modifier mon identité"}).waitFor();
+  await page.locator('input[name="full_name"]').waitFor();
+  await page.locator('input[name="username"]').waitFor();
+  await page.getByRole("link",{name:/Annuler et revenir à Mon identité/}).click();
+  await page.waitForURL(url=>url.pathname==="/espace-personnel/identite",{timeout:20000});
+
   assert(errors.length===0,"Erreurs JavaScript navigateur : "+errors.join(" | "));
   process.stdout.write("PASS Compte personnel : 6 cartes, 6 destinations, 6 retours, 3 largeurs, routes protégées. "+checked.length+" parcours validés.\n");
 } finally {

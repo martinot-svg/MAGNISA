@@ -13,7 +13,7 @@ export default async function PersonalIdentityPage() {
       <p>@{profile?.username || "à définir"} · {profile?.email || user.email || ""}</p>
       <p className="muted">ID MAGNISA : {profile?.public_id || "Attribution en cours"}</p>
       <p className="muted">Ton compte personnel est indépendant des données de chaque entreprise.</p>
-      <Link className="button" href="/choisir-organisation">Accéder à Mon profil</Link>
+      <Link className="button" href="/espace-personnel/identite/modifier">Modifier mon profil</Link>
     </section>
   </PersonalSpaceDetail>;
 }

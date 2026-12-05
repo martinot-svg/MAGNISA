@@ -17,40 +17,42 @@ const cards: Array<{ id: string; title: string; description: string; href: strin
 
 function CardIcon({ name }: { name: IconName }) {
   const gradientId = `personal-space-gradient-${name}`;
-  const surface = "#ffffff";
   return (
     <svg className={styles.icon} viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
       <defs>
         <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#08d4ff" />
-          <stop offset="48%" stopColor="#0754e8" />
-          <stop offset="100%" stopColor="#d800f5" />
+          <stop offset="0%" stopColor="var(--mg-logo-cyan)" />
+          <stop offset="35%" stopColor="var(--mg-logo-blue)" />
+          <stop offset="58%" stopColor="var(--mg-logo-indigo)" />
+          <stop offset="80%" stopColor="var(--mg-logo-violet)" />
+          <stop offset="100%" stopColor="var(--mg-logo-magenta)" />
         </linearGradient>
       </defs>
-      <g fill={`url(#${gradientId})`} stroke={surface} strokeWidth="0.72" strokeLinejoin="round" strokeLinecap="round">
+      <g fill={`url(#${gradientId})`}>
         {name === "identity" && <>
-          <circle cx="12" cy="7.2" r="4.1" />
-          <path d="M3.3 20.8c.35-4.45 3.8-6.9 8.7-6.9s8.35 2.45 8.7 6.9c.03.42-.3.75-.72.75H4.02c-.42 0-.75-.33-.72-.75Z" />
+          <path d="M12 2.5a4.35 4.35 0 1 0 0 8.7 4.35 4.35 0 0 0 0-8.7ZM4.1 20.9c.35-4.3 3.3-7.1 7.9-7.1s7.55 2.8 7.9 7.1c.05.65-.42 1.1-1.05 1.1H5.15c-.63 0-1.1-.45-1.05-1.1Z" />
         </>}
         {name === "companies" && <>
-          <path d="M4 21V5.4C4 4.63 4.63 4 5.4 4h8.2c.77 0 1.4.63 1.4 1.4V8h3.6c.77 0 1.4.63 1.4 1.4V21H4Z" />
-          <path d="M9 21v-3.5c0-.83.67-1.5 1.5-1.5h1c.83 0 1.5.67 1.5 1.5V21Z" fill={surface} stroke="none" />
-          <path d="M7 8h2v2H7zm0 4h2v2H7zm4-4h2v2h-2zm0 4h2v2h-2zm5 0h2v2h-2zm0 4h2v2h-2z" fill={surface} stroke="none" />
+          <path d="M4 21.5V4.4c0-.77.63-1.4 1.4-1.4h8.2c.77 0 1.4.63 1.4 1.4V8h3.6c.77 0 1.4.63 1.4 1.4v12.1H4Zm5.1 0v-3.7c0-.83.67-1.5 1.5-1.5h.8c.83 0 1.5.67 1.5 1.5v3.7H9.1Z" />
+          <path d="M7 6.2h2.2v2.2H7zm4 0h2.2v2.2H11zm-4 4h2.2v2.2H7zm4 0h2.2v2.2H11zm5 0h2.2v2.2H16zm0 4h2.2v2.2H16z" fill="var(--mg-bg-surface)" />
         </>}
         {name === "access" && <>
-          <path d="m12 2.2 8 2.8v5.7c0 5.1-3.2 8.8-8 11.1-4.8-2.3-8-6-8-11.1V5l8-2.8Z" />
-          <path d="m10.7 13.9-2-2 1.42-1.42 1.3 1.3 2.55-2.55 1.42 1.42-3.97 3.97a.5.5 0 0 1-.72 0Z" fill={surface} stroke="none" />
+          <path d="M12 2.1 21 5v5.45c0 5.35-3.55 9.35-9 11.45-5.45-2.1-9-6.1-9-11.45V5l9-2.9Zm0 2.2L5.2 6.45v4c0 4.25 2.65 7.55 6.8 9.35 4.15-1.8 6.8-5.1 6.8-9.35v-4L12 4.3Z" />
+          <path d="m10.45 14.9-2.6-2.6 1.55-1.55 1.05 1.05 4.15-4.15 1.55 1.55-5.7 5.7Z" fill="var(--mg-bg-surface)" />
         </>}
         {name === "invitations" && <>
-          <path d="M3 5.5A2.5 2.5 0 0 1 5.5 3h13A2.5 2.5 0 0 1 21 5.5v13a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 18.5v-13Z" />
-          <path d="m5 6.2 7 5.25 7-5.25M5 8.75v9.75c0 .44.36.8.8.8h12.4c.44 0 .8-.36.8-.8V8.75l-6.4 4.8a1 1 0 0 1-1.2 0L5 8.75Z" fill="none" stroke={surface} strokeWidth="0.72" />
+          <path d="M4.2 3.2h15.6c1.22 0 2.2.98 2.2 2.2v13.2c0 1.22-.98 2.2-2.2 2.2H4.2C2.98 20.8 2 19.82 2 18.6V5.4c0-1.22.98-2.2 2.2-2.2Zm0 2.2v.4l7.8 5.65 7.8-5.65v-.4H4.2Zm15.6 13.2V8.5l-7.15 5.18a1.1 1.1 0 0 1-1.3 0L4.2 8.5v10.1h15.6Z" />
         </>}
         {name === "history" && <>
-          <path d="M12 3a9 9 0 1 1-8.4 5.78l1.86.74A7 7 0 1 0 12 5V2l4 3.5L12 9V6.98A7 7 0 0 0 12 7a5 5 0 1 0 5 5h2a7 7 0 1 1-7-7Z" />
-          <path d="M11 8h2v4.1l2.7 1.62-1.03 1.72L11 13V8Z" fill={surface} stroke="none" />
+          <path d="M12 2.2a9.8 9.8 0 1 1-9.35 6.85H5a7.1 7.1 0 1 0 1.45-2.4L9 9.2H2V2.3l2.55 2.55A9.75 9.75 0 0 1 12 2.2Z" />
+          <path d="M10.8 6.6h2.4v5l3.1 1.85-1.25 2.05-4.25-2.55V6.6Z" fill="var(--mg-bg-surface)" />
+        </>}
+        {name === "wallet" && <>
+          <path d="M4.2 4.1h14.1c1.1 0 2 .9 2 2v1.2H6.1A3.1 3.1 0 0 0 3 10.4v8.1c0 1.1.9 2 2 2h14.1c1.1 0 2-.9 2-2v-1.2h.9v-2.2h-.9v-4.2h.9V8.7h-.9V6.1c0-2.1-1.7-3.8-3.8-3.8H4.2A2.2 2.2 0 0 0 2 4.5v1.8h2.2V4.1Z" />
+          <path d="M6.1 9.5h14.2v7.6H6.1a1.1 1.1 0 0 1-1.1-1.1v-5.4a1.1 1.1 0 0 1 1.1-1.1Z" />
+          <path d="M16.2 11.4a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 0 0 0-3.8Z" fill="var(--mg-bg-surface)" />
         </>}
       </g>
-      {name === "wallet" && <image href="/images/personal-space/budget-personnel.svg" x="0" y="0" width="24" height="24" preserveAspectRatio="xMidYMid meet" />}
     </svg>
   );
 }
