@@ -164,20 +164,20 @@ describe("Protection et livraison des exports documentaires", () => {
   it("refuse l'impression sans permission documents.print, même si l'export est autorisé", async () => {
     fixture.role = "cashier";
     fixture.permissionOverrides = {
-      "documents.export": true,
       "documents.print": false,
     };
     const response = await commercialPdf(new Request("https://magnisa.test/documents?print=1"), {
       params: Promise.resolve({ type: "quote", id: "quote-a" }),
     });
     expect(response.status).toBe(403);
-    expect(fixture.permissionChecks).toContain("documents.export");
     expect(fixture.permissionChecks).toContain("documents.print");
+    expect(fixture.permissionChecks).not.toContain("documents.export");
     expect(fixture.calls).not.toContain("quotes");
   });
 
-  it("sert l'aperçu PDF en mode inline après validation explicite de documents.print", async () => {
-    fixture.role = "accountant";
+  it("autorise l'impression avec documents.print sans accorder le téléchargement", async () => {
+    fixture.role = "cashier";
+    fixture.permissionOverrides = { "documents.print": true };
     fixture.documentData = {
       id: "quote-a", number: "DEV-PRINT-001", status: "draft",
       issue_date: "2026-12-05", valid_until: "2026-12-20",
@@ -189,6 +189,7 @@ describe("Protection et livraison des exports documentaires", () => {
     });
     expect(response.status).toBe(200);
     expect(fixture.permissionChecks).toContain("documents.print");
+    expect(fixture.permissionChecks).not.toContain("documents.export");
     expect(response.headers.get("content-type")).toBe("application/pdf");
     expect(response.headers.get("content-disposition")).toContain("inline");
   });
