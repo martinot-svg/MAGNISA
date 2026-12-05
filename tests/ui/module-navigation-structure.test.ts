@@ -174,6 +174,17 @@ describe("MAGNISA categorized module navigation", () => {
     expect(shell).toContain('key: "magnibox", label: "MAGNIBOX"');
   });
 
+  it("converts an accepted quote through the permission-checked server action", () => {
+    const detail = read("src/app/(app)/devis/[id]/page.tsx");
+    const actions = read("src/server/actions/commercial.ts");
+    expect(detail).toContain('import { cancelQuoteAction, quoteToOrderAction } from "@/server/actions/commercial"');
+    expect(detail).toContain('<form action={quoteToOrderAction}>');
+    expect(detail).toContain('name="quote_id" value={id}');
+    expect(detail).not.toContain('rpc("convert_quote_to_order"');
+    expect(actions).toContain('assertPermission(ctx, "orders.manage")');
+    expect(actions).toContain('rpc("convert_quote_to_order"');
+  });
+
   it("offers both inline PDF preview and a real attachment download", () => {
     const actions = read("src/components/document-actions.tsx");
     const route = read("src/app/api/documents/[type]/[id]/pdf/route.ts");
