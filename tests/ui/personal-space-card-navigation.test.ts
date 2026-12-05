@@ -69,7 +69,7 @@ describe("Personal space card navigation", () => {
     expect(navigation).toContain('stopColor="#08d4ff"');
     expect(navigation).toContain('stopColor="#0754e8"');
     expect(navigation).toContain('stopColor="#d800f5"');
-    expect(navigation).toContain('stroke="#ffffff"');
+    expect(navigation).toContain('const surface = "#ffffff"');
     expect(navigation).toContain('strokeWidth="0.72"');
     expect(navigation).toContain('href="/images/personal-space/budget-personnel.svg"');
     expect(styles).toContain("width: 28px");
