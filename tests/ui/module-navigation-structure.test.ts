@@ -180,8 +180,10 @@ describe("MAGNISA categorized module navigation", () => {
     expect(actions).toContain("Aperçu PDF");
     expect(actions).toContain("Télécharger PDF");
     expect(actions).toContain("?download=1");
-    expect(route).toContain('searchParams.get("download")==="1"');
-    expect(route).toContain('download?"attachment":"inline"');
+    expect(route).toContain('new URL(request.url).searchParams.get("download") === "1"');
+    expect(route).toContain('download ? "attachment" : "inline"');
+    expect(route).toContain('"Content-Type": "application/pdf"');
+    expect(route).toContain('"Cache-Control": "private, no-store"');
   });
 
   it("separates leaving an organization from signing out of MAGNISA", () => {
