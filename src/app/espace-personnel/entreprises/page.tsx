@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireUser } from "@/lib/current-org";
 import { selectOrganizationAction } from "@/server/actions/organization";
 import { PersonalSpaceDetail } from "@/components/personal-space-detail";
+import { PendingSubmitButton } from "@/components/pending-submit-button";
 
 export default async function PersonalCompaniesPage() {
   const { supabase, user } = await requireUser();
@@ -42,7 +43,7 @@ export default async function PersonalCompaniesPage() {
           <p><span className="badge">{company.role === "owner" ? "Accès propriétaire" : "Accès membre"}</span> <span className="badge">Rôle : {company.role}</span></p>
           <form action={selectOrganizationAction}><input type="hidden" name="organization_id" value={company.id} />
             <label>Mot de passe MAGNISA<input name="password" type="password" autoComplete="current-password" required /></label>
-            <button className="button primary" type="submit" style={{ width: "100%" }}>Ouvrir cette entreprise</button>
+            <PendingSubmitButton className="button primary" pendingLabel="Ouverture en cours…" style={{ width: "100%" }}>Ouvrir cette entreprise</PendingSubmitButton>
           </form>
         </article>)}
       </div>}
