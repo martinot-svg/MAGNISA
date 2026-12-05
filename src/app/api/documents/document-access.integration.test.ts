@@ -5,6 +5,7 @@ const fixture = vi.hoisted(() => ({
   organizationId: "org-a",
   calls: [] as string[],
   queryError: null as Error | null,
+  queryErrorTable: null as string | null,
   documentData: null as any,
   lineData: [] as any[],
 }));
@@ -18,7 +19,7 @@ vi.mock("@/lib/current-org", () => ({
       from: (table: string) => {
         fixture.calls.push(table);
         const result = () => {
-          if (fixture.queryError) return { data: null, error: fixture.queryError };
+          if (fixture.queryError && fixture.queryErrorTable === table) return { data: null, error: fixture.queryError };
           if (table === "invoices" || table === "quotes") return { data: fixture.documentData, error: null };
           if (table === "invoice_lines" || table === "quote_lines") return { data: fixture.lineData, error: null };
           if (table === "organizations") return { data: { name: "QA", currency: "MGA" }, error: null };
@@ -77,6 +78,7 @@ describe("Protection et livraison des exports documentaires", () => {
     fixture.role = "viewer";
     fixture.calls = [];
     fixture.queryError = null;
+    fixture.queryErrorTable = null;
     fixture.documentData = null;
     fixture.lineData = [];
   });
@@ -135,6 +137,7 @@ describe("Protection et livraison des exports documentaires", () => {
   it("renvoie une erreur serveur plutôt qu'un PDF incomplet si la lecture échoue", async () => {
     fixture.role = "accountant";
     fixture.queryError = new Error("database unavailable");
+    fixture.queryErrorTable = "invoices";
     const response = await commercialPdf(new Request("https://magnisa.test"), {
       params: Promise.resolve({ type: "invoice", id: "invoice-a" }),
     });
