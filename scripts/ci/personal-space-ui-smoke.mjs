@@ -93,7 +93,7 @@ try {
   }
 
   assert(errors.length===0,"Erreurs JavaScript navigateur : "+errors.join(" | "));
-  process.stdout.write("PASS Compte personnel : 6 cartes, 6 destinations, 6 retours, 3 largeurs, routes protégées. "+checked.length+" parcours validés.\\n");
+  process.stdout.write("PASS Compte personnel : 6 cartes, 6 destinations, 6 retours, 3 largeurs, routes protégées. "+checked.length+" parcours validés.\n");
 } finally {
   await browser.close();
 }
