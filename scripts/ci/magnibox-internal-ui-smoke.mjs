@@ -50,8 +50,8 @@ async function login(user) {
 
 async function openOrganizationSession(page,user,organizationName) {
   // Every member must explicitly open the protected tenant after login.
-  await page.goto(base+"/espace-personnel",{waitUntil:"domcontentloaded"});
-  await page.getByRole("heading",{name:"Mon espace MAGNISA",exact:true}).waitFor({timeout:20000});
+  await page.goto(base+"/espace-personnel/entreprises",{waitUntil:"domcontentloaded"});
+  await page.getByRole("heading",{name:"Mes entreprises",exact:true}).waitFor({timeout:20000});
   const companyCard=page.locator("main article").filter({
     has:page.getByRole("heading",{name:organizationName,exact:true})
   }).first();

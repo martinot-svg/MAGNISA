@@ -35,32 +35,41 @@ export function NotificationBell({ userId, organizationId, initialUnread = 0 }: 
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<NotificationRow[]>([]);
   const [unread, setUnread] = useState(initialUnread);
-  const [loading, setLoading] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [markAllPending, setMarkAllPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pendingIds, setPendingIds] = useState<Set<string>>(() => new Set());
 
   async function refresh() {
-    const supabase = supabaseBrowser();
-    const { data } = await supabase
-      .from("notifications")
-      .select("id,title,body,priority,category,action_url,read_at,created_at")
-      .eq("organization_id", organizationId)
-      .eq("recipient_user_id", userId)
-      .is("archived_at", null)
-      .order("created_at", { ascending: false })
-      .limit(8);
-    if (data === null) throw new Error("Impossible de charger les notifications.");
+    setRefreshing(true);
+    try {
+      const supabase = supabaseBrowser();
+      const { data } = await supabase
+        .from("notifications")
+        .select("id,title,body,priority,category,action_url,read_at,created_at")
+        .eq("organization_id", organizationId)
+        .eq("recipient_user_id", userId)
+        .is("archived_at", null)
+        .order("created_at", { ascending: false })
+        .limit(8);
+      if (data === null) throw new Error("Impossible de charger les notifications.");
 
-    setItems(data as NotificationRow[]);
-    const { count, error: countError } = await supabase
-      .from("notifications")
-      .select("id", { count: "exact", head: true })
-      .eq("organization_id", organizationId)
-      .eq("recipient_user_id", userId)
-      .is("archived_at", null)
-      .is("read_at", null);
-    if (countError) throw countError;
-    setUnread(count ?? 0);
-    setError(null);
+      setItems(data as NotificationRow[]);
+      const { count, error: countError } = await supabase
+        .from("notifications")
+        .select("id", { count: "exact", head: true })
+        .eq("organization_id", organizationId)
+        .eq("recipient_user_id", userId)
+        .is("archived_at", null)
+        .is("read_at", null);
+      if (countError) throw countError;
+      setUnread(count ?? 0);
+      setError(null);
+    } catch {
+      setError("Impossible de charger les notifications. Réessaie.");
+    } finally {
+      setRefreshing(false);
+    }
   }
 
   useEffect(() => {
@@ -119,6 +128,7 @@ export function NotificationBell({ userId, organizationId, initialUnread = 0 }: 
   }, [organizationId, userId]);
 
   async function markRead(id: string) {
+    setPendingIds((current) => new Set(current).add(id));
     try {
       const supabase = supabaseBrowser();
       const { error: updateError } = await supabase.from("notifications").update({ read_at: new Date().toISOString() })
@@ -127,6 +137,8 @@ export function NotificationBell({ userId, organizationId, initialUnread = 0 }: 
       await refresh();
     } catch {
       setError("Impossible de marquer cette notification comme lue. Réessaie.");
+    } finally {
+      setPendingIds((current) => { const next = new Set(current); next.delete(id); return next; });
     }
   }
 
@@ -138,7 +150,7 @@ export function NotificationBell({ userId, organizationId, initialUnread = 0 }: 
   }
 
   async function markAllRead() {
-    setLoading(true);
+    setMarkAllPending(true);
     try {
       const supabase = supabaseBrowser();
       const { error: updateError } = await supabase.from("notifications")
@@ -152,7 +164,7 @@ export function NotificationBell({ userId, organizationId, initialUnread = 0 }: 
     } catch {
       setError("Impossible de marquer toutes les notifications comme lues. Réessaie.");
     } finally {
-      setLoading(false);
+      setMarkAllPending(false);
     }
   }
 
@@ -167,15 +179,16 @@ export function NotificationBell({ userId, organizationId, initialUnread = 0 }: 
       {open && <div role="dialog" aria-label="Notifications récentes" style={{ position: "absolute", zIndex: 80, right: 0, top: 50, width: "min(380px, calc(100vw - 28px))", background: "var(--mg-bg-surface)", border: "1px solid var(--mg-border-default)", borderRadius: 16, boxShadow: "var(--mg-shadow-popover)", overflow: "hidden", color: "var(--mg-text-primary)" }}>
         <div style={{ padding: "14px 16px", display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid var(--mg-border-default)" }}>
           <strong style={{ fontSize: 14 }}>Notifications {unread > 0 ? `(${unread})` : ""}</strong>
-          <button type="button" disabled={loading || unread === 0} onClick={() => void markAllRead()} style={{ border: 0, background: "transparent", color: "var(--mg-action-primary-bg)", fontSize: 12, cursor: "pointer" }}>Tout lire</button>
+          <button type="button" disabled={markAllPending || unread === 0} aria-busy={markAllPending} onClick={() => void markAllRead()} style={{ border: 0, background: "transparent", color: "var(--mg-action-primary-bg)", fontSize: 12, cursor: markAllPending ? "wait" : "pointer" }}>{markAllPending ? "Mise à jour…" : "Tout lire"}</button>
         </div>
         {error && <p role="alert" className="error" style={{ margin: 0, padding: "8px 16px" }}>{error}</p>}
+        {refreshing && <p role="status" aria-live="polite" style={{ margin: 0, padding: "7px 16px", color: "var(--mg-text-secondary)", fontSize: 11 }}>Actualisation des notifications…</p>}
         <div style={{ maxHeight: 390, overflowY: "auto" }}>
           {items.length === 0 ? <div style={{ padding: 28, textAlign: "center", color: "var(--mg-text-secondary)", fontSize: 13 }}>Aucune notification pour le moment.</div> :
-            items.map((item) => <button type="button" key={item.id} onClick={() => void openNotification(item)} style={{ display: "block", width: "100%", textAlign: "left", padding: "13px 16px", border: 0, borderBottom: "1px solid var(--mg-border-default)", background: item.read_at ? "transparent" : "var(--mg-nav-item-active-bg)", cursor: "pointer", color: "inherit" }}>
+            items.map((item) => <button type="button" key={item.id} disabled={pendingIds.has(item.id)} aria-busy={pendingIds.has(item.id)} onClick={() => void openNotification(item)} style={{ display: "block", width: "100%", textAlign: "left", padding: "13px 16px", border: 0, borderBottom: "1px solid var(--mg-border-default)", background: item.read_at ? "transparent" : "var(--mg-nav-item-active-bg)", cursor: pendingIds.has(item.id) ? "wait" : "pointer", opacity: pendingIds.has(item.id) ? .65 : 1, color: "inherit" }}>
               <span style={{ display: "flex", alignItems: "center", gap: 7 }}>
                 {!item.read_at && <span style={{ width: 7, height: 7, borderRadius: 20, background: "var(--mg-action-primary-bg)" }} />}
-                <strong style={{ fontSize: 13, flex: 1 }}>{item.title}</strong>
+                <strong style={{ fontSize: 13, flex: 1 }}>{pendingIds.has(item.id) ? "Ouverture en cours…" : item.title}</strong>
                 <span style={{ width: 7, height: 7, borderRadius: 20, background: priorityColor[item.priority] }} />
               </span>
               <span style={{ display: "block", fontSize: 12, color: "var(--mg-text-secondary)", lineHeight: 1.45, marginTop: 5 }}>{item.body}</span>

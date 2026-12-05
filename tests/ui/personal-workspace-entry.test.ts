@@ -5,6 +5,11 @@ describe("MAGNISA personal workspace entry", () => {
   const auth = readFileSync("src/server/actions/auth.ts", "utf8");
   const currentOrg = readFileSync("src/lib/current-org.ts", "utf8");
   const personal = readFileSync("src/app/espace-personnel/page.tsx", "utf8");
+  const companiesPage = readFileSync("src/app/espace-personnel/entreprises/page.tsx", "utf8");
+  const invitationsPage = readFileSync("src/app/espace-personnel/invitations/page.tsx", "utf8");
+  const invitationHistoryPage = readFileSync("src/app/espace-personnel/historique-invitations/page.tsx", "utf8");
+  const personalSpaceAction = readFileSync("src/server/actions/personal-space.ts", "utf8");
+  const navigation = readFileSync("src/components/personal-space-navigation.tsx", "utf8");
   const chooser = readFileSync("src/app/choisir-organisation/page.tsx", "utf8");
   const appShell = readFileSync("src/components/app-shell.tsx", "utf8");
   const workspace = readFileSync("src/components/app-workspace.tsx", "utf8");
@@ -29,17 +34,26 @@ describe("MAGNISA personal workspace entry", () => {
   });
 
   it("renders company memberships as directly selectable cards", () => {
-    expect(personal).toContain('select("organization_id,role,status,created_at")');
-    expect(personal).toContain("Ouvrir cette entreprise");
+    expect(companiesPage).toContain('select("organization_id,role,status,created_at")');
+    expect(companiesPage).toContain("Ouvrir cette entreprise");
     expect(organizationAction).toContain("cookieStore.delete(PERSONAL_BUDGET_ACCESS_COOKIE)");
     expect(budgetActions).toContain('cookieStore.delete("magnisa_active_org")');
-    expect(personal).toContain('name="password" type="password"');
+    expect(companiesPage).toContain('name="password" type="password"');
     expect(chooser).toContain('name="password" type="password"');
     expect(companyWizard).toContain('name="password" type="password"');
-    expect(personal).toContain("Créée par moi");
-    expect(personal).toContain("Entreprise rejointe");
-    expect(personal).toContain('from("company_settings_member_view")');
-    expect(personal).toContain("createSignedUrl");
+    expect(companiesPage).toContain("Accès propriétaire");
+    expect(companiesPage).toContain('from("company_settings_member_view")');
+    expect(companiesPage).toContain("createSignedUrl");
+  });
+
+  it("routes each account card to its own dedicated detail screen", () => {
+    expect(navigation).toContain('href: "/espace-personnel/identite"');
+    expect(navigation).toContain('href: "/espace-personnel/entreprises"');
+    expect(navigation).toContain('href: "/espace-personnel/invitations"');
+    expect(navigation).toContain('href: "/espace-personnel/historique-invitations"');
+    expect(navigation).toContain('href: "/espace-personnel/parametres"');
+    expect(personal).toContain("<PersonalSpaceNavigation />");
+    expect(personal).not.toContain("organization_invitation_history");
   });
 
   it("does not auto-select a company immediately after creation", () => {
@@ -50,8 +64,9 @@ describe("MAGNISA personal workspace entry", () => {
   });
 
   it("keeps invitation acceptance in the personal workspace", () => {
-    expect(personal).toContain('redirect("/espace-personnel")');
-    expect(personal).toContain('rpc("respond_to_organization_invitation"');
+    expect(personalSpaceAction).toContain("register_magnisa_signup_age");
+    expect(personalSpaceAction).toContain('rpc("respond_to_organization_invitation"');
+    expect(invitationsPage).toContain("respondToOrganizationInvitation");
   });
 
   it("exposes a persistent path back to personal space from company navigation", () => {
@@ -92,8 +107,8 @@ describe("MAGNISA personal workspace entry", () => {
   });
 
   it("renders invitation history and records invitation lifecycle changes", () => {
-    expect(personal).toContain('from("organization_invitation_history")');
-    expect(personal).toContain("Historique des invitations");
+    expect(invitationHistoryPage).toContain('from("organization_invitation_history")');
+    expect(invitationHistoryPage).toContain("Historique des invitations");
     expect(migration).toContain("capture_organization_invitation_history");
     expect(migration).toContain("organization_members_invitation_history");
     expect(migration).toContain("organization_name text not null");

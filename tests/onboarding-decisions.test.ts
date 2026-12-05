@@ -5,7 +5,7 @@ describe("D-09 optional tax regime and D-01 invitation gate", () => {
   const schema=readFileSync("src/lib/company/onboarding-schema.ts","utf8");
   const wizard=readFileSync("src/components/company-creation-wizard.tsx","utf8");
   const migration=readFileSync("supabase/migrations/20261201010000_reconcile_signup_majority_and_onboarding.sql","utf8");
-  const personal=readFileSync("src/app/espace-personnel/page.tsx","utf8");
+  const personal=readFileSync("src/server/actions/personal-space.ts","utf8");
   it("allows organization onboarding without a tax regime",()=>{
     expect(schema).toContain('z.enum(["","IS","IR","A_VERIFIER"]).default("")');
     expect(wizard).toContain("Je le renseignerai plus tard");

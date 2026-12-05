@@ -492,6 +492,18 @@ jobs:
       - name: Verify five-step company onboarding in an isolated browser
         run: node scripts/ci/company-onboarding-browser-smoke.mjs
 
+      - name: Verify seven personal-space routes, returns and responsive cards
+        if: always() && steps.ui_user.outcome == 'success' && steps.app_server.outcome == 'success'
+        run: node scripts/ci/personal-space-ui-smoke.mjs
+
+      - name: Upload personal-space browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: magnisa-personal-space-browser-evidence
+          path: test-results/personal-space/
+          if-no-files-found: ignore
+
       - name: Verify isolation for two already-populated tenants
         run: node scripts/ci/existing-tenant-isolation-integration.mjs
 

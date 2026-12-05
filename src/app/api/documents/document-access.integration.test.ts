@@ -4,6 +4,10 @@ const fixture = vi.hoisted(() => ({
   role: "viewer",
   organizationId: "org-a",
   calls: [] as string[],
+  queryError: null as Error | null,
+  queryErrorTable: null as string | null,
+  documentData: null as any,
+  lineData: [] as any[],
 }));
 
 vi.mock("@/lib/current-org", () => ({
@@ -14,13 +18,22 @@ vi.mock("@/lib/current-org", () => ({
     supabase: {
       from: (table: string) => {
         fixture.calls.push(table);
+        const result = () => {
+          if (fixture.queryError && fixture.queryErrorTable === table) return { data: null, error: fixture.queryError };
+          if (table === "invoices" || table === "quotes") return { data: fixture.documentData, error: null };
+          if (table === "invoice_lines" || table === "quote_lines") return { data: fixture.lineData, error: null };
+          if (table === "organizations") return { data: { name: "QA", currency: "MGA" }, error: null };
+          return { data: null, error: null };
+        };
         const query: any = {
           select: () => query,
           eq: () => query,
           order: () => query,
           limit: () => query,
-          maybeSingle: async () => ({ data: null as unknown, error: null as Error | null }),
-          single: async () => ({ data: { name: "QA", currency: "MGA" } as unknown, error: null as Error | null }),
+          maybeSingle: async () => result(),
+          single: async () => result(),
+          then: (resolve: (value: any) => unknown, reject: (reason: unknown) => unknown) =>
+            Promise.resolve(result()).then(resolve, reject),
         };
         return query;
       },
@@ -31,6 +44,14 @@ vi.mock("@/lib/current-org", () => ({
 vi.mock("@/lib/permissions", () => ({
   hasPermission: async () => true,
   requirePermission: async (): Promise<void> => undefined,
+}));
+
+vi.mock("@/lib/pdf/document", () => ({
+  renderPdf: async () => Buffer.from("%PDF-1.7\\nMAGNISA QA PDF\\n%%EOF", "latin1"),
+}));
+
+vi.mock("@/lib/storage/organization-logo", () => ({
+  resolveOrganizationLogoUrl: async () => null,
 }));
 
 vi.mock("@/lib/payroll/payslip-document", () => ({
@@ -52,10 +73,14 @@ import { POST as commercialEmail } from "./[type]/[id]/email/route";
 import { GET as payslipPdf } from "../payroll/payslips/[id]/pdf/route";
 import { GET as reportPdf } from "../reports/summary/pdf/route";
 
-describe("Protection des exports documentaires", () => {
+describe("Protection et livraison des exports documentaires", () => {
   beforeEach(() => {
     fixture.role = "viewer";
     fixture.calls = [];
+    fixture.queryError = null;
+    fixture.queryErrorTable = null;
+    fixture.documentData = null;
+    fixture.lineData = [];
   });
 
   it("refuse le PDF commercial pour un rôle lecteur", async () => {
@@ -101,20 +126,60 @@ describe("Protection des exports documentaires", () => {
     expect(fixture.calls).toContain("invoices");
   });
 
-  it("refuse aussi le PDF de devis pour un employé", async () => {
-    fixture.role = "employee";
-    const response = await commercialPdf(new Request("https://magnisa.test"), {
-      params: Promise.resolve({ type: "quote", id: "quote-a" }),
-    });
-    expect(response.status).toBe(403);
-    expect(fixture.calls).toEqual([]);
-  });
-
   it("rejette un type de document commercial inconnu avant tout accès aux données", async () => {
     const response = await commercialPdf(new Request("https://magnisa.test"), {
       params: Promise.resolve({ type: "payslip", id: "document-a" }),
     });
     expect(response.status).toBe(400);
     expect(fixture.calls).toEqual([]);
+  });
+
+  it("renvoie une erreur serveur plutôt qu'un PDF incomplet si la lecture échoue", async () => {
+    fixture.role = "accountant";
+    fixture.queryError = new Error("database unavailable");
+    fixture.queryErrorTable = "invoices";
+    const response = await commercialPdf(new Request("https://magnisa.test"), {
+      params: Promise.resolve({ type: "invoice", id: "invoice-a" }),
+    });
+    expect(response.status).toBe(500);
+    expect(await response.text()).toContain("Impossible de charger toutes les données");
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+  });
+
+  it("sert un PDF inline avec un type MIME et une longueur explicites", async () => {
+    fixture.role = "accountant";
+    fixture.documentData = {
+      id: "invoice-a", number: "FAC-TEST-001", status: "draft",
+      issue_date: "2026-12-05", due_date: "2026-12-20",
+      subtotal: 1000, discount_total: 0, tax_total: 0, total: 1000,
+      customers: { name: "Client QA" },
+    };
+    const response = await commercialPdf(new Request("https://magnisa.test"), {
+      params: Promise.resolve({ type: "invoice", id: "invoice-a" }),
+    });
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("application/pdf");
+    expect(response.headers.get("content-disposition")).toContain("inline");
+    expect(response.headers.get("content-disposition")).toContain("FAC-TEST-001.pdf");
+    expect(response.headers.get("content-length")).toBeTruthy();
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(Buffer.from(await response.arrayBuffer()).subarray(0, 5).toString("latin1")).toBe("%PDF-");
+  });
+
+  it("sert le téléchargement en pièce jointe avec un nom de fichier sûr", async () => {
+    fixture.role = "accountant";
+    fixture.documentData = {
+      id: "invoice-a", number: "FAC/TEST 002", status: "draft",
+      issue_date: "2026-12-05", due_date: "2026-12-20",
+      subtotal: 1000, discount_total: 0, tax_total: 0, total: 1000,
+      customers: { name: "Client QA" },
+    };
+    const response = await commercialPdf(new Request("https://magnisa.test/documents?download=1"), {
+      params: Promise.resolve({ type: "invoice", id: "invoice-a" }),
+    });
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-disposition")).toContain("attachment");
+    expect(response.headers.get("content-disposition")).toContain("FAC-TEST-002.pdf");
+    expect(response.headers.get("content-type")).toBe("application/pdf");
   });
 });

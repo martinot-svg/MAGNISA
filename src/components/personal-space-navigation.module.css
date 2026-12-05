@@ -29,6 +29,12 @@
   box-shadow: var(--mg-shadow-md);
   transform: translateY(-2px);
 }
+.card:active {
+  border-color: var(--mg-border-focus);
+  background: var(--mg-bg-surface-subtle);
+  box-shadow: inset 0 0 0 1px var(--mg-border-focus);
+  transform: translateY(0);
+}
 .card:focus-visible {
   outline: 2px solid var(--mg-border-focus);
   outline-offset: 3px;

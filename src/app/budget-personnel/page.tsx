@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { requireUser } from "@/lib/current-org";
+import { PendingSubmitButton } from "@/components/pending-submit-button";
 import { returnToPersonalSpaceAction } from "@/server/actions/organization";
 import { PERSONAL_BUDGET_ACCESS_COOKIE, verifyPersonalBudgetAccessToken } from "@/lib/auth/personal-budget-access";
 import {
@@ -28,7 +29,7 @@ export default async function PersonalBudgetPage() {
       <p className="muted">Saisis à nouveau le mot de passe de ton compte MAGNISA pour ouvrir ton budget personnel.</p>
       <form action={unlockPersonalBudgetAction} className="form">
         <label>Mot de passe MAGNISA<input name="password" type="password" autoComplete="current-password" required /></label>
-        <button className="button primary" type="submit">Déverrouiller mon budget</button>
+        <PendingSubmitButton pendingLabel="Vérification en cours…">Déverrouiller mon budget</PendingSubmitButton>
       </form>
       <Link href="/espace-personnel" className="button">Annuler et revenir à Mon espace</Link>
     </main>;
@@ -55,7 +56,7 @@ export default async function PersonalBudgetPage() {
   return <main className="auth authPremium" style={{maxWidth:1120,margin:"0 auto",paddingBottom:40}}>
     <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}>
       <div><p className="eyebrow">MAGNISA — Compte personnel</p><h1>Mon budget personnel</h1><p className="muted">Revenus, dépenses et épargne personnels.</p></div>
-      <form action={returnToPersonalSpaceAction}><button className="button" type="submit">Quitter cet espace</button></form>
+      <form action={returnToPersonalSpaceAction}><PendingSubmitButton className="button" pendingLabel="Retour en cours…">Quitter cet espace</PendingSubmitButton></form>
     </div>
 
     <section className="card section">
@@ -71,7 +72,7 @@ export default async function PersonalBudgetPage() {
         <label>Nom du compte<input name="name" required minLength={2} maxLength={100} placeholder="Ex. Portefeuille principal"/></label>
         <label>Devise<select name="currency" defaultValue="MGA"><option value="MGA">MGA — Ariary</option><option value="EUR">EUR — Euro</option><option value="USD">USD — Dollar US</option></select></label>
         <label>Solde initial<input name="opening_balance" type="number" step="0.01" defaultValue="0" required/></label>
-        <button className="button primary" type="submit">Créer le compte</button>
+        <PendingSubmitButton pendingLabel="Création en cours…">Créer le compte</PendingSubmitButton>
       </form>
     </section>
 
@@ -85,13 +86,13 @@ export default async function PersonalBudgetPage() {
         <label>Date<input name="transaction_date" type="date" defaultValue={new Date().toISOString().slice(0,10)} required/></label>
         <label>Libellé<input name="description" minLength={2} maxLength={240} required placeholder="Ex. Achat fournitures"/></label>
         <label>Note (facultatif)<textarea name="notes" maxLength={2000} rows={2}/></label>
-        <button className="button primary" type="submit">Enregistrer l'opération</button>
+        <PendingSubmitButton pendingLabel="Enregistrement en cours…">Enregistrer l'opération</PendingSubmitButton>
       </form>}
       <form action={createPersonalBudgetCategory} className="form" style={{marginTop:20}}>
         <h3>Créer une catégorie</h3>
         <label>Nom<input name="name" minLength={2} maxLength={80} required placeholder="Ex. Transport"/></label>
         <label>Type<select name="kind" defaultValue="expense"><option value="expense">Dépense</option><option value="income">Revenu</option><option value="both">Mixte</option></select></label>
-        <button className="button" type="submit">Ajouter la catégorie</button>
+        <PendingSubmitButton className="button" pendingLabel="Ajout en cours…">Ajouter la catégorie</PendingSubmitButton>
       </form>
     </section>
 
@@ -109,7 +110,7 @@ export default async function PersonalBudgetPage() {
         <label>Montant cible<input name="target_amount" type="number" min="0.01" step="0.01" required/></label>
         <label>Devise<select name="currency" defaultValue={accountCurrencies[0]||"MGA"}>{[...new Set(["MGA","EUR","USD",...accountCurrencies])].map(c=><option key={c} value={c}>{c}</option>)}</select></label>
         <label>Date cible (facultatif)<input name="target_date" type="date"/></label>
-        <button className="button primary" type="submit">Créer l'objectif</button>
+        <PendingSubmitButton pendingLabel="Création en cours…">Créer l'objectif</PendingSubmitButton>
       </form>
       {!goals.length ? <p className="muted">Aucun objectif d'épargne pour le moment.</p> : goals.map((goal:any)=><article className="card" key={goal.id} style={{padding:14,marginTop:12}}>
         <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><strong>{goal.title}</strong><span>{money(Number(goal.current_amount),goal.currency)} / {money(Number(goal.target_amount),goal.currency)}</span></div>
@@ -118,7 +119,7 @@ export default async function PersonalBudgetPage() {
         <form action={updatePersonalBudgetGoal} className="form" style={{marginTop:10}}>
           <input type="hidden" name="goal_id" value={goal.id}/>
           <label>Progression actuelle<input name="current_amount" type="number" min="0" max={goal.target_amount} step="0.01" defaultValue={goal.current_amount} required/></label>
-          <button className="button" type="submit">Mettre à jour</button>
+          <PendingSubmitButton className="button" pendingLabel="Mise à jour…">Mettre à jour</PendingSubmitButton>
         </form>
       </article>)}
     </section>

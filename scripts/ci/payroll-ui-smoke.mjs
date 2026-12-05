@@ -131,7 +131,11 @@ try {
   await page.locator('input[name="password"]').fill(password);
   await page.getByRole("button", { name: "Se connecter" }).click();
   await page.waitForURL((url) => url.pathname === "/espace-personnel", { timeout: 30000 });
+  // The company selector is a separate detail screen after the personal-space refactor.
+  await page.goto(`${baseUrl}/espace-personnel/entreprises`, { waitUntil: "domcontentloaded" });
+  await page.getByRole("heading", { name: "Mes entreprises", exact: true }).waitFor({ state: "visible", timeout: 20000 });
   const openCompanyButton = page.getByRole("button", { name: "Ouvrir cette entreprise" }).first();
+  await openCompanyButton.waitFor({ state: "visible", timeout: 20000 });
   const openCompanyForm = openCompanyButton.locator("xpath=ancestor::form");
   await openCompanyForm.locator('input[name="password"]').fill(password);
   await openCompanyButton.click();
