@@ -77,7 +77,7 @@ describe("MAGNISA Design System", () => {
     expect(tokens).toContain("color-scheme: light;");
   });
 
-  it("keeps semantic text and primary-action contrast at WCAG AA in both token themes", () => {
+  it("keeps semantic text and primary-action contrast at WCAG AA in the light theme", () => {
     for (const scope of [":root {"]) {
       expect(contrast(
         scopedToken(scope, "--mg-text-primary"),
