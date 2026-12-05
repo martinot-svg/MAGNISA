@@ -15,21 +15,43 @@ const cards: Array<{ id: string; title: string; description: string; href: strin
   { id: "wallet", title: "Budget personnel", description: "Soldes, revenus, dépenses et épargne.", href: "/budget-personnel", icon: "wallet" },
 ];
 
-function CardIcon({ name, active }: { name: IconName; active: boolean }) {
+function CardIcon({ name }: { name: IconName }) {
   const gradientId = `personal-space-gradient-${name}`;
-  const fill = active ? `url(#${gradientId})` : "currentColor";
+  const surface = "var(--mg-bg-surface)";
   return (
-    <svg className={styles.icon} viewBox="0 0 24 24" width="24" height="24" fill={fill} aria-hidden="true" focusable="false">
-      <defs><linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stopColor="var(--mg-cyan-400)" /><stop offset="35%" stopColor="var(--mg-blue-500)" />
-        <stop offset="55%" stopColor="var(--mg-indigo-500)" /><stop offset="78%" stopColor="var(--mg-violet-500)" />
-        <stop offset="100%" stopColor="var(--mg-magenta-500)" />
-      </linearGradient></defs>
-      {name === "identity" && <><circle cx="12" cy="7.2" r="4.1" /><path d="M3.3 21c.35-4.55 3.8-7.1 8.7-7.1s8.35 2.55 8.7 7.1c.03.42-.3.75-.72.75H4.02c-.42 0-.75-.33-.72-.75Z" /></>}
-      {name === "companies" && <path d="M4 21V5.4c0-.77.63-1.4 1.4-1.4h8.2c.77 0 1.4.63 1.4 1.4V8h3.6c.77 0 1.4.63 1.4 1.4V21H4Zm3-13h2v2H7V8Zm0 4h2v2H7v-2Zm4-4h2v2h-2V8Zm0 4h2v2h-2v-2Zm5 0h2v2h-2v-2Zm0 4h2v2h-2v-2ZM9 21v-3.5c0-.83.67-1.5 1.5-1.5h1c.83 0 1.5.67 1.5 1.5V21H9Z" />}
-      {name === "access" && <><path d="M12 2.2 20 5v5.7c0 5.1-3.2 8.8-8 11.1-4.8-2.3-8-6-8-11.1V5l8-2.8Zm0 3.05L7 7v3.7c0 3.65 2.08 6.42 5 8.1 2.92-1.68 5-4.45 5-8.1V7l-5-1.75Z" /><path d="m10.7 13.9-2-2 1.42-1.42 1.3 1.3 2.55-2.55 1.42 1.42-3.97 3.97a.5.5 0 0 1-.72 0Z" /></>}
-      {name === "invitations" && <path d="M3 5.5A2.5 2.5 0 0 1 5.5 3h13A2.5 2.5 0 0 1 21 5.5v13a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 18.5v-13Zm2 .3v.45l7 5.25 7-5.25V5.8c0-.44-.36-.8-.8-.8H5.8c-.44 0-.8.36-.8.8Zm14 2.95-6.4 4.8a1 1 0 0 1-1.2 0L5 8.75v9.75c0 .44.36.8.8.8h12.4c.44 0 .8-.36.8-.8V8.75Z" />}
-      {name === "history" && <><path d="M12 3a9 9 0 1 1-8.4 5.78l1.86.74A7 7 0 1 0 12 5V2l4 3.5L12 9V6.98A7 7 0 0 0 12 7a5 5 0 1 0 5 5h2a7 7 0 1 1-7-7Z" /><path d="M11 8h2v4.1l2.7 1.62-1.03 1.72L11 13V8Z" /></>}
+    <svg className={styles.icon} viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="var(--mg-cyan-400)" />
+          <stop offset="35%" stopColor="var(--mg-blue-500)" />
+          <stop offset="55%" stopColor="var(--mg-indigo-500)" />
+          <stop offset="78%" stopColor="var(--mg-violet-500)" />
+          <stop offset="100%" stopColor="var(--mg-magenta-500)" />
+        </linearGradient>
+      </defs>
+      <g fill={`url(#${gradientId})`} stroke={surface} strokeWidth="1.05" strokeLinejoin="round" strokeLinecap="round">
+        {name === "identity" && <>
+          <circle cx="12" cy="7.2" r="4.1" />
+          <path d="M3.3 20.8c.35-4.45 3.8-6.9 8.7-6.9s8.35 2.45 8.7 6.9c.03.42-.3.75-.72.75H4.02c-.42 0-.75-.33-.72-.75Z" />
+        </>}
+        {name === "companies" && <>
+          <path d="M4 21V5.4C4 4.63 4.63 4 5.4 4h8.2c.77 0 1.4.63 1.4 1.4V8h3.6c.77 0 1.4.63 1.4 1.4V21H4Z" />
+          <path d="M9 21v-3.5c0-.83.67-1.5 1.5-1.5h1c.83 0 1.5.67 1.5 1.5V21Z" fill={surface} stroke="none" />
+          <path d="M7 8h2v2H7zm0 4h2v2H7zm4-4h2v2h-2zm0 4h2v2h-2zm5 0h2v2h-2zm0 4h2v2h-2z" fill={surface} stroke="none" />
+        </>}
+        {name === "access" && <>
+          <path d="m12 2.2 8 2.8v5.7c0 5.1-3.2 8.8-8 11.1-4.8-2.3-8-6-8-11.1V5l8-2.8Z" />
+          <path d="m10.7 13.9-2-2 1.42-1.42 1.3 1.3 2.55-2.55 1.42 1.42-3.97 3.97a.5.5 0 0 1-.72 0Z" fill={surface} stroke="none" />
+        </>}
+        {name === "invitations" && <>
+          <path d="M3 5.5A2.5 2.5 0 0 1 5.5 3h13A2.5 2.5 0 0 1 21 5.5v13a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 18.5v-13Z" />
+          <path d="m5 6.2 7 5.25 7-5.25M5 8.75v9.75c0 .44.36.8.8.8h12.4c.44 0 .8-.36.8-.8V8.75l-6.4 4.8a1 1 0 0 1-1.2 0L5 8.75Z" fill="none" stroke={surface} strokeWidth="1.35" />
+        </>}
+        {name === "history" && <>
+          <path d="M12 3a9 9 0 1 1-8.4 5.78l1.86.74A7 7 0 1 0 12 5V2l4 3.5L12 9V6.98A7 7 0 0 0 12 7a5 5 0 1 0 5 5h2a7 7 0 1 1-7-7Z" />
+          <path d="M11 8h2v4.1l2.7 1.62-1.03 1.72L11 13V8Z" fill={surface} stroke="none" />
+        </>}
+      </g>
       {name === "wallet" && <image href="/images/personal-space/budget-personnel.svg" x="0" y="0" width="24" height="24" preserveAspectRatio="xMidYMid meet" />}
     </svg>
   );
@@ -42,7 +64,7 @@ export function PersonalSpaceNavigation() {
       const active = pathname === card.href;
       return <Link key={card.id} href={card.href} className={`${styles.card} ${active ? styles.active : ""}`}
         aria-label={`${card.title}. ${card.description}`} aria-current={active ? "page" : undefined}>
-        <span className={styles.iconWrap}><CardIcon name={card.icon} active={active} /></span>
+        <span className={styles.iconWrap}><CardIcon name={card.icon} /></span>
         <span className={styles.copy}><span className={styles.title}>{card.title}</span><span className={styles.description}>{card.description}</span></span>
         <span className={styles.chevron} aria-hidden="true">↗</span>
       </Link>;
