@@ -8,6 +8,8 @@ const fixture = vi.hoisted(() => ({
   queryErrorTable: null as string | null,
   documentData: null as any,
   lineData: [] as any[],
+  permissionOverrides: {} as Record<string, boolean>,
+  permissionChecks: [] as string[],
 }));
 
 vi.mock("@/lib/current-org", () => ({
@@ -20,14 +22,25 @@ vi.mock("@/lib/current-org", () => ({
         fixture.calls.push(table);
         const result = () => {
           if (fixture.queryError && fixture.queryErrorTable === table) return { data: null, error: fixture.queryError };
+          if (table === "role_permissions" || table === "user_document_permissions") {
+            const allowed = fixture.permissionOverrides[String(filters.permission_key || "")];
+            return allowed === undefined
+              ? { data: null, error: null }
+              : { data: { allowed }, error: null };
+          }
           if (table === "invoices" || table === "quotes") return { data: fixture.documentData, error: null };
           if (table === "invoice_lines" || table === "quote_lines") return { data: fixture.lineData, error: null };
           if (table === "organizations") return { data: { name: "QA", currency: "MGA" }, error: null };
           return { data: null, error: null };
         };
+        const filters: Record<string, string> = {};
         const query: any = {
           select: () => query,
-          eq: () => query,
+          eq: (column: string, value: string) => {
+            filters[column] = value;
+            if (column === "permission_key") fixture.permissionChecks.push(value);
+            return query;
+          },
           order: () => query,
           limit: () => query,
           maybeSingle: async () => result(),
@@ -81,6 +94,8 @@ describe("Protection et livraison des exports documentaires", () => {
     fixture.queryErrorTable = null;
     fixture.documentData = null;
     fixture.lineData = [];
+    fixture.permissionOverrides = {};
+    fixture.permissionChecks = [];
   });
 
   it("refuse le PDF commercial pour un rôle lecteur", async () => {
@@ -144,6 +159,38 @@ describe("Protection et livraison des exports documentaires", () => {
     expect(response.status).toBe(500);
     expect(await response.text()).toContain("Impossible de charger toutes les données");
     expect(response.headers.get("cache-control")).toBe("private, no-store");
+  });
+
+  it("refuse l'impression sans permission documents.print, même si l'export est autorisé", async () => {
+    fixture.role = "cashier";
+    fixture.permissionOverrides = {
+      "documents.export": true,
+      "documents.print": false,
+    };
+    const response = await commercialPdf(new Request("https://magnisa.test/documents?print=1"), {
+      params: Promise.resolve({ type: "quote", id: "quote-a" }),
+    });
+    expect(response.status).toBe(403);
+    expect(fixture.permissionChecks).toContain("documents.export");
+    expect(fixture.permissionChecks).toContain("documents.print");
+    expect(fixture.calls).not.toContain("quotes");
+  });
+
+  it("sert l'aperçu PDF en mode inline après validation explicite de documents.print", async () => {
+    fixture.role = "accountant";
+    fixture.documentData = {
+      id: "quote-a", number: "DEV-PRINT-001", status: "draft",
+      issue_date: "2026-12-05", valid_until: "2026-12-20",
+      subtotal: 1000, discount_total: 0, tax_total: 0, total: 1000,
+      customers: { name: "Client QA" },
+    };
+    const response = await commercialPdf(new Request("https://magnisa.test/documents?print=1"), {
+      params: Promise.resolve({ type: "quote", id: "quote-a" }),
+    });
+    expect(response.status).toBe(200);
+    expect(fixture.permissionChecks).toContain("documents.print");
+    expect(response.headers.get("content-type")).toBe("application/pdf");
+    expect(response.headers.get("content-disposition")).toContain("inline");
   });
 
   it("sert un PDF inline avec un type MIME et une longueur explicites", async () => {
