@@ -60,16 +60,20 @@ describe("Personal space card navigation", () => {
     expect(readFileSync("src/app/magnisa-neumorphism.css", "utf8")).toContain(".mg-app .mg-category-card:active");
   });
 
-  it("keeps the icon family solid and consistent with the approved Wallet asset", () => {
+  it("gives every account icon the approved Budget Personnel gradient texture", () => {
     expect(navigation).toContain('viewBox="0 0 24 24"');
     expect(navigation).toContain('width="24" height="24"');
-    expect(navigation).toContain("fill={fill}");
-    expect(navigation).toContain('"currentColor"');
+    expect(navigation).toContain('fill={`url(#${gradientId})`}');
+    expect(navigation).toContain('stroke={surface}');
+    expect(navigation).toContain('strokeLinejoin="round"');
     expect(navigation).toContain("var(--mg-cyan-400)");
+    expect(navigation).toContain("var(--mg-blue-500)");
     expect(navigation).toContain("var(--mg-indigo-500)");
     expect(navigation).toContain("var(--mg-violet-500)");
     expect(navigation).toContain("var(--mg-magenta-500)");
     expect(navigation).toContain('href="/images/personal-space/budget-personnel.svg"');
+    expect(styles).toContain("width: 28px");
+    expect(styles).not.toContain(".active .iconWrap");
   });
   it("shows immediate pending feedback and blocks duplicate account form submissions", () => {
     const pendingButton = readFileSync("src/components/pending-submit-button.tsx", "utf8");
