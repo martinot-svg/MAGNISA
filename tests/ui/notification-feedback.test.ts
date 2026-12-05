@@ -20,5 +20,7 @@ describe("MAGNISA notification action feedback", () => {
     expect(bell).toContain("disabled={pendingIds.has(item.id)}");
     expect(bell).toContain('"Ouverture en cours…"');
     expect(bell).toContain('"Mise à jour…"');
+    expect(bell).toContain("const [refreshing, setRefreshing]");
+    expect(bell).toContain("Actualisation des notifications…");
   });
 });
