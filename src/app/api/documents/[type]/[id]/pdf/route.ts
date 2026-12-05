@@ -19,8 +19,14 @@ export async function GET(
   const ctx = await requireOrganization();
   const { supabase, organizationId } = ctx;
   const documentType = type as DocumentType;
+  const printRequested = new URL(request.url).searchParams.get("print") === "1";
+  const documentActionAllowed = await canDocumentAction(
+    ctx,
+    printRequested ? "documents.print" : "documents.export",
+    documentType,
+  );
   const allowed =
-    (await canDocumentAction(ctx, "documents.export", documentType)) &&
+    documentActionAllowed &&
     (await hasPermission(ctx, type === "quote" ? "sales.view" : "billing.view"));
   if (!allowed) return new NextResponse("Accès interdit.", { status: 403 });
 
@@ -115,7 +121,7 @@ export async function GET(
     });
   }
 
-  const download = new URL(request.url).searchParams.get("download") === "1";
+  const download = !printRequested && new URL(request.url).searchParams.get("download") === "1";
   const safeNumber = String(doc.number || type).replace(/[^a-zA-Z0-9._-]/g, "-");
   const filename = `${safeNumber}.pdf`;
   return new NextResponse(buffer as BodyInit, {

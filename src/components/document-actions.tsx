@@ -10,6 +10,7 @@ type Props = {
   email?: string | null;
   subject: string;
   body: string;
+  canPrint?: boolean;
 };
 
 export function DocumentActions({
@@ -19,6 +20,7 @@ export function DocumentActions({
   email,
   subject,
   body,
+  canPrint = false,
 }: Props) {
   const [open, setOpen] = useState(false);
   const [to, setTo] = useState(email || "");
@@ -80,6 +82,16 @@ export function DocumentActions({
         <a className="button" href={pdfUrl} target="_blank" rel="noreferrer">
           Aperçu PDF
         </a>
+        {canPrint && (
+          <a
+            className="button"
+            href={`${pdfUrl}${pdfUrl.includes("?") ? "&" : "?"}print=1`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Imprimer
+          </a>
+        )}
         <a className="button" href={`${pdfUrl}?download=1`} download>
           Télécharger PDF
         </a>
