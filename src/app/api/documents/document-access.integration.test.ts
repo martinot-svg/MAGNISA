@@ -4,6 +4,7 @@ const fixture = vi.hoisted(() => ({
   role: "viewer",
   organizationId: "org-a",
   calls: [] as string[],
+  queryError: null as Error | null,
 }));
 
 vi.mock("@/lib/current-org", () => ({
@@ -19,8 +20,8 @@ vi.mock("@/lib/current-org", () => ({
           eq: () => query,
           order: () => query,
           limit: () => query,
-          maybeSingle: async () => ({ data: null as unknown, error: null as Error | null }),
-          single: async () => ({ data: { name: "QA", currency: "MGA" } as unknown, error: null as Error | null }),
+          maybeSingle: async () => ({ data: null as unknown, error: fixture.queryError }),
+          single: async () => ({ data: { name: "QA", currency: "MGA" } as unknown, error: fixture.queryError }),
         };
         return query;
       },
@@ -56,6 +57,7 @@ describe("Protection des exports documentaires", () => {
   beforeEach(() => {
     fixture.role = "viewer";
     fixture.calls = [];
+    fixture.queryError = null;
   });
 
   it("refuse le PDF commercial pour un rôle lecteur", async () => {
@@ -99,6 +101,18 @@ describe("Protection des exports documentaires", () => {
     });
     expect(response.status).toBe(404);
     expect(fixture.calls).toContain("invoices");
+  });
+
+
+  it("renvoie une erreur serveur plutôt qu'un PDF incomplet si la lecture du document échoue", async () => {
+    fixture.role = "accountant";
+    fixture.queryError = new Error("database unavailable");
+    const response = await commercialPdf(new Request("https://magnisa.test"), {
+      params: Promise.resolve({ type: "invoice", id: "invoice-a" }),
+    });
+    expect(response.status).toBe(500);
+    expect(await response.text()).toContain("Impossible de charger toutes les données");
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
   });
 
   it("refuse aussi le PDF de devis pour un employé", async () => {
