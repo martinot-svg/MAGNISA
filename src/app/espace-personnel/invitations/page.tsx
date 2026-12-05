@@ -1,6 +1,7 @@
 import { requireUser } from "@/lib/current-org";
 import { respondToOrganizationInvitation } from "@/server/actions/personal-space";
 import { PersonalSpaceDetail } from "@/components/personal-space-detail";
+import { PendingSubmitButton } from "@/components/pending-submit-button";
 
 export default async function PersonalInvitationsPage() {
   const { supabase } = await requireUser();
@@ -19,9 +20,9 @@ export default async function PersonalInvitationsPage() {
                 <label htmlFor={"invitation-birth-" + invitation.organization_id}>Date de naissance (requise pour vérifier la majorité)</label>
                 <input id={"invitation-birth-" + invitation.organization_id} name="birth_date" type="date" required max={new Date().toISOString().slice(0, 10)} />
                 <label><input name="majority_confirmed" type="checkbox" value="true" required /> Je confirme avoir au moins 18 ans.</label>
-                <button className="button primary" type="submit">Accepter</button>
+                <PendingSubmitButton pendingLabel="Acceptation en cours…">Accepter</PendingSubmitButton>
               </form>
-              <form action={respondToOrganizationInvitation}><input type="hidden" name="organization_id" value={invitation.organization_id} /><input type="hidden" name="accept" value="false" /><button className="button" type="submit">Refuser</button></form>
+              <form action={respondToOrganizationInvitation}><input type="hidden" name="organization_id" value={invitation.organization_id} /><input type="hidden" name="accept" value="false" /><PendingSubmitButton className="button" pendingLabel="Refus en cours…">Refuser</PendingSubmitButton></form>
             </div>
           </li>)}
       </ul>}
