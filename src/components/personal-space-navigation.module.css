@@ -42,12 +42,11 @@
 .iconWrap {
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
-  flex: 0 0 24px;
-  color: var(--mg-text-secondary);
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
 }
-.icon { display: block; width: 24px; height: 24px; }
+.icon { display: block; width: 28px; height: 28px; overflow: visible; }
 .copy {
   display: grid;
   gap: 5px;
@@ -80,7 +79,6 @@
   background: var(--mg-bg-surface);
   box-shadow: inset 0 0 0 1px var(--mg-border-focus), var(--mg-shadow-md);
 }
-.active .iconWrap { color: var(--mg-logo-azure); }
 .active .title {
   color: transparent;
   background: var(--mg-gradient-brand);
