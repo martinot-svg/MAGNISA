@@ -10,23 +10,24 @@ describe("Personal space card navigation", () => {
     "src/app/espace-personnel/entreprises/page.tsx",
     "src/app/espace-personnel/invitations/page.tsx",
     "src/app/espace-personnel/historique-invitations/page.tsx",
-    "src/app/espace-personnel/parametres/page.tsx",
   ];
 
-  it("exposes exactly seven direct navigation cards", () => {
-    const ids = ["identity", "companies", "access", "invitations", "history", "wallet", "settings"];
+  it("exposes exactly six direct navigation cards and excludes personal settings", () => {
+    const ids = ["identity", "companies", "access", "invitations", "history", "wallet"];
     for (const id of ids) expect(navigation).toContain('id: "' + id + '"');
-    expect((navigation.match(/id: "(?:identity|companies|access|invitations|history|wallet|settings)"/g) || [])).toHaveLength(7);
+    expect((navigation.match(/id: "(?:identity|companies|access|invitations|history|wallet)"/g) || [])).toHaveLength(6);
+    expect(navigation).not.toContain('id: "settings"');
+    expect(navigation).not.toContain('title: "Paramètres"');
+    expect(navigation).not.toContain('href: "/espace-personnel/parametres"');
     expect(navigation).toContain('href: "/espace-personnel/identite"');
     expect(navigation).toContain('href: "/espace-personnel/entreprises"');
     expect(navigation).toContain('href: "/choisir-organisation"');
     expect(navigation).toContain('href: "/espace-personnel/invitations"');
     expect(navigation).toContain('href: "/espace-personnel/historique-invitations"');
     expect(navigation).toContain('href: "/budget-personnel"');
-    expect(navigation).toContain('href: "/espace-personnel/parametres"');
   });
 
-  it("keeps the account landing page limited to the menu", () => {
+  it("keeps the account landing page limited to the six-card menu", () => {
     expect(page).toContain("<PersonalSpaceNavigation />");
     expect(page).not.toContain('id="identite"');
     expect(page).not.toContain('id="mes-entreprises"');
@@ -36,7 +37,7 @@ describe("Personal space card navigation", () => {
     expect(page).not.toContain("respondToInvitation");
   });
 
-  it("provides a dedicated detail route for each formerly embedded section", () => {
+  it("provides dedicated detail routes for the four personal sections", () => {
     for (const route of detailRoutes) {
       const source = readFileSync(route, "utf8");
       expect(source).toContain("PersonalSpaceDetail");
