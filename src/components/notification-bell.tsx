@@ -43,28 +43,28 @@ export function NotificationBell({ userId, organizationId, initialUnread = 0 }: 
   async function refresh() {
     setRefreshing(true);
     try {
-    const supabase = supabaseBrowser();
-    const { data } = await supabase
-      .from("notifications")
-      .select("id,title,body,priority,category,action_url,read_at,created_at")
-      .eq("organization_id", organizationId)
-      .eq("recipient_user_id", userId)
-      .is("archived_at", null)
-      .order("created_at", { ascending: false })
-      .limit(8);
-    if (data === null) throw new Error("Impossible de charger les notifications.");
+      const supabase = supabaseBrowser();
+      const { data } = await supabase
+        .from("notifications")
+        .select("id,title,body,priority,category,action_url,read_at,created_at")
+        .eq("organization_id", organizationId)
+        .eq("recipient_user_id", userId)
+        .is("archived_at", null)
+        .order("created_at", { ascending: false })
+        .limit(8);
+      if (data === null) throw new Error("Impossible de charger les notifications.");
 
-    setItems(data as NotificationRow[]);
-    const { count, error: countError } = await supabase
-      .from("notifications")
-      .select("id", { count: "exact", head: true })
-      .eq("organization_id", organizationId)
-      .eq("recipient_user_id", userId)
-      .is("archived_at", null)
-      .is("read_at", null);
-    if (countError) throw countError;
-    setUnread(count ?? 0);
-    setError(null);
+      setItems(data as NotificationRow[]);
+      const { count, error: countError } = await supabase
+        .from("notifications")
+        .select("id", { count: "exact", head: true })
+        .eq("organization_id", organizationId)
+        .eq("recipient_user_id", userId)
+        .is("archived_at", null)
+        .is("read_at", null);
+      if (countError) throw countError;
+      setUnread(count ?? 0);
+      setError(null);
     } catch {
       setError("Impossible de charger les notifications. Réessaie.");
     } finally {
