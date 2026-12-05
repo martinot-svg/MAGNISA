@@ -66,11 +66,11 @@ describe("Personal space card navigation", () => {
     expect(navigation).toContain('fill={`url(#${gradientId})`}');
     expect(navigation).toContain('stroke={surface}');
     expect(navigation).toContain('strokeLinejoin="round"');
-    expect(navigation).toContain("var(--mg-cyan-400)");
-    expect(navigation).toContain("var(--mg-blue-500)");
-    expect(navigation).toContain("var(--mg-indigo-500)");
-    expect(navigation).toContain("var(--mg-violet-500)");
-    expect(navigation).toContain("var(--mg-magenta-500)");
+    expect(navigation).toContain('stopColor="#08d4ff"');
+    expect(navigation).toContain('stopColor="#0754e8"');
+    expect(navigation).toContain('stopColor="#d800f5"');
+    expect(navigation).toContain('stroke="#ffffff"');
+    expect(navigation).toContain('strokeWidth="0.72"');
     expect(navigation).toContain('href="/images/personal-space/budget-personnel.svg"');
     expect(styles).toContain("width: 28px");
     expect(styles).not.toContain(".active .iconWrap");
