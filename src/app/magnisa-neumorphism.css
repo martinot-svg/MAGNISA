@@ -193,6 +193,7 @@ html body .mg-app .mg-sidebar nav .mg-nav-sublink[aria-current="page"]{
 .mg-app .mg-category-list{display:grid;gap:5px;overflow:auto;min-height:0;flex:1;padding:4px 3px 12px}
 .mg-app .mg-category-card,.mg-app .mg-nav-card{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:10px 11px;border:1px solid var(--mg-border-default);border-radius:12px;background:var(--mg-bg-surface-subtle);color:var(--mg-text-primary);text-align:left;font:inherit;font-size:13px;font-weight:650;cursor:pointer;transition:background .15s,border-color .15s,box-shadow .15s}
 .mg-app .mg-category-card:hover,.mg-app .mg-nav-card:hover{background:var(--mg-bg-surface);border-color:var(--mg-border-strong);box-shadow:var(--mg-soft)}
+.mg-app .mg-category-card:active,.mg-app .mg-nav-card:active{background:var(--mg-nav-item-active-bg);border-color:var(--mg-border-focus);box-shadow:var(--mg-inset)}
 .mg-app .mg-category-card.is-active,.mg-app .mg-nav-card.is-active{background:var(--mg-nav-item-active-bg);border-color:var(--mg-border-focus);color:var(--mg-nav-item-active-fg)}
 .mg-app .mg-category-icon,.mg-app .mg-nav-card-icon{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;border-radius:10px;background:var(--mg-bg-surface-subtle);color:var(--mg-nav-item-active-fg)}
 .mg-app .mg-category-label,.mg-app .mg-nav-card-label{flex:1;min-width:0;overflow-wrap:anywhere}
