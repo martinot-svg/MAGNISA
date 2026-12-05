@@ -55,6 +55,8 @@ describe("Personal space card navigation", () => {
     expect(styles).toContain("var(--mg-gradient-brand)");
     expect(styles).toContain(":focus-visible");
     expect(styles).toContain("prefers-reduced-motion");
+    expect(styles).toContain(".card:active");
+    expect(readFileSync("src/app/magnisa-neumorphism.css", "utf8")).toContain(".mg-app .mg-category-card:active");
   });
 
   it("keeps the icon family solid and consistent with the approved Wallet asset", () => {
