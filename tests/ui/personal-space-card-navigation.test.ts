@@ -60,20 +60,32 @@ describe("Personal space card navigation", () => {
     expect(readFileSync("src/app/magnisa-neumorphism.css", "utf8")).toContain(".mg-app .mg-category-card:active");
   });
 
-  it("gives every account icon the approved Budget Personnel gradient texture", () => {
+  it("renders all six account icons as one solid token-driven gradient family", () => {
     expect(navigation).toContain('viewBox="0 0 24 24"');
-    expect(navigation).toContain('width="24" height="24"');
-    expect(navigation).toContain('fill={`url(#${gradientId})`}');
-    expect(navigation).toContain('stroke={surface}');
-    expect(navigation).toContain('strokeLinejoin="round"');
-    expect(navigation).toContain('stopColor="#08d4ff"');
-    expect(navigation).toContain('stopColor="#0754e8"');
-    expect(navigation).toContain('stopColor="#d800f5"');
-    expect(navigation).toContain('const surface = "#ffffff"');
-    expect(navigation).toContain('strokeWidth="0.72"');
-    expect(navigation).toContain('href="/images/personal-space/budget-personnel.svg"');
-    expect(styles).toContain("width: 28px");
-    expect(styles).not.toContain(".active .iconWrap");
+    expect(navigation).toContain('stopColor="var(--mg-logo-cyan)"');
+    expect(navigation).toContain('stopColor="var(--mg-logo-blue)"');
+    expect(navigation).toContain('stopColor="var(--mg-logo-indigo)"');
+    expect(navigation).toContain('stopColor="var(--mg-logo-violet)"');
+    expect(navigation).toContain('stopColor="var(--mg-logo-magenta)"');
+    expect(navigation).toContain('{name === "wallet"');
+    expect(navigation).not.toContain('stroke={surface}');
+    expect(navigation).not.toContain('strokeWidth="0.72"');
+    expect(navigation).not.toContain('budget-personnel.svg');
+    expect(navigation).not.toContain('stopColor="#08d4ff"');
+    expect(styles).toContain("grid-template-columns: repeat(2, minmax(0, 1fr))");
+    expect(styles).toContain("grid-column: 1 / -1");
+    expect(styles).toContain("hyphens: auto");
+    expect(styles).toContain("var(--mg-border-default)");
+  });
+  it("links profile editing to an account-only route outside organization selection", () => {
+    const identity = readFileSync("src/app/espace-personnel/identite/page.tsx", "utf8");
+    const edit = readFileSync("src/app/espace-personnel/identite/modifier/page.tsx", "utf8");
+    const action = readFileSync("src/server/actions/personal-profile.ts", "utf8");
+    expect(identity).toContain('href="/espace-personnel/identite/modifier"');
+    expect(edit).toContain("requireUser");
+    expect(edit).toContain("savePersonalIdentity");
+    expect(action).toContain("claim_magnisa_identity");
+    expect(action).toContain("claim_magnisa_identity_with_location");
   });
   it("shows immediate pending feedback and blocks duplicate account form submissions", () => {
     const pendingButton = readFileSync("src/components/pending-submit-button.tsx", "utf8");
