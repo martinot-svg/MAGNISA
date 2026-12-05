@@ -4,7 +4,6 @@ import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/current-org";
 import {
   REGISTRATION_COUNTRY_CODE,
-  REGISTRATION_REGIONS,
   NEW_USERNAME_PATTERN,
   isValidRegistrationRegion,
   normalizeUsername,
