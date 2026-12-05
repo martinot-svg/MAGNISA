@@ -68,4 +68,18 @@ describe("Personal space card navigation", () => {
     expect(navigation).toContain("var(--mg-magenta-500)");
     expect(navigation).toContain('href="/images/personal-space/budget-personnel.svg"');
   });
+  it("shows immediate pending feedback and blocks duplicate account form submissions", () => {
+    const pendingButton = readFileSync("src/components/pending-submit-button.tsx", "utf8");
+    expect(pendingButton).toContain("useFormStatus");
+    expect(pendingButton).toContain("disabled={disabled || pending}");
+    expect(pendingButton).toContain("aria-busy={pending}");
+    for (const route of [
+      "src/app/espace-personnel/entreprises/page.tsx",
+      "src/app/espace-personnel/invitations/page.tsx",
+      "src/app/choisir-organisation/page.tsx",
+      "src/app/budget-personnel/page.tsx",
+    ]) {
+      expect(readFileSync(route, "utf8")).toContain("<PendingSubmitButton");
+    }
+  });
 });
