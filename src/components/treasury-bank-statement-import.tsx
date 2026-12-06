@@ -93,7 +93,7 @@ export function TreasuryBankStatementImport({
             <label>Solde de clôture<input name="closing_balance" type="number" step="0.01" required /></label>
           </div>
           <label>Fichier CSV<input type="file" accept=".csv,text/csv" onChange={(event) => void selectFile(event.target.files?.[0] ?? null)} required /></label>
-          <p className="muted">Colonnes requises : date, amount (ou montant). Colonnes facultatives : description, reference, external_id, value_date, running_balance. Dates acceptées : AAAA-MM-JJ ou JJ/MM/AAAA.</p>
+          <p className="muted">Colonnes requises : date et amount/montant, ou colonnes debit et credit. Colonnes facultatives : description, reference, external_id, value_date, running_balance. Dates acceptées : AAAA-MM-JJ ou JJ/MM/AAAA.</p>
           {previewCount > 0 && <p role="status">{previewCount.toLocaleString("fr-FR")} ligne(s) lue(s) et prêtes à être contrôlées par le serveur.</p>}
           {parseError && <p className="error" role="alert">{parseError}</p>}
           {message && <p role="status">{message}</p>}
