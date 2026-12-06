@@ -65,6 +65,11 @@ describe("bank statement CSV normalization", () => {
     expect(() => validateBankStatementBalances(parsed.lines, 1001, 1051)).toThrow(/soldes courants des lignes/);
   });
 
+  it("rejects partially populated running balances before upload", () => {
+    const parsed = parseBankStatementCsv("date;amount;balance\\n2026-12-01;100,00;1.100,00\\n2026-12-02;-50,00;");
+    expect(() => validateBankStatementBalances(parsed.lines, 1000, 1050)).toThrow(/toutes les lignes ou aucune/);
+  });
+
   it("rejects inconsistent row widths and ambiguous three-decimal zero amounts", () => {
     expect(() => parseBankStatementAmount("0,005")).toThrow();
     expect(() => parseBankStatementCsv("date;amount;description\n2026-12-01;10")).toThrow(/colonnes incohérent/);
