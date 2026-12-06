@@ -7,6 +7,29 @@ BEGIN
   IF EXISTS (
     SELECT 1
     FROM public.financial_accounts
+    WHERE coalesce(nullif(upper(btrim(details->>'currency')), ''), 'MGA')
+      NOT IN ('MGA', 'EUR', 'USD')
+  ) THEN
+    RAISE EXCEPTION
+      'Treasury currency migration stopped: an account uses an unsupported currency and requires manual review';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.financial_accounts'::regclass
+      AND conname = 'financial_accounts_supported_currency_check'
+  ) THEN
+    ALTER TABLE public.financial_accounts
+      ADD CONSTRAINT financial_accounts_supported_currency_check
+      CHECK (
+        coalesce(nullif(upper(btrim(details->>'currency')), ''), 'MGA')
+        IN ('MGA', 'EUR', 'USD')
+      ) NOT VALID;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM public.financial_accounts
     WHERE type = 'mobile_money'
       AND coalesce(nullif(upper(btrim(details->>'currency')), ''), 'MGA') <> 'MGA'
   ) THEN
@@ -29,6 +52,9 @@ BEGIN
   END IF;
 END;
 $migration$;
+
+ALTER TABLE public.financial_accounts
+  VALIDATE CONSTRAINT financial_accounts_supported_currency_check;
 
 ALTER TABLE public.financial_accounts
   VALIDATE CONSTRAINT financial_accounts_mobile_money_mga_only;
