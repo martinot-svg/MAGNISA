@@ -4,7 +4,7 @@ import { recordInternalTransferDebit, confirmInternalTransferCredit } from "@/se
 import Link from "next/link";
 import { revalidatePath } from "next/cache";
 import { requireOrganization } from "@/lib/current-org";
-import {assertPermission, requirePermission } from "@/lib/permissions";
+import {assertPermission, hasPermission, requirePermission } from "@/lib/permissions";
 import { EmptyState } from "@/components/empty-state";
 import { money } from "@/lib/money";
 import { TreasuryAccountDialog } from "@/components/treasury-account-dialog";
@@ -192,7 +192,7 @@ async function importBankStatement(fd: FormData) {
   revalidatePath("/tresorerie");
 }
 
-export default async function Treasury(){const ctx=await requireOrganization();await requirePermission(ctx,"treasury.view");const {supabase,organizationId}=ctx;
+export default async function Treasury(){const ctx=await requireOrganization();await requirePermission(ctx,"treasury.view");const canReconcile=await hasPermission(ctx,"treasury.reconcile");const {supabase,organizationId}=ctx;
   const [{ data: accountsData, error: accountsError }, { data: org }, {data:transactionsData, error:transactionsError},{data:reconciliationsData, error:reconciliationsError},{data:internalTransfersData, error:internalTransfersError},{data:institutionsData,error:institutionsError},{data:locationsData,error:locationsError},{data:forecastData,error:forecastError},{data:bankStatementsData,error:bankStatementsError}] = await Promise.all([
     supabase
       .from("financial_accounts")
@@ -339,7 +339,7 @@ export default async function Treasury(){const ctx=await requireOrganization();a
         </section>}
         reconciliation={<section className="section"><h2>Rapprochement bancaire</h2>
           <p className="muted">Importe les relevés externes puis rapproche chaque ligne avec un mouvement déjà enregistré dans MAGNISA. L'import ne crée jamais de mouvement financier.</p>
-          <TreasuryBankStatementImport accounts={accounts.filter((account:any)=>account.is_active&&["bank","mobile_money"].includes(account.type))} statements={bankStatementsData??[]} importStatement={importBankStatement}/>
+          <TreasuryBankStatementImport accounts={accounts.filter((account:any)=>account.is_active&&["bank","mobile_money"].includes(account.type))} statements={bankStatementsData??[]} canImport={canReconcile} importStatement={importBankStatement}/>
           <h3>Contrôle des soldes internes</h3>
           {reconciliationsError
             ? <p className="error" role="alert">Les données de contrôle interne sont actuellement indisponibles.</p>
