@@ -187,3 +187,56 @@ L'écran d'import doit présenter trois actions clairement identifiées : « Cho
 - Les aperçus locaux ne remplacent jamais le contrôle serveur ; le serveur revalide chaque fichier.
 - Les métadonnées EXIF non nécessaires, notamment les coordonnées GPS, doivent être supprimées avant stockage ou traitement externe.
 
+
+## Human review, correction and organization-specific rules
+
+The extraction result is a **draft**, never an automatically trusted financial record. Before reconciliation or posting, users with the relevant organization permission get a dedicated review workspace.
+
+### Review workspace
+
+- A split view shows the original page/image/PDF or source row alongside the normalized operation fields.
+- Each extracted field (booking date, value date, description, reference, debit, credit, signed amount, currency, running balance, account hint and suggested category) shows its source location and confidence state: high, medium or low. A numeric score may be shown only when the OCR provider's score is meaningful and calibrated; never imply certainty from an uncalibrated percentage.
+- Low-confidence, missing, conflicting and arithmetic-inconsistent fields are highlighted with text and icons, not color alone.
+- Users can edit each field inline, correct the debit/credit direction, choose the correct account/currency, change the suggested category, assign a counterparty, mark a duplicate, link an existing transaction, or mark a line as needing investigation.
+- Users can zoom the source, navigate to the relevant page/region, rotate/crop a captured page and replace a poor-quality page without losing the original upload.
+- Row-level actions are available, plus safe bulk actions for selected rows (e.g. assign the same category or account). Bulk edits must show the affected row count and preview before applying.
+- A correction is immediately revalidated for date, amount precision, currency, account scope, duplicate candidates and running-balance arithmetic. Invalid values block approval and explain the exact reason.
+- The user can save a review draft and return later. Leaving the page must not silently approve or discard corrections.
+
+### Three distinct decisions
+
+1. **Extraction correction** changes what the source document says (e.g. OCR read 8 instead of 3). Preserve the original extracted value and source evidence.
+2. **Classification customization** changes MAGNISA's interpretation (e.g. bank fee, supplier payment, customer receipt). It must not alter the source amount or date.
+3. **Reconciliation decision** links a statement line to an existing financial transaction, marks it as a confirmed new-operation proposal, or leaves it unresolved. A match must satisfy organization, account, currency, amount and configured date/reference tolerances; ambiguous matches require a human choice.
+
+### Reusable organization rules
+
+- After correcting a field or category, an authorized user may optionally choose 'Enregistrer comme règle pour cette organisation'.
+- Rules can map a normalized bank label, stable reference prefix, counterparty identifier or bank transaction code to a category, counterparty, account hint or reconciliation suggestion.
+- Rules are tenant-scoped, versioned, auditable, disableable and visible in Treasury settings. They never apply across organizations.
+- Rule creation shows the exact condition, proposed action, scope and examples that would match. No opaque rule is created silently from a single correction.
+- Rules may prefill future drafts and rank suggestions. They cannot override explicit user edits, bypass permission checks, manufacture missing values, or independently post accounting/cash movements.
+- Users can inspect, edit, disable and delete rules subject to permissions. Each application records the rule version and outcome.
+- Corrections are not used to train a shared model or disclose organization data to an external provider. Any provider/model improvement use requires a separate explicit privacy/legal approval.
+
+### Approval and audit
+
+- A line is eligible for approval only when required fields are present, validations pass and the user has the relevant permission.
+- Low-confidence or conflicting financial values require explicit human confirmation; the system must not auto-approve them.
+- The user sees a final summary: total lines, matched lines, new-operation proposals, ignored lines, unresolved lines, debit/credit totals and balance check.
+- Final confirmation is explicit. Unresolved lines block statement finalization unless an authorized user resolves or explicitly ignores each one with a reason.
+- Keep immutable extraction snapshots plus corrected values, actor, timestamp, optional reason, rule ID/version, validation results and final decision in the audit trail.
+- All final matching and posting continue through the existing authorized server-side RPC/workflows. The review UI never writes directly to the cash ledger or accounting tables.
+
+### Acceptance tests for review and personalization
+
+- Correct OCR date, amount, sign, currency, reference, description and running balance before approval.
+- Show source page/region and original extracted value beside the correction.
+- Save/reopen a draft without losing corrections or source provenance.
+- Reject impossible dates, invalid precision, wrong-account scope and balance inconsistencies after edits.
+- Bulk category/account changes require preview and cannot silently affect unselected lines.
+- Create, preview, apply, edit, disable and audit a tenant-scoped classification rule.
+- Prove a rule from one organization is never visible or applied in another.
+- Explicit user edits take precedence over automatic rules.
+- Low-confidence or ambiguous rows cannot be auto-finalized.
+- Verify audit trail preserves original extraction and all subsequent corrections.
