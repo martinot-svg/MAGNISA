@@ -65,7 +65,7 @@ export function parseBankStatementDate(value: string): string {
   return year.toString().padStart(4, "0") + "-" + month.toString().padStart(2, "0") + "-" + day.toString().padStart(2, "0");
 }
 export function parseBankStatementAmount(value: string): number {
-  let input = value.trim().replace(/[\\s\\u00a0]/g, "").replace(/[€$£]/g, "");
+  let input = value.trim().replace(/[\s\u00a0]/g, "").replace(/[€$£]/g, "");
   let negative = false;
   if (input.startsWith("(") && input.endsWith(")")) {
     negative = true;
@@ -78,26 +78,26 @@ export function parseBankStatementAmount(value: string): number {
   if (!input || !/^[0-9.,]+$/.test(input)) throw new Error("Montant invalide : " + value);
 
   const commaCount = (input.match(/,/g) ?? []).length;
-  const dotCount = (input.match(/\\./g) ?? []).length;
+  const dotCount = (input.match(/\./g) ?? []).length;
   let canonical = input;
   if (commaCount && dotCount) {
     const decimal = input.lastIndexOf(",") > input.lastIndexOf(".") ? "," : ".";
     const grouping = decimal === "," ? "." : ",";
     const parts = input.split(decimal);
-    if (parts.length !== 2 || !/^\\d{1,2}$/.test(parts[1])) throw new Error("Précision monétaire invalide : " + value);
+    if (parts.length !== 2 || !/^\d{1,2}$/.test(parts[1])) throw new Error("Précision monétaire invalide : " + value);
     const groups = parts[0].split(grouping);
-    if (groups.length > 1 && (!/^\\d{1,3}$/.test(groups[0]) || groups.slice(1).some((part) => !/^\\d{3}$/.test(part)))) {
+    if (groups.length > 1 && (!/^\d{1,3}$/.test(groups[0]) || groups.slice(1).some((part) => !/^\d{3}$/.test(part)))) {
       throw new Error("Groupement des milliers invalide : " + value);
     }
-    if (!groups.every((part) => /^\\d+$/.test(part))) throw new Error("Montant invalide : " + value);
+    if (!groups.every((part) => /^\d+$/.test(part))) throw new Error("Montant invalide : " + value);
     canonical = groups.join("") + "." + parts[1];
   } else if (commaCount || dotCount) {
     const separator = commaCount ? "," : ".";
     const count = commaCount || dotCount;
     if (count > 1) {
       const groupingPattern = separator === ","
-        ? /^\\d{1,3}(?:,\\d{3})+$/
-        : /^\\d{1,3}(?:\\.\\d{3})+$/;
+        ? /^\d{1,3}(?:,\d{3})+$/
+        : /^\d{1,3}(?:\.\d{3})+$/;
       if (!groupingPattern.test(input)) throw new Error("Format de montant ambigu : " + value);
       canonical = input.split(separator).join("");
     } else {
@@ -111,7 +111,7 @@ export function parseBankStatementAmount(value: string): number {
       }
     }
   }
-  if (!/^\\d+(?:\\.\\d{1,2})?$/.test(canonical)) throw new Error("Format de montant invalide : " + value);
+  if (!/^\d+(?:\.\d{1,2})?$/.test(canonical)) throw new Error("Format de montant invalide : " + value);
   const amount = Number(canonical) * (negative ? -1 : 1);
   if (!Number.isFinite(amount) || Math.round(amount * 100) !== amount * 100) throw new Error("Montant invalide : " + value);
   return amount;
