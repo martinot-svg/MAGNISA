@@ -52,7 +52,7 @@ describe("bank statement CSV normalization", () => {
   });
 
   it("converts separate debit and credit columns into signed movements", () => {
-    const result = parseBankStatementCsv("date;debit;credit\\n2026-12-01;250,00;\\n2026-12-02;;1.000,00");
+    const result = parseBankStatementCsv("date;debit;credit\n2026-12-01;250,00;\\n2026-12-02;;1.000,00");
     expect(result.lines.map((line) => line.amount)).toEqual([-250, 1000]);
   });
 
