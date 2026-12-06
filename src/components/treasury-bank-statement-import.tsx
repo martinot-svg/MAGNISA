@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { parseBankStatementCsv } from "@/lib/treasury/bank-statement-csv";
+import { parseBankStatementCsv, type ParsedBankStatementLine } from "@/lib/treasury/bank-statement-csv";
 
 type Account = { id: string; name: string; type: string; details?: Record<string, unknown> | null };
 type Statement = {
@@ -32,7 +32,8 @@ export function TreasuryBankStatementImport({
 }) {
   const [file, setFile] = useState<File | null>(null);
   const [previewCount, setPreviewCount] = useState(0);
-  const [previewTotals, setPreviewTotals] = useState<{ credits: number; debits: number; net: number } | null>(null);
+  const [previewLines, setPreviewLines] = useState<ParsedBankStatementLine[]>([]);
+  const [previewPage, setPreviewPage] = useState(0);
   const [fileInputKey, setFileInputKey] = useState(0);
   const [parseError, setParseError] = useState("");
   const [message, setMessage] = useState("");
@@ -41,12 +42,21 @@ export function TreasuryBankStatementImport({
   const [accountId, setAccountId] = useState(accounts[0]?.id ?? "");
   const selectedAccount = accounts.find((account) => account.id === accountId);
   const currency = String(selectedAccount?.details?.currency ?? "MGA").toUpperCase();
-  const canSubmitImport = Boolean(file && accountId && !parseError && previewCount > 0);
+  const canSubmitImport = Boolean(file && accountId && !parseError && previewLines.length > 0);
+  const previewPageSize = 25;
+  const previewPageCount = Math.max(1, Math.ceil(previewLines.length / previewPageSize));
+  const visiblePreviewLines = previewLines.slice(previewPage * previewPageSize, (previewPage + 1) * previewPageSize);
+  const previewTotals = useMemo(() => previewLines.reduce((totals, line) => {
+    totals.credits += Math.max(line.amount, 0);
+    totals.debits += Math.max(-line.amount, 0);
+    totals.net += line.amount;
+    return totals;
+  }, { credits: 0, debits: 0, net: 0 }), [previewLines]);
 
   const statementRows = useMemo(() => statements.slice(0, 20), [statements]);
 
   async function selectFile(next: File | null) {
-    setFile(next); setPreviewCount(0); setPreviewTotals(null); setParseError(""); setMessage("");
+    setFile(next); setPreviewCount(0); setPreviewLines([]); setPreviewPage(0); setParseError(""); setMessage("");
     if (!next) return;
     if (!next.name.toLowerCase().endsWith(".csv") || next.size > 10 * 1024 * 1024) {
       setParseError("Choisis un fichier CSV de 10 Mo maximum."); return;
@@ -68,13 +78,13 @@ export function TreasuryBankStatementImport({
 
   function submit(formData: FormData) {
     if (!canSubmitImport) return;
-    if (file) formData.set("statement_file", file);
+    if (file) formData.set("statement_file", file);\n    formData.set("corrected_lines", JSON.stringify(previewLines.map((line) => ({\n      line_number: line.line_number, transaction_date: line.transaction_date, value_date: line.value_date,\n      description: line.description, reference: line.reference, amount: line.amount,\n      running_balance: line.running_balance, external_id: line.external_id,\n    }))));
     setMessage(""); setParseError("");
     startTransition(async () => {
       try {
         await importStatement(formData);
         setMessage("Relevé importé. Les mouvements sont enregistrés pour rapprochement, sans créer de mouvements de trésorerie.");
-        setFile(null); setPreviewCount(0); setPreviewTotals(null); setFileInputKey((value) => value + 1);
+        setFile(null); setPreviewCount(0); setPreviewLines([]); setPreviewPage(0); setFileInputKey((value) => value + 1);
       } catch (error) {
         setParseError(error instanceof Error ? error.message : "L'import a échoué.");
       }
@@ -102,10 +112,36 @@ export function TreasuryBankStatementImport({
           </div>
           <label>Fichier CSV<input key={fileInputKey} type="file" accept=".csv,text/csv" onChange={(event) => void selectFile(event.target.files?.[0] ?? null)} required /></label>
           <p className="muted">Colonnes requises : date et amount/montant, ou colonnes debit et credit. Colonnes facultatives : description, reference, external_id, value_date, running_balance. Dates acceptées : AAAA-MM-JJ ou JJ/MM/AAAA.</p>
-          {previewCount > 0 && previewTotals && <div className="muted" role="status">
-            <p>{previewCount.toLocaleString("fr-FR")} opération(s) lue(s) et prêtes à être contrôlées par le serveur.</p>
-            <p>Crédits : {previewTotals.credits.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {currency} · Débits : {previewTotals.debits.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {currency}</p>
-            <p>Variation nette du relevé : {previewTotals.net.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {currency}</p>
+          {previewLines.length > 0 && <div className="section" aria-label="Vérification et correction des lignes du relevé">
+            <div className="card">
+              <h3>Vérifier et corriger avant l'enregistrement</h3>
+              <p className="muted">Les valeurs extraites sont modifiables. Le fichier source original reste conservé comme preuve ; les corrections sont enregistrées séparément dans les données de traçabilité de chaque ligne.</p>
+              <p className="muted" role="status">{previewCount.toLocaleString("fr-FR")} ligne(s) · Crédits : {previewTotals.credits.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {currency} · Débits : {previewTotals.debits.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {currency} · Net : {previewTotals.net.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {currency}</p>
+              <div className="muted">Corrige les dates, libellés, références, montants et soldes courants. Les contrôles serveur recalculeront les soldes avant tout enregistrement.</div>
+            </div>
+            <div className="card" style={{ overflowX: "auto" }}>
+              <table style={{ width: "100%", minWidth: "980px" }}>
+                <thead><tr><th>Ligne</th><th>Date opération</th><th>Date valeur</th><th>Libellé</th><th>Référence</th><th>Montant ({currency})</th><th>Solde courant</th><th>Identifiant bancaire</th></tr></thead>
+                <tbody>{visiblePreviewLines.map((line) => <tr key={line.line_number}>
+                  <td>#{line.line_number}</td>
+                  <td><input aria-label={`Date opération ligne ${line.line_number}`} type="date" value={line.transaction_date} onChange={(event) => updatePreviewLine(line.line_number, "transaction_date", event.target.value)} /></td>
+                  <td><input aria-label={`Date valeur ligne ${line.line_number}`} type="date" value={line.value_date ?? ""} onChange={(event) => updatePreviewLine(line.line_number, "value_date", event.target.value)} /></td>
+                  <td><input aria-label={`Libellé ligne ${line.line_number}`} value={line.description} maxLength={2000} onChange={(event) => updatePreviewLine(line.line_number, "description", event.target.value)} /></td>
+                  <td><input aria-label={`Référence ligne ${line.line_number}`} value={line.reference ?? ""} maxLength={500} onChange={(event) => updatePreviewLine(line.line_number, "reference", event.target.value)} /></td>
+                  <td><input aria-label={`Montant ligne ${line.line_number}`} type="number" step="0.01" value={Number.isFinite(line.amount) ? line.amount : ""} onChange={(event) => updatePreviewLine(line.line_number, "amount", event.target.value)} /></td>
+                  <td><input aria-label={`Solde courant ligne ${line.line_number}`} type="number" step="0.01" value={line.running_balance ?? ""} onChange={(event) => updatePreviewLine(line.line_number, "running_balance", event.target.value)} /></td>
+                  <td><input aria-label={`Identifiant bancaire ligne ${line.line_number}`} value={line.external_id ?? ""} maxLength={255} onChange={(event) => updatePreviewLine(line.line_number, "external_id", event.target.value)} /></td>
+                </tr>)}</tbody>
+              </table>
+            </div>
+            <div className="row" style={{ alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
+              <span className="muted">Lignes {previewPage * previewPageSize + 1} à {Math.min((previewPage + 1) * previewPageSize, previewLines.length)} sur {previewLines.length}</span>
+              <div className="row" style={{ gap: "8px" }}>
+                <button className="button secondary" type="button" disabled={previewPage === 0} onClick={() => setPreviewPage((page) => Math.max(0, page - 1))}>Précédent</button>
+                <span className="muted">Page {previewPage + 1}/{previewPageCount}</span>
+                <button className="button secondary" type="button" disabled={previewPage + 1 >= previewPageCount} onClick={() => setPreviewPage((page) => Math.min(previewPageCount - 1, page + 1))}>Suivant</button>
+              </div>
+            </div>
           </div>}
           {parseError && <p className="error" role="alert">{parseError}</p>}
           {message && <p role="status">{message}</p>}
