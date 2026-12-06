@@ -95,6 +95,7 @@ BEGIN
      OR position('p_opening_balance + v_net_amount' in v_rpc_source)=0
      OR position('storage.objects' in v_rpc_source)=0
      OR position('ON CONFLICT (organization_id, financial_account_id, file_sha256) DO NOTHING' in v_rpc_source)=0
+     OR position('jsonb_typeof(p_lines) IS DISTINCT FROM ''array''' in v_rpc_source)=0
      OR position('round(line.amount, 2) <> line.amount' in v_rpc_source)=0 THEN
     RAISE EXCEPTION 'Statement import RPC is missing permission, currency, balance or stored-file validation';
   END IF;
