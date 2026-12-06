@@ -54,10 +54,13 @@ export function GeographicAddressFields({
   const [suggestions, setSuggestions] = useState<Locality[]>([]);
   const [loading, setLoading] = useState(false);
   const parsedDefaultAddress = useRef(false);
-  const [countries, setCountries] = useState(() => SIGNUP_PHONE_COUNTRIES.map(item => ({
-    iso2: item.iso2, name: new Intl.DisplayNames(["fr"], { type: "region" }).of(item.iso2) || item.iso2,
-  })));
+  const [countries, setCountries] = useState(() => countryLocked
+    ? [{ iso2: "MG", name: "Madagascar" }]
+    : SIGNUP_PHONE_COUNTRIES.map(item => ({
+      iso2: item.iso2, name: new Intl.DisplayNames(["fr"], { type: "region" }).of(item.iso2) || item.iso2,
+    })));
   useEffect(() => {
+    if (countryLocked) return;
     const controller = new AbortController();
     fetch("/api/geography?kind=countries", { signal: controller.signal })
       .then(response => response.ok ? response.json() : { results: [] })
@@ -68,7 +71,7 @@ export function GeographicAddressFields({
       })
       .catch(() => undefined);
     return () => controller.abort();
-  }, []);
+  }, [countryLocked]);
 
   const selectedRegionName = regions.find(item => item.code === region)?.name || region;
   useEffect(() => {
