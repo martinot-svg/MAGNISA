@@ -61,12 +61,17 @@ describe("bank statement CSV normalization", () => {
     const parsed = parseBankStatementCsv("date;amount;balance\n2026-12-01;100,00;1.100,00\n2026-12-02;-50,00;1.050,00");
     expect(validateBankStatementBalances(parsed.lines, 1000, 1050)).toBe(50);
     expect(() => validateBankStatementBalances(parsed.lines, 1000, 1040)).toThrow(/solde de clôture/);
-    expect(() => validateBankStatementBalances(parsed.lines, 1001, 1051)).toThrow(/dernier solde courant/);
+    expect(() => validateBankStatementBalances(parsed.lines, 1001, 1051)).toThrow(/soldes courants des lignes/);
   });
 
   it("rejects inconsistent row widths and ambiguous three-decimal zero amounts", () => {
     expect(() => parseBankStatementAmount("0,005")).toThrow();
     expect(() => parseBankStatementCsv("date;amount;description\\n2026-12-01;10")).toThrow(/colonnes incohérent/);
+  });
+
+  it("validates descending bank statement exports without assuming row order", () => {
+    const parsed = parseBankStatementCsv("date;amount;balance\\n2026-12-02;-50,00;1.050,00\\n2026-12-01;100,00;1.100,00");
+    expect(validateBankStatementBalances(parsed.lines, 1000, 1050)).toBe(50);
   });
 
   it("rejects dates outside the statement period and unclosed quotes", () => {
