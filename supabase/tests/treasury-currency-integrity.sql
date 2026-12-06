@@ -43,6 +43,8 @@ BEGIN
      OR position('v_destination_currency' in v_transfer_source) = 0
      OR position('v_source_currency <> v_destination_currency' in v_transfer_source) = 0
      OR position('source_currency, destination_currency' in v_transfer_source) = 0
+     OR position('ORDER BY id' in v_transfer_source) = 0
+     OR position('FOR UPDATE' in v_transfer_source) = 0
      OR position('Transfert entre devises differentes non pris en charge' in v_transfer_source) = 0 THEN
     RAISE EXCEPTION 'Internal transfer RPC must reject different currencies and persist both currency snapshots';
   END IF;
