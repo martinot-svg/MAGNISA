@@ -13,7 +13,7 @@ import { TreasuryNavigation } from "@/components/treasury-navigation";
 import { TreasuryDashboardChart } from "@/components/treasury-dashboard-chart";
 import { InternalTransferForm } from "@/components/internal-transfer-form";
 import { TreasuryBankStatementImport } from "@/components/treasury-bank-statement-import";
-import { parseBankStatementCsv, parseBankStatementDate, validateBankStatementBalances } from "@/lib/treasury/bank-statement-csv";
+import { applyBankStatementLineCorrections, parseBankStatementCsv, parseBankStatementDate, validateBankStatementBalances } from "@/lib/treasury/bank-statement-csv";
 
 async function createAccount(fd: FormData) {
   "use server";
@@ -83,6 +83,7 @@ async function createAccount(fd: FormData) {
 async function importBankStatement(fd: FormData) {
   "use server";
   const ctx = await requireOrganization();
+  await assertPermission(ctx, "treasury.view");
   await assertPermission(ctx, "treasury.reconcile");
   const accountId = String(fd.get("account_id") || "");
   const reference = String(fd.get("reference") || "").trim();
@@ -126,7 +127,18 @@ async function importBankStatement(fd: FormData) {
     throw new Error("Le fichier CSV doit être encodé en UTF-8 valide.");
   }
   if (source.includes("\u0000")) throw new Error("Le fichier contient des caractères binaires incompatibles avec un CSV.");
-  const { lines } = parseBankStatementCsv(source, { start: periodStart, end: periodEnd });
+  const { lines: sourceLines } = parseBankStatementCsv(source, { start: periodStart, end: periodEnd });
+  const correctionsRaw = fd.get("corrected_lines");
+  if (typeof correctionsRaw !== "string" || !correctionsRaw) {
+    throw new Error("La vérification des lignes du relevé est obligatoire avant l'enregistrement.");
+  }
+  const lines = applyBankStatementLineCorrections(
+    sourceLines,
+    correctionsRaw,
+    { start: periodStart, end: periodEnd },
+  );
+  // Recompute all financial invariants from the server-parsed source plus
+  // explicit user corrections; never trust client totals or balances.
   validateBankStatementBalances(lines, openingBalance, closingBalance);
   const linesPayloadBytes = Buffer.byteLength(JSON.stringify(lines), "utf8");
   if (linesPayloadBytes > 4 * 1024 * 1024) {
@@ -134,6 +146,17 @@ async function importBankStatement(fd: FormData) {
   }
   const fileSha256 = createHash("sha256").update(bytes).digest("hex");
   const filePath = `${ctx.organizationId}/${accountId}/${fileSha256}.csv`;
+  const { data: existingStatement, error: existingStatementError } = await ctx.supabase
+    .from("financial_bank_statements")
+    .select("id,statement_reference")
+    .eq("organization_id", ctx.organizationId)
+    .eq("financial_account_id", accountId)
+    .eq("file_sha256", fileSha256)
+    .maybeSingle();
+  if (existingStatementError) throw new Error("Impossible de vérifier si ce relevé a déjà été importé.");
+  if (existingStatement) {
+    throw new Error(`Ce fichier est déjà enregistré sous le relevé ${existingStatement.statement_reference}. Aucun doublon ni remplacement silencieux n'a été effectué.`);
+  }
   const { data: existingFile, error: listError } = await ctx.supabase.storage
     .from("financial-bank-statements").list(`${ctx.organizationId}/${accountId}`, { search: `${fileSha256}.csv`, limit: 5 });
   if (listError) throw new Error("Impossible de vérifier le stockage privé du relevé.");
