@@ -9,7 +9,6 @@ export type ParsedBankStatementLine = {
   external_id: string | null;
   raw_data: Record<string, string>;
 };
-
 export type ParsedBankStatementCsv = { headers: string[]; lines: ParsedBankStatementLine[] };
 
 const aliases: Record<string, string[]> = {
@@ -21,15 +20,13 @@ const aliases: Record<string, string[]> = {
   value_date: ["value_date", "date_valeur"],
   running_balance: ["running_balance", "balance", "solde"],
 };
-
 function normalizeHeader(value: string): string {
-  return value.toLocaleLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").replace(/[^a-z0-9]+/g, "_");
+  return value.toLocaleLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "_");
 }
-
 function parseCsvRows(source: string): string[][] {
-  const text = source.replace(/^\\uFEFF/, "");
-  const firstLine = text.split(/\\r?\\n/, 1)[0] ?? "";
-  const delimiter = [",", ";", "\\t"].sort((a, b) => firstLine.split(b).length - firstLine.split(a).length)[0];
+  const text = source.replace(/^\uFEFF/, "");
+  const firstLine = text.split(/\r?\n/, 1)[0] ?? "";
+  const delimiter = [",", ";", "\t"].sort((a, b) => firstLine.split(b).length - firstLine.split(a).length)[0];
   const rows: string[][] = [];
   let row: string[] = [], cell = "", quoted = false;
   for (let i = 0; i < text.length; i++) {
@@ -37,8 +34,8 @@ function parseCsvRows(source: string): string[][] {
     if (char === '"' && quoted && text[i + 1] === '"') { cell += '"'; i++; }
     else if (char === '"') quoted = !quoted;
     else if (char === delimiter && !quoted) { row.push(cell.trim()); cell = ""; }
-    else if ((char === "\\n" || char === "\\r") && !quoted) {
-      if (char === "\\r" && text[i + 1] === "\\n") i++;
+    else if ((char === "\n" || char === "\r") && !quoted) {
+      if (char === "\r" && text[i + 1] === "\n") i++;
       row.push(cell.trim()); cell = "";
       if (row.some((value) => value !== "")) rows.push(row);
       row = [];
@@ -49,26 +46,24 @@ function parseCsvRows(source: string): string[][] {
   if (row.some((value) => value !== "")) rows.push(row);
   return rows;
 }
-
 export function parseBankStatementDate(value: string): string {
   const v = value.trim();
   let year: number, month: number, day: number;
-  if (/^\\d{4}-\\d{2}-\\d{2}$/.test(v)) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) {
     [year, month, day] = v.split("-").map(Number);
   } else {
-    const match = v.match(/^(\\d{1,2})[/.\\-](\\d{1,2})[/.\\-](\\d{4})$/);
-    if (!match) throw new Error(`Date non reconnue : ${value}`);
+    const match = v.match(/^(\d{1,2})[/. -](\d{1,2})[/. -](\d{4})$/);
+    if (!match) throw new Error("Date non reconnue : " + value);
     day = Number(match[1]); month = Number(match[2]); year = Number(match[3]);
   }
   const date = new Date(Date.UTC(year, month - 1, day));
   if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
-    throw new Error(`Date de calendrier invalide : ${value}`);
+    throw new Error("Date de calendrier invalide : " + value);
   }
-  return `${year.toString().padStart(4, "0")}-${month.toString().padStart(2, "0")}-${day.toString().padStart(2, "0")}`;
+  return year.toString().padStart(4, "0") + "-" + month.toString().padStart(2, "0") + "-" + day.toString().padStart(2, "0");
 }
-
 export function parseBankStatementAmount(value: string): number {
-  let normalized = value.trim().replace(/[\\s\\u00a0]/g, "").replace(/[€$£]/g, "");
+  let normalized = value.trim().replace(/[\s\u00a0]/g, "").replace(/[€$£]/g, "");
   let negative = false;
   if (normalized.startsWith("(") && normalized.endsWith(")")) {
     negative = true;
@@ -78,37 +73,35 @@ export function parseBankStatementAmount(value: string): number {
     if (sign === "-") negative = !negative;
     return "";
   });
-  if (!normalized || !/^[0-9.,]+$/.test(normalized)) throw new Error(`Montant invalide : ${value}`);
-
+  if (!normalized || !/^[0-9.,]+$/.test(normalized)) throw new Error("Montant invalide : " + value);
   const commas = (normalized.match(/,/g) ?? []).length;
-  const dots = (normalized.match(/\\./g) ?? []).length;
+  const dots = (normalized.match(/\./g) ?? []).length;
   if (commas && dots) {
     const decimalSeparator = normalized.lastIndexOf(",") > normalized.lastIndexOf(".") ? "," : ".";
-    const groupingSeparator = decimalSeparator === "," ? "." : ",";
-    normalized = normalized.split(groupingSeparator).join("");
-    const last = normalized.lastIndexOf(decimalSeparator);
-    normalized = normalized.slice(0, last).replace(new RegExp(\\`\\\\${decimalSeparator}\\\\`, "g"), "") + "." + normalized.slice(last + 1);
+    const decimalIndex = normalized.lastIndexOf(decimalSeparator);
+    const whole = normalized.slice(0, decimalIndex).replace(/[.,]/g, "");
+    const fraction = normalized.slice(decimalIndex + 1);
+    normalized = whole + "." + fraction;
   } else if (commas || dots) {
     const separator = commas ? "," : ".";
     const count = commas || dots;
     if (count > 1) {
-      const escaped = separator === "." ? "\\\\." : ",";
-      const grouping = new RegExp(`^\\\\d{1,3}(?:${escaped}\\\\d{3})+$`);
-      if (!grouping.test(normalized)) throw new Error(`Format de montant ambigu : ${value}`);
+      const grouping = separator === "," ? /^\d{1,3}(?:,\d{3})+$/ : /^\d{1,3}(?:\.\d{3})+$/;
+      if (!grouping.test(normalized)) throw new Error("Format de montant ambigu : " + value);
       normalized = normalized.split(separator).join("");
     } else {
-      const [whole, fraction] = normalized.split(separator);
+      const parts = normalized.split(separator);
+      const whole = parts[0], fraction = parts[1];
       if (fraction.length === 3 && whole.length <= 3) normalized = whole + fraction;
       else if (fraction.length >= 1 && fraction.length <= 2) normalized = whole + "." + fraction;
-      else throw new Error(`Précision monétaire invalide : ${value}`);
+      else throw new Error("Précision monétaire invalide : " + value);
     }
   }
-  if (!/^\\d+(?:\\.\\d{1,2})?$/.test(normalized)) throw new Error(`Format de montant invalide : ${value}`);
+  if (!/^\d+(?:\.\d{1,2})?$/.test(normalized)) throw new Error("Format de montant invalide : " + value);
   const amount = Number(normalized) * (negative ? -1 : 1);
-  if (!Number.isFinite(amount) || Math.round(amount * 100) !== amount * 100) throw new Error(`Montant invalide : ${value}`);
+  if (!Number.isFinite(amount) || Math.round(amount * 100) !== amount * 100) throw new Error("Montant invalide : " + value);
   return amount;
 }
-
 export function parseBankStatementCsv(source: string, period?: { start: string; end: string }): ParsedBankStatementCsv {
   const rows = parseCsvRows(source);
   if (rows.length < 2) throw new Error("Le fichier doit contenir un en-tête et au moins une opération.");
@@ -117,21 +110,20 @@ export function parseBankStatementCsv(source: string, period?: { start: string; 
   const seen = new Set<string>();
   for (const header of headers) {
     if (!header) continue;
-    if (seen.has(header)) throw new Error(`Colonne dupliquée dans le CSV : ${header}`);
+    if (seen.has(header)) throw new Error("Colonne dupliquée dans le CSV : " + header);
     seen.add(header);
   }
   const indexes: Record<string, number> = {};
   for (const [field, candidates] of Object.entries(aliases)) indexes[field] = headers.findIndex((header) => candidates.includes(header));
   if (indexes.date < 0 || indexes.amount < 0) throw new Error("Colonnes obligatoires introuvables : date et amount/montant.");
-
   const lines = rows.slice(1).map((row, index) => {
     const get = (field: string) => indexes[field] >= 0 ? (row[indexes[field]] ?? "") : "";
     const transactionDate = parseBankStatementDate(get("date"));
     const amount = parseBankStatementAmount(get("amount"));
     if (period && (transactionDate < period.start || transactionDate > period.end)) {
-      throw new Error(`La date de l'opération à la ligne ${index + 2} est hors de la période du relevé.`);
+      throw new Error("La date de l'opération à la ligne " + (index + 2) + " est hors de la période du relevé.");
     }
-    if (amount === 0) throw new Error(`Montant nul à la ligne ${index + 2}.`);
+    if (amount === 0) throw new Error("Montant nul à la ligne " + (index + 2) + ".");
     const valueDate = get("value_date") ? parseBankStatementDate(get("value_date")) : null;
     const runningBalance = get("running_balance") ? parseBankStatementAmount(get("running_balance")) : null;
     return {
@@ -143,7 +135,7 @@ export function parseBankStatementCsv(source: string, period?: { start: string; 
       amount,
       running_balance: runningBalance,
       external_id: get("external_id") || null,
-      raw_data: Object.fromEntries(headers.map((header, column) => [header || `column_${column + 1}`, row[column] ?? ""])),
+      raw_data: Object.fromEntries(headers.map((header, column) => [header || ("column_" + (column + 1)), row[column] ?? ""])),
     };
   });
   return { headers, lines };
