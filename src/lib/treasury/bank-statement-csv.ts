@@ -246,10 +246,10 @@ export function validateBankStatementBalances(
 }
 
 
-export type BankStatementLineCorrection = Pick<
+export type BankStatementLineCorrection = Partial<Pick<
   ParsedBankStatementLine,
-  "line_number" | "transaction_date" | "value_date" | "description" | "reference" | "amount" | "running_balance" | "external_id"
->;
+  "transaction_date" | "value_date" | "description" | "reference" | "amount" | "running_balance" | "external_id"
+>> & { line_number: number };
 
 const editableStatementFields = [
   "transaction_date", "value_date", "description", "reference",
@@ -257,9 +257,9 @@ const editableStatementFields = [
 ] as const;
 
 /**
- * Applies user-reviewed values to a server-parsed source file.
- * The source row remains immutable in raw_data; only explicit changes are
- * layered over it with field-level before/after provenance.
+ * Applies sparse user-reviewed patches to a server-parsed source file.
+ * The original source row remains immutable in raw_data; explicit changes
+ * are layered over it with field-level before/after provenance.
  */
 export function applyBankStatementLineCorrections(
   sourceLines: ParsedBankStatementLine[],
@@ -277,26 +277,35 @@ export function applyBankStatementLineCorrections(
   } catch {
     throw new Error("Les corrections du relevé sont illisibles.");
   }
-  if (!Array.isArray(submitted) || submitted.length !== sourceLines.length) {
-    throw new Error("Le nombre de lignes corrigées ne correspond pas au fichier source.");
+  if (!Array.isArray(submitted) || submitted.length > sourceLines.length) {
+    throw new Error("La liste des corrections du relevé est invalide.");
   }
 
-  return sourceLines.map((source, index) => {
-    const candidate = submitted[index];
+  const patches = new Map<number, Record<string, unknown>>();
+  const allowedKeys = new Set(["line_number", ...editableStatementFields]);
+  for (const candidate of submitted) {
     if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) {
       throw new Error("Une ligne corrigée est invalide.");
     }
-    const row = candidate as Record<string, unknown>;
-    const allowedKeys = new Set(["line_number", ...editableStatementFields]);
-    if (editableStatementFields.some((key) => !(key in row))) {
-      throw new Error("Une ligne ne contient pas tous les champs de correction attendus.");
-    }
-    if (Object.keys(row).some((key) => !allowedKeys.has(key))) {
+    const patch = candidate as Record<string, unknown>;
+    if (Object.keys(patch).some((key) => !allowedKeys.has(key))) {
       throw new Error("Une ligne contient des champs de correction non autorisés.");
     }
-    if (row.line_number !== source.line_number) {
-      throw new Error("L'ordre ou le numéro des lignes ne peut pas être modifié.");
+    const lineNumber = patch.line_number;
+    if (typeof lineNumber !== "number" || !Number.isInteger(lineNumber) ||
+        lineNumber < 1 || sourceLines[lineNumber - 1]?.line_number !== lineNumber) {
+      throw new Error("Le numéro de ligne corrigée est invalide.");
     }
+    if (patches.has(lineNumber)) {
+      throw new Error("Une même ligne ne peut pas être corrigée plusieurs fois.");
+    }
+    patches.set(lineNumber, patch);
+  }
+
+  return sourceLines.map((source) => {
+    const patch = patches.get(source.line_number);
+    if (!patch || Object.keys(patch).length === 1) return source;
+    const row = { ...source, ...patch };
 
     const transactionDate = typeof row.transaction_date === "string"
       ? parseBankStatementDate(row.transaction_date)
