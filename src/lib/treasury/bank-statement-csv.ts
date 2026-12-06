@@ -285,7 +285,7 @@ export function applyBankStatementLineCorrections(
   } catch {
     throw new Error("Les corrections du relevé sont illisibles.");
   }
-  if (!Array.isArray(submitted) || submitted.length > sourceLines.length) {
+  if (!Array.isArray(submitted) || submitted.length > 5000) {
     throw new Error("La liste des corrections du relevé est invalide.");
   }
 
