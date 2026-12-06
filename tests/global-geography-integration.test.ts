@@ -36,6 +36,10 @@ describe("Worldwide geographic address integration", () => {
     expect(clients).toContain('<ScopedBusinessAddressFields addressName="address"');
     expect(client).toContain('<ScopedBusinessAddressFields addressName="address"');
     expect(settings).toContain('<GeographicAddressFields addressName="address"');
+    expect(settings).toContain('countryLocked');
+    expect(fields).toContain('countryLocked = false');
+    expect(fields).toContain('value="Madagascar" readOnly');
+    expect(fields).toContain('matchedCountry.iso2 !== "MG"');
     expect(fields).toContain('name={addressName} value={combinedAddress}');
     expect(fields).toContain("defaultAddress");
     expect(scopedFields).toContain("Quartier");
