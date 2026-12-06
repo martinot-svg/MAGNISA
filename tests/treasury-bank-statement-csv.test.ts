@@ -123,14 +123,15 @@ describe("bank statement review corrections", () => {
     });
   });
 
-  it("rejects a changed row order, a missing row and unknown correction fields", () => {
+  it("rejects invalid line numbers, duplicate patches and unknown correction fields", () => {
     const valid = {
       line_number: 1, transaction_date: "2026-12-06", value_date: null,
       description: "Virement initial", reference: "REF-1", amount: 100,
       running_balance: 1100, external_id: null,
     };
-    expect(() => applyBankStatementLineCorrections(source, JSON.stringify([{ ...valid, line_number: 2 }]), period)).toThrow(/ordre ou le numéro/);
-    expect(() => applyBankStatementLineCorrections(source, "[]", period)).toThrow(/nombre de lignes/);
+    expect(() => applyBankStatementLineCorrections(source, JSON.stringify([{ ...valid, line_number: 2 }]), period)).toThrow(/numéro de ligne corrigée/);
+    expect(() => applyBankStatementLineCorrections(source, JSON.stringify([{ line_number: 1 }, { line_number: 1 }]), period)).toThrow(/plusieurs fois/);
+    expect(applyBankStatementLineCorrections(source, "[]", period)).toEqual(source);
     expect(() => applyBankStatementLineCorrections(source, JSON.stringify([{ ...valid, is_admin: true }]), period)).toThrow(/champs de correction non autorisés/);
   });
 
