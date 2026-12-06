@@ -22,7 +22,7 @@ BEGIN
       ADD CONSTRAINT organizations_reference_currency_mga_only
       CHECK (currency = 'MGA') NOT VALID;
   END IF;
-END
+END;
 $migration$;
 
 ALTER TABLE public.organizations
