@@ -6,6 +6,47 @@ ALTER TABLE public.financial_bank_statement_lines
   ADD CONSTRAINT financial_bank_statement_lines_correction_metadata_array_check
   CHECK (jsonb_typeof(correction_metadata) = 'array');
 
+
+-- Move review provenance out of raw_data on import. The parser places a
+-- temporary review envelope there so the existing create RPC can carry it;
+-- the trigger stores it in the dedicated audit column and strips the envelope,
+-- leaving the original extracted source payload unchanged.
+CREATE OR REPLACE FUNCTION public.capture_financial_bank_statement_review_metadata()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path TO 'pg_catalog', 'public', 'pg_temp'
+AS $function$
+DECLARE
+  v_review jsonb;
+BEGIN
+  v_review := NEW.raw_data -> '__magnisa_review';
+  IF v_review IS NOT NULL THEN
+    IF jsonb_typeof(v_review) IS DISTINCT FROM 'object'
+       OR jsonb_typeof(v_review -> 'corrections') IS DISTINCT FROM 'object' THEN
+      RAISE EXCEPTION 'Métadonnées de correction du relevé invalides.';
+    END IF;
+    NEW.correction_metadata := coalesce(NEW.correction_metadata, '[]'::jsonb)
+      || jsonb_build_array(v_review);
+    NEW.raw_data := NEW.raw_data - '__magnisa_review';
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS financial_bank_statement_review_metadata_capture
+  ON public.financial_bank_statement_lines;
+CREATE TRIGGER financial_bank_statement_review_metadata_capture
+BEFORE INSERT ON public.financial_bank_statement_lines
+FOR EACH ROW
+EXECUTE FUNCTION public.capture_financial_bank_statement_review_metadata();
+
+-- Preserve review history from rows imported before this trigger existed.
+UPDATE public.financial_bank_statement_lines
+SET correction_metadata = correction_metadata || jsonb_build_array(raw_data -> '__magnisa_review'),
+    raw_data = raw_data - '__magnisa_review'
+WHERE raw_data ? '__magnisa_review';
+
+
 CREATE OR REPLACE FUNCTION public.correct_financial_bank_statement_line(
   p_org uuid,
   p_line uuid,
@@ -89,9 +130,9 @@ BEGIN
 
   IF v_date < v_statement.period_start OR v_date > v_statement.period_end
      OR v_amount IS NULL OR v_amount = 0
-     OR (p_corrected ? 'description' AND (p_corrected->>'description' IS NULL OR length(p_corrected->>'description') > 1000))
-     OR (p_corrected ? 'reference' AND length(coalesce(p_corrected->>'reference','')) > 250)
-     OR (p_corrected ? 'external_id' AND length(coalesce(p_corrected->>'external_id','')) > 250)
+     OR (p_corrected ? 'description' AND (p_corrected->>'description' IS NULL OR length(p_corrected->>'description') > 2000))
+     OR (p_corrected ? 'reference' AND length(coalesce(p_corrected->>'reference','')) > 500)
+     OR (p_corrected ? 'external_id' AND length(coalesce(p_corrected->>'external_id','')) > 255)
      OR (p_corrected ? 'amount' AND round(v_amount,2) <> v_amount)
      OR (p_corrected ? 'running_balance' AND v_running IS NOT NULL AND round(v_running,2) <> v_running) THEN
     RAISE EXCEPTION 'La correction dépasse les limites autorisées ou sort de la période du relevé.';
