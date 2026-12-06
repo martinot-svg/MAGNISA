@@ -16,8 +16,8 @@ BEGIN
 
   SELECT pg_get_functiondef('public.create_organization(text,text)'::regprocedure)
     INTO v_create_org;
-  IF position('must be MGA' IN lower(v_create_org)) = 0
-     AND position('doit être MGA' IN lower(v_create_org)) = 0 THEN
+  IF position('must be mga' IN lower(v_create_org)) = 0
+     AND position('doit être mga' IN lower(v_create_org)) = 0 THEN
     RAISE EXCEPTION 'Direct organization creation must reject non-MGA reference currencies';
   END IF;
 
