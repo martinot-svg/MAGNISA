@@ -15,6 +15,7 @@ describe("Worldwide geographic address integration", () => {
   const schema = readFileSync("src/lib/company/onboarding-schema.ts", "utf8");
   const action = readFileSync("src/server/actions/company-onboarding.ts", "utf8");
   const migration = readFileSync("supabase/migrations/20261201100000_global_company_onboarding_geography.sql", "utf8");
+  const organizationScopeMigration = readFileSync("supabase/migrations/20261206110000_madagascar_only_organization_onboarding.sql", "utf8");
   const geographyRoute = readFileSync("src/app/api/geography/route.ts", "utf8");
   const signup = readFileSync("src/app/signup/page.tsx", "utf8");
   const geographyAudit = readFileSync("scripts/geo/audit-country-catalogues.mjs", "utf8");
@@ -93,10 +94,13 @@ describe("Worldwide geographic address integration", () => {
     expect(localityTests).toContain("returns the complete catalogue for every one of the 24 regions");
   });
 
-  it("loads country-specific regions and searches localities constrained to country and region", () => {
-    expect(wizard).toContain('/api/geography?kind=regions&country=');
-    expect(wizard).toContain('new URLSearchParams({kind:"cities",country:details.country,region:details.regionCode');
-    expect(wizard).toContain('details.country==="MG"?"/api/localities/suggest":"/api/geography"');
+  it("keeps organization geography restricted to Madagascar while retaining worldwide counterpart address controls", () => {
+    expect(wizard).toContain('/api/geography?kind=regions&country=MG');
+    expect(wizard).toContain('/api/localities/suggest?');
+    expect(wizard).not.toContain('/api/geography?kind=countries');
+    expect(wizard).not.toContain('kind:"cities",country:details.country');
+    expect(wizard).toContain('value="Madagascar" readOnly');
+    expect(wizard).toContain('value="Ariary malgache (MGA)" readOnly');
     expect(fields).toContain('new URLSearchParams({ kind: "cities", country, region');
     expect(scopedFields).toContain('/api/geography?kind=countries');
     expect(scopedFields).toContain('/api/geography?kind=regions&country=');
@@ -165,14 +169,21 @@ describe("Worldwide geographic address integration", () => {
     expect(audit).toContain("auditVersion: 5");
   });
 
-  it("accepts ISO country codes and free-text regional subdivisions for company onboarding", () => {
-    expect(schema).toContain('country: z.string().regex(/^[A-Z]{2}$/,');
+  it("enforces Madagascar and MGA for organization creation without restricting foreign customers and suppliers", () => {
+    expect(schema).toContain('country: z.literal("MG"');
+    expect(schema).toContain('currency: z.literal("MGA"');
     expect(schema).toContain('regionCode: z.string().trim().min(1).max(120');
     expect(schema).toContain('neighborhood: z.string().trim().max(160).default("")');
-    expect(action).toContain('input.country === "MG" ? resolveLocality(input.localityRef, input.regionCode) : null');
+    expect(action).toContain('country: "MG" as const');
+    expect(action).toContain('currency: "MGA" as const');
+    expect(action).toContain('resolveLocality(input.localityRef, input.regionCode)');
+    expect(organizationScopeMigration).toContain("v_country <> 'MG'");
+    expect(organizationScopeMigration).toContain("v_currency <> 'MGA'");
+    expect(organizationScopeMigration).toContain("upper(btrim(coalesce(p_currency, ''))) <> 'MGA'");
+    expect(organizationScopeMigration).toContain("CHECK (currency = 'MGA')");
     expect(migration).toContain("v_country !~ '^[A-Z]{2}$'");
-    expect(migration).toContain("length(v_region) not between 1 and 120");
-    expect(migration).not.toContain("coalesce(p_payload->>'country','') <> 'MG'");
+    expect(scopedFields).toContain('/api/geography?kind=countries');
+    expect(fields).toContain('new URLSearchParams({ kind: "cities", country, region');
   });
 
   it("classifies unresolved GeoNames admin1 references without implying they exist in the current catalogue", () => {
