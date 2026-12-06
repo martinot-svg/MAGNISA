@@ -109,6 +109,13 @@ export default async function Treasury(){const ctx=await requireOrganization();a
   if(internalTransfersError) console.error("[tresorerie] Transfer query failed", internalTransfersError.code, internalTransfersError.message);
 
   const organizationCurrency = org?.currency || "MGA";
+  const accountCurrency = (account:any) => String(account?.details?.currency || organizationCurrency).toUpperCase();
+  const transactionCurrency = (transaction:any) => accountCurrency(accounts.find((account:any)=>account.id===transaction.financial_account_id));
+  const totalsByCurrency = (items:any[]) => {
+    const totals:Record<string,number> = {};
+    for(const item of items){const currency=transactionCurrency(item);totals[currency]=(totals[currency]||0)+Number(item.amount||0);}
+    return Object.entries(totals).sort(([a],[b])=>a.localeCompare(b));
+  };
   const comparableTransactions = transactions.filter((t:any) => {
     const account = accounts.find((a:any) => a.id === t.financial_account_id);
     return String(account?.details?.currency || organizationCurrency) === organizationCurrency;
@@ -129,7 +136,7 @@ export default async function Treasury(){const ctx=await requireOrganization();a
   const renderTransactionTable = (items:any[],emptyTitle:string,emptyDescription:string) => !items.length
     ? <EmptyState title={emptyTitle} description={emptyDescription}/>
     : <div className="card" style={{overflowX:"auto"}}><table style={{width:"100%"}}><thead><tr><th>Date</th><th>Réf. MAGNISA</th><th>Compte</th><th>Opération</th><th>Référence source</th><th>Montant</th></tr></thead><tbody>
-        {items.map((t:any)=><tr key={t.id}><td>{t.transaction_date}</td><td><code>{t.magnisa_reference||"-"}</code></td><td>{accounts.find((a:any)=>a.id===t.financial_account_id)?.name||"Compte indisponible"}</td><td>{t.description||t.kind}</td><td>{t.reference||"-"}</td><td>{money(t.amount,organizationCurrency)}</td></tr>)}
+        {items.map((t:any)=><tr key={t.id}><td>{t.transaction_date}</td><td><code>{t.magnisa_reference||"-"}</code></td><td>{accounts.find((a:any)=>a.id===t.financial_account_id)?.name||"Compte indisponible"}</td><td>{t.description||t.kind}</td><td>{t.reference||"-"}</td><td>{money(t.amount,transactionCurrency(t))}</td></tr>)}
       </tbody></table></div>;
   const renderForecastTable = (items:any[],emptyDescription:string) => !items.length
     ? <EmptyState title="Aucune échéance" description={emptyDescription}/>
@@ -161,7 +168,7 @@ export default async function Treasury(){const ctx=await requireOrganization();a
           {!accounts.length?<EmptyState title="Aucun compte financier" description="Clique sur Nouveau compte en haut à droite pour créer ton premier compte."/>:
           <div className="grid2">{accounts.map((a:any)=><div className="card" key={a.id}>
             <div className="muted">{a.type==="bank"?"Banque":a.type==="cash"?"Caisse":a.type==="mobile_money"?"Mobile Money":"Chèques à encaisser"}</div>
-            <h3>{a.name}</h3><p className="muted"><code>{a.magnisa_reference || "-"}</code></p><div className="metric">{money(a.balance,org?.currency||"MGA")}</div>
+            <h3>{a.name}</h3><p className="muted"><code>{a.magnisa_reference || "-"}</code></p><div className="metric">{money(a.balance,accountCurrency(a))}</div>
             {!a.is_active&&<p className="muted">Compte inactif</p>}
             <Link className="button" href={`/tresorerie/comptes/${a.id}`}>Voir les mouvements</Link>
           </div>)}</div>}
@@ -169,13 +176,13 @@ export default async function Treasury(){const ctx=await requireOrganization();a
         receipts={<section className="section">
           <h2>Encaissements</h2>
           <p className="muted">Entrées enregistrées dans les comptes de trésorerie, hors transferts entre comptes. Vue limitée aux 100 derniers mouvements chargés.</p>
-          <div className="metric">{money(receiptTransactions.reduce((sum:number,t:any)=>sum+Number(t.amount||0),0),organizationCurrency)}</div>
+          <div className="grid2">{totalsByCurrency(receiptTransactions).map(([currency,total])=><div className="card" key={currency}><div className="muted">Total {currency}</div><div className="metric">{money(total,currency)}</div></div>)}</div>
           {renderTransactionTable(receiptTransactions,"Aucun encaissement","Les paiements clients et autres entrées validées apparaîtront ici.")}
         </section>}
         disbursements={<section className="section">
           <h2>Décaissements</h2>
           <p className="muted">Sorties enregistrées, frais et règlements, hors transferts entre comptes. Vue limitée aux 100 derniers mouvements chargés.</p>
-          <div className="metric">{money(Math.abs(disbursementTransactions.reduce((sum:number,t:any)=>sum+Number(t.amount||0),0)),organizationCurrency)}</div>
+          <div className="grid2">{totalsByCurrency(disbursementTransactions).map(([currency,total])=><div className="card" key={currency}><div className="muted">Total {currency}</div><div className="metric">{money(Math.abs(total),currency)}</div></div>)}</div>
           {renderTransactionTable(disbursementTransactions,"Aucun décaissement","Les dépenses, règlements fournisseurs, salaires et remboursements apparaîtront ici.")}
         </section>}
         cashJournal={<section className="section">
@@ -200,7 +207,7 @@ export default async function Treasury(){const ctx=await requireOrganization();a
           {internalTransfers.map((t:any)=><tr key={t.id}>
             <td>{t.transfer_date}<div><code>{t.magnisa_reference||"-"}</code></div><div className="muted">Source : {t.source_reference}</div></td>
             <td>{accounts.find((a:any)=>a.id===t.source_account_id)?.name||"Source"} → {accounts.find((a:any)=>a.id===t.destination_account_id)?.name||"Destination"}</td>
-            <td>{money(t.source_debit,org?.currency||"MGA")}</td><td>{money(t.operator_fee,org?.currency||"MGA")}</td><td>{money(t.destination_credit,org?.currency||"MGA")}</td>
+            <td>{money(t.source_debit,accountCurrency(accounts.find((a:any)=>a.id===t.source_account_id)))}</td><td>{money(t.operator_fee,accountCurrency(accounts.find((a:any)=>a.id===t.source_account_id)))}</td><td>{money(t.destination_credit,accountCurrency(accounts.find((a:any)=>a.id===t.destination_account_id)))}</td>
             <td>{t.status==="completed"?<><strong>Crédit confirmé</strong><div className="muted">{t.received_date} · {t.destination_reference}</div></>:
               <FormDialog title="Confirmer la réception du virement interne" buttonLabel="Confirmer le crédit reçu"><form action={confirmInternalTransferCredit} className="form">
                 <strong>En transit</strong><input type="hidden" name="transfer_id" value={t.id}/>
