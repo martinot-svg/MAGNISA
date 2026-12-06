@@ -217,4 +217,4 @@ BEGIN
     RAISE EXCEPTION 'Anonymous users must not execute organization creation RPCs';
   END IF;
 END;
-$;
+$$;
