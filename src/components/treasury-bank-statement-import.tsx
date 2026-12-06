@@ -53,10 +53,11 @@ function parseAmount(value: string): number {
 }
 
 export function TreasuryBankStatementImport({
-  accounts, statements, importStatement,
+  accounts, statements, canImport, importStatement,
 }: {
   accounts: Account[];
   statements: Statement[];
+  canImport: boolean;
   importStatement: (formData: FormData) => Promise<void>;
 }) {
   const [file, setFile] = useState<File | null>(null);
@@ -136,7 +137,7 @@ export function TreasuryBankStatementImport({
 
   return (
     <div className="section">
-      <div className="card">
+      {canImport ? <div className="card">
         <h3>Importer un relevé bancaire CSV</h3>
         <p className="muted">Le fichier est conservé dans un espace privé. L'import ne crée aucun encaissement ni décaissement ; il prépare uniquement le rapprochement.</p>
         <form action={submit} className="form">
@@ -160,7 +161,7 @@ export function TreasuryBankStatementImport({
           {message && <p role="status">{message}</p>}
           <button className="button" type="submit" disabled={!canImport || pending}>{pending ? "Import en cours…" : "Importer le relevé"}</button>
         </form>
-      </div>
+      </div> : <p className="muted">Votre rôle permet de consulter les relevés, mais pas de les importer ou rapprocher.</p>}
       <div className="section">
         <h3>Relevés importés</h3>
         {!statementRows.length ? <p className="muted">Aucun relevé bancaire importé.</p> :
