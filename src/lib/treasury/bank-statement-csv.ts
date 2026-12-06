@@ -218,10 +218,18 @@ export function validateBankStatementBalances(
     throw new Error("Le solde de clôture ne correspond pas au solde initial et aux opérations du fichier.");
   }
 
-  // Banks export statements in both chronological directions. When every row
-  // has a running balance, validate either consistent ordering without
-  // assuming that the last CSV row is the newest transaction.
-  if (lines.length > 0 && lines.every((line) => line.running_balance !== null)) {
+  // A statement must provide running balances for every row or none.
+  // Partial balances cannot be validated consistently and the database RPC
+  // rejects them too; fail here before uploading the evidence file.
+  const hasAnyRunningBalance = lines.some((line) => line.running_balance !== null);
+  const hasAllRunningBalances = lines.length > 0 && lines.every((line) => line.running_balance !== null);
+  if (hasAnyRunningBalance && !hasAllRunningBalances) {
+    throw new Error("Les soldes courants doivent être renseignés pour toutes les lignes ou aucune.");
+  }
+
+  // Banks export statements in both chronological directions. Validate either
+  // consistent ordering without assuming the last row is the newest transaction.
+  if (hasAllRunningBalances) {
     const ascendingValid = (() => {
       let expected = cents(openingBalance);
       for (const line of lines) {
