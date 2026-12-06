@@ -32,6 +32,11 @@ BEGIN
     RAISE EXCEPTION 'Import must move review provenance to correction_metadata and preserve raw_data';
   END IF;
 
+  IF has_function_privilege('anon',v_capture_oid,'EXECUTE')
+     OR has_function_privilege('authenticated',v_capture_oid,'EXECUTE') THEN
+    RAISE EXCEPTION 'Internal review metadata trigger function must not be directly executable by API roles';
+  END IF;
+
   IF NOT EXISTS (
     SELECT 1 FROM pg_trigger
     WHERE tgrelid='public.financial_bank_statement_lines'::regclass
