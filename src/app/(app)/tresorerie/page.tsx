@@ -227,7 +227,7 @@ export default async function Treasury(){const ctx=await requireOrganization();a
             ? <p className="error" role="alert">Les données de rapprochement sont actuellement indisponibles.</p>
             : !reconciliations.length?<EmptyState title="Aucun rapprochement disponible" description="Aucune donnée de contrôle à afficher."/>:
           <div className="card" style={{overflowX:"auto"}}><table style={{width:"100%"}}><thead><tr><th>Compte</th><th>Solde</th><th>Somme des mouvements</th><th>Écart</th><th>État</th></tr></thead><tbody>
-          {reconciliations.map((a:any)=><tr key={a.financial_account_id}><td>{a.name}</td><td>{money(a.balance,accountCurrency(accounts.find((account:any)=>account.id===a.financial_account_id)))}</td><td>{money(a.movements_sum,accountCurrency(accounts.find((account:any)=>account.id===a.financial_account_id)))}</td><td>{money(a.balance_difference,accountCurrency(accounts.find((account:any)=>account.id===a.financial_account_id)))</td><td>{a.reconciliation_status||"À contrôler"}</td></tr>)}
+          {reconciliations.map((a:any)=><tr key={a.financial_account_id}><td>{a.name}</td><td>{money(a.balance,accountCurrency(accounts.find((account:any)=>account.id===a.financial_account_id)))}</td><td>{money(a.movements_sum,accountCurrency(accounts.find((account:any)=>account.id===a.financial_account_id)))}</td><td>{money(a.balance_difference,accountCurrency(accounts.find((account:any)=>account.id===a.financial_account_id)))}</td><td>{a.reconciliation_status||"À contrôler"}</td></tr>)}
           </tbody></table></div>}
         </section>}
         forecasts={<section className="section">
