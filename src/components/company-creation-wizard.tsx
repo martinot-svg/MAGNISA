@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { COMPANY_SECTORS, ACTIVITY_LABELS } from "@/lib/company/company-sectors";
 import type { CompanyOnboarding } from "@/lib/company/onboarding-schema";
-import { SIGNUP_PHONE_COUNTRIES } from "@/lib/auth/phone";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { extractLogoPalette, LOGO_MIME_EXT, validLogoFile } from "@/lib/company/logo-palette";
 import { createCompanyFromForm, saveCompanyOnboardingBranding, type CreateCompanyState } from "@/server/actions/company-onboarding";
@@ -63,7 +62,6 @@ export function CompanyCreationWizard({year}:{year:number}) {
   const [secondaryDraft,setSecondaryDraft] = useState("");
   const [colorLogo,setColorLogo] = useState<File|null>(null);
   const [inverseLogo,setInverseLogo] = useState<File|null>(null);
-  const [countries,setCountries] = useState<Array<{iso2:string;name:string}>>(()=>SIGNUP_PHONE_COUNTRIES.map(item=>({iso2:item.iso2,name:new Intl.DisplayNames(["fr"],{type:"region"}).of(item.iso2)||item.iso2})));
   const [regions,setRegions] = useState<Array<{code:string;name:string}>>([]);
   const [manualRegion,setManualRegion] = useState(false);
   const [suggestions,setSuggestions] = useState<LocalitySuggestion[]>([]);
@@ -89,21 +87,10 @@ export function CompanyCreationWizard({year}:{year:number}) {
     : true;
 
   useEffect(()=>{
-    const controller=new AbortController();
-    fetch("/api/geography?kind=countries",{signal:controller.signal})
-      .then(response=>response.ok?response.json():{results:[]})
-      .then(response=>{if(!controller.signal.aborted && Array.isArray(response.results) && response.results.length){
-        setCountries(response.results.map((item:{code:string;name:string})=>({iso2:item.code,name:item.name})));
-      }})
-      .catch(()=>undefined);
-    return ()=>controller.abort();
-  },[]);
-
-  useEffect(()=>{
     if(step!==2){return;}
     const controller=new AbortController();
     setRegions([]);
-    fetch(`/api/geography?kind=regions&country=${encodeURIComponent(details.country)}`,{signal:controller.signal})
+    fetch("/api/geography?kind=regions&country=MG",{signal:controller.signal})
       .then(response=>response.ok?response.json():{results:[]})
       .then(response=>{if(!controller.signal.aborted){const options=Array.isArray(response.results)?response.results:[];setRegions(options);setManualRegion(options.length===0);}})
       .catch(()=>{if(!controller.signal.aborted)setRegions([]);});
@@ -122,18 +109,15 @@ export function CompanyCreationWizard({year}:{year:number}) {
     const controller=new AbortController();
     const timer=setTimeout(()=>{
       setSearching(true);
-      const qs=details.country==="MG"
-        ? new URLSearchParams({region:details.regionCode,q:details.localityName})
-        : new URLSearchParams({kind:"cities",country:details.country,region:details.regionCode,q:details.localityName});
-      const endpoint=details.country==="MG"?"/api/localities/suggest":"/api/geography";
-      fetch(`${endpoint}?${qs}`,{signal:controller.signal})
+      const qs=new URLSearchParams({region:details.regionCode,q:details.localityName});
+      fetch(`/api/localities/suggest?${qs}`,{signal:controller.signal})
         .then(response=>response.ok?response.json():{results:[] as LocalitySuggestion[]})
         .then(response=>{if(!controller.signal.aborted)setSuggestions(response.results||[]);})
         .catch(()=>{if(!controller.signal.aborted)setSuggestions([]);})
         .finally(()=>{if(!controller.signal.aborted)setSearching(false);});
     },200);
     return ()=>{clearTimeout(timer);controller.abort();};
-  },[step,details.country,details.regionCode,details.localityName,details.localityRef,localityOpen]);
+  },[step,details.regionCode,details.localityName,details.localityRef,localityOpen]);
 
   const uploadBranding=async (organizationId:string) => {
     if(!colorLogo && !inverseLogo){setUploadStatus("done");return;}
@@ -287,12 +271,9 @@ export function CompanyCreationWizard({year}:{year:number}) {
       </>}
       {step===2 && <>
         <div className="grid2">
-          <div className="field"><label htmlFor="co-country">Pays *</label>
-            <select id="co-country" required value={details.country} onChange={e=>{
-              update("country",e.target.value);update("regionCode","");setManualRegion(false);update("localityName","");update("localityRef","");setSuggestions([]);
-            }}>
-              {countries.map(item=><option key={item.iso2} value={item.iso2}>{item.name}</option>)}
-            </select>
+          <div className="field"><label htmlFor="co-country">Pays d’établissement</label>
+            <input id="co-country" value="Madagascar" readOnly aria-readonly="true"/>
+            <small>Les organisations MAGNISA sont établies à Madagascar.</small>
           </div>
           <div className="field"><label htmlFor="co-region">Région / Province / État *</label>
             {regions.length && !manualRegion ? <select id="co-region" required value={details.regionCode} onChange={e=>{
@@ -334,7 +315,7 @@ export function CompanyCreationWizard({year}:{year:number}) {
         <div className="field"><label htmlFor="co-address">Adresse détaillée</label><textarea id="co-address" value={details.address} maxLength={700}
           onChange={e=>update("address",e.target.value)} placeholder="Rue : Besarety, Bâtiment : Immeuble Trimobe, Repère : En face de Score Be"/></div>
         <div className="grid2">
-          <InternationalPhoneInput name="company_phone" label="Téléphone professionnel" defaultCountry="MG" countryCode={details.country} defaultValue={details.phone} onValueChange={v=>update("phone",v)}/>
+          <InternationalPhoneInput name="company_phone" label="Téléphone professionnel" defaultCountry="MG" countryCode="MG" defaultValue={details.phone} onValueChange={v=>update("phone",v)}/>
           <TextField id="co-email" label="E-mail professionnel" value={details.email} type="email" max={254} onChange={v=>update("email",v)}/>
         </div>
       </>}
@@ -356,10 +337,9 @@ export function CompanyCreationWizard({year}:{year:number}) {
           <TextField id="co-start" label="Début de l'exercice comptable" required type="date" value={details.fiscalStart} onChange={v=>update("fiscalStart",v)}/>
           <TextField id="co-end" label="Fin de l'exercice comptable" required type="date" value={details.fiscalEnd} onChange={v=>update("fiscalEnd",v)}/>
         </div>
-        <div className="field"><label htmlFor="co-currency">Devise de gestion *</label>
-          <select id="co-currency" value={details.currency} onChange={e=>update("currency",e.target.value as CompanyOnboarding["currency"])}>
-            <option value="MGA">Ariary malgache (MGA)</option><option value="EUR">Euro (EUR)</option><option value="USD">Dollar US (USD)</option>
-          </select>
+        <div className="field"><label htmlFor="co-currency">Devise de référence</label>
+          <input id="co-currency" value="Ariary malgache (MGA)" readOnly aria-readonly="true"/>
+          <small>Les devises étrangères restent disponibles pour les transactions commerciales et financières autorisées.</small>
         </div>
         <label style={{display:"flex",gap:8,alignItems:"flex-start"}}>
           <input style={{width:"auto",marginTop:5}} type="checkbox" checked={details.hasExistingAccounts}
@@ -377,7 +357,7 @@ export function CompanyCreationWizard({year}:{year:number}) {
             <strong>Activité :</strong> {details.primaryActivity}</p>
           <p><strong>Forme :</strong> {labels[details.legalForm]}<br/>
             <strong>Statut :</strong> {details.registrationStatus==="registered"?"Immatriculée":"En cours de formalisation"}<br/>
-            <strong>Pays :</strong> {new Intl.DisplayNames(["fr"],{type:"region"}).of(details.country)||details.country}<br/>
+            <strong>Pays :</strong> Madagascar<br/>
             <strong>Région :</strong> {regions.find(x=>x.code===details.regionCode)?.name||details.regionCode}<br/>
             <strong>Localité :</strong> {details.localityName}<br/>
             <strong>Quartier :</strong> {details.neighborhood||"Non renseigné"}<br/>
@@ -392,7 +372,7 @@ export function CompanyCreationWizard({year}:{year:number}) {
         </div>
         <p className="muted">La création sera réalisée une seule fois. Tu deviendras administrateur principal et pourras compléter les justificatifs, la charte documentaire et les comptes existants ensuite.</p>
         <form action={submit} className="form">
-          <input type="hidden" name="payload" value={JSON.stringify({ ...details, address: [details.neighborhood ? "Quartier : " + details.neighborhood : "", details.address ? "Adresse détaillée : " + details.address : "", details.localityName, regions.find(x=>x.code===details.regionCode)?.name || details.regionCode, new Intl.DisplayNames(["fr"],{type:"region"}).of(details.country) || details.country].filter(Boolean).join(", ") })}/>
+          <input type="hidden" name="payload" value={JSON.stringify({ ...details, country: "MG", currency: "MGA", address: [details.neighborhood ? "Quartier : " + details.neighborhood : "", details.address ? "Adresse détaillée : " + details.address : "", details.localityName, regions.find(x=>x.code===details.regionCode)?.name || details.regionCode, "Madagascar"].filter(Boolean).join(", ") })}/>
           {state.error && <p className="error" role="alert">{state.error}</p>}
           <button type="submit" className="button primary" disabled={pending}>
             {pending?"Création de l'espace…":"Créer mon entreprise"}
