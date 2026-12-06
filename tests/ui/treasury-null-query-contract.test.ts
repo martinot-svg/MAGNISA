@@ -145,3 +145,29 @@ describe("Trésorerie: intégrité des devises", () => {
     expect(page).toContain("money(a.balance,accountCurrency(a))");
   });
 });
+
+
+describe("Trésorerie: permission de rapprochement externe", () => {
+  const permissions = readFileSync(resolve(process.cwd(),"src/lib/permissions.ts"),"utf8");
+  const migration = readFileSync(resolve(process.cwd(),"supabase/migrations/20261206150000_treasury_reconciliation_permission.sql"),"utf8");
+  const sqlContract = readFileSync(resolve(process.cwd(),"supabase/tests/treasury-reconciliation-permission.sql"),"utf8");
+
+  it("réserve l'import et le lettrage aux rôles de direction et de finance", () => {
+    expect(permissions).toContain('"treasury.reconcile"');
+    for (const role of ["owner","admin","director","finance_manager","accountant"]) {
+      const start = permissions.indexOf(`  ${role}: new Set<Permission>([`);
+      const end = permissions.indexOf("  ]),",start);
+      expect(start).toBeGreaterThanOrEqual(0);
+      expect(permissions.slice(start,end)).toContain('"treasury.reconcile"');
+    }
+    const cashierStart = permissions.indexOf('  cashier: new Set<Permission>([');
+    const cashierEnd = permissions.indexOf("  ]),",cashierStart);
+    expect(permissions.slice(cashierStart,cashierEnd)).not.toContain('"treasury.reconcile"');
+  });
+
+  it("applique la même séparation des rôles côté PostgreSQL", () => {
+    expect(migration).toContain("'treasury.reconcile'");
+    expect(sqlContract).toContain("treasury.reconcile");
+    expect(sqlContract).toContain("Cashier role must remain read-only");
+  });
+});
