@@ -192,6 +192,47 @@ async function importBankStatement(fd: FormData) {
   revalidatePath("/tresorerie");
 }
 
+async function matchBankStatementLine(fd: FormData) {
+  "use server";
+  const ctx = await requireOrganization();
+  await assertPermission(ctx, "treasury.reconcile");
+  const lineId = String(fd.get("line_id") || "");
+  const transactionId = String(fd.get("transaction_id") || "");
+  if (!lineId || !transactionId) throw new Error("Ligne et mouvement obligatoires.");
+  const { error } = await ctx.supabase.rpc("match_financial_bank_statement_line", {
+    p_org: ctx.organizationId, p_line: lineId, p_transaction: transactionId,
+  });
+  if (error) throw new Error(error.message);
+  revalidatePath("/tresorerie");
+}
+
+async function ignoreBankStatementLine(fd: FormData) {
+  "use server";
+  const ctx = await requireOrganization();
+  await assertPermission(ctx, "treasury.reconcile");
+  const lineId = String(fd.get("line_id") || "");
+  const reason = String(fd.get("reason") || "").trim();
+  if (!lineId || reason.length < 8) throw new Error("Une justification d’au moins 8 caractères est obligatoire.");
+  const { error } = await ctx.supabase.rpc("ignore_financial_bank_statement_line", {
+    p_org: ctx.organizationId, p_line: lineId, p_reason: reason,
+  });
+  if (error) throw new Error(error.message);
+  revalidatePath("/tresorerie");
+}
+
+async function finalizeBankStatement(fd: FormData) {
+  "use server";
+  const ctx = await requireOrganization();
+  await assertPermission(ctx, "treasury.reconcile");
+  const statementId = String(fd.get("statement_id") || "");
+  if (!statementId) throw new Error("Relevé bancaire obligatoire.");
+  const { error } = await ctx.supabase.rpc("finalize_financial_bank_statement", {
+    p_org: ctx.organizationId, p_statement: statementId,
+  });
+  if (error) throw new Error(error.message);
+  revalidatePath("/tresorerie");
+}
+
 export default async function Treasury(){const ctx=await requireOrganization();await requirePermission(ctx,"treasury.view");const canReconcile=await hasPermission(ctx,"treasury.reconcile");const {supabase,organizationId}=ctx;
   const [{ data: accountsData, error: accountsError }, { data: org }, {data:transactionsData, error:transactionsError},{data:reconciliationsData, error:reconciliationsError},{data:internalTransfersData, error:internalTransfersError},{data:institutionsData,error:institutionsError},{data:locationsData,error:locationsError},{data:forecastData,error:forecastError},{data:bankStatementsData,error:bankStatementsError}] = await Promise.all([
     supabase
