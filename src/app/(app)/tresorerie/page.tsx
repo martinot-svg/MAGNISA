@@ -4,6 +4,7 @@ import { recordInternalTransferDebit, confirmInternalTransferCredit } from "@/se
 import Link from "next/link";
 import { revalidatePath } from "next/cache";
 import { requireOrganization } from "@/lib/current-org";
+import { createAdminClient } from "@/lib/supabase/admin";
 import {assertPermission, hasPermission, requirePermission } from "@/lib/permissions";
 import { EmptyState } from "@/components/empty-state";
 import { money } from "@/lib/money";
@@ -154,7 +155,7 @@ async function importBankStatement(fd: FormData) {
     // Storage and Postgres do not share a transaction. Remove only an object
     // uploaded by this request; never remove a pre-existing evidence file.
     if (uploadedInThisRequest) {
-      const { error: cleanupError } = await ctx.supabase.storage
+      const { error: cleanupError } = await createAdminClient().storage
         .from("financial-bank-statements").remove([filePath]);
       if (cleanupError) {
         console.error("Treasury statement orphan cleanup failed", {
