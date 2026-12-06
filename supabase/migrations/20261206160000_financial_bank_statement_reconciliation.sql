@@ -386,6 +386,22 @@ BEGIN
   )
   ORDER BY line.line_number;
 
+  PERFORM public.audit_event(
+    p_org,
+    'treasury.bank_statement.imported',
+    'financial_bank_statement',
+    v_statement_id,
+    NULL,
+    jsonb_build_object(
+      'financial_account_id', p_account,
+      'statement_reference', btrim(p_reference),
+      'file_sha256', p_file_sha256,
+      'line_count', v_line_count,
+      'period_start', p_period_start,
+      'period_end', p_period_end
+    )
+  );
+
   RETURN v_statement_id;
 END;
 $function$;
@@ -470,6 +486,19 @@ BEGIN
   SET status = 'reconciling', updated_at = now()
   WHERE id = v_statement.id AND organization_id = p_org AND status = 'imported';
 
+  PERFORM public.audit_event(
+    p_org,
+    'treasury.bank_statement.line_matched',
+    'financial_bank_statement_line',
+    v_line.id,
+    NULL,
+    jsonb_build_object(
+      'transaction_id', v_transaction.id,
+      'amount', v_line.amount,
+      'match_method', 'manual'
+    )
+  );
+
   RETURN v_line.id;
 END;
 $function$;
@@ -532,6 +561,15 @@ BEGIN
   SET status = 'reconciling', updated_at = now()
   WHERE id = v_statement.id AND organization_id = p_org AND status = 'imported';
 
+  PERFORM public.audit_event(
+    p_org,
+    'treasury.bank_statement.line_ignored',
+    'financial_bank_statement_line',
+    v_line.id,
+    NULL,
+    jsonb_build_object('line_number', v_line.line_number, 'amount', v_line.amount)
+  );
+
   RETURN v_line.id;
 END;
 $function$;
@@ -584,6 +622,15 @@ BEGIN
   UPDATE public.financial_bank_statements
   SET status = 'reconciled', updated_at = now()
   WHERE id = v_statement.id AND organization_id = p_org;
+
+  PERFORM public.audit_event(
+    p_org,
+    'treasury.bank_statement.reconciled',
+    'financial_bank_statement',
+    v_statement.id,
+    jsonb_build_object('status', v_statement.status),
+    jsonb_build_object('status', 'reconciled')
+  );
 
   RETURN v_statement.id;
 END;
