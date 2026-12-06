@@ -111,6 +111,18 @@ async function importBankStatement(fd: FormData) {
 
   const source = await file.text();
   const { lines } = parseBankStatementCsv(source, { start: periodStart, end: periodEnd });
+  const netAmount = Math.round(lines.reduce((sum, line) => sum + line.amount, 0) * 100) / 100;
+  if (Math.abs(openingBalance + netAmount - closingBalance) > 0.01) {
+    throw new Error("Le solde de clôture ne correspond pas au solde initial et aux opérations du fichier.");
+  }
+  const lastRunningBalance = [...lines].reverse().find((line) => line.running_balance !== null)?.running_balance;
+  if (lastRunningBalance !== undefined && lastRunningBalance !== null && Math.abs(lastRunningBalance - closingBalance) > 0.01) {
+    throw new Error("Le dernier solde courant du fichier ne correspond pas au solde de clôture.");
+  }
+  const linesPayloadBytes = Buffer.byteLength(JSON.stringify(lines), "utf8");
+  if (linesPayloadBytes > 4 * 1024 * 1024) {
+    throw new Error("Les données extraites dépassent la limite sécurisée de traitement. Réduis les colonnes ou importe le relevé par période.");
+  }
   const bytes = Buffer.from(await file.arrayBuffer());
   const fileSha256 = createHash("sha256").update(bytes).digest("hex");
   const filePath = `${ctx.organizationId}/${accountId}/${fileSha256}.csv`;
