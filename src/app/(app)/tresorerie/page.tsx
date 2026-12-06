@@ -12,6 +12,7 @@ import { TreasuryNavigation } from "@/components/treasury-navigation";
 import { TreasuryDashboardChart } from "@/components/treasury-dashboard-chart";
 import { InternalTransferForm } from "@/components/internal-transfer-form";
 import { TreasuryBankStatementImport } from "@/components/treasury-bank-statement-import";
+import { parseBankStatementCsv } from "@/lib/treasury/bank-statement-csv";
 
 async function createAccount(fd: FormData) {
   "use server";
@@ -108,69 +109,8 @@ async function importBankStatement(fd: FormData) {
   const accountCurrency = String(account.details?.currency || "MGA").toUpperCase();
   if (currency !== accountCurrency) throw new Error("La devise du relevé ne correspond pas à celle du compte.");
 
-  const source = (await file.text()).replace(/^\uFEFF/, "");
-  const firstLine = source.split(/\r?\n/, 1)[0] || "";
-  const delimiter = [",", ";", "\t"].sort((a, b) => firstLine.split(b).length - firstLine.split(a).length)[0];
-  const csvRows: string[][] = [];
-  let currentRow: string[] = [], currentCell = "", quoted = false;
-  for (let i = 0; i < source.length; i++) {
-    const char = source[i];
-    if (char === '"' && quoted && source[i + 1] === '"') { currentCell += '"'; i++; }
-    else if (char === '"') quoted = !quoted;
-    else if (char === delimiter && !quoted) { currentRow.push(currentCell.trim()); currentCell = ""; }
-    else if ((char === "\n" || char === "\r") && !quoted) {
-      if (char === "\r" && source[i + 1] === "\n") i++;
-      currentRow.push(currentCell.trim()); currentCell = "";
-      if (currentRow.some((value) => value !== "")) csvRows.push(currentRow);
-      currentRow = [];
-    } else currentCell += char;
-  }
-  currentRow.push(currentCell.trim());
-  if (currentRow.some((value) => value !== "")) csvRows.push(currentRow);
-  if (csvRows.length < 2 || csvRows.length > 5001) throw new Error("Le CSV doit contenir entre 1 et 5 000 opérations.");
-  const headers = csvRows[0].map((value) => value.toLocaleLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "_"));
-  const aliases: Record<string, string[]> = {
-    date: ["date", "transaction_date", "date_operation"],
-    amount: ["amount", "montant", "debit_credit", "montant_operation"],
-    description: ["description", "libelle", "label", "motif"],
-    reference: ["reference", "ref", "reference_operation"],
-    external_id: ["external_id", "bank_id", "id_operation", "identifiant"],
-    value_date: ["value_date", "date_valeur"],
-    running_balance: ["running_balance", "balance", "solde"],
-  };
-  const indexes: Record<string, number> = {};
-  for (const [field, candidates] of Object.entries(aliases)) indexes[field] = headers.findIndex((header) => candidates.includes(header));
-  if (indexes.date < 0 || indexes.amount < 0) throw new Error("Colonnes obligatoires introuvables : date et amount/montant.");
-  const parseDate = (value: string) => {
-    const v = value.trim();
-    if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return v;
-    const match = v.match(/^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})$/);
-    if (match) return `${match[3]}-${match[2].padStart(2, "0")}-${match[1].padStart(2, "0")}`;
-    throw new Error(`Date de mouvement invalide : ${value}`);
-  };
-  const parseAmount = (value: string) => {
-    const normalized = value.replace(/[\s\u00a0]/g, "").replace(/[€$£]/g, "");
-    const canonical = normalized.includes(",") && normalized.includes(".")
-      ? (normalized.lastIndexOf(",") > normalized.lastIndexOf(".") ? normalized.replace(/\./g, "").replace(",", ".") : normalized.replace(/,/g, ""))
-      : normalized.replace(",", ".");
-    const amount = Number(canonical);
-    if (!Number.isFinite(amount) || Math.round(amount * 100) !== amount * 100) throw new Error(`Montant invalide : ${value}`);
-    return amount;
-  };
-  const lines = csvRows.slice(1).map((row, index) => {
-    const get = (field: string) => indexes[field] >= 0 ? (row[indexes[field]] || "") : "";
-    const transactionDate = parseDate(get("date"));
-    const amount = parseAmount(get("amount"));
-    if (transactionDate < periodStart || transactionDate > periodEnd || amount === 0) throw new Error(`Opération invalide à la ligne ${index + 2}.`);
-    return {
-      line_number: index + 1, transaction_date: transactionDate,
-      value_date: get("value_date") ? parseDate(get("value_date")) : null,
-      description: get("description"), reference: get("reference") || null,
-      amount, running_balance: get("running_balance") ? parseAmount(get("running_balance")) : null,
-      external_id: get("external_id") || null,
-      raw_data: Object.fromEntries(headers.map((header, column) => [header || `column_${column + 1}`, row[column] || ""])),
-    };
-  });
+  const source = await file.text();
+  const { lines } = parseBankStatementCsv(source, { start: periodStart, end: periodEnd });
   const bytes = Buffer.from(await file.arrayBuffer());
   const fileSha256 = createHash("sha256").update(bytes).digest("hex");
   const filePath = `${ctx.organizationId}/${accountId}/${fileSha256}.csv`;
