@@ -58,7 +58,7 @@ describe("bank statement CSV normalization", () => {
   });
 
   it("validates opening, closing and last running balances before upload", () => {
-    const parsed = parseBankStatementCsv("date;amount;balance\\n2026-12-01;100,00;1.100,00\\n2026-12-02;-50,00;1.050,00");
+    const parsed = parseBankStatementCsv("date;amount;balance\n2026-12-01;100,00;1.100,00\n2026-12-02;-50,00;1.050,00");
     expect(validateBankStatementBalances(parsed.lines, 1000, 1050)).toBe(50);
     expect(() => validateBankStatementBalances(parsed.lines, 1000, 1040)).toThrow(/solde de clôture/);
     expect(() => validateBankStatementBalances(parsed.lines, 1000, 1051)).toThrow(/dernier solde courant/);
