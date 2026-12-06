@@ -13,7 +13,7 @@ import { TreasuryNavigation } from "@/components/treasury-navigation";
 import { TreasuryDashboardChart } from "@/components/treasury-dashboard-chart";
 import { InternalTransferForm } from "@/components/internal-transfer-form";
 import { TreasuryBankStatementImport } from "@/components/treasury-bank-statement-import";
-import { parseBankStatementCsv, parseBankStatementDate, validateBankStatementBalances } from "@/lib/treasury/bank-statement-csv";
+import { applyBankStatementLineCorrections, parseBankStatementCsv, parseBankStatementDate, validateBankStatementBalances } from "@/lib/treasury/bank-statement-csv";
 
 async function createAccount(fd: FormData) {
   "use server";
@@ -126,7 +126,18 @@ async function importBankStatement(fd: FormData) {
     throw new Error("Le fichier CSV doit être encodé en UTF-8 valide.");
   }
   if (source.includes("\u0000")) throw new Error("Le fichier contient des caractères binaires incompatibles avec un CSV.");
-  const { lines } = parseBankStatementCsv(source, { start: periodStart, end: periodEnd });
+  const { lines: sourceLines } = parseBankStatementCsv(source, { start: periodStart, end: periodEnd });
+  const correctionsRaw = fd.get("corrected_lines");
+  if (typeof correctionsRaw !== "string" || !correctionsRaw) {
+    throw new Error("La vérification des lignes du relevé est obligatoire avant l'enregistrement.");
+  }
+  const lines = applyBankStatementLineCorrections(
+    sourceLines,
+    correctionsRaw,
+    { start: periodStart, end: periodEnd },
+  );
+  // Recompute all financial invariants from the server-parsed source plus
+  // explicit user corrections; never trust client totals or balances.
   validateBankStatementBalances(lines, openingBalance, closingBalance);
   const linesPayloadBytes = Buffer.byteLength(JSON.stringify(lines), "utf8");
   if (linesPayloadBytes > 4 * 1024 * 1024) {
