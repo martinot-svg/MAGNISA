@@ -8,6 +8,13 @@ type Statement = {
   period_start: string; period_end: string; currency: string;
   opening_balance: number; closing_balance: number; status: string; imported_at: string;
 };
+type StatementLine = {
+  id: string; statement_id: string; line_number: number; transaction_date: string; value_date: string | null;
+  description: string; reference: string | null; amount: number; running_balance: number | null;
+  external_id: string | null; match_status: "unmatched" | "matched" | "ignored";
+  matched_transaction_id: string | null; raw_data?: Record<string, unknown> | null;
+};
+type Transaction = { id: string; financial_account_id: string; transaction_date: string; amount: number; description?: string | null; reference?: string | null; magnisa_reference?: string | null };
 
 function parseCsv(source: string): { headers: string[]; rows: string[][] } {
   const text = source.replace(/^\uFEFF/, "");
@@ -53,18 +60,24 @@ function parseAmount(value: string): number {
 }
 
 export function TreasuryBankStatementImport({
-  accounts, statements, canImport, importStatement,
+  accounts, statements, lines, transactions, canImport, importStatement, matchLine, ignoreLine, finalizeStatement,
 }: {
   accounts: Account[];
   statements: Statement[];
+  lines: StatementLine[];
+  transactions: Transaction[];
   canImport: boolean;
   importStatement: (formData: FormData) => Promise<void>;
+  matchLine: (formData: FormData) => Promise<void>;
+  ignoreLine: (formData: FormData) => Promise<void>;
+  finalizeStatement: (formData: FormData) => Promise<void>;
 }) {
   const [file, setFile] = useState<File | null>(null);
   const [linesJson, setLinesJson] = useState("");
   const [previewCount, setPreviewCount] = useState(0);
   const [parseError, setParseError] = useState("");
   const [message, setMessage] = useState("");
+  const [selectedStatementId, setSelectedStatementId] = useState("");
   const [pending, startTransition] = useTransition();
   const [accountId, setAccountId] = useState(accounts[0]?.id ?? "");
   const selectedAccount = accounts.find((account) => account.id === accountId);
@@ -177,6 +190,70 @@ export function TreasuryBankStatementImport({
               </tr>)}</tbody>
             </table>
           </div>}
+        {statementRows.length > 0 && <div className="form">
+          <label>Consulter le détail d’un relevé
+            <select value={selectedStatementId} onChange={(event) => setSelectedStatementId(event.target.value)}>
+              <option value="">Sélectionner un relevé…</option>
+              {statementRows.map((statement) => <option key={statement.id} value={statement.id}>{statement.statement_reference} · {statement.period_start} – {statement.period_end}</option>)}
+            </select>
+          </label>
+        </div>}
+        {selectedStatementId && (() => {
+          const statement = statementRows.find((item) => item.id === selectedStatementId);
+          if (!statement) return null;
+          const statementLines = lines.filter((line) => line.statement_id === statement.id).sort((a,b) => a.line_number-b.line_number);
+          const unresolved = statementLines.filter((line) => line.match_status === "unmatched").length;
+          const locked = statement.status === "reconciled" || statement.status === "cancelled";
+          const accountName = accounts.find((account) => account.id === statement.financial_account_id)?.name ?? "Compte";
+          return <div className="section">
+            <div className="card">
+              <h3>{statement.statement_reference} · {accountName}</h3>
+              <p className="muted">Solde initial : {Number(statement.opening_balance).toLocaleString("fr-FR",{minimumFractionDigits:2})} {statement.currency} · Solde final : {Number(statement.closing_balance).toLocaleString("fr-FR",{minimumFractionDigits:2})} {statement.currency}</p>
+              <p className="muted">{statementLines.length} ligne(s) · {statementLines.filter((line)=>line.match_status==="matched").length} rapprochée(s) · {statementLines.filter((line)=>line.match_status==="ignored").length} ignorée(s) · {unresolved} en attente</p>
+              {canImport && !locked && <form action={finalizeStatement}>
+                <input type="hidden" name="statement_id" value={statement.id}/>
+                <button className="button" type="submit" disabled={unresolved>0 || statementLines.length===0}>Finaliser le rapprochement</button>
+              </form>}
+            </div>
+            {!statementLines.length ? <p className="muted">Aucune ligne disponible pour ce relevé.</p> :
+              <div className="card" style={{overflowX:"auto"}}>
+                <table style={{width:"100%"}}>
+                  <thead><tr><th>Ligne / date</th><th>Libellé / référence</th><th>Montant</th><th>État</th><th>Action</th></tr></thead>
+                  <tbody>{statementLines.map((line) => {
+                    const candidates = transactions.filter((transaction) =>
+                      transaction.financial_account_id === statement.financial_account_id &&
+                      Number(transaction.amount) === Number(line.amount) &&
+                      transaction.transaction_date === line.transaction_date
+                    );
+                    return <tr key={line.id}>
+                      <td>#{line.line_number}<div className="muted">{line.transaction_date}</div>{line.value_date && <div className="muted">Valeur : {line.value_date}</div>}</td>
+                      <td>{line.description || "—"}<div className="muted">{line.reference || line.external_id || "Sans référence"}</div></td>
+                      <td>{Number(line.amount).toLocaleString("fr-FR",{minimumFractionDigits:2})} {statement.currency}</td>
+                      <td>{line.match_status==="matched" ? <><strong>Rapprochée</strong><div className="muted">{line.matched_transaction_id?.slice(0,8)}</div></> : line.match_status==="ignored" ? <><strong>Ignorée</strong><div className="muted">{String(line.raw_data?.ignore_reason || "Justification enregistrée")}</div></> : "À traiter"}</td>
+                      <td>{canImport && !locked && line.match_status==="unmatched" ? <div className="form">
+                        {candidates.length ? <form action={matchLine}>
+                          <input type="hidden" name="line_id" value={line.id}/>
+                          <label>Mouvement existant
+                            <select name="transaction_id" required>
+                              {candidates.map((candidate)=><option key={candidate.id} value={candidate.id}>{candidate.transaction_date} · {candidate.description || candidate.reference || candidate.magnisa_reference || candidate.id.slice(0,8)} · {Number(candidate.amount).toLocaleString("fr-FR",{minimumFractionDigits:2})}</option>)}
+                            </select>
+                          </label>
+                          <button className="button" type="submit">Rapprocher</button>
+                        </form> : <p className="muted">Aucun mouvement exact trouvé pour ce compte, cette date et ce montant. Vérifie les données avant toute décision.</p>}
+                        <details><summary>Ignorer avec justification</summary>
+                          <form action={ignoreLine} className="form">
+                            <input type="hidden" name="line_id" value={line.id}/>
+                            <label>Motif (8 caractères minimum)<input name="reason" minLength={8} maxLength={500} required placeholder="Ex. frais déjà comptabilisés"/></label>
+                            <button className="button" type="submit">Enregistrer l’ignorance</button>
+                          </form>
+                        </details>
+                      </div> : line.match_status==="unmatched" ? <span className="muted">Action réservée à un rôle habilité.</span> : "—"}</td>
+                    </tr>;
+                  })}</tbody>
+                </table>
+              </div>}
+          </div>;
+        })()}
       </div>
     </div>
   );
