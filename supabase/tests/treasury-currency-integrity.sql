@@ -3,6 +3,8 @@ DO $$
 DECLARE
   v_transfer_oid oid;
   v_transfer_source text;
+  v_confirm_oid oid;
+  v_confirm_source text;
 BEGIN
   IF NOT EXISTS (
     SELECT 1
@@ -14,6 +16,18 @@ BEGIN
       AND pg_get_constraintdef(oid) ILIKE '%MGA%'
   ) THEN
     RAISE EXCEPTION 'Mobile Money financial accounts must have a validated MGA-only currency constraint';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema='public' AND table_name='magnisa_internal_transfers'
+      AND column_name='source_currency'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema='public' AND table_name='magnisa_internal_transfers'
+      AND column_name='destination_currency'
+  ) THEN
+    RAISE EXCEPTION 'Internal transfers must retain source and destination currency snapshots';
   END IF;
 
   SELECT p.oid, p.prosrc
@@ -28,12 +42,31 @@ BEGIN
   IF position('v_source_currency' in v_transfer_source) = 0
      OR position('v_destination_currency' in v_transfer_source) = 0
      OR position('v_source_currency <> v_destination_currency' in v_transfer_source) = 0
+     OR position('source_currency, destination_currency' in v_transfer_source) = 0
      OR position('Transfert entre devises differentes non pris en charge' in v_transfer_source) = 0 THEN
-    RAISE EXCEPTION 'Internal transfer RPC must reject transfers between different currencies';
+    RAISE EXCEPTION 'Internal transfer RPC must reject different currencies and persist both currency snapshots';
   END IF;
 
-  IF NOT has_function_privilege('authenticated', v_transfer_oid, 'EXECUTE') THEN
-    RAISE EXCEPTION 'Authenticated role lost access to the protected internal transfer RPC';
+  IF NOT has_function_privilege('authenticated', v_transfer_oid, 'EXECUTE')
+     OR has_function_privilege('anon', v_transfer_oid, 'EXECUTE') THEN
+    RAISE EXCEPTION 'Authenticated role lost least-privilege access to the protected internal transfer RPC';
+  END IF;
+
+  SELECT p.oid,p.prosrc INTO v_confirm_oid,v_confirm_source
+  FROM pg_proc p
+  WHERE p.oid=to_regprocedure('public.magnisa_confirm_transfer_credit(uuid,uuid,date,text)');
+
+  IF v_confirm_oid IS NULL
+     OR position('v_t.source_currency' in v_confirm_source)=0
+     OR position('v_t.destination_currency' in v_confirm_source)=0
+     OR position('v_source_currency <> v_t.source_currency' in v_confirm_source)=0
+     OR position('v_destination_currency <> v_t.destination_currency' in v_confirm_source)=0 THEN
+    RAISE EXCEPTION 'Transfer confirmation must reject currency changes after the source debit';
+  END IF;
+
+  IF NOT has_function_privilege('authenticated',v_confirm_oid,'EXECUTE')
+     OR has_function_privilege('anon',v_confirm_oid,'EXECUTE') THEN
+    RAISE EXCEPTION 'Transfer confirmation RPC grants violate least privilege';
   END IF;
 END;
 $$;
