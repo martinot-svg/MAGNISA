@@ -334,9 +334,7 @@ export function applyBankStatementLineCorrections(
       throw new Error("Un montant corrigé doit être non nul et comporter deux décimales maximum.");
     }
 
-    const runningBalance = row.running_balance === null || row.running_balance === ""
-      ? null
-      : row.running_balance;
+    const runningBalance = row.running_balance;
     if (runningBalance !== null && (typeof runningBalance !== "number" || !Number.isFinite(runningBalance) || Math.round(runningBalance * 100) !== runningBalance * 100)) {
       throw new Error("Un solde courant corrigé doit comporter deux décimales maximum.");
     }
