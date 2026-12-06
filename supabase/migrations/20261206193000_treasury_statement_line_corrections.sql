@@ -120,7 +120,26 @@ BEGIN
   END IF;
 
   IF p_corrected ? 'transaction_date'
-     AND coalesce(p_corrected->>'transaction_date','') !~ '^\\d{4}-\\d{2}-\\d{2} WHEN p_corrected ? 'transaction_date' THEN (p_corrected->>'transaction_date')::date ELSE v_line.transaction_date END;
+     AND coalesce(p_corrected->>'transaction_date','') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN
+    RAISE EXCEPTION 'Format de date de transaction invalide (AAAA-MM-JJ attendu).';
+  END IF;
+  IF p_corrected ? 'value_date'
+     AND coalesce(p_corrected->>'value_date','') <> ''
+     AND (p_corrected->>'value_date') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN
+    RAISE EXCEPTION 'Format de date de valeur invalide (AAAA-MM-JJ attendu).';
+  END IF;
+  IF p_corrected ? 'amount'
+     AND coalesce(p_corrected->>'amount','') !~ '^-?[0-9]+([.][0-9]{1,2})?$' THEN
+    RAISE EXCEPTION 'Le montant doit comporter au maximum deux décimales.';
+  END IF;
+  IF p_corrected ? 'running_balance'
+     AND coalesce(p_corrected->>'running_balance','') <> ''
+     AND (p_corrected->>'running_balance') !~ '^-?[0-9]+([.][0-9]{1,2})?$' THEN
+    RAISE EXCEPTION 'Le solde doit comporter au maximum deux décimales.';
+  END IF;
+
+  BEGIN
+    v_date := CASE WHEN p_corrected ? 'transaction_date' THEN (p_corrected->>'transaction_date')::date ELSE v_line.transaction_date END;
     v_value_date := CASE WHEN p_corrected ? 'value_date' THEN nullif(p_corrected->>'value_date','')::date ELSE v_line.value_date END;
     v_amount := CASE WHEN p_corrected ? 'amount' THEN (p_corrected->>'amount')::numeric ELSE v_line.amount END;
     v_running := CASE WHEN p_corrected ? 'running_balance' THEN nullif(p_corrected->>'running_balance','')::numeric ELSE v_line.running_balance END;
