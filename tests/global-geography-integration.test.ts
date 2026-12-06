@@ -211,8 +211,9 @@ describe("Worldwide geographic address integration", () => {
     expect(geographyAudit).toContain("https://www.ura.gov.sg/land-planning/master-plan/master-plan-2025/regional-plans/");
   });
 
-  it("stores the selected country, region and locality in the company address", () => {
+  it("stores the fixed Madagascar country, region and locality in the company address", () => {
     expect(wizard).toContain('address: [details.neighborhood ? "Quartier : " + details.neighborhood');
-    expect(wizard).toContain('new Intl.DisplayNames(["fr"],{type:"region"}).of(details.country)');
+    expect(wizard).toContain('"Madagascar"].filter(Boolean).join(", ")');
+    expect(wizard).toContain('country: "MG", currency: "MGA"');
   });
 });
