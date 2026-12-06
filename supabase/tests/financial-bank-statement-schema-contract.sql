@@ -73,6 +73,16 @@ BEGIN
   END IF;
 
   IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid='public.financial_bank_statements'::regclass
+      AND conname='financial_bank_statements_currency_check'
+      AND pg_get_constraintdef(oid) ILIKE '%A-Z%'
+      AND pg_get_constraintdef(oid) ILIKE '%{3}%'
+  ) THEN
+    RAISE EXCEPTION 'Bank statements must support three-letter international currency codes';
+  END IF;
+
+  IF NOT EXISTS (
     SELECT 1 FROM pg_indexes
     WHERE schemaname='public' AND tablename='financial_bank_statement_lines'
       AND indexname='financial_bank_statement_lines_transaction_uidx'
