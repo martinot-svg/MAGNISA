@@ -175,3 +175,20 @@ describe("Trésorerie: permission de rapprochement externe", () => {
     expect(sqlContract).toContain("Cashier role must remain read-only");
   });
 });
+
+
+describe("Trésorerie: import sécurisé des relevés", () => {
+  const nextConfig = readFileSync(resolve(process.cwd(),"next.config.ts"),"utf8");
+  const storageMigration = readFileSync(resolve(process.cwd(),"supabase/migrations/20261206180000_treasury_statement_storage_policy_qualification.sql"),"utf8");
+  const storageContract = readFileSync(resolve(process.cwd(),"supabase/tests/treasury-bank-statement-storage-policy.sql"),"utf8");
+
+  it("autorise le téléversement plafonné à 10 Mio via Server Actions avec marge multipart", () => {
+    expect(nextConfig).toContain('serverActions: { bodySizeLimit: "12mb" }');
+  });
+
+  it("qualifie le vrai chemin de l'objet dans les politiques privées de stockage", () => {
+    expect(storageMigration).toContain("storage.foldername(storage.objects.name)");
+    expect(storageMigration).not.toMatch(/storage\.foldername\(a\.name\)/);
+    expect(storageContract).toContain("storage.objects.name");
+  });
+});
