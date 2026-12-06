@@ -76,7 +76,12 @@ export function TreasuryBankStatementImport({
 
   function submit(formData: FormData) {
     if (!canSubmitImport) return;
-    if (file) formData.set("statement_file", file);\n    formData.set("corrected_lines", JSON.stringify(previewLines.map((line) => ({\n      line_number: line.line_number, transaction_date: line.transaction_date, value_date: line.value_date,\n      description: line.description, reference: line.reference, amount: line.amount,\n      running_balance: line.running_balance, external_id: line.external_id,\n    }))));
+    if (file) formData.set("statement_file", file);
+    formData.set("corrected_lines", JSON.stringify(previewLines.map((line) => ({
+      line_number: line.line_number, transaction_date: line.transaction_date, value_date: line.value_date,
+      description: line.description, reference: line.reference, amount: line.amount,
+      running_balance: line.running_balance, external_id: line.external_id,
+    }))));
     setMessage(""); setParseError("");
     startTransition(async () => {
       try {
