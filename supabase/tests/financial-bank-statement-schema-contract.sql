@@ -96,7 +96,9 @@ BEGIN
      OR position('storage.objects' in v_rpc_source)=0
      OR position('ON CONFLICT (organization_id, financial_account_id, file_sha256) DO NOTHING' in v_rpc_source)=0
      OR position('jsonb_typeof(p_lines) IS DISTINCT FROM ''array''' in v_rpc_source)=0
-     OR position('round(line.amount, 2) <> line.amount' in v_rpc_source)=0 THEN
+     OR position('round(line.amount,2) <> line.amount' in v_rpc_source)=0
+     OR position('upper(btrim(p_currency))' in v_rpc_source)=0
+     OR position('treasury.bank_statement.imported' in v_rpc_source)=0 THEN
     RAISE EXCEPTION 'Statement import RPC is missing permission, currency, balance or stored-file validation';
   END IF;
 
@@ -110,7 +112,7 @@ BEGIN
   WHERE p.oid=to_regprocedure('public.match_financial_bank_statement_line(uuid,uuid,uuid)');
   SELECT p.oid INTO v_ignore_oid
   FROM pg_proc p
-  WHERE p.oid=to_regprocedure('public.ignore_financial_bank_statement_line(uuid,uuid)');
+  WHERE p.oid=to_regprocedure('public.ignore_financial_bank_statement_line(uuid,uuid,text)');
   SELECT p.oid INTO v_finalize_oid
   FROM pg_proc p
   WHERE p.oid=to_regprocedure('public.finalize_financial_bank_statement(uuid,uuid)');
@@ -123,6 +125,10 @@ BEGIN
      OR position('financial_account_id = v_statement.financial_account_id' in v_match_source)=0
      OR position('v_transaction.amount <> v_line.amount' in v_match_source)=0 THEN
     RAISE EXCEPTION 'Statement matching RPC must enforce permission, tenant/account scope and exact amount';
+  END IF;
+
+  IF position('treasury.bank_statement.line_matched' in v_match_source)=0 THEN
+    RAISE EXCEPTION 'Statement matching RPC must emit an audit event';
   END IF;
 
   IF NOT has_function_privilege('authenticated',v_match_oid,'EXECUTE')
