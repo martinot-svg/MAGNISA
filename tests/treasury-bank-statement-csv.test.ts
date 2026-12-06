@@ -6,7 +6,7 @@ import {
 } from "../src/lib/treasury/bank-statement-csv";
 
 describe("bank statement CSV normalization", () => {
-  it.each([
+  it.each<[string, number]>([
     ["1 234,56", 1234.56],
     ["1.234,56", 1234.56],
     ["1,234.56", 1234.56],
@@ -24,7 +24,7 @@ describe("bank statement CSV normalization", () => {
     expect(() => parseBankStatementAmount(value)).toThrow();
   });
 
-  it.each([
+  it.each<[string, string]>([
     ["2026-12-06", "2026-12-06"],
     ["06/12/2026", "2026-12-06"],
     ["6.12.2026", "2026-12-06"],
