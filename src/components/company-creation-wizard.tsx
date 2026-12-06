@@ -95,7 +95,7 @@ export function CompanyCreationWizard({year}:{year:number}) {
       .then(response=>{if(!controller.signal.aborted){const options=Array.isArray(response.results)?response.results:[];setRegions(options);setManualRegion(options.length===0);}})
       .catch(()=>{if(!controller.signal.aborted)setRegions([]);});
     return ()=>controller.abort();
-  },[step,details.country]);
+  },[step]);
 
   useEffect(()=>{
     if(!regions.length || !details.regionCode)return;
