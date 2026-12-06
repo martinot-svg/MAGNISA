@@ -96,8 +96,27 @@ BEGIN
       ADD CONSTRAINT magnisa_internal_transfers_destination_currency_check
       CHECK (destination_currency IS NULL OR destination_currency IN ('MGA','EUR','USD'));
   END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.magnisa_internal_transfers'::regclass
+      AND conname = 'magnisa_internal_transfers_currency_snapshot_check'
+  ) THEN
+    ALTER TABLE public.magnisa_internal_transfers
+      ADD CONSTRAINT magnisa_internal_transfers_currency_snapshot_check
+      CHECK (
+        status <> 'in_transit'
+        OR (
+          source_currency IS NOT NULL
+          AND destination_currency IS NOT NULL
+          AND source_currency = destination_currency
+        )
+      ) NOT VALID;
+  END IF;
 END;
 $migration$;
+
+ALTER TABLE public.magnisa_internal_transfers
+  VALIDATE CONSTRAINT magnisa_internal_transfers_currency_snapshot_check;
 
 CREATE OR REPLACE FUNCTION public.magnisa_record_transfer_debit(
   p_org uuid,
