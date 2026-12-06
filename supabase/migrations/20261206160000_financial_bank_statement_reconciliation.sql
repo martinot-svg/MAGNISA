@@ -226,7 +226,11 @@ BEGIN
     RAISE EXCEPTION 'Chemin ou empreinte du relevé invalide.';
   END IF;
 
-  IF jsonb_typeof(p_lines) <> 'array' OR jsonb_array_length(p_lines) < 1
+  IF jsonb_typeof(p_lines) IS DISTINCT FROM 'array' THEN
+    RAISE EXCEPTION 'Les lignes du relevé doivent être transmises sous forme de tableau JSON.';
+  END IF;
+
+  IF jsonb_array_length(p_lines) < 1
      OR jsonb_array_length(p_lines) > 5000
      OR pg_column_size(p_lines) > 5242880 THEN
     RAISE EXCEPTION 'Le relevé doit contenir entre 1 et 5000 lignes et rester sous 5 Mo de données structurées.';
