@@ -25,6 +25,7 @@ BEGIN
        OR jsonb_typeof(v_review -> 'corrections') IS DISTINCT FROM 'object' THEN
       RAISE EXCEPTION 'Métadonnées de correction du relevé invalides.';
     END IF;
+    v_review := v_review || jsonb_build_object('reviewed_by', auth.uid(), 'reviewed_at', now());
     NEW.correction_metadata := coalesce(NEW.correction_metadata, '[]'::jsonb)
       || jsonb_build_array(v_review);
     NEW.raw_data := NEW.raw_data - '__magnisa_review';
