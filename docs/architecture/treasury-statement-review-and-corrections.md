@@ -1,3 +1,16 @@
+
+
+### Verified production schema findings (6 December 2026)
+The live schema was inspected before designing persistence:
+- `financial_bank_statement_lines` has normalized columns for dates, description, reference, amount, running balance and external ID, plus `raw_data jsonb`.
+- It has no dedicated correction metadata, corrected-by or corrected-at columns.
+- `financial_bank_statements` stores the original file path/hash and importer, but no extraction provenance fields.
+- The current create RPC accepts JSON rows and persists normalized fields plus `raw_data`; existing audit events cover import, match, ignore and finalize operations.
+
+Therefore, do not overload or replace `raw_data`: it must remain the immutable extracted/source payload. The implementation needs an additive, reviewed schema change for correction provenance (for example a dedicated `correction_metadata jsonb` column on statement lines, with before/after values, field names, reason and correction timestamp/user) and an audit event per corrected row or correction batch. Exact column shape and event payload must be finalized against the audit-event schema and retention policy before writing a migration. The create RPC must validate and persist the correction metadata atomically with the corrected normalized values.
+
+The current production create RPC also contains a legacy assumption that the last line's running balance equals the closing balance. The merged CSV hardening work introduced support for both export orders, but production must not be treated as compliant until its additive migration is safely reconciled and applied. The review workspace must use the same authoritative arithmetic rules as the server RPC.
+
 # Treasury Bank Statement Intelligence — review and correction workflow
 
 ## Objective
