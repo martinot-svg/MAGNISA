@@ -22,6 +22,7 @@ async function createAccount(fd: FormData) {
   const field=(key:string)=>String(fd.get(key)||"").trim();
   const currency=field("currency");
   if(!["MGA","EUR","USD"].includes(currency)) throw new Error("Devise invalide.");
+  if(type==="mobile_money" && currency!=="MGA") throw new Error("Les comptes Mobile Money malgaches doivent être libellés en MGA.");
   let name=field("name");
   const details:Record<string,string>={currency};
   if(type==="mobile_money"){
