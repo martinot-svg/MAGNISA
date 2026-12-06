@@ -22,11 +22,38 @@ BEGIN
       ADD CONSTRAINT organizations_reference_currency_mga_only
       CHECK (currency = 'MGA') NOT VALID;
   END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM public.company_settings
+    WHERE onboarding_profile->>'country' IS NOT NULL
+      AND onboarding_profile->>'country' <> 'MG'
+  ) THEN
+    RAISE EXCEPTION
+      'Madagascar-only migration stopped: an existing organization profile contains a foreign establishment country and requires review';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conrelid = 'public.company_settings'::regclass
+      AND conname = 'company_settings_onboarding_country_mg_only'
+  ) THEN
+    ALTER TABLE public.company_settings
+      ADD CONSTRAINT company_settings_onboarding_country_mg_only
+      CHECK (
+        onboarding_profile->>'country' IS NULL
+        OR onboarding_profile->>'country' = 'MG'
+      ) NOT VALID;
+  END IF;
 END;
 $migration$;
 
 ALTER TABLE public.organizations
   VALIDATE CONSTRAINT organizations_reference_currency_mga_only;
+
+ALTER TABLE public.company_settings
+  VALIDATE CONSTRAINT company_settings_onboarding_country_mg_only;
 
 -- Preserve the existing majority gate, organization/member creation,
 -- document sequences and audit event. Only the reference currency is fixed.
