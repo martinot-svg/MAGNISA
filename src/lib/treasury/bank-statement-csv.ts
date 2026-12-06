@@ -81,9 +81,15 @@ export function parseBankStatementAmount(value: string): number {
   if (commas && dots) {
     const decimalSeparator = normalized.lastIndexOf(",") > normalized.lastIndexOf(".") ? "," : ".";
     const decimalIndex = normalized.lastIndexOf(decimalSeparator);
-    const whole = normalized.slice(0, decimalIndex).replace(/[.,]/g, "");
+    const wholeRaw = normalized.slice(0, decimalIndex);
     const fraction = normalized.slice(decimalIndex + 1);
-    normalized = whole + "." + fraction;
+    if (wholeRaw.includes(decimalSeparator)) throw new Error("Séparateur décimal répété : " + value);
+    const groups = wholeRaw.split(groupingSeparator);
+    if (groups.length > 1 && (!/^\\d{1,3}$/.test(groups[0]) || groups.slice(1).some((group) => !/^\\d{3}$/.test(group)))) {
+      throw new Error("Groupement des milliers invalide : " + value);
+    }
+    if (!/^\\d+$/.test(groups.join(""))) throw new Error("Partie entière invalide : " + value);
+    normalized = groups.join("") + "." + fraction;
   } else if (commas || dots) {
     const separator = commas ? "," : ".";
     const count = commas || dots;
