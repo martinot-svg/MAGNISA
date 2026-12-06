@@ -155,14 +155,16 @@ async function importBankStatement(fd: FormData) {
     // Storage and Postgres do not share a transaction. Remove only an object
     // uploaded by this request; never remove a pre-existing evidence file.
     if (uploadedInThisRequest) {
-      const { error: cleanupError } = await createAdminClient().storage
-        .from("financial-bank-statements").remove([filePath]);
-      if (cleanupError) {
+      try {
+        const { error: cleanupError } = await createAdminClient().storage
+          .from("financial-bank-statements").remove([filePath]);
+        if (cleanupError) throw cleanupError;
+      } catch (cleanupError) {
         console.error("Treasury statement orphan cleanup failed", {
           organizationId: ctx.organizationId,
           accountId,
           fileSha256,
-          error: cleanupError.message,
+          error: cleanupError instanceof Error ? cleanupError.message : "Unknown cleanup error",
         });
       }
     }
