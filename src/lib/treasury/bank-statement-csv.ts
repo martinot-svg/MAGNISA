@@ -180,13 +180,35 @@ export function validateBankStatementBalances(
   openingBalance: number,
   closingBalance: number,
 ): number {
-  const netAmount = Math.round(lines.reduce((sum, line) => sum + line.amount, 0) * 100) / 100;
-  if (Math.abs(openingBalance + netAmount - closingBalance) > 0.01) {
+  const cents = (value: number) => Math.round(value * 100);
+  const netCents = lines.reduce((sum, line) => sum + cents(line.amount), 0);
+  if (Math.abs(cents(openingBalance) + netCents - cents(closingBalance)) > 1) {
     throw new Error("Le solde de clôture ne correspond pas au solde initial et aux opérations du fichier.");
   }
-  const lastRunningBalance = [...lines].reverse().find((line) => line.running_balance !== null)?.running_balance;
-  if (lastRunningBalance !== undefined && lastRunningBalance !== null && Math.abs(lastRunningBalance - closingBalance) > 0.01) {
-    throw new Error("Le dernier solde courant du fichier ne correspond pas au solde de clôture.");
+
+  // Banks export statements in both chronological directions. When every row
+  // has a running balance, validate either consistent ordering without
+  // assuming that the last CSV row is the newest transaction.
+  if (lines.length > 0 && lines.every((line) => line.running_balance !== null)) {
+    const ascendingValid = (() => {
+      let expected = cents(openingBalance);
+      for (const line of lines) {
+        expected += cents(line.amount);
+        if (Math.abs(expected - cents(line.running_balance as number)) > 1) return false;
+      }
+      return Math.abs(expected - cents(closingBalance)) <= 1;
+    })();
+    const descendingValid = (() => {
+      let expected = cents(closingBalance);
+      for (const line of lines) {
+        if (Math.abs(expected - cents(line.running_balance as number)) > 1) return false;
+        expected -= cents(line.amount);
+      }
+      return Math.abs(expected - cents(openingBalance)) <= 1;
+    })();
+    if (!ascendingValid && !descendingValid) {
+      throw new Error("Les soldes courants des lignes ne correspondent ni à un relevé croissant ni à un relevé décroissant.");
+    }
   }
-  return netAmount;
+  return netCents / 100;
 }
