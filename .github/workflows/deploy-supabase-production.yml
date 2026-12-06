@@ -394,6 +394,10 @@ jobs:
         shell: bash
         run: psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 < supabase/tests/production-release-schema-contract.sql
 
+      - name: Verify production private bank statement storage policies
+        shell: bash
+        run: psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 < supabase/tests/treasury-bank-statement-storage-policy.sql
+
       - name: Verify production company settings member-view security contract
         shell: bash
         run: psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 < supabase/tests/company-settings-member-view-security-contract.sql
