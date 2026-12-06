@@ -27,21 +27,49 @@ function normalizeHeader(value: string): string {
 }
 function parseCsvRows(source: string): string[][] {
   const text = source.replace(/^\uFEFF/, "");
-  const firstLine = text.split(/\r?\n/, 1)[0] ?? "";
-  const delimiter = [",", ";", "\t"].sort((a, b) => firstLine.split(b).length - firstLine.split(a).length)[0];
-  const rows: string[][] = [];
-  let row: string[] = [], cell = "", quoted = false;
+  const delimiters = [",", ";", "\t"];
+  const counts = new Map(delimiters.map((delimiter) => [delimiter, 0]));
+  let inHeaderQuote = false;
   for (let i = 0; i < text.length; i++) {
     const char = text[i];
-    if (char === '"' && quoted && text[i + 1] === '"') { cell += '"'; i++; }
-    else if (char === '"') quoted = !quoted;
-    else if (char === delimiter && !quoted) { row.push(cell.trim()); cell = ""; }
-    else if ((char === "\n" || char === "\r") && !quoted) {
+    if (char === '"' && inHeaderQuote && text[i + 1] === '"') { i++; continue; }
+    if (char === '"') inHeaderQuote = !inHeaderQuote;
+    else if (!inHeaderQuote && (char === "\n" || char === "\r")) break;
+    else if (!inHeaderQuote && counts.has(char)) counts.set(char, (counts.get(char) ?? 0) + 1);
+  }
+  const delimiter = delimiters.reduce((best, candidate) =>
+    (counts.get(candidate) ?? 0) > (counts.get(best) ?? 0) ? candidate : best, ",");
+  const rows: string[][] = [];
+  let row: string[] = [], cell = "", quoted = false, closedQuote = false;
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    if (quoted && char === '"' && text[i + 1] === '"') {
+      cell += '"';
+      i++;
+    } else if (char === '"') {
+      if (quoted) {
+        quoted = false;
+        closedQuote = true;
+      } else if (cell.trim() === "") {
+        cell = "";
+        quoted = true;
+      } else {
+        throw new Error("Guillemet inattendu dans un champ CSV.");
+      }
+    } else if (closedQuote && char !== delimiter && char !== "\n" && char !== "\r" && !/\s/.test(char)) {
+      throw new Error("Caractère inattendu après un champ CSV entre guillemets.");
+    } else if (closedQuote && /\s/.test(char) && char !== "\n" && char !== "\r") {
+      // Allow harmless spaces between the closing quote and delimiter.
+    } else if (char === delimiter && !quoted) {
+      row.push(cell.trim()); cell = ""; closedQuote = false;
+    } else if ((char === "\n" || char === "\r") && !quoted) {
       if (char === "\r" && text[i + 1] === "\n") i++;
-      row.push(cell.trim()); cell = "";
+      row.push(cell.trim()); cell = ""; closedQuote = false;
       if (row.some((value) => value !== "")) rows.push(row);
       row = [];
-    } else cell += char;
+    } else {
+      cell += char;
+    }
   }
   if (quoted) throw new Error("Le CSV contient un guillemet non fermé.");
   row.push(cell.trim());
