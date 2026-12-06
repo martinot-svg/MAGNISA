@@ -55,8 +55,10 @@ ALTER TABLE public.organizations
 ALTER TABLE public.company_settings
   VALIDATE CONSTRAINT company_settings_onboarding_country_mg_only;
 
--- Preserve the existing majority gate, organization/member creation,
--- document sequences and audit event. The organization country and reference currency are fixed.
+-- Preserve provisioning side effects, restore the intended majority gate,
+-- and fix the organization country and reference currency.
+-- Keep the current provisioning side effects, enforce MGA, and restore
+-- the authenticated majority check that the direct RPC must not bypass.
 CREATE OR REPLACE FUNCTION public.create_organization(
   p_name text,
   p_currency text DEFAULT 'MGA'
@@ -64,7 +66,7 @@ CREATE OR REPLACE FUNCTION public.create_organization(
 RETURNS uuid
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = ''
+SET search_path = public
 AS $function$
 DECLARE
   v_org uuid;
@@ -73,11 +75,7 @@ BEGIN
     RAISE EXCEPTION 'Authentification requise' USING errcode = '28000';
   END IF;
 
-  IF NOT EXISTS (
-    SELECT 1
-    FROM private.magnisa_signup_age_checks
-    WHERE user_id = auth.uid()
-  ) THEN
+  IF NOT public.has_magnisa_signup_age_check() THEN
     RAISE EXCEPTION 'Enregistre ta date de naissance et confirme ta majorité avant de créer une organisation'
       USING errcode = '28000';
   END IF;
@@ -86,13 +84,13 @@ BEGIN
     RAISE EXCEPTION 'Nom d''entreprise invalide';
   END IF;
 
-  IF upper(btrim(coalesce(p_currency, ''))) <> 'MGA' THEN
+  IF upper(trim(coalesce(p_currency, ''))) <> 'MGA' THEN
     RAISE EXCEPTION 'La devise de référence des organisations MAGNISA doit être MGA'
       USING errcode = '22023';
   END IF;
 
   INSERT INTO public.organizations(name, currency)
-  VALUES (trim(p_name), 'MGA')
+  VALUES (trim(p_name), upper(trim(p_currency)))
   RETURNING id INTO v_org;
 
   INSERT INTO public.organization_members(organization_id, user_id, role, status)
