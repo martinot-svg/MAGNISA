@@ -21,7 +21,7 @@ describe("bank statement CSV normalization", () => {
     expect(parseBankStatementAmount(value)).toBe(expected);
   });
 
-  it.each(["12,3456", "1,23,45", "1,2.3,4", "12,34.56", "1.23.456,78", "abc", ""])("rejects ambiguous or invalid amount %s", (value) => {
+  it.each(["12,3456", "1,23,45", "1,2.3,4", "12,34.56", "1.23.456,78", "(-10)", "(10", "10)", "abc", ""])("rejects ambiguous or invalid amount %s", (value) => {
     expect(() => parseBankStatementAmount(value)).toThrow();
   });
 
