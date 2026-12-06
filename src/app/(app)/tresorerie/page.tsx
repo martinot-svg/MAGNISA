@@ -83,6 +83,7 @@ async function createAccount(fd: FormData) {
 async function importBankStatement(fd: FormData) {
   "use server";
   const ctx = await requireOrganization();
+  await assertPermission(ctx, "treasury.view");
   await assertPermission(ctx, "treasury.reconcile");
   const accountId = String(fd.get("account_id") || "");
   const reference = String(fd.get("reference") || "").trim();
