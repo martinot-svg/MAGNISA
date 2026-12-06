@@ -7,7 +7,7 @@ export type ParsedBankStatementLine = {
   amount: number;
   running_balance: number | null;
   external_id: string | null;
-  raw_data: Record<string, string>;
+  raw_data: Record<string, unknown>;
 };
 export type ParsedBankStatementCsv = { headers: string[]; lines: ParsedBankStatementLine[] };
 
@@ -243,4 +243,116 @@ export function validateBankStatementBalances(
     }
   }
   return netCents / 100;
+}
+
+
+export type BankStatementLineCorrection = Pick<
+  ParsedBankStatementLine,
+  "line_number" | "transaction_date" | "value_date" | "description" | "reference" | "amount" | "running_balance" | "external_id"
+>;
+
+const editableStatementFields = [
+  "transaction_date", "value_date", "description", "reference",
+  "amount", "running_balance", "external_id",
+] as const;
+
+/**
+ * Applies user-reviewed values to a server-parsed source file.
+ * The source row remains immutable in raw_data; only explicit changes are
+ * layered over it with field-level before/after provenance.
+ */
+export function applyBankStatementLineCorrections(
+  sourceLines: ParsedBankStatementLine[],
+  correctionsJson: string,
+  period: { start: string; end: string },
+  reviewedAt = new Date().toISOString(),
+): ParsedBankStatementLine[] {
+  if (correctionsJson.length > 4 * 1024 * 1024) {
+    throw new Error("Les corrections dépassent la limite sécurisée de traitement.");
+  }
+
+  let submitted: unknown;
+  try {
+    submitted = JSON.parse(correctionsJson);
+  } catch {
+    throw new Error("Les corrections du relevé sont illisibles.");
+  }
+  if (!Array.isArray(submitted) || submitted.length !== sourceLines.length) {
+    throw new Error("Le nombre de lignes corrigées ne correspond pas au fichier source.");
+  }
+
+  return sourceLines.map((source, index) => {
+    const candidate = submitted[index];
+    if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) {
+      throw new Error("Une ligne corrigée est invalide.");
+    }
+    const row = candidate as Record<string, unknown>;
+    const allowedKeys = new Set(["line_number", ...editableStatementFields]);
+    if (Object.keys(row).some((key) => !allowedKeys.has(key))) {
+      throw new Error("Une ligne contient des champs de correction non autorisés.");
+    }
+    if (row.line_number !== source.line_number) {
+      throw new Error("L'ordre ou le numéro des lignes ne peut pas être modifié.");
+    }
+
+    const transactionDate = typeof row.transaction_date === "string"
+      ? parseBankStatementDate(row.transaction_date)
+      : "";
+    if (!transactionDate || transactionDate < period.start || transactionDate > period.end) {
+      throw new Error("Une date d'opération corrigée est invalide ou hors de la période du relevé.");
+    }
+
+    const valueDate = row.value_date === null || row.value_date === ""
+      ? null
+      : typeof row.value_date === "string" ? parseBankStatementDate(row.value_date) : null;
+    if (row.value_date !== null && row.value_date !== "" && valueDate === null) {
+      throw new Error("Une date de valeur corrigée est invalide.");
+    }
+
+    const amount = row.amount;
+    if (typeof amount !== "number" || !Number.isFinite(amount) || amount === 0 || Math.round(amount * 100) !== amount * 100) {
+      throw new Error("Un montant corrigé doit être non nul et comporter deux décimales maximum.");
+    }
+
+    const runningBalance = row.running_balance === null || row.running_balance === ""
+      ? null
+      : row.running_balance;
+    if (runningBalance !== null && (typeof runningBalance !== "number" || !Number.isFinite(runningBalance) || Math.round(runningBalance * 100) !== runningBalance * 100)) {
+      throw new Error("Un solde courant corrigé doit comporter deux décimales maximum.");
+    }
+
+    const description = typeof row.description === "string" ? row.description.trim() : "";
+    const reference = row.reference === null || row.reference === ""
+      ? null : typeof row.reference === "string" ? row.reference.trim() : undefined;
+    const externalId = row.external_id === null || row.external_id === ""
+      ? null : typeof row.external_id === "string" ? row.external_id.trim() : undefined;
+    if (reference === undefined || externalId === undefined || description.length > 2000 ||
+        (reference?.length ?? 0) > 500 || (externalId?.length ?? 0) > 255) {
+      throw new Error("Un libellé, une référence ou un identifiant corrigé dépasse les limites autorisées.");
+    }
+
+    const corrected: ParsedBankStatementLine = {
+      ...source,
+      transaction_date: transactionDate,
+      value_date: valueDate,
+      description,
+      reference,
+      amount,
+      running_balance: runningBalance,
+      external_id: externalId,
+    };
+    const changes: Record<string, { source: unknown; corrected: unknown }> = {};
+    for (const field of editableStatementFields) {
+      if (source[field] !== corrected[field]) {
+        changes[field] = { source: source[field], corrected: corrected[field] };
+      }
+    }
+    if (Object.keys(changes).length) {
+      corrected.raw_data = {
+        ...source.raw_data,
+        __magnisa_review: { reviewed_at: reviewedAt, corrections: changes },
+      };
+    }
+    return corrected;
+  });
 }
