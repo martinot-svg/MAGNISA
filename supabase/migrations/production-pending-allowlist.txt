@@ -62,7 +62,6 @@
 20261203100000
 
 # Reviewed Madagascar-only organization boundary and MGA reference currency.
-20261206110000
 # Reviewed permission-aware read-only treasury forecast model.
 20261206130000
 # Reviewed MGA-only Mobile Money, supported account currencies and transfer currency snapshots.
@@ -71,3 +70,8 @@
 20261206150000
 # Reviewed tenant-scoped immutable bank statements and validated reconciliation RPC lifecycle.
 20261206160000
+# Forward-only compatibility migration after remote ledger reconciliation.
+20261206120000
+# Treasury exact-date matching integrity and private object path policy fix.
+20261206170000
+20261206180000
