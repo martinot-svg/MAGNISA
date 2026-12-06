@@ -24,7 +24,7 @@ describe("Worldwide geographic address integration", () => {
     expect(geographyRoute).toContain('kind === "countries"');
     expect(geographyRoute).toContain("getCountries()");
     expect(fields).toContain('/api/geography?kind=countries');
-    expect(wizard).toContain('/api/geography?kind=countries');
+    expect(wizard).not.toContain('/api/geography?kind=countries');
     expect(signup).toContain('/api/geography?kind=countries');
     expect(signup).toContain('name="phone_country" value={residenceCountry}');
     expect(signup).toContain('getSignupPhoneDialCode(residenceCountry)');
