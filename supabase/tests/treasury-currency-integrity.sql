@@ -12,11 +12,10 @@ BEGIN
     WHERE conrelid = 'public.financial_accounts'::regclass
       AND conname = 'financial_accounts_supported_currency_check'
       AND convalidated
-      AND pg_get_constraintdef(oid) ILIKE '%MGA%'
-      AND pg_get_constraintdef(oid) ILIKE '%EUR%'
-      AND pg_get_constraintdef(oid) ILIKE '%USD%'
+      AND pg_get_constraintdef(oid) ILIKE '%A-Z%'
+      AND pg_get_constraintdef(oid) ILIKE '%{3}%'
   ) THEN
-    RAISE EXCEPTION 'Financial accounts must use one of the supported currencies MGA, EUR or USD';
+    RAISE EXCEPTION 'Financial accounts must retain any three-letter ISO currency code';
   END IF;
 
   IF NOT EXISTS (
