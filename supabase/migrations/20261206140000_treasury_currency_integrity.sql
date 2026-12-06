@@ -33,6 +33,46 @@ $migration$;
 ALTER TABLE public.financial_accounts
   VALIDATE CONSTRAINT financial_accounts_mobile_money_mga_only;
 
+-- A pending transfer cannot be safely backfilled because the account currency
+-- may have changed since its debit. Stop rather than invent a historical currency.
+DO $migration$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM public.magnisa_internal_transfers WHERE status = 'in_transit'
+  ) THEN
+    RAISE EXCEPTION
+      'Currency snapshot migration stopped: pending transfers require manual completion or review before deployment';
+  END IF;
+END;
+$migration$;
+
+ALTER TABLE public.magnisa_internal_transfers
+  ADD COLUMN IF NOT EXISTS source_currency text,
+  ADD COLUMN IF NOT EXISTS destination_currency text;
+
+DO $migration$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.magnisa_internal_transfers'::regclass
+      AND conname = 'magnisa_internal_transfers_source_currency_check'
+  ) THEN
+    ALTER TABLE public.magnisa_internal_transfers
+      ADD CONSTRAINT magnisa_internal_transfers_source_currency_check
+      CHECK (source_currency IS NULL OR source_currency IN ('MGA','EUR','USD'));
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.magnisa_internal_transfers'::regclass
+      AND conname = 'magnisa_internal_transfers_destination_currency_check'
+  ) THEN
+    ALTER TABLE public.magnisa_internal_transfers
+      ADD CONSTRAINT magnisa_internal_transfers_destination_currency_check
+      CHECK (destination_currency IS NULL OR destination_currency IN ('MGA','EUR','USD'));
+  END IF;
+END;
+$migration$;
+
 CREATE OR REPLACE FUNCTION public.magnisa_record_transfer_debit(
   p_org uuid,
   p_source uuid,
@@ -136,11 +176,13 @@ BEGIN
 
   INSERT INTO public.magnisa_internal_transfers(
     organization_id, source_account_id, destination_account_id, request_key,
-    transfer_date, source_debit, destination_credit, operator_fee, source_reference
+    transfer_date, source_debit, destination_credit, operator_fee, source_reference,
+    source_currency, destination_currency
   )
   VALUES (
     p_org, p_source, p_destination, p_request_key,
-    p_date, p_source_debit, p_destination_credit, p_fee, btrim(p_reference)
+    p_date, p_source_debit, p_destination_credit, p_fee, btrim(p_reference),
+    v_source_currency, v_destination_currency
   )
   RETURNING id INTO v_id;
 
@@ -195,3 +237,127 @@ BEGIN
   RETURN v_id;
 END;
 $function$;
+
+-- A transfer is credited only in the exact currencies recorded at debit time.
+CREATE OR REPLACE FUNCTION public.magnisa_confirm_transfer_credit(
+  p_org uuid,
+  p_transfer uuid,
+  p_date date,
+  p_reference text
+)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_t public.magnisa_internal_transfers%rowtype;
+  v_source public.financial_accounts%rowtype;
+  v_dest public.financial_accounts%rowtype;
+  v_entry uuid;
+  v_source_currency text;
+  v_destination_currency text;
+BEGIN
+  PERFORM public.assert_org_access(p_org);
+  PERFORM public.assert_org_permission(p_org, 'treasury.transfer');
+
+  SELECT * INTO v_t
+  FROM public.magnisa_internal_transfers
+  WHERE id = p_transfer AND organization_id = p_org
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Transfert introuvable';
+  END IF;
+
+  IF v_t.status = 'completed' THEN
+    IF v_t.destination_reference = btrim(p_reference) THEN
+      RETURN v_t.id;
+    END IF;
+    RAISE EXCEPTION 'Transfert deja confirme avec une autre reference';
+  END IF;
+
+  IF p_date IS NULL OR p_date < v_t.transfer_date
+     OR p_date > public.magnisa_business_date()
+     OR nullif(btrim(p_reference), '') IS NULL THEN
+    RAISE EXCEPTION 'Date ou reference de credit invalide';
+  END IF;
+
+  IF v_t.source_currency IS NULL OR v_t.destination_currency IS NULL THEN
+    RAISE EXCEPTION 'Devise historique absente : ce transfert exige une verification manuelle';
+  END IF;
+
+  SELECT * INTO v_source
+  FROM public.financial_accounts
+  WHERE id = v_t.source_account_id AND organization_id = p_org
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Compte source introuvable';
+  END IF;
+
+  SELECT * INTO v_dest
+  FROM public.financial_accounts
+  WHERE id = v_t.destination_account_id AND organization_id = p_org
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Compte destination introuvable';
+  END IF;
+
+  v_source_currency := coalesce(nullif(upper(btrim(v_source.details->>'currency')), ''), 'MGA');
+  v_destination_currency := coalesce(nullif(upper(btrim(v_dest.details->>'currency')), ''), 'MGA');
+
+  IF v_source_currency <> v_t.source_currency
+     OR v_destination_currency <> v_t.destination_currency
+     OR v_source_currency <> v_destination_currency THEN
+    RAISE EXCEPTION
+      'La devise d’un compte a changé depuis le débit. Le crédit est bloqué pour éviter un transfert incohérent.';
+  END IF;
+
+  UPDATE public.financial_accounts
+  SET balance = balance + v_t.destination_credit, updated_at = now()
+  WHERE id = v_t.destination_account_id AND organization_id = p_org;
+
+  INSERT INTO public.financial_transactions(
+    organization_id, financial_account_id, transaction_date, amount, kind,
+    source_type, source_id, reference, description
+  )
+  VALUES (
+    p_org, v_t.destination_account_id, p_date, v_t.destination_credit,
+    'transfer_in', 'internal_transfer', v_t.id, btrim(p_reference),
+    'Credit du transfert interne confirme'
+  );
+
+  INSERT INTO public.journal_entries(
+    organization_id, entry_date, reference, description, source_type, source_id,
+    total_debit, total_credit, status
+  )
+  VALUES (
+    p_org, p_date, btrim(p_reference), 'Credit destinataire confirme - sortie du transit',
+    'internal_transfer_credit', v_t.id, v_t.destination_credit, v_t.destination_credit, 'posted'
+  )
+  RETURNING id INTO v_entry;
+
+  INSERT INTO public.journal_entry_lines(
+    organization_id, journal_entry_id, account_key, account_label, debit, credit, financial_account_id
+  )
+  VALUES
+    (p_org, v_entry, 'TREASURY:' || v_t.destination_account_id::text, v_dest.name, v_t.destination_credit, 0, v_t.destination_account_id),
+    (p_org, v_entry, 'TRANSIT:' || v_t.id::text, 'Fonds en transit', 0, v_t.destination_credit, null);
+
+  UPDATE public.magnisa_internal_transfers
+  SET status = 'completed',
+      received_date = p_date,
+      destination_reference = btrim(p_reference),
+      completed_at = now()
+  WHERE id = v_t.id AND organization_id = p_org;
+
+  RETURN v_t.id;
+END;
+$function$;
+
+ALTER FUNCTION public.magnisa_record_transfer_debit(uuid,uuid,uuid,date,numeric,numeric,numeric,text,uuid) OWNER TO postgres;
+REVOKE ALL ON FUNCTION public.magnisa_record_transfer_debit(uuid,uuid,uuid,date,numeric,numeric,numeric,text,uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.magnisa_record_transfer_debit(uuid,uuid,uuid,date,numeric,numeric,numeric,text,uuid) TO authenticated;
+
+ALTER FUNCTION public.magnisa_confirm_transfer_credit(uuid,uuid,date,text) OWNER TO postgres;
+REVOKE ALL ON FUNCTION public.magnisa_confirm_transfer_credit(uuid,uuid,date,text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.magnisa_confirm_transfer_credit(uuid,uuid,date,text) TO authenticated;
