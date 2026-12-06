@@ -23,7 +23,7 @@ describe("shared international contact fields", () => {
     expect(phone).toContain("onValueChange?.(");
   });
 
-  it("shares the selected residence country between address and phone fields", () => {
+  it("shares residence country for generic forms and fixes organization phone metadata to Madagascar", () => {
     const context = readFileSync("src/components/residence-country-context.tsx", "utf8");
     const address = readFileSync("src/components/geographic-address-fields.tsx", "utf8");
     const clients = readFileSync("src/app/(app)/clients/page.tsx", "utf8");
@@ -39,7 +39,8 @@ describe("shared international contact fields", () => {
     expect(clients).toContain("<ResidenceCountryProvider initialCountry=\"MG\">");
     expect(settings).toContain("<ResidenceCountryProvider initialCountry=\"MG\">");
     expect(smie).toContain("return <ResidenceCountryProvider initialCountry={defaultCountry || \"MG\"}>");
-    expect(wizard).toContain("countryCode={details.country}");
+    expect(wizard).toContain('countryCode="MG"');
+    expect(wizard).not.toContain("countryCode={details.country}");
   });
 
   it("is reused by client, prospect, company settings, company onboarding and SMIE forms", () => {
