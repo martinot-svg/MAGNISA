@@ -128,10 +128,13 @@ async function importBankStatement(fd: FormData) {
   const { data: existingFile, error: listError } = await ctx.supabase.storage
     .from("financial-bank-statements").list(`${ctx.organizationId}/${accountId}`, { search: `${fileSha256}.csv`, limit: 5 });
   if (listError) throw new Error("Impossible de vérifier le stockage privé du relevé.");
-  if (!(existingFile || []).some((item: any) => item.name === `${fileSha256}.csv`)) {
+  const fileAlreadyStored = (existingFile || []).some((item: any) => item.name === `${fileSha256}.csv`);
+  let uploadedInThisRequest = false;
+  if (!fileAlreadyStored) {
     const { error: uploadError } = await ctx.supabase.storage.from("financial-bank-statements")
       .upload(filePath, bytes, { contentType: "text/csv", upsert: false });
-    if (uploadError) throw new Error(`Téléversement du relevé impossible : ${uploadError.message}`);
+    if (uploadError) throw new Error("Téléversement du relevé impossible : " + uploadError.message);
+    uploadedInThisRequest = true;
   }
   const { error: importError } = await ctx.supabase.rpc("create_financial_bank_statement", {
     p_org: ctx.organizationId, p_account: accountId, p_reference: reference,
@@ -139,7 +142,23 @@ async function importBankStatement(fd: FormData) {
     p_opening_balance: openingBalance, p_closing_balance: closingBalance,
     p_file_path: filePath, p_file_sha256: fileSha256, p_lines: lines,
   });
-  if (importError) throw new Error(importError.message);
+  if (importError) {
+    // Storage and Postgres do not share a transaction. Remove only an object
+    // uploaded by this request; never remove a pre-existing evidence file.
+    if (uploadedInThisRequest) {
+      const { error: cleanupError } = await ctx.supabase.storage
+        .from("financial-bank-statements").remove([filePath]);
+      if (cleanupError) {
+        console.error("Treasury statement orphan cleanup failed", {
+          organizationId: ctx.organizationId,
+          accountId,
+          fileSha256,
+          error: cleanupError.message,
+        });
+      }
+    }
+    throw new Error(importError.message);
+  }
   revalidatePath("/tresorerie");
 }
 
