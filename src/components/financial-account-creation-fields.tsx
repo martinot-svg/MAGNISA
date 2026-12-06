@@ -77,7 +77,9 @@ export function FinancialAccountCreationFields({institutions=[],locations=[]}:{i
     <div className="field"><label>Catégorie de suivi *</label><select name="cheque_category" required><option value="clients">Chèques reçus des clients</option><option value="other">Autres chèques reçus</option><option value="all">Tous les chèques à encaisser</option></select></div>
     <div className="field"><label>Responsable du suivi</label><input name="responsible"/></div>
    </>}
-   <div className="field"><label>Devise *</label><select name="currency" value={currency} onChange={e=>setCurrency(e.target.value)} required><option value="MGA">Ariary (MGA)</option><option value="EUR">Euro (EUR)</option><option value="USD">Dollar américain (USD)</option></select></div>
+   {type==="mobile_money"
+    ? <><input type="hidden" name="currency" value="MGA"/><p className="muted">Devise du portefeuille Mobile Money : Ariary (MGA).</p></>
+    : <div className="field"><label>Devise *</label><select name="currency" value={currency} onChange={e=>setCurrency(e.target.value)} required><option value="MGA">Ariary (MGA)</option><option value="EUR">Euro (EUR)</option><option value="USD">Dollar américain (USD)</option></select></div>}
    {type!=="mobile_money"&&<div className="field"><label>Description (facultatif)</label><textarea name="description" rows={2}/></div>}
    <div style={{display:"flex",gap:10,flexWrap:"wrap"}}><button className="button" type="button" onClick={()=>setPage(1)}>← Retour</button><button className="button primary" type="submit" disabled={!valid}>Créer le compte</button></div>
   </>}
