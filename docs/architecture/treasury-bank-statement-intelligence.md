@@ -6,7 +6,7 @@ Spécification d'intégration approuvée pour prolonger le rapprochement bancair
 
 ## Objectif produit
 
-Permettre à un utilisateur autorisé d'importer un relevé bancaire sous forme de CSV, XLSX, PDF texte, PDF numérisé, JPG, JPEG ou PNG. MAGNISA extrait les opérations, contrôle leur cohérence, puis les présente dans le rapprochement bancaire existant. Il ne doit exister qu'un seul registre de relevés et un seul moteur de rapprochement.
+Permettre à un utilisateur autorisé d'importer un relevé bancaire depuis le stockage local de son appareil, de le photographier directement ou, ultérieurement, de le sélectionner dans Magnibox. Les formats pris en charge sont CSV, XLSX, PDF texte, PDF numérisé, JPG, JPEG et PNG. MAGNISA extrait les opérations, contrôle leur cohérence, puis les présente dans le rapprochement bancaire existant. Il ne doit exister qu'un seul registre de relevés et un seul moteur de rapprochement.
 
 ## Parcours utilisateur
 
@@ -90,7 +90,7 @@ Réutiliser les composants de PR #538 et les tables/RPC existantes :
 
 Ajouter un adaptateur d'extraction indépendant du fournisseur OCR/vision, qui retourne le contrat de données normalisé. La sélection du fournisseur doit être précédée d'une revue de confidentialité, rétention, région de traitement, coût, disponibilité, conditions contractuelles et absence d'entraînement sur les documents financiers. Les secrets restent côté serveur. Aucun document bancaire ne doit être envoyé à un service tiers non approuvé.
 
-Magnibox pourra être une source d'entrée ultérieure : détection d'une pièce jointe dans une boîte de l'organisation, quarantaine et transfert vers le même pipeline. L'import manuel depuis Trésorerie reste le premier parcours à livrer ; l'intégration e-mail ne doit pas bloquer l'import d'images.
+Les sources d'entrée sont la sélection de fichiers depuis l'appareil et la capture directe par caméra. Magnibox sera une troisième source ultérieure. Toutes alimentent le même pipeline.
 
 ## Sécurité et confidentialité
 
@@ -118,7 +118,12 @@ Magnibox pourra être une source d'entrée ultérieure : détection d'une pièce
 - Ajouter contrôles de cohérence, détection de doublons et rapports d'anomalies.
 - Ajouter la proposition sécurisée des opérations bancaires nouvelles sans auto-comptabilisation implicite.
 
-### Étape 4 — Magnibox
+### Étape 4 — Capture et UX appareil
+- Ajouter la sélection locale, la galerie/fichiers mobiles et la capture caméra multi-pages.
+- Ajouter aperçu, recadrage, rotation, ordre des pages et contrôle qualité.
+- Appliquer le même pipeline et les mêmes permissions.
+
+### Étape 5 — Magnibox
 - Permettre de sélectionner une pièce jointe depuis une boîte autorisée ou de déclencher l'import après réception.
 - Conserver l'organisation, le message source et l'empreinte de la pièce jointe.
 - Appliquer exactement le même pipeline et les mêmes permissions.
@@ -139,3 +144,46 @@ Magnibox pourra être une source d'entrée ultérieure : détection d'une pièce
 ## Décisions non présumées
 
 Aucun fournisseur OCR/vision, tarif, région de traitement, seuil automatique ni politique de rétention n'est présumé choisi. Ces paramètres doivent être validés à partir des offres et contraintes de confidentialité avant activation en production.
+
+
+## Sources d'importation : appareil, caméra et Magnibox
+
+Le rapprochement bancaire expose un seul point d'entrée avec trois modes d'acquisition. Ces modes ne créent ni format métier ni pipeline de rapprochement séparé : chaque fichier est transmis au même traitement sécurisé et au même contrat de données normalisé.
+
+### A. Sélection depuis l'appareil
+
+- Sur ordinateur : ouvrir le sélecteur de fichiers du système.
+- Sur mobile : permettre l'accès au sélecteur de documents et, lorsque le système le propose, à la galerie/photo.
+- Accepter les fichiers locaux JPG, JPEG, PNG, PDF, XLSX et CSV selon les formats effectivement pris en charge.
+- Autoriser la sélection de plusieurs images pour un relevé de plusieurs pages, avec possibilité de réordonner les pages avant l'envoi.
+- Afficher le nom, le type détecté, la taille et le nombre de pages/images avant confirmation.
+- Ne demander que les autorisations nécessaires et expliquer leur usage. Ne pas parcourir ni synchroniser la bibliothèque entière de l'appareil.
+
+### B. Capture directe par caméra
+
+- Depuis le même écran d'import, proposer « Photographier le relevé » sur les appareils compatibles.
+- Utiliser la caméra via les API natives disponibles dans le navigateur ou le composant mobile, après autorisation explicite.
+- Prévoir capture de plusieurs pages, aperçu, recadrage, rotation, suppression et réordonnancement avant import.
+- Contrôler la netteté, l'éclairage, les bords coupés et l'orientation ; avertir l'utilisateur si la qualité risque de compromettre l'OCR.
+- Une capture peut être convertie en image ou en PDF multipage, puis envoyée dans le même pipeline de quarantaine, OCR et validation.
+- Si la caméra ou son autorisation est indisponible/refusée, conserver le parcours de sélection de fichier sans bloquer l'utilisateur.
+
+### C. Pièce jointe Magnibox
+
+- À terme, permettre de sélectionner une pièce jointe depuis une boîte Magnibox à laquelle l'utilisateur a accès, ou de déclencher l'ingestion après réception selon les règles de l'organisation.
+- Vérifier l'accès au message et à la pièce jointe côté serveur, rattacher l'organisation, conserver la provenance du message et l'empreinte du fichier.
+- Ne pas traiter automatiquement une pièce jointe sur la seule base du nom de l'expéditeur ou du sujet du mail.
+- Appliquer la même quarantaine, validation de fichier, extraction et revue que pour un import local.
+
+### UX commune et comportement responsive
+
+L'écran d'import doit présenter trois actions clairement identifiées : « Choisir un fichier », « Photographier » et « Depuis Magnibox » (cette dernière reste masquée ou désactivée tant que l'intégration n'est pas livrée). Sur ordinateur, la caméra est facultative et dépend du matériel et des permissions. Sur mobile, la sélection de fichiers et la caméra doivent rester accessibles sans imposer une seule méthode. Le parcours doit fonctionner au clavier, avec lecteurs d'écran, et en thème clair/sombre.
+
+### Sécurité spécifique à l'appareil
+
+- Le navigateur ou l'application n'obtient accès qu'aux fichiers explicitement sélectionnés par l'utilisateur.
+- Aucune image ni document n'est conservé dans un espace public ou envoyé à un fournisseur OCR tiers avant les contrôles et l'approbation de traitement.
+- Le fichier capturé/sélectionné est soumis aux mêmes contrôles de signature, MIME, taille, antivirus/quarantaine, empreinte, permissions et isolation par organisation.
+- Les aperçus locaux ne remplacent jamais le contrôle serveur ; le serveur revalide chaque fichier.
+- Les métadonnées EXIF non nécessaires, notamment les coordonnées GPS, doivent être supprimées avant stockage ou traitement externe.
+
