@@ -99,7 +99,7 @@ describe("Trésorerie: navigation complète et prévisions sécurisées", () => 
     expect(page).toContain("cashJournal=");
     expect(page).toContain('href="/rapports"');
     expect(page).toContain('href="/etats-financiers"');
-    expect(page).toContain("ne constitue pas un rapprochement avec un relevé bancaire externe");
+    expect(page).toContain("L'import de relevés bancaires externes et le lettrage ligne par ligne restent à intégrer");
   });
 
   it("protège les prévisions par permissions et les garde strictement en lecture seule", () => {
@@ -112,6 +112,6 @@ describe("Trésorerie: navigation complète et prévisions sécurisées", () => 
     expect(forecastMigration).toContain("public.has_org_permission(p_org, 'finance.view')");
     expect(forecastMigration).toContain("public.has_org_permission(p_org, 'payroll.view')");
     expect(forecastMigration).toContain("GRANT EXECUTE ON FUNCTION public.get_treasury_forecast(uuid, integer) TO authenticated");
-    expect(forecastMigration).not.toMatch(/insert into public\\.|update public\\.|delete from public\\./i);
+    expect(forecastMigration).not.toMatch(/insert into public\.|update public\.|delete from public\./i);
   });
 });
