@@ -65,48 +65,54 @@ export function parseBankStatementDate(value: string): string {
   return year.toString().padStart(4, "0") + "-" + month.toString().padStart(2, "0") + "-" + day.toString().padStart(2, "0");
 }
 export function parseBankStatementAmount(value: string): number {
-  let normalized = value.trim().replace(/[\s\u00a0]/g, "").replace(/[€$£]/g, "");
+  let input = value.trim().replace(/[\\s\\u00a0]/g, "").replace(/[€$£]/g, "");
   let negative = false;
-  if (normalized.startsWith("(") && normalized.endsWith(")")) {
+  if (input.startsWith("(") && input.endsWith(")")) {
     negative = true;
-    normalized = normalized.slice(1, -1);
+    input = input.slice(1, -1);
   }
-  normalized = normalized.replace(/^([+-])/, (sign) => {
-    if (sign === "-") negative = !negative;
-    return "";
-  });
-  if (!normalized || !/^[0-9.,]+$/.test(normalized)) throw new Error("Montant invalide : " + value);
-  const commas = (normalized.match(/,/g) ?? []).length;
-  const dots = (normalized.match(/\./g) ?? []).length;
-  if (commas && dots) {
-    const decimalSeparator = normalized.lastIndexOf(",") > normalized.lastIndexOf(".") ? "," : ".";
-    const decimalIndex = normalized.lastIndexOf(decimalSeparator);
-    const wholeRaw = normalized.slice(0, decimalIndex);
-    const fraction = normalized.slice(decimalIndex + 1);
-    if (wholeRaw.includes(decimalSeparator)) throw new Error("Séparateur décimal répété : " + value);
-    const groups = wholeRaw.split(groupingSeparator);
-    if (groups.length > 1 && (!/^\d{1,3}$/.test(groups[0]) || groups.slice(1).some((group) => !/^\d{3}$/.test(group)))) {
+  if (input.startsWith("-") || input.startsWith("+")) {
+    if (input[0] === "-") negative = !negative;
+    input = input.slice(1);
+  }
+  if (!input || !/^[0-9.,]+$/.test(input)) throw new Error("Montant invalide : " + value);
+
+  const commaCount = (input.match(/,/g) ?? []).length;
+  const dotCount = (input.match(/\\./g) ?? []).length;
+  let canonical = input;
+  if (commaCount && dotCount) {
+    const decimal = input.lastIndexOf(",") > input.lastIndexOf(".") ? "," : ".";
+    const grouping = decimal === "," ? "." : ",";
+    const parts = input.split(decimal);
+    if (parts.length !== 2 || !/^\\d{1,2}$/.test(parts[1])) throw new Error("Précision monétaire invalide : " + value);
+    const groups = parts[0].split(grouping);
+    if (groups.length > 1 && (!/^\\d{1,3}$/.test(groups[0]) || groups.slice(1).some((part) => !/^\\d{3}$/.test(part)))) {
       throw new Error("Groupement des milliers invalide : " + value);
     }
-    if (!/^\d+$/.test(groups.join(""))) throw new Error("Partie entière invalide : " + value);
-    normalized = groups.join("") + "." + fraction;
-  } else if (commas || dots) {
-    const separator = commas ? "," : ".";
-    const count = commas || dots;
+    if (!groups.every((part) => /^\\d+$/.test(part))) throw new Error("Montant invalide : " + value);
+    canonical = groups.join("") + "." + parts[1];
+  } else if (commaCount || dotCount) {
+    const separator = commaCount ? "," : ".";
+    const count = commaCount || dotCount;
     if (count > 1) {
-      const grouping = separator === "," ? /^\d{1,3}(?:,\d{3})+$/ : /^\d{1,3}(?:\.\d{3})+$/;
-      if (!grouping.test(normalized)) throw new Error("Format de montant ambigu : " + value);
-      normalized = normalized.split(separator).join("");
+      const groupingPattern = separator === ","
+        ? /^\\d{1,3}(?:,\\d{3})+$/
+        : /^\\d{1,3}(?:\\.\\d{3})+$/;
+      if (!groupingPattern.test(input)) throw new Error("Format de montant ambigu : " + value);
+      canonical = input.split(separator).join("");
     } else {
-      const parts = normalized.split(separator);
-      const whole = parts[0], fraction = parts[1];
-      if (fraction.length === 3 && whole.length <= 3) normalized = whole + fraction;
-      else if (fraction.length >= 1 && fraction.length <= 2) normalized = whole + "." + fraction;
-      else throw new Error("Précision monétaire invalide : " + value);
+      const parts = input.split(separator);
+      if (parts[1].length === 3 && parts[0].length >= 1 && parts[0].length <= 3) {
+        canonical = parts.join("");
+      } else if (parts[1].length >= 1 && parts[1].length <= 2) {
+        canonical = parts[0] + "." + parts[1];
+      } else {
+        throw new Error("Précision monétaire invalide ou ambiguë : " + value);
+      }
     }
   }
-  if (!/^\d+(?:\.\d{1,2})?$/.test(normalized)) throw new Error("Format de montant invalide : " + value);
-  const amount = Number(normalized) * (negative ? -1 : 1);
+  if (!/^\\d+(?:\\.\\d{1,2})?$/.test(canonical)) throw new Error("Format de montant invalide : " + value);
+  const amount = Number(canonical) * (negative ? -1 : 1);
   if (!Number.isFinite(amount) || Math.round(amount * 100) !== amount * 100) throw new Error("Montant invalide : " + value);
   return amount;
 }
