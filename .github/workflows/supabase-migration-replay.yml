@@ -310,6 +310,11 @@ jobs:
           DB_URL=$(supabase status -o env | sed -n 's/^DB_URL=//p' | tr -d '"')
           psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/treasury-forecast-security-contract.sql
 
+      - name: Verify Malagasy Mobile Money and same-currency transfer invariants
+        run: |
+          DB_URL=$(supabase status -o env | sed -n 's/^DB_URL=//p' | tr -d '"')
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/treasury-currency-integrity.sql
+
       - name: Verify automatic PCG 581 mapping for internal transfer clearing
         run: |
           DB_URL=$(supabase status -o env | sed -n 's/^DB_URL=//p' | tr -d '"')
