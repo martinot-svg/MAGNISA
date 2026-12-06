@@ -79,5 +79,6 @@ describe("bank statement CSV normalization", () => {
       start: "2026-12-01", end: "2026-12-31",
     })).toThrow(/hors de la période/);
     expect(() => parseBankStatementCsv('date,amount,description\n2026-12-01,10,"unfinished')).toThrow(/guillemet non fermé/);
+    expect(() => parseBankStatementCsv('date,amount\n2026-12-01,10"oops')).toThrow(/Guillemet inattendu/);
   });
 });
