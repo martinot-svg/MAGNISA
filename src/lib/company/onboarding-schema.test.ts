@@ -25,10 +25,15 @@ describe("Création d'entreprise MAGNISA",()=>{
     expect(companyOnboardingSchema.safeParse({...valid,fiscalEnd:"2026-01-31"}).success).toBe(false);
     expect(companyOnboardingSchema.safeParse({...valid,fiscalEnd:"2026-02-01"}).success).toBe(false);
   });
-  it("accepte un pays étranger, une subdivision libre et une localité saisie manuellement",()=>{
+  it("refuse toute organisation établie hors de Madagascar",()=>{
     expect(companyOnboardingSchema.safeParse({
       ...valid,country:"FR",regionCode:"Île-de-France",localityName:"Paris",localityRef:""
-    }).success).toBe(true);
+    }).success).toBe(false);
+  });
+  it("impose MGA comme devise de référence tout en laissant les devises de transaction aux autres modules",()=>{
+    expect(companyOnboardingSchema.safeParse({...valid,currency:"EUR"}).success).toBe(false);
+    expect(companyOnboardingSchema.safeParse({...valid,currency:"USD"}).success).toBe(false);
+    expect(companyOnboardingSchema.safeParse({...valid,currency:"MGA"}).success).toBe(true);
   });
   it("refuse un secteur non validé, une région vide ou un code pays mal formé",()=>{
     expect(companyOnboardingSchema.safeParse({...valid,sectorCode:"XX"}).success).toBe(false);
