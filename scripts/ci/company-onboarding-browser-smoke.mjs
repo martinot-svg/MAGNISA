@@ -95,11 +95,14 @@ try{
   await page.getByRole("heading",{name:"Entreprise créée"}).waitFor({timeout:30000});
   await page.getByText("Les logos choisis ont été traités.").waitFor({timeout:30000});
   const {data:created,error}=await admin.from("organizations")
-    .select("id,name").eq("name",companyName).order("created_at",{ascending:false}).limit(1).single();
+    .select("id,name,currency").eq("name",companyName).order("created_at",{ascending:false}).limit(1).single();
   if(error||!created?.id)throw error??new Error("No organization was persisted");
+  if(created.currency!=="MGA")throw new Error("New organization reference currency must be MGA");
   const {data:settings,error:settingsError}=await admin.from("company_settings")
     .select("onboarding_profile,income_tax_regime,vat_status,logo_storage_path,logo_inverse_storage_path,document_theme").eq("organization_id",created.id).single();
   if(settingsError||!settings)throw settingsError??new Error("Company settings missing");
+  if(settings.onboarding_profile?.country!=="MG"||settings.onboarding_profile?.currency!=="MGA")
+    throw new Error("New organization onboarding metadata must be Madagascar / MGA");
   // A newly provisioned tenant must receive its own owner membership and
   // complete document-number sequences from the shared SaaS provisioning path.
   const {data:ownerMembership,error:membershipError}=await admin.from("organization_members")
