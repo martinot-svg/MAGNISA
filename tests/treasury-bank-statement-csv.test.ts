@@ -88,7 +88,7 @@ describe("bank statement CSV normalization", () => {
 describe("bank statement review corrections", () => {
   const period = { start: "2026-12-01", end: "2026-12-31" };
   const source = parseBankStatementCsv(
-    "date;amount;description;reference;balance\\n2026-12-06;100,00;Virement initial;REF-1;1.100,00",
+    "date;amount;description;reference;balance\n2026-12-06;100,00;Virement initial;REF-1;1.100,00",
     period,
   ).lines;
 
