@@ -162,7 +162,7 @@ export default async function Treasury(){const ctx=await requireOrganization();a
           <p className="muted">Les soldes de comptes sont consultables dans Comptes. Les montants en devises différentes ne sont pas additionnés.</p>
           <h3>Activité récente</h3>
           {!transactions.length?<EmptyState title="Aucun mouvement" description="Les opérations réelles enregistrées apparaîtront ici."/>:
-          <div className="card">{transactions.slice(0,5).map((t:any)=><p key={t.id}><strong>{t.transaction_date}</strong> · {t.description||t.reference||t.kind} · {money(t.amount,org?.currency||"MGA")}</p>)}</div>}
+          <div className="card">{transactions.slice(0,5).map((t:any)=><p key={t.id}><strong>{t.transaction_date}</strong> · {t.description||t.reference||t.kind} · {money(t.amount,transactionCurrency(t))}</p>)}</div>}
         </section>}
         accounts={<section className="section">
           <h2>Comptes de trésorerie</h2>
@@ -227,7 +227,7 @@ export default async function Treasury(){const ctx=await requireOrganization();a
             ? <p className="error" role="alert">Les données de rapprochement sont actuellement indisponibles.</p>
             : !reconciliations.length?<EmptyState title="Aucun rapprochement disponible" description="Aucune donnée de contrôle à afficher."/>:
           <div className="card" style={{overflowX:"auto"}}><table style={{width:"100%"}}><thead><tr><th>Compte</th><th>Solde</th><th>Somme des mouvements</th><th>Écart</th><th>État</th></tr></thead><tbody>
-          {reconciliations.map((a:any)=><tr key={a.financial_account_id}><td>{a.name}</td><td>{money(a.balance,org?.currency||"MGA")}</td><td>{money(a.movements_sum,org?.currency||"MGA")}</td><td>{money(a.balance_difference,org?.currency||"MGA")}</td><td>{a.reconciliation_status||"À contrôler"}</td></tr>)}
+          {reconciliations.map((a:any)=><tr key={a.financial_account_id}><td>{a.name}</td><td>{money(a.balance,accountCurrency(accounts.find((account:any)=>account.id===a.financial_account_id)))}</td><td>{money(a.movements_sum,accountCurrency(accounts.find((account:any)=>account.id===a.financial_account_id)))}</td><td>{money(a.balance_difference,accountCurrency(accounts.find((account:any)=>account.id===a.financial_account_id)))</td><td>{a.reconciliation_status||"À contrôler"}</td></tr>)}
           </tbody></table></div>}
         </section>}
         forecasts={<section className="section">
@@ -237,15 +237,15 @@ export default async function Treasury(){const ctx=await requireOrganization();a
             ? <p className="error" role="alert">Les prévisions ne sont pas disponibles pour le moment. Les autres espaces de trésorerie restent consultables.</p>
             : <>
               <div className="grid2">
-                <div className="card"><div className="muted">Créances clients attendues</div><div className="metric">{money(forecastInflows,forecastCurrency)}</div></div>
+                <div className="card"><div className="muted">Créances clients ouvertes</div><div className="metric">{money(forecastInflows,forecastCurrency)}</div></div>
                 <div className="card"><div className="muted">Sorties fournisseurs et emprunts</div><div className="metric">{money(forecastOutflows,forecastCurrency)}</div></div>
               </div>
               {Object.values(forecastSources).some((allowed:any)=>allowed===false)&&<p className="muted">Certaines sources sont masquées selon les autorisations de votre rôle dans l'organisation.</p>}
-              <h3>Encaissements attendus — factures clients</h3>
+              <h3>Factures clients ouvertes</h3>
               {forecastSources.customer_invoices
                 ? renderForecastTable(forecastReceivables,"Aucune facture client ouverte dans l'horizon sélectionné.")
                 : <p className="muted">Source non accessible : permission de consultation des factures requise.</p>}
-              <h3>Décaissements attendus — factures fournisseurs</h3>
+              <h3>Factures fournisseurs ouvertes</h3>
               {forecastSources.supplier_invoices
                 ? renderForecastTable(forecastSupplierPayables,"Aucune facture fournisseur ouverte dans l'horizon sélectionné.")
                 : <p className="muted">Source non accessible : permission de consultation des fournisseurs requise.</p>}
