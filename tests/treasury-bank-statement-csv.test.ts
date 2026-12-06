@@ -64,6 +64,11 @@ describe("bank statement CSV normalization", () => {
     expect(() => validateBankStatementBalances(parsed.lines, 1001, 1051)).toThrow(/dernier solde courant/);
   });
 
+  it("rejects inconsistent row widths and ambiguous three-decimal zero amounts", () => {
+    expect(() => parseBankStatementAmount("0,005")).toThrow();
+    expect(() => parseBankStatementCsv("date;amount;description\\n2026-12-01;10")).toThrow(/colonnes incohérent/);
+  });
+
   it("rejects dates outside the statement period and unclosed quotes", () => {
     expect(() => parseBankStatementCsv("date,amount\n2026-11-30,10", {
       start: "2026-12-01", end: "2026-12-31",
