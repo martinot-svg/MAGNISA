@@ -122,8 +122,8 @@ BEGIN
   END IF;
 
   IF position('public.assert_org_permission(p_org, ''treasury.reconcile'')' in v_match_source)=0
-     OR position('financial_account_id = v_statement.financial_account_id' in v_match_source)=0
-     OR position('v_transaction.amount <> v_line.amount' in v_match_source)=0 THEN
+     OR position('financial_account_id=v_statement.financial_account_id' in v_match_source)=0
+     OR position('v_transaction.amount<>v_line.amount' in v_match_source)=0 THEN
     RAISE EXCEPTION 'Statement matching RPC must enforce permission, tenant/account scope and exact amount';
   END IF;
 
