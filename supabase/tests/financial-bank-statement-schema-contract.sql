@@ -100,8 +100,8 @@ BEGIN
     RAISE EXCEPTION 'Statement import RPC must exist as SECURITY DEFINER';
   END IF;
 
-  IF position('public.assert_org_permission(p_org,''treasury.reconcile'')' in v_rpc_source)=0
-     OR position('v_account_currency<>p_currency' in v_rpc_source)=0
+  IF position('public.assert_org_permission(p_org, ''treasury.reconcile'')' in v_rpc_source)=0
+     OR position('v_account_currency <> p_currency' in v_rpc_source)=0
      OR position('p_opening_balance + v_net_amount' in v_rpc_source)=0
      OR position('storage.objects' in v_rpc_source)=0
      OR position('ON CONFLICT (organization_id,financial_account_id,file_sha256) DO NOTHING' in v_rpc_source)=0
