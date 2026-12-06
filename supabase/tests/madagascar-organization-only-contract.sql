@@ -14,6 +14,17 @@ BEGIN
     RAISE EXCEPTION 'Organizations must have a validated MGA-only reference currency constraint';
   END IF;
 
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conrelid = 'public.company_settings'::regclass
+      AND conname = 'company_settings_onboarding_country_mg_only'
+      AND convalidated
+      AND pg_get_constraintdef(oid) ILIKE '%onboarding_profile%country%MG%'
+  ) THEN
+    RAISE EXCEPTION 'Organization onboarding profiles must reject a foreign establishment country';
+  END IF;
+
   SELECT pg_get_functiondef('public.create_organization(text,text)'::regprocedure)
     INTO v_create_org;
   IF position('must be mga' IN lower(v_create_org)) = 0
