@@ -126,7 +126,7 @@ export default async function AccountStatement({
   }
   const accountCurrency = (account.details && typeof account.details === "object" &&
     "currency" in account.details && typeof account.details.currency === "string" &&
-    ["MGA", "EUR", "USD"].includes(account.details.currency))
+    /^[A-Z]{3}$/.test(account.details.currency))
     ? account.details.currency : (org?.currency || "MGA");
   const mobileOperator = ["MVola", "Orange Money", "Airtel Money"].includes(account.name)
     ? account.name : "Mobile Money";
