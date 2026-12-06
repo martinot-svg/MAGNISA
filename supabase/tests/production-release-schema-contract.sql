@@ -216,4 +216,5 @@ BEGIN
     OR has_function_privilege('anon','public.magnisa_create_onboarded_company(jsonb)','EXECUTE') THEN
     RAISE EXCEPTION 'Anonymous users must not execute organization creation RPCs';
   END IF;
-END;$$;
+END;
+$;
