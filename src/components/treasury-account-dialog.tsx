@@ -3,7 +3,7 @@
 import { FinancialAccountCreationFields } from "@/components/financial-account-creation-fields";
 import { FormDialog } from "@/components/form-dialog";
 
-type Institution = {id:string;display_name:string;category:"bank"|"microfinance";verification_status:string};
+type Institution = {id:string;display_name:string;category:string;verification_status:string};
 type InstitutionLocation = {id:string;institution_id:string;branch_name:string;city:string;region:string|null;address:string|null;verification_status:string};
 
 export function TreasuryAccountDialog({
