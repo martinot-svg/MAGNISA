@@ -51,6 +51,11 @@ describe("bank statement CSV normalization", () => {
     });
   });
 
+  it("converts separate debit and credit columns into signed movements", () => {
+    const result = parseBankStatementCsv("date;debit;credit\\n2026-12-01;250,00;\\n2026-12-02;;1.000,00");
+    expect(result.lines.map((line) => line.amount)).toEqual([-250, 1000]);
+  });
+
   it("rejects dates outside the statement period and unclosed quotes", () => {
     expect(() => parseBankStatementCsv("date,amount\n2026-11-30,10", {
       start: "2026-12-01", end: "2026-12-31",
