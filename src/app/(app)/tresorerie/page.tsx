@@ -88,14 +88,22 @@ async function importBankStatement(fd: FormData) {
   const periodStart = String(fd.get("period_start") || "");
   const periodEnd = String(fd.get("period_end") || "");
   const currency = String(fd.get("currency") || "").trim().toUpperCase();
-  const openingBalance = Number(fd.get("opening_balance"));
-  const closingBalance = Number(fd.get("closing_balance"));
+  const openingBalanceRaw = fd.get("opening_balance");
+  const closingBalanceRaw = fd.get("closing_balance");
+  if (typeof openingBalanceRaw !== "string" || openingBalanceRaw.trim() === "" || typeof closingBalanceRaw !== "string" || closingBalanceRaw.trim() === "") {
+    throw new Error("Les soldes initial et final sont obligatoires.");
+  }
+  const openingBalance = Number(openingBalanceRaw);
+  const closingBalance = Number(closingBalanceRaw);
   const file = fd.get("statement_file");
   if (!(file instanceof File) || file.size < 1 || file.size > 10 * 1024 * 1024 || !file.name.toLowerCase().endsWith(".csv")) {
     throw new Error("Fichier CSV invalide ou supérieur à 10 Mo.");
   }
   if (!accountId || !reference || !/^\d{4}-\d{2}-\d{2}$/.test(periodStart) || !/^\d{4}-\d{2}-\d{2}$/.test(periodEnd) || periodStart > periodEnd) {
     throw new Error("Les informations du relevé sont incomplètes ou invalides.");
+  }
+  if (parseBankStatementDate(periodStart) !== periodStart || parseBankStatementDate(periodEnd) !== periodEnd) {
+    throw new Error("Les dates de début et de fin du relevé doivent être des dates calendaires valides.");
   }
   if (!Number.isFinite(openingBalance) || !Number.isFinite(closingBalance) || Math.round(openingBalance * 100) !== openingBalance * 100 || Math.round(closingBalance * 100) !== closingBalance * 100) {
     throw new Error("Les soldes du relevé doivent être renseignés avec deux décimales maximum.");
