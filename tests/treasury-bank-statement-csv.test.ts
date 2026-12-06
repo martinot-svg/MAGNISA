@@ -61,7 +61,7 @@ describe("bank statement CSV normalization", () => {
     const parsed = parseBankStatementCsv("date;amount;balance\n2026-12-01;100,00;1.100,00\n2026-12-02;-50,00;1.050,00");
     expect(validateBankStatementBalances(parsed.lines, 1000, 1050)).toBe(50);
     expect(() => validateBankStatementBalances(parsed.lines, 1000, 1040)).toThrow(/solde de clôture/);
-    expect(() => validateBankStatementBalances(parsed.lines, 1000, 1051)).toThrow(/dernier solde courant/);
+    expect(() => validateBankStatementBalances(parsed.lines, 1001, 1051)).toThrow(/dernier solde courant/);
   });
 
   it("rejects dates outside the statement period and unclosed quotes", () => {
