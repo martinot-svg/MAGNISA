@@ -103,6 +103,23 @@ export function TreasuryBankStatementImport({
     });
   }
 
+  function updatePreviewLine(
+    lineNumber: number,
+    field: "transaction_date" | "value_date" | "description" | "reference" | "amount" | "running_balance" | "external_id",
+    rawValue: string,
+  ) {
+    setPreviewLines((current) => current.map((line) => {
+      if (line.line_number !== lineNumber) return line;
+      let value: unknown = rawValue;
+      if (field === "amount" || field === "running_balance") {
+        value = rawValue.trim() === "" && field === "running_balance" ? null : Number(rawValue);
+      } else if (field === "value_date" || field === "reference" || field === "external_id") {
+        value = rawValue.trim() === "" ? null : rawValue;
+      }
+      return { ...line, [field]: value } as ParsedBankStatementLine;
+    }));
+  }
+
   return (
     <div className="section">
       {canImport ? <div className="card">
