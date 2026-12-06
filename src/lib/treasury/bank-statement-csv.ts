@@ -156,3 +156,20 @@ export function parseBankStatementCsv(source: string, period?: { start: string; 
   });
   return { headers, lines };
 }
+
+
+export function validateBankStatementBalances(
+  lines: ParsedBankStatementLine[],
+  openingBalance: number,
+  closingBalance: number,
+): number {
+  const netAmount = Math.round(lines.reduce((sum, line) => sum + line.amount, 0) * 100) / 100;
+  if (Math.abs(openingBalance + netAmount - closingBalance) > 0.01) {
+    throw new Error("Le solde de clôture ne correspond pas au solde initial et aux opérations du fichier.");
+  }
+  const lastRunningBalance = [...lines].reverse().find((line) => line.running_balance !== null)?.running_balance;
+  if (lastRunningBalance !== undefined && lastRunningBalance !== null && Math.abs(lastRunningBalance - closingBalance) > 0.01) {
+    throw new Error("Le dernier solde courant du fichier ne correspond pas au solde de clôture.");
+  }
+  return netAmount;
+}
