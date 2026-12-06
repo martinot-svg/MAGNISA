@@ -93,7 +93,7 @@ async function importBankStatement(fd: FormData) {
   if (!(file instanceof File) || file.size < 1 || file.size > 10 * 1024 * 1024 || !file.name.toLowerCase().endsWith(".csv")) {
     throw new Error("Fichier CSV invalide ou supérieur à 10 Mo.");
   }
-  if (!accountId || !reference || !/^\\d{4}-\\d{2}-\\d{2}$/.test(periodStart) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(periodEnd) || periodStart > periodEnd) {
+  if (!accountId || !reference || !/^\d{4}-\d{2}-\d{2}$/.test(periodStart) || !/^\d{4}-\d{2}-\d{2}$/.test(periodEnd) || periodStart > periodEnd) {
     throw new Error("Les informations du relevé sont incomplètes ou invalides.");
   }
   if (!Number.isFinite(openingBalance) || !Number.isFinite(closingBalance) || Math.round(openingBalance * 100) !== openingBalance * 100 || Math.round(closingBalance * 100) !== closingBalance * 100) {
@@ -108,9 +108,9 @@ async function importBankStatement(fd: FormData) {
   const accountCurrency = String(account.details?.currency || "MGA").toUpperCase();
   if (currency !== accountCurrency) throw new Error("La devise du relevé ne correspond pas à celle du compte.");
 
-  const source = (await file.text()).replace(/^\\uFEFF/, "");
-  const firstLine = source.split(/\\r?\\n/, 1)[0] || "";
-  const delimiter = [",", ";", "\\t"].sort((a, b) => firstLine.split(b).length - firstLine.split(a).length)[0];
+  const source = (await file.text()).replace(/^\uFEFF/, "");
+  const firstLine = source.split(/\r?\n/, 1)[0] || "";
+  const delimiter = [",", ";", "\t"].sort((a, b) => firstLine.split(b).length - firstLine.split(a).length)[0];
   const csvRows: string[][] = [];
   let currentRow: string[] = [], currentCell = "", quoted = false;
   for (let i = 0; i < source.length; i++) {
@@ -118,8 +118,8 @@ async function importBankStatement(fd: FormData) {
     if (char === '"' && quoted && source[i + 1] === '"') { currentCell += '"'; i++; }
     else if (char === '"') quoted = !quoted;
     else if (char === delimiter && !quoted) { currentRow.push(currentCell.trim()); currentCell = ""; }
-    else if ((char === "\\n" || char === "\\r") && !quoted) {
-      if (char === "\\r" && source[i + 1] === "\\n") i++;
+    else if ((char === "\n" || char === "\r") && !quoted) {
+      if (char === "\r" && source[i + 1] === "\n") i++;
       currentRow.push(currentCell.trim()); currentCell = "";
       if (currentRow.some((value) => value !== "")) csvRows.push(currentRow);
       currentRow = [];
@@ -128,7 +128,7 @@ async function importBankStatement(fd: FormData) {
   currentRow.push(currentCell.trim());
   if (currentRow.some((value) => value !== "")) csvRows.push(currentRow);
   if (csvRows.length < 2 || csvRows.length > 5001) throw new Error("Le CSV doit contenir entre 1 et 5 000 opérations.");
-  const headers = csvRows[0].map((value) => value.toLocaleLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").replace(/[^a-z0-9]+/g, "_"));
+  const headers = csvRows[0].map((value) => value.toLocaleLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "_"));
   const aliases: Record<string, string[]> = {
     date: ["date", "transaction_date", "date_operation"],
     amount: ["amount", "montant", "debit_credit", "montant_operation"],
@@ -143,15 +143,15 @@ async function importBankStatement(fd: FormData) {
   if (indexes.date < 0 || indexes.amount < 0) throw new Error("Colonnes obligatoires introuvables : date et amount/montant.");
   const parseDate = (value: string) => {
     const v = value.trim();
-    if (/^\\d{4}-\\d{2}-\\d{2}$/.test(v)) return v;
-    const match = v.match(/^(\\d{1,2})[/.\\-](\\d{1,2})[/.\\-](\\d{4})$/);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return v;
+    const match = v.match(/^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})$/);
     if (match) return `${match[3]}-${match[2].padStart(2, "0")}-${match[1].padStart(2, "0")}`;
     throw new Error(`Date de mouvement invalide : ${value}`);
   };
   const parseAmount = (value: string) => {
-    const normalized = value.replace(/[\\s\\u00a0]/g, "").replace(/[€$£]/g, "");
+    const normalized = value.replace(/[\s\u00a0]/g, "").replace(/[€$£]/g, "");
     const canonical = normalized.includes(",") && normalized.includes(".")
-      ? (normalized.lastIndexOf(",") > normalized.lastIndexOf(".") ? normalized.replace(/\\./g, "").replace(",", ".") : normalized.replace(/,/g, ""))
+      ? (normalized.lastIndexOf(",") > normalized.lastIndexOf(".") ? normalized.replace(/\./g, "").replace(",", ".") : normalized.replace(/,/g, ""))
       : normalized.replace(",", ".");
     const amount = Number(canonical);
     if (!Number.isFinite(amount) || Math.round(amount * 100) !== amount * 100) throw new Error(`Montant invalide : ${value}`);
@@ -206,6 +206,7 @@ export default async function Treasury(){const ctx=await requireOrganization();a
     supabase.from("financial_institutions").select("id,display_name,category,verification_status").eq("country_code","MG").eq("is_active",true).or(`organization_id.is.null,organization_id.eq.${organizationId}`).order("display_name"),
     supabase.from("financial_institution_locations").select("id,institution_id,branch_name,city,region,address,verification_status").eq("is_active",true).or(`organization_id.is.null,organization_id.eq.${organizationId}`).order("city").order("branch_name"),
     supabase.rpc("get_treasury_forecast",{p_org:organizationId,p_horizon_days:90}),
+    supabase.from("financial_bank_statements").select("id,financial_account_id,statement_reference,period_start,period_end,currency,opening_balance,closing_balance,status,imported_at").eq("organization_id",organizationId).order("imported_at",{ascending:false}).limit(100),
   ]);
   // PostgREST returns data:null on a query error; a default value in destructuring
   // only handles undefined. Never crash the whole treasury page on an unavailable
