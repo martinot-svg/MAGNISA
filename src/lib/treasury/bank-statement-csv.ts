@@ -102,7 +102,7 @@ export function parseBankStatementAmount(value: string): number {
       canonical = input.split(separator).join("");
     } else {
       const parts = input.split(separator);
-      if (parts[1].length === 3 && parts[0].length >= 1 && parts[0].length <= 3) {
+      if (parts[1].length === 3 && parts[0].length >= 1 && parts[0].length <= 3 && parts[0] !== "0") {
         canonical = parts.join("");
       } else if (parts[1].length >= 1 && parts[1].length <= 2) {
         canonical = parts[0] + "." + parts[1];
@@ -121,6 +121,11 @@ export function parseBankStatementCsv(source: string, period?: { start: string; 
   if (rows.length < 2) throw new Error("Le fichier doit contenir un en-tête et au moins une opération.");
   if (rows.length > 5001) throw new Error("Le relevé dépasse la limite de 5 000 lignes.");
   const headers = rows[0].map(normalizeHeader);
+  for (let index = 1; index < rows.length; index++) {
+    if (rows[index].length !== headers.length) {
+      throw new Error("Nombre de colonnes incohérent à la ligne " + (index + 1) + " du CSV.");
+    }
+  }
   const seen = new Set<string>();
   for (const header of headers) {
     if (!header) continue;
