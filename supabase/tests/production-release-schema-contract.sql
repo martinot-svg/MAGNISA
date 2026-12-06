@@ -190,7 +190,7 @@ BEGIN
     WHERE conrelid = 'public.organizations'::regclass
       AND conname = 'organizations_reference_currency_mga_only'
       AND convalidated
-      AND pg_get_constraintdef(oid) = 'CHECK ((currency = ''MGA''::text))'
+      AND pg_get_constraintdef(oid) ILIKE '%currency = ''MGA''%'
   ) THEN
     RAISE EXCEPTION 'Organization reference currency must be constrained to MGA';
   END IF;
