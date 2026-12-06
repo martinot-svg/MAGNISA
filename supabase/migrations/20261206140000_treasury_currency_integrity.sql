@@ -286,18 +286,24 @@ BEGIN
     RAISE EXCEPTION 'Devise historique absente : ce transfert exige une verification manuelle';
   END IF;
 
+  -- Lock both accounts in stable UUID order to avoid opposite-transfer deadlocks.
+  PERFORM 1
+  FROM public.financial_accounts
+  WHERE organization_id = p_org
+    AND id IN (v_t.source_account_id, v_t.destination_account_id)
+  ORDER BY id
+  FOR UPDATE;
+
   SELECT * INTO v_source
   FROM public.financial_accounts
-  WHERE id = v_t.source_account_id AND organization_id = p_org
-  FOR UPDATE;
+  WHERE id = v_t.source_account_id AND organization_id = p_org;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Compte source introuvable';
   END IF;
 
   SELECT * INTO v_dest
   FROM public.financial_accounts
-  WHERE id = v_t.destination_account_id AND organization_id = p_org
-  FOR UPDATE;
+  WHERE id = v_t.destination_account_id AND organization_id = p_org;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Compte destination introuvable';
   END IF;
