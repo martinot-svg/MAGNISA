@@ -71,7 +71,7 @@
 # Reviewed tenant-scoped immutable bank statements and validated reconciliation RPC lifecycle.
 20261206160000
 # Forward-only compatibility migration after remote ledger reconciliation.
-20261206120000
+20261206161000
 # Treasury exact-date matching integrity and private object path policy fix.
 20261206170000
 20261206180000
