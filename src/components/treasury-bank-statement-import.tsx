@@ -52,7 +52,10 @@ export function TreasuryBankStatementImport({
       setParseError("Choisis un fichier CSV de 10 Mo maximum."); return;
     }
     try {
-      const parsed = parseBankStatementCsv(await next.text());
+      const csvBytes = await next.arrayBuffer();
+      const csvText = new TextDecoder("utf-8", { fatal: true }).decode(csvBytes);
+      if (csvText.includes("\u0000")) throw new Error("Le fichier contient des caractères binaires incompatibles avec un CSV.");
+      const parsed = parseBankStatementCsv(csvText);
       const lines = parsed.lines;
       const credits = lines.reduce((sum, line) => sum + Math.max(line.amount, 0), 0);
       const debits = lines.reduce((sum, line) => sum + Math.max(-line.amount, 0), 0);
