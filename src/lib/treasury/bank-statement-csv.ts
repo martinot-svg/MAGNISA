@@ -288,6 +288,9 @@ export function applyBankStatementLineCorrections(
     }
     const row = candidate as Record<string, unknown>;
     const allowedKeys = new Set(["line_number", ...editableStatementFields]);
+    if (editableStatementFields.some((key) => !(key in row))) {
+      throw new Error("Une ligne ne contient pas tous les champs de correction attendus.");
+    }
     if (Object.keys(row).some((key) => !allowedKeys.has(key))) {
       throw new Error("Une ligne contient des champs de correction non autorisés.");
     }
