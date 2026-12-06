@@ -5,7 +5,7 @@ export type Permission =
   | "payments.record" | "expenses.record" | "treasury.transfer" | "suppliers.manage"
   | "inventory.view" | "inventory.manage" | "payroll.manage" | "payroll.pay"
   | "accounting.manage" | "reports.export" | "settings.manage" | "users.manage" | "audit.view"
-  | "treasury.view" | "finance.view" | "accounting.view" | "payroll.view" | "suppliers.view"
+  | "treasury.view" | "treasury.reconcile" | "finance.view" | "accounting.view" | "payroll.view" | "suppliers.view"
   | "reports.view" | "sales.view" | "billing.view" | "prospects.convert"
   | "commissions.contribute" | "commissions.view_own" | "commissions.view_team"
   | "commissions.policy.manage" | "commissions.calculate" | "commissions.approve"
@@ -22,7 +22,7 @@ const defaults: Record<string, Set<Permission>> = {
     "invoices.create","invoices.issue","invoices.cancel","payments.record","expenses.record",
     "treasury.transfer","suppliers.manage","payroll.manage","payroll.pay","accounting.manage",
     "reports.export","settings.manage","users.manage","audit.view",
-    "treasury.view","finance.view","accounting.view","payroll.view","suppliers.view","inventory.view",
+    "treasury.view","treasury.reconcile","finance.view","accounting.view","payroll.view","suppliers.view","inventory.view",
     "inventory.manage","reports.view","sales.view","billing.view",
     ...contributorPermissions, ...salesWorkflowPermissions, ...teamCommissionPermissions, "commissions.policy.manage"
   ]),
@@ -31,27 +31,27 @@ const defaults: Record<string, Set<Permission>> = {
     "invoices.create","invoices.issue","invoices.cancel","payments.record","expenses.record",
     "treasury.transfer","suppliers.manage","payroll.manage","payroll.pay","accounting.manage",
     "reports.export","settings.manage","users.manage","audit.view",
-    "treasury.view","finance.view","accounting.view","payroll.view","suppliers.view","inventory.view",
+    "treasury.view","treasury.reconcile","finance.view","accounting.view","payroll.view","suppliers.view","inventory.view",
     "inventory.manage","reports.view","sales.view","billing.view",
     ...contributorPermissions, ...salesWorkflowPermissions, ...teamCommissionPermissions, "commissions.policy.manage"
   ]),
   director: new Set<Permission>([
     "customers.create","services.create","quotes.create","quotes.edit","quotes.accept","orders.manage",
     "invoices.create","invoices.issue","payments.record","expenses.record","treasury.transfer",
-    "suppliers.manage","reports.export","audit.view","treasury.view","finance.view","accounting.view",
+    "suppliers.manage","reports.export","audit.view","treasury.view","treasury.reconcile","finance.view","accounting.view",
     "suppliers.view","inventory.view","inventory.manage","reports.view","sales.view","billing.view",
     ...contributorPermissions, ...salesWorkflowPermissions, ...teamCommissionPermissions
   ]),
   finance_manager: new Set<Permission>([
     "invoices.issue","invoices.cancel","payments.record","expenses.record","treasury.transfer",
-    "suppliers.manage","payroll.pay","accounting.manage","reports.export","audit.view","treasury.view",
+    "suppliers.manage","payroll.pay","accounting.manage","reports.export","audit.view","treasury.view","treasury.reconcile",
     "finance.view","accounting.view","payroll.view","suppliers.view","inventory.view","inventory.manage",
     "reports.view","billing.view", ...contributorPermissions, ...salesWorkflowPermissions,
     ...teamCommissionPermissions, ...financeCommissionPermissions, "commissions.policy.manage"
   ]),
   accountant: new Set<Permission>([
     "invoices.issue","payments.record","expenses.record","suppliers.manage","payroll.manage",
-    "accounting.manage","reports.export","audit.view","treasury.view","finance.view","accounting.view",
+    "accounting.manage","reports.export","audit.view","treasury.view","treasury.reconcile","finance.view","accounting.view",
     "payroll.view","suppliers.view","inventory.view","inventory.manage","reports.view","billing.view",
     ...contributorPermissions, ...salesWorkflowPermissions, ...teamCommissionPermissions, ...financeCommissionPermissions
   ]),
