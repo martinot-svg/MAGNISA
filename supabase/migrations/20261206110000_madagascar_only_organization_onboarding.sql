@@ -56,7 +56,7 @@ ALTER TABLE public.company_settings
   VALIDATE CONSTRAINT company_settings_onboarding_country_mg_only;
 
 -- Preserve the existing majority gate, organization/member creation,
--- document sequences and audit event. Only the reference currency is fixed.
+-- document sequences and audit event. The organization country and reference currency are fixed.
 CREATE OR REPLACE FUNCTION public.create_organization(
   p_name text,
   p_currency text DEFAULT 'MGA'
