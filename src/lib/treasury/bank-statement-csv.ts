@@ -275,7 +275,7 @@ export function applyBankStatementLineCorrections(
   period: { start: string; end: string },
   reviewedAt = new Date().toISOString(),
 ): ParsedBankStatementLine[] {
-  if (correctionsJson.length > 1 * 1024 * 1024) {
+  if (new TextEncoder().encode(correctionsJson).byteLength > 1 * 1024 * 1024) {
     throw new Error("Les corrections dépassent la limite sécurisée de traitement.");
   }
 
