@@ -32,6 +32,7 @@ export function TreasuryBankStatementImport({
 }) {
   const [file, setFile] = useState<File | null>(null);
   const [previewCount, setPreviewCount] = useState(0);
+  const [sourcePreviewLines, setSourcePreviewLines] = useState<ParsedBankStatementLine[]>([]);
   const [previewLines, setPreviewLines] = useState<ParsedBankStatementLine[]>([]);
   const [previewPage, setPreviewPage] = useState(0);
   const [fileInputKey, setFileInputKey] = useState(0);
@@ -56,7 +57,7 @@ export function TreasuryBankStatementImport({
   const statementRows = useMemo(() => statements.slice(0, 20), [statements]);
 
   async function selectFile(next: File | null) {
-    setFile(next); setPreviewCount(0); setPreviewLines([]); setPreviewPage(0); setParseError(""); setMessage("");
+    setFile(next); setPreviewCount(0); setSourcePreviewLines([]); setPreviewLines([]); setPreviewPage(0); setParseError(""); setMessage("");
     if (!next) return;
     if (!next.name.toLowerCase().endsWith(".csv") || next.size > 10 * 1024 * 1024) {
       setParseError("Choisis un fichier CSV de 10 Mo maximum."); return;
@@ -67,6 +68,7 @@ export function TreasuryBankStatementImport({
       if (csvText.includes("\u0000")) throw new Error("Le fichier contient des caractères binaires incompatibles avec un CSV.");
       const parsed = parseBankStatementCsv(csvText);
       const lines = parsed.lines;
+      setSourcePreviewLines(lines);
       setPreviewLines(lines);
       setPreviewCount(lines.length);
     } catch (error) {
@@ -77,17 +79,24 @@ export function TreasuryBankStatementImport({
   function submit(formData: FormData) {
     if (!canSubmitImport) return;
     if (file) formData.set("statement_file", file);
-    formData.set("corrected_lines", JSON.stringify(previewLines.map((line) => ({
-      line_number: line.line_number, transaction_date: line.transaction_date, value_date: line.value_date,
-      description: line.description, reference: line.reference, amount: line.amount,
-      running_balance: line.running_balance, external_id: line.external_id,
-    }))));
+    const sourceByLine = new Map(sourcePreviewLines.map((line) => [line.line_number, line]));
+    const editableFields = ["transaction_date", "value_date", "description", "reference", "amount", "running_balance", "external_id"] as const;
+    const corrections = previewLines.flatMap((line) => {
+      const source = sourceByLine.get(line.line_number);
+      if (!source) return [];
+      const patch: Record<string, unknown> = { line_number: line.line_number };
+      for (const field of editableFields) {
+        if (source[field] !== line[field]) patch[field] = line[field];
+      }
+      return Object.keys(patch).length > 1 ? [patch] : [];
+    });
+    formData.set("corrected_lines", JSON.stringify(corrections));
     setMessage(""); setParseError("");
     startTransition(async () => {
       try {
         await importStatement(formData);
         setMessage("Relevé importé. Les mouvements sont enregistrés pour rapprochement, sans créer de mouvements de trésorerie.");
-        setFile(null); setPreviewCount(0); setPreviewLines([]); setPreviewPage(0); setFileInputKey((value) => value + 1);
+        setFile(null); setPreviewCount(0); setSourcePreviewLines([]); setPreviewLines([]); setPreviewPage(0); setFileInputKey((value) => value + 1);
       } catch (error) {
         setParseError(error instanceof Error ? error.message : "L'import a échoué.");
       }
