@@ -65,7 +65,6 @@ export function FinancialAccountCreationFields({institutions=[],locations=[]}:{i
     {(!institutionId||institutionId==="manual"||institutionLocations.length===0)&&<div className="field"><label>Agence / point de service</label><input name="branch" value={branch} onChange={e=>setBranch(e.target.value)}/></div>}
     {selectedLocation&&<input type="hidden" name="branch" value={selectedLocation.branch_name}/>}
     {selectedLocation&&<input type="hidden" name="location_label" value={[selectedLocation.city,selectedLocation.region,selectedLocation.address].filter(Boolean).join(" · ")}/>}
-    <input type="hidden" name="institution_id" value={institutionId==="manual"?"":institutionId}/>
     <ScopedBusinessAddressFields addressName="bank_address" defaultCountry="MG" required={false}/>
     <div className="field"><label>RIB / IBAN (facultatif)</label><input name="rib"/></div>
    </> : type==="cash" ? <>
