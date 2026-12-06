@@ -5,6 +5,8 @@ DECLARE
   v_transfer_source text;
   v_confirm_oid oid;
   v_confirm_source text;
+  v_account_oid oid;
+  v_account_source text;
 BEGIN
   IF NOT EXISTS (
     SELECT 1
@@ -81,6 +83,22 @@ BEGIN
      OR position('v_source_currency<>v_t.source_currency' in v_confirm_source)=0
      OR position('v_destination_currency<>v_t.destination_currency' in v_confirm_source)=0 THEN
     RAISE EXCEPTION 'Transfer confirmation must reject currency changes after the source debit';
+  END IF;
+
+
+  SELECT p.oid,p.prosrc INTO v_account_oid,v_account_source
+  FROM pg_proc p
+  WHERE p.oid=to_regprocedure('public.create_financial_account_detailed(uuid,text,text,jsonb)');
+
+  IF v_account_oid IS NULL
+     OR position('v_currency !~' in v_account_source)=0
+     OR position('v_currency<>' || chr(39) || 'MGA' || chr(39) in v_account_source)=0 THEN
+    RAISE EXCEPTION 'Account creation must accept ISO currency codes and restrict Malagasy Mobile Money to MGA';
+  END IF;
+
+  IF NOT has_function_privilege('authenticated',v_account_oid,'EXECUTE')
+     OR has_function_privilege('anon',v_account_oid,'EXECUTE') THEN
+    RAISE EXCEPTION 'Financial account creation RPC grants violate least privilege';
   END IF;
 
   IF NOT has_function_privilege('authenticated',v_confirm_oid,'EXECUTE')
