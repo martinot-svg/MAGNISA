@@ -99,7 +99,11 @@ describe("Trésorerie: navigation complète et prévisions sécurisées", () => 
     expect(page).toContain("cashJournal=");
     expect(page).toContain('href="/rapports"');
     expect(page).toContain('href="/etats-financiers"');
-    expect(page).toContain("L'import de relevés bancaires externes et le lettrage ligne par ligne restent à intégrer");
+    expect(page).toContain("TreasuryBankStatementImport");
+    expect(page).toContain('rpc("create_financial_bank_statement"');
+    expect(page).toContain('rpc("match_financial_bank_statement_line"');
+    expect(page).toContain('rpc("ignore_financial_bank_statement_line"');
+    expect(page).toContain('rpc("finalize_financial_bank_statement"');
   });
 
   it("protège les prévisions par permissions et les garde strictement en lecture seule", () => {
