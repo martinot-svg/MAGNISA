@@ -419,7 +419,12 @@ try {
   assert(fiscalResponse?.ok(), `Fiscal-year route returned ${fiscalResponse?.status()}`);
   await page.getByRole("heading", { name: "Exercices comptables" }).waitFor({ timeout: 15000 });
   await page.waitForLoadState("networkidle", { timeout: 15000 });
-  await page.getByRole("button", { name: "Créer un exercice" }).click();
+  const createFiscalYearButton = page.getByRole("button", { name: "Créer un exercice" });
+  await createFiscalYearButton.waitFor({ state: "visible" });
+  // FormDialog binds its opener after hydration; wait for the listener before clicking
+  // so the smoke test does not race the client effect on a cold route transition.
+  await createFiscalYearButton.locator(':scope[data-form-dialog-hydrated="true"]').waitFor({ state: "attached", timeout: 10000 });
+  await createFiscalYearButton.click();
   const fiscalDialog = page.getByRole("dialog");
   await fiscalDialog.waitFor({ state: "visible" });
   await fiscalDialog.locator('input[name="label"]').fill(fiscalLabel);

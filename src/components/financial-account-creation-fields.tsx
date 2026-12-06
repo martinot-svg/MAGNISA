@@ -79,7 +79,7 @@ export function FinancialAccountCreationFields({institutions=[],locations=[]}:{i
    </>}
    {type==="mobile_money"
     ? <><input type="hidden" name="currency" value="MGA"/><p className="muted">Devise du portefeuille Mobile Money : Ariary (MGA).</p></>
-    : <div className="field"><label>Devise *</label><select name="currency" value={currency} onChange={e=>setCurrency(e.target.value)} required><option value="MGA">Ariary (MGA)</option><option value="EUR">Euro (EUR)</option><option value="USD">Dollar américain (USD)</option></select></div>}
+    : <div className="field"><label htmlFor="account-currency">Devise (code ISO 4217) *</label><input id="account-currency" name="currency" value={currency} onChange={e=>setCurrency(e.target.value.toUpperCase().replace(/[^A-Z]/g,"").slice(0,3))} maxLength={3} minLength={3} pattern="[A-Z]{3}" autoCapitalize="characters" spellCheck={false} placeholder="MGA" required/><small>Trois lettres : MGA, EUR, USD, GBP, CAD, CHF… Le MGA reste la devise de référence de l'organisation. Les portefeuilles Mobile Money restent en MGA.</small></div>}
    {type!=="mobile_money"&&<div className="field"><label>Description (facultatif)</label><textarea name="description" rows={2}/></div>}
    <div style={{display:"flex",gap:10,flexWrap:"wrap"}}><button className="button" type="button" onClick={()=>setPage(1)}>← Retour</button><button className="button primary" type="submit" disabled={!valid}>Créer le compte</button></div>
   </>}

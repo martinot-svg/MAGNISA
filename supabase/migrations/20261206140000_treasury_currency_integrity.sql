@@ -1,12 +1,28 @@
--- Preserve MGA as the only currency for Malagasy Mobile Money wallets.
--- Internal account-to-account transfers are limited to matching currencies until
--- a documented FX rate, conversion fee and currency audit trail are available.
+-- MGA remains the organization's base currency and the only currency for
+-- Malagasy Mobile Money wallets. Other ISO-4217 currencies remain supported.
+-- Internal transfers require matching currencies until an audited FX workflow exists.
 
 DO $migration$
 BEGIN
   IF EXISTS (
-    SELECT 1
-    FROM public.financial_accounts
+    SELECT 1 FROM public.financial_accounts
+    WHERE coalesce(nullif(upper(btrim(details->>'currency')), ''), 'MGA') !~ '^[A-Z]{3}$'
+  ) THEN
+    RAISE EXCEPTION 'Treasury currency migration stopped: invalid three-letter currency code';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.financial_accounts'::regclass
+      AND conname = 'financial_accounts_supported_currency_check'
+  ) THEN
+    ALTER TABLE public.financial_accounts
+      ADD CONSTRAINT financial_accounts_supported_currency_check
+      CHECK (coalesce(nullif(upper(btrim(details->>'currency')), ''), 'MGA') ~ '^[A-Z]{3}$') NOT VALID;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.financial_accounts
     WHERE type = 'mobile_money'
       AND coalesce(nullif(upper(btrim(details->>'currency')), ''), 'MGA') <> 'MGA'
   ) THEN
@@ -31,7 +47,45 @@ END;
 $migration$;
 
 ALTER TABLE public.financial_accounts
+  VALIDATE CONSTRAINT financial_accounts_supported_currency_check;
+ALTER TABLE public.financial_accounts
   VALIDATE CONSTRAINT financial_accounts_mobile_money_mga_only;
+
+-- Do not invent historical currencies for transfers still in transit.
+DO $migration$
+BEGIN
+  IF EXISTS (SELECT 1 FROM public.magnisa_internal_transfers WHERE status = 'in_transit') THEN
+    RAISE EXCEPTION 'Pending transfers require manual review before currency snapshots can be deployed';
+  END IF;
+END;
+$migration$;
+
+ALTER TABLE public.magnisa_internal_transfers
+  ADD COLUMN IF NOT EXISTS source_currency text,
+  ADD COLUMN IF NOT EXISTS destination_currency text;
+
+DO $migration$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='public.magnisa_internal_transfers'::regclass AND conname='magnisa_internal_transfers_source_currency_check') THEN
+    ALTER TABLE public.magnisa_internal_transfers ADD CONSTRAINT magnisa_internal_transfers_source_currency_check
+      CHECK (source_currency IS NULL OR source_currency ~ '^[A-Z]{3}$');
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='public.magnisa_internal_transfers'::regclass AND conname='magnisa_internal_transfers_destination_currency_check') THEN
+    ALTER TABLE public.magnisa_internal_transfers ADD CONSTRAINT magnisa_internal_transfers_destination_currency_check
+      CHECK (destination_currency IS NULL OR destination_currency ~ '^[A-Z]{3}$');
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='public.magnisa_internal_transfers'::regclass AND conname='magnisa_internal_transfers_currency_snapshot_check') THEN
+    ALTER TABLE public.magnisa_internal_transfers ADD CONSTRAINT magnisa_internal_transfers_currency_snapshot_check
+      CHECK (status <> 'in_transit' OR (
+        source_currency IS NOT NULL AND destination_currency IS NOT NULL
+        AND source_currency = destination_currency
+      )) NOT VALID;
+  END IF;
+END;
+$migration$;
+
+ALTER TABLE public.magnisa_internal_transfers
+  VALIDATE CONSTRAINT magnisa_internal_transfers_currency_snapshot_check;
 
 CREATE OR REPLACE FUNCTION public.magnisa_record_transfer_debit(
   p_org uuid,
@@ -103,11 +157,17 @@ BEGIN
     RETURN v_id;
   END IF;
 
+  -- Lock both accounts in stable UUID order to prevent currency changes
+  -- during validation and avoid opposite-transfer deadlocks.
+  PERFORM 1
+  FROM public.financial_accounts
+  WHERE organization_id = p_org AND id IN (p_source, p_destination)
+  ORDER BY id
+  FOR UPDATE;
+
   SELECT * INTO v_source
   FROM public.financial_accounts
-  WHERE id = p_source
-    AND organization_id = p_org
-  FOR UPDATE;
+  WHERE id = p_source AND organization_id = p_org;
 
   IF NOT FOUND OR NOT v_source.is_active THEN
     RAISE EXCEPTION 'Compte source introuvable ou inactif';
@@ -136,11 +196,13 @@ BEGIN
 
   INSERT INTO public.magnisa_internal_transfers(
     organization_id, source_account_id, destination_account_id, request_key,
-    transfer_date, source_debit, destination_credit, operator_fee, source_reference
+    transfer_date, source_debit, destination_credit, operator_fee, source_reference,
+    source_currency, destination_currency
   )
   VALUES (
     p_org, p_source, p_destination, p_request_key,
-    p_date, p_source_debit, p_destination_credit, p_fee, btrim(p_reference)
+    p_date, p_source_debit, p_destination_credit, p_fee, btrim(p_reference),
+    v_source_currency, v_destination_currency
   )
   RETURNING id INTO v_id;
 
@@ -195,3 +257,192 @@ BEGIN
   RETURN v_id;
 END;
 $function$;
+
+
+CREATE OR REPLACE FUNCTION public.magnisa_confirm_transfer_credit(
+  p_org uuid, p_transfer uuid, p_date date, p_reference text
+)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_t public.magnisa_internal_transfers%rowtype;
+  v_source public.financial_accounts%rowtype;
+  v_dest public.financial_accounts%rowtype;
+  v_entry uuid;
+  v_source_currency text;
+  v_destination_currency text;
+BEGIN
+  PERFORM public.assert_org_access(p_org);
+  PERFORM public.assert_org_permission(p_org, 'treasury.transfer');
+
+  SELECT * INTO v_t FROM public.magnisa_internal_transfers
+  WHERE id=p_transfer AND organization_id=p_org FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Transfert introuvable'; END IF;
+  IF v_t.status='completed' THEN
+    IF v_t.destination_reference=btrim(p_reference) THEN RETURN v_t.id; END IF;
+    RAISE EXCEPTION 'Transfert deja confirme avec une autre reference';
+  END IF;
+  IF p_date IS NULL OR p_date<v_t.transfer_date OR p_date>public.magnisa_business_date()
+     OR nullif(btrim(p_reference),'') IS NULL THEN
+    RAISE EXCEPTION 'Date ou reference de credit invalide';
+  END IF;
+  IF v_t.source_currency IS NULL OR v_t.destination_currency IS NULL THEN
+    RAISE EXCEPTION 'Devise historique absente : verification manuelle requise';
+  END IF;
+
+  PERFORM 1 FROM public.financial_accounts
+  WHERE organization_id=p_org AND id IN (v_t.source_account_id,v_t.destination_account_id)
+  ORDER BY id FOR UPDATE;
+
+  SELECT * INTO v_source FROM public.financial_accounts
+  WHERE id=v_t.source_account_id AND organization_id=p_org;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Compte source introuvable'; END IF;
+  SELECT * INTO v_dest FROM public.financial_accounts
+  WHERE id=v_t.destination_account_id AND organization_id=p_org;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Compte destination introuvable'; END IF;
+
+  v_source_currency:=coalesce(nullif(upper(btrim(v_source.details->>'currency')),''),'MGA');
+  v_destination_currency:=coalesce(nullif(upper(btrim(v_dest.details->>'currency')),''),'MGA');
+  IF v_source_currency<>v_t.source_currency OR v_destination_currency<>v_t.destination_currency
+     OR v_source_currency<>v_destination_currency THEN
+    RAISE EXCEPTION 'La devise du compte a changé depuis le débit ; crédit bloqué.';
+  END IF;
+
+  UPDATE public.financial_accounts SET balance=balance+v_t.destination_credit,updated_at=now()
+  WHERE id=v_t.destination_account_id AND organization_id=p_org;
+
+  INSERT INTO public.financial_transactions(
+    organization_id,financial_account_id,transaction_date,amount,kind,source_type,source_id,reference,description
+  ) VALUES (
+    p_org,v_t.destination_account_id,p_date,v_t.destination_credit,'transfer_in',
+    'internal_transfer',v_t.id,btrim(p_reference),'Credit du transfert interne confirme'
+  );
+
+  INSERT INTO public.journal_entries(
+    organization_id,entry_date,reference,description,source_type,source_id,total_debit,total_credit,status
+  ) VALUES (
+    p_org,p_date,btrim(p_reference),'Credit destinataire confirme - sortie du transit',
+    'internal_transfer_credit',v_t.id,v_t.destination_credit,v_t.destination_credit,'posted'
+  ) RETURNING id INTO v_entry;
+
+  INSERT INTO public.journal_entry_lines(
+    organization_id,journal_entry_id,account_key,account_label,debit,credit,financial_account_id
+  ) VALUES
+    (p_org,v_entry,'TREASURY:'||v_t.destination_account_id::text,v_dest.name,v_t.destination_credit,0,v_t.destination_account_id),
+    (p_org,v_entry,'TRANSIT:'||v_t.id::text,'Fonds en transit',0,v_t.destination_credit,null);
+
+  UPDATE public.magnisa_internal_transfers
+  SET status='completed',received_date=p_date,destination_reference=btrim(p_reference),completed_at=now()
+  WHERE id=v_t.id AND organization_id=p_org;
+  RETURN v_t.id;
+END;
+$function$;
+
+ALTER FUNCTION public.magnisa_record_transfer_debit(uuid,uuid,uuid,date,numeric,numeric,numeric,text,uuid) OWNER TO postgres;
+REVOKE ALL ON FUNCTION public.magnisa_record_transfer_debit(uuid,uuid,uuid,date,numeric,numeric,numeric,text,uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.magnisa_record_transfer_debit(uuid,uuid,uuid,date,numeric,numeric,numeric,text,uuid) TO authenticated;
+ALTER FUNCTION public.magnisa_confirm_transfer_credit(uuid,uuid,date,text) OWNER TO postgres;
+REVOKE ALL ON FUNCTION public.magnisa_confirm_transfer_credit(uuid,uuid,date,text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.magnisa_confirm_transfer_credit(uuid,uuid,date,text) TO authenticated;
+
+
+-- The account creation RPC must accept any ISO-4217 three-letter code too;
+-- Mobile Money remains restricted to MGA at the database boundary.
+CREATE OR REPLACE FUNCTION public.create_financial_account_detailed(
+  p_org uuid,
+  p_type text,
+  p_name text,
+  p_details jsonb DEFAULT '{}'::jsonb
+)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_id uuid;
+  v_category text;
+  v_ref text;
+  v_currency text;
+BEGIN
+  PERFORM public.assert_org_access(p_org);
+  PERFORM public.assert_org_permission(p_org,'treasury.transfer');
+
+  IF p_type NOT IN ('bank','cash','mobile_money','cheque_clearing') THEN
+    RAISE EXCEPTION 'Type invalide';
+  END IF;
+  IF length(trim(coalesce(p_name,'')))<2 OR jsonb_typeof(p_details) IS DISTINCT FROM 'object' THEN
+    RAISE EXCEPTION 'Compte invalide';
+  END IF;
+
+  v_currency:=upper(btrim(coalesce(p_details->>'currency','')));
+  IF v_currency !~ '^[A-Z]{3}$' THEN
+    RAISE EXCEPTION 'Code devise invalide : trois lettres ISO 4217 sont requises';
+  END IF;
+  IF p_type='mobile_money' AND v_currency<>'MGA' THEN
+    RAISE EXCEPTION 'Les comptes Mobile Money malgaches doivent être libellés en MGA';
+  END IF;
+  p_details:=jsonb_set(p_details,'{currency}',to_jsonb(v_currency),true);
+
+  IF p_type='mobile_money' THEN
+    IF p_details->>'service' NOT IN ('MVola','Orange Money','Airtel Money') THEN
+      RAISE EXCEPTION 'Service invalide';
+    END IF;
+    IF (p_details->>'operator') IS DISTINCT FROM
+      (CASE p_details->>'service' WHEN 'MVola' THEN 'Yas' WHEN 'Orange Money' THEN 'Orange' ELSE 'Airtel' END) THEN
+      RAISE EXCEPTION 'Operateur invalide';
+    END IF;
+    IF p_details->>'account_type' NOT IN ('personal','business','merchant') THEN
+      RAISE EXCEPTION 'Categorie invalide';
+    END IF;
+    v_ref:=regexp_replace(coalesce(p_details->>'phone',''),'[ .-]','','g');
+    IF v_ref !~ '^\+261[0-9]{9}$' THEN RAISE EXCEPTION 'Numero invalide'; END IF;
+    IF EXISTS (
+      SELECT 1 FROM public.financial_accounts
+      WHERE organization_id=p_org AND type='mobile_money'
+        AND regexp_replace(coalesce(details->>'phone',''),'[ .-]','','g')=v_ref
+    ) THEN RAISE EXCEPTION 'Numero deja associe'; END IF;
+  ELSIF p_type='bank' THEN
+    IF length(trim(coalesce(p_details->>'bank','')))<2
+       OR length(trim(coalesce(p_details->>'holder','')))<2
+       OR length(trim(coalesce(p_details->>'account_number','')))<2
+       OR p_details->>'bank_type' NOT IN ('current','savings','term','other') THEN
+      RAISE EXCEPTION 'Informations bancaires incompletes';
+    END IF;
+    IF EXISTS (
+      SELECT 1 FROM public.financial_accounts
+      WHERE organization_id=p_org AND type='bank'
+        AND details->>'bank'=p_details->>'bank'
+        AND details->>'account_number'=p_details->>'account_number'
+    ) THEN RAISE EXCEPTION 'Compte bancaire deja existant'; END IF;
+  ELSIF p_type='cash' THEN
+    IF length(trim(coalesce(p_details->>'responsible','')))<2
+       OR p_details->>'cash_type' NOT IN ('main','secondary','petty','sales','other') THEN
+      RAISE EXCEPTION 'Informations de caisse incompletes';
+    END IF;
+  ELSIF p_type='cheque_clearing' THEN
+    IF p_details->>'category' NOT IN ('clients','other','all') THEN
+      RAISE EXCEPTION 'Categorie invalide';
+    END IF;
+  END IF;
+
+  v_id:=public.lot1_create_financial_account(p_org,p_name,p_type);
+  v_category:=p_details->>'account_type';
+  UPDATE public.financial_accounts
+  SET details=p_details,
+      mvola_account_category=CASE WHEN p_type='mobile_money' AND p_details->>'service'='MVola'
+        THEN v_category ELSE NULL END
+  WHERE id=v_id AND organization_id=p_org;
+
+  PERFORM public.audit_event(p_org,'financial_account.details_set','financial_account',v_id,NULL,
+    jsonb_build_object('type',p_type,'currency',v_currency));
+  RETURN v_id;
+END;
+$function$;
+
+ALTER FUNCTION public.create_financial_account_detailed(uuid,text,text,jsonb) OWNER TO postgres;
+REVOKE ALL ON FUNCTION public.create_financial_account_detailed(uuid,text,text,jsonb) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.create_financial_account_detailed(uuid,text,text,jsonb) TO authenticated;
