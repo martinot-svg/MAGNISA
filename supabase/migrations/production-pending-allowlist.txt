@@ -75,3 +75,5 @@
 # Treasury exact-date matching integrity and private object path policy fix.
 20261206170000
 20261206180000
+# Reviewed additive treasury RPC fix: validate running balances in both chronological export orders.
+20261206190000

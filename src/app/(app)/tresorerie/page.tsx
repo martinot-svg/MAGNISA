@@ -4,6 +4,7 @@ import { recordInternalTransferDebit, confirmInternalTransferCredit } from "@/se
 import Link from "next/link";
 import { revalidatePath } from "next/cache";
 import { requireOrganization } from "@/lib/current-org";
+import { createAdminClient } from "@/lib/supabase/admin";
 import {assertPermission, hasPermission, requirePermission } from "@/lib/permissions";
 import { EmptyState } from "@/components/empty-state";
 import { money } from "@/lib/money";
@@ -12,6 +13,7 @@ import { TreasuryNavigation } from "@/components/treasury-navigation";
 import { TreasuryDashboardChart } from "@/components/treasury-dashboard-chart";
 import { InternalTransferForm } from "@/components/internal-transfer-form";
 import { TreasuryBankStatementImport } from "@/components/treasury-bank-statement-import";
+import { parseBankStatementCsv, parseBankStatementDate, validateBankStatementBalances } from "@/lib/treasury/bank-statement-csv";
 
 async function createAccount(fd: FormData) {
   "use server";
@@ -87,14 +89,22 @@ async function importBankStatement(fd: FormData) {
   const periodStart = String(fd.get("period_start") || "");
   const periodEnd = String(fd.get("period_end") || "");
   const currency = String(fd.get("currency") || "").trim().toUpperCase();
-  const openingBalance = Number(fd.get("opening_balance"));
-  const closingBalance = Number(fd.get("closing_balance"));
+  const openingBalanceRaw = fd.get("opening_balance");
+  const closingBalanceRaw = fd.get("closing_balance");
+  if (typeof openingBalanceRaw !== "string" || openingBalanceRaw.trim() === "" || typeof closingBalanceRaw !== "string" || closingBalanceRaw.trim() === "") {
+    throw new Error("Les soldes initial et final sont obligatoires.");
+  }
+  const openingBalance = Number(openingBalanceRaw);
+  const closingBalance = Number(closingBalanceRaw);
   const file = fd.get("statement_file");
   if (!(file instanceof File) || file.size < 1 || file.size > 10 * 1024 * 1024 || !file.name.toLowerCase().endsWith(".csv")) {
     throw new Error("Fichier CSV invalide ou supérieur à 10 Mo.");
   }
   if (!accountId || !reference || !/^\d{4}-\d{2}-\d{2}$/.test(periodStart) || !/^\d{4}-\d{2}-\d{2}$/.test(periodEnd) || periodStart > periodEnd) {
     throw new Error("Les informations du relevé sont incomplètes ou invalides.");
+  }
+  if (parseBankStatementDate(periodStart) !== periodStart || parseBankStatementDate(periodEnd) !== periodEnd) {
+    throw new Error("Les dates de début et de fin du relevé doivent être des dates calendaires valides.");
   }
   if (!Number.isFinite(openingBalance) || !Number.isFinite(closingBalance) || Math.round(openingBalance * 100) !== openingBalance * 100 || Math.round(closingBalance * 100) !== closingBalance * 100) {
     throw new Error("Les soldes du relevé doivent être renseignés avec deux décimales maximum.");
@@ -108,79 +118,32 @@ async function importBankStatement(fd: FormData) {
   const accountCurrency = String(account.details?.currency || "MGA").toUpperCase();
   if (currency !== accountCurrency) throw new Error("La devise du relevé ne correspond pas à celle du compte.");
 
-  const source = (await file.text()).replace(/^\uFEFF/, "");
-  const firstLine = source.split(/\r?\n/, 1)[0] || "";
-  const delimiter = [",", ";", "\t"].sort((a, b) => firstLine.split(b).length - firstLine.split(a).length)[0];
-  const csvRows: string[][] = [];
-  let currentRow: string[] = [], currentCell = "", quoted = false;
-  for (let i = 0; i < source.length; i++) {
-    const char = source[i];
-    if (char === '"' && quoted && source[i + 1] === '"') { currentCell += '"'; i++; }
-    else if (char === '"') quoted = !quoted;
-    else if (char === delimiter && !quoted) { currentRow.push(currentCell.trim()); currentCell = ""; }
-    else if ((char === "\n" || char === "\r") && !quoted) {
-      if (char === "\r" && source[i + 1] === "\n") i++;
-      currentRow.push(currentCell.trim()); currentCell = "";
-      if (currentRow.some((value) => value !== "")) csvRows.push(currentRow);
-      currentRow = [];
-    } else currentCell += char;
-  }
-  currentRow.push(currentCell.trim());
-  if (currentRow.some((value) => value !== "")) csvRows.push(currentRow);
-  if (csvRows.length < 2 || csvRows.length > 5001) throw new Error("Le CSV doit contenir entre 1 et 5 000 opérations.");
-  const headers = csvRows[0].map((value) => value.toLocaleLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "_"));
-  const aliases: Record<string, string[]> = {
-    date: ["date", "transaction_date", "date_operation"],
-    amount: ["amount", "montant", "debit_credit", "montant_operation"],
-    description: ["description", "libelle", "label", "motif"],
-    reference: ["reference", "ref", "reference_operation"],
-    external_id: ["external_id", "bank_id", "id_operation", "identifiant"],
-    value_date: ["value_date", "date_valeur"],
-    running_balance: ["running_balance", "balance", "solde"],
-  };
-  const indexes: Record<string, number> = {};
-  for (const [field, candidates] of Object.entries(aliases)) indexes[field] = headers.findIndex((header) => candidates.includes(header));
-  if (indexes.date < 0 || indexes.amount < 0) throw new Error("Colonnes obligatoires introuvables : date et amount/montant.");
-  const parseDate = (value: string) => {
-    const v = value.trim();
-    if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return v;
-    const match = v.match(/^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})$/);
-    if (match) return `${match[3]}-${match[2].padStart(2, "0")}-${match[1].padStart(2, "0")}`;
-    throw new Error(`Date de mouvement invalide : ${value}`);
-  };
-  const parseAmount = (value: string) => {
-    const normalized = value.replace(/[\s\u00a0]/g, "").replace(/[€$£]/g, "");
-    const canonical = normalized.includes(",") && normalized.includes(".")
-      ? (normalized.lastIndexOf(",") > normalized.lastIndexOf(".") ? normalized.replace(/\./g, "").replace(",", ".") : normalized.replace(/,/g, ""))
-      : normalized.replace(",", ".");
-    const amount = Number(canonical);
-    if (!Number.isFinite(amount) || Math.round(amount * 100) !== amount * 100) throw new Error(`Montant invalide : ${value}`);
-    return amount;
-  };
-  const lines = csvRows.slice(1).map((row, index) => {
-    const get = (field: string) => indexes[field] >= 0 ? (row[indexes[field]] || "") : "";
-    const transactionDate = parseDate(get("date"));
-    const amount = parseAmount(get("amount"));
-    if (transactionDate < periodStart || transactionDate > periodEnd || amount === 0) throw new Error(`Opération invalide à la ligne ${index + 2}.`);
-    return {
-      line_number: index + 1, transaction_date: transactionDate,
-      value_date: get("value_date") ? parseDate(get("value_date")) : null,
-      description: get("description"), reference: get("reference") || null,
-      amount, running_balance: get("running_balance") ? parseAmount(get("running_balance")) : null,
-      external_id: get("external_id") || null,
-      raw_data: Object.fromEntries(headers.map((header, column) => [header || `column_${column + 1}`, row[column] || ""])),
-    };
-  });
   const bytes = Buffer.from(await file.arrayBuffer());
+  let source: string;
+  try {
+    source = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    throw new Error("Le fichier CSV doit être encodé en UTF-8 valide.");
+  }
+  if (source.includes("\u0000")) throw new Error("Le fichier contient des caractères binaires incompatibles avec un CSV.");
+  const { lines } = parseBankStatementCsv(source, { start: periodStart, end: periodEnd });
+  validateBankStatementBalances(lines, openingBalance, closingBalance);
+  const linesPayloadBytes = Buffer.byteLength(JSON.stringify(lines), "utf8");
+  if (linesPayloadBytes > 4 * 1024 * 1024) {
+    throw new Error("Les données extraites dépassent la limite sécurisée de traitement. Réduis les colonnes ou importe le relevé par période.");
+  }
   const fileSha256 = createHash("sha256").update(bytes).digest("hex");
   const filePath = `${ctx.organizationId}/${accountId}/${fileSha256}.csv`;
   const { data: existingFile, error: listError } = await ctx.supabase.storage
     .from("financial-bank-statements").list(`${ctx.organizationId}/${accountId}`, { search: `${fileSha256}.csv`, limit: 5 });
   if (listError) throw new Error("Impossible de vérifier le stockage privé du relevé.");
-  if (!(existingFile || []).some((item: any) => item.name === `${fileSha256}.csv`)) {
+  const fileAlreadyStored = (existingFile || []).some((item: any) => item.name === `${fileSha256}.csv`);
+  let uploadedInThisRequest = false;
+  if (!fileAlreadyStored) {
     const { error: uploadError } = await ctx.supabase.storage.from("financial-bank-statements")
       .upload(filePath, bytes, { contentType: "text/csv", upsert: false });
-    if (uploadError) throw new Error(`Téléversement du relevé impossible : ${uploadError.message}`);
+    if (uploadError) throw new Error("Téléversement du relevé impossible : " + uploadError.message);
+    uploadedInThisRequest = true;
   }
   const { error: importError } = await ctx.supabase.rpc("create_financial_bank_statement", {
     p_org: ctx.organizationId, p_account: accountId, p_reference: reference,
@@ -188,7 +151,25 @@ async function importBankStatement(fd: FormData) {
     p_opening_balance: openingBalance, p_closing_balance: closingBalance,
     p_file_path: filePath, p_file_sha256: fileSha256, p_lines: lines,
   });
-  if (importError) throw new Error(importError.message);
+  if (importError) {
+    // Storage and Postgres do not share a transaction. Remove only an object
+    // uploaded by this request; never remove a pre-existing evidence file.
+    if (uploadedInThisRequest) {
+      try {
+        const { error: cleanupError } = await createAdminClient().storage
+          .from("financial-bank-statements").remove([filePath]);
+        if (cleanupError) throw cleanupError;
+      } catch (cleanupError) {
+        console.error("Treasury statement orphan cleanup failed", {
+          organizationId: ctx.organizationId,
+          accountId,
+          fileSha256,
+          error: cleanupError instanceof Error ? cleanupError.message : "Unknown cleanup error",
+        });
+      }
+    }
+    throw new Error(importError.message);
+  }
   revalidatePath("/tresorerie");
 }
 
