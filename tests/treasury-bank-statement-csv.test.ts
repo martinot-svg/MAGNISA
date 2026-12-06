@@ -3,6 +3,7 @@ import {
   parseBankStatementAmount,
   parseBankStatementCsv,
   parseBankStatementDate,
+  validateBankStatementBalances,
 } from "../src/lib/treasury/bank-statement-csv";
 
 describe("bank statement CSV normalization", () => {
@@ -54,6 +55,13 @@ describe("bank statement CSV normalization", () => {
   it("converts separate debit and credit columns into signed movements", () => {
     const result = parseBankStatementCsv("date;debit;credit\n2026-12-01;250,00;\n2026-12-02;;1.000,00");
     expect(result.lines.map((line) => line.amount)).toEqual([-250, 1000]);
+  });
+
+  it("validates opening, closing and last running balances before upload", () => {
+    const parsed = parseBankStatementCsv("date;amount;balance\\n2026-12-01;100,00;1.100,00\\n2026-12-02;-50,00;1.050,00");
+    expect(validateBankStatementBalances(parsed.lines, 1000, 1050)).toBe(50);
+    expect(() => validateBankStatementBalances(parsed.lines, 1000, 1040)).toThrow(/solde de clôture/);
+    expect(() => validateBankStatementBalances(parsed.lines, 1000, 1051)).toThrow(/dernier solde courant/);
   });
 
   it("rejects dates outside the statement period and unclosed quotes", () => {
