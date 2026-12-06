@@ -10,6 +10,19 @@ BEGIN
     SELECT 1
     FROM pg_constraint
     WHERE conrelid = 'public.financial_accounts'::regclass
+      AND conname = 'financial_accounts_supported_currency_check'
+      AND convalidated
+      AND pg_get_constraintdef(oid) ILIKE '%MGA%'
+      AND pg_get_constraintdef(oid) ILIKE '%EUR%'
+      AND pg_get_constraintdef(oid) ILIKE '%USD%'
+  ) THEN
+    RAISE EXCEPTION 'Financial accounts must use one of the supported currencies MGA, EUR or USD';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conrelid = 'public.financial_accounts'::regclass
       AND conname = 'financial_accounts_mobile_money_mga_only'
       AND convalidated
       AND pg_get_constraintdef(oid) ILIKE '%mobile_money%'
