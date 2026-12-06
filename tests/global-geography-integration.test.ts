@@ -183,8 +183,10 @@ describe("Worldwide geographic address integration", () => {
     expect(action).toContain('resolveLocality(input.localityRef, input.regionCode)');
     expect(organizationScopeMigration).toContain("v_country <> 'MG'");
     expect(organizationScopeMigration).toContain("v_currency <> 'MGA'");
-    expect(organizationScopeMigration).toContain("upper(btrim(coalesce(p_currency, ''))) <> 'MGA'");
+    expect(organizationScopeMigration).toContain("upper(trim(coalesce(p_currency, ''))) <> 'MGA'");
+    expect(organizationScopeMigration).toContain("public.has_magnisa_signup_age_check()");
     expect(organizationScopeMigration).toContain("CHECK (currency = 'MGA')");
+    expect(organizationScopeMigration).toContain("company_settings_onboarding_country_mg_only");
     expect(migration).toContain("v_country !~ '^[A-Z]{2}$'");
     expect(scopedFields).toContain('/api/geography?kind=countries');
     expect(fields).toContain('new URLSearchParams({ kind: "cities", country, region');
