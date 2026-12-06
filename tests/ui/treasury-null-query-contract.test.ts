@@ -99,7 +99,11 @@ describe("Trésorerie: navigation complète et prévisions sécurisées", () => 
     expect(page).toContain("cashJournal=");
     expect(page).toContain('href="/rapports"');
     expect(page).toContain('href="/etats-financiers"');
-    expect(page).toContain("L'import de relevés bancaires externes et le lettrage ligne par ligne restent à intégrer");
+    expect(page).toContain("TreasuryBankStatementImport");
+    expect(page).toContain('rpc("create_financial_bank_statement"');
+    expect(page).toContain('rpc("match_financial_bank_statement_line"');
+    expect(page).toContain('rpc("ignore_financial_bank_statement_line"');
+    expect(page).toContain('rpc("finalize_financial_bank_statement"');
   });
 
   it("protège les prévisions par permissions et les garde strictement en lecture seule", () => {
@@ -169,5 +173,22 @@ describe("Trésorerie: permission de rapprochement externe", () => {
     expect(migration).toContain("'treasury.reconcile'");
     expect(sqlContract).toContain("treasury.reconcile");
     expect(sqlContract).toContain("Cashier role must remain read-only");
+  });
+});
+
+
+describe("Trésorerie: import sécurisé des relevés", () => {
+  const nextConfig = readFileSync(resolve(process.cwd(),"next.config.ts"),"utf8");
+  const storageMigration = readFileSync(resolve(process.cwd(),"supabase/migrations/20261206180000_treasury_statement_storage_policy_qualification.sql"),"utf8");
+  const storageContract = readFileSync(resolve(process.cwd(),"supabase/tests/treasury-bank-statement-storage-policy.sql"),"utf8");
+
+  it("autorise le téléversement plafonné à 10 Mio via Server Actions avec marge multipart", () => {
+    expect(nextConfig).toContain('serverActions: { bodySizeLimit: "12mb" }');
+  });
+
+  it("qualifie le vrai chemin de l'objet dans les politiques privées de stockage", () => {
+    expect(storageMigration).toContain("storage.foldername(storage.objects.name)");
+    expect(storageMigration).not.toMatch(/storage\.foldername\(a\.name\)/);
+    expect(storageContract).toContain("storage.objects.name");
   });
 });

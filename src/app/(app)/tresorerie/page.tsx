@@ -1,16 +1,17 @@
 import { FormDialog } from "@/components/form-dialog";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { recordInternalTransferDebit, confirmInternalTransferCredit } from "@/server/actions/core";
 import Link from "next/link";
 import { revalidatePath } from "next/cache";
 import { requireOrganization } from "@/lib/current-org";
-import {assertPermission, requirePermission } from "@/lib/permissions";
+import {assertPermission, hasPermission, requirePermission } from "@/lib/permissions";
 import { EmptyState } from "@/components/empty-state";
 import { money } from "@/lib/money";
 import { TreasuryAccountDialog } from "@/components/treasury-account-dialog";
 import { TreasuryNavigation } from "@/components/treasury-navigation";
 import { TreasuryDashboardChart } from "@/components/treasury-dashboard-chart";
 import { InternalTransferForm } from "@/components/internal-transfer-form";
+import { TreasuryBankStatementImport } from "@/components/treasury-bank-statement-import";
 
 async function createAccount(fd: FormData) {
   "use server";
@@ -77,8 +78,163 @@ async function createAccount(fd: FormData) {
   revalidatePath("/dashboard");
 }
 
-export default async function Treasury(){const ctx=await requireOrganization();await requirePermission(ctx,"treasury.view");const {supabase,organizationId}=ctx;
-  const [{ data: accountsData, error: accountsError }, { data: org }, {data:transactionsData, error:transactionsError},{data:reconciliationsData, error:reconciliationsError},{data:internalTransfersData, error:internalTransfersError},{data:institutionsData,error:institutionsError},{data:locationsData,error:locationsError},{data:forecastData,error:forecastError}] = await Promise.all([
+async function importBankStatement(fd: FormData) {
+  "use server";
+  const ctx = await requireOrganization();
+  await assertPermission(ctx, "treasury.reconcile");
+  const accountId = String(fd.get("account_id") || "");
+  const reference = String(fd.get("reference") || "").trim();
+  const periodStart = String(fd.get("period_start") || "");
+  const periodEnd = String(fd.get("period_end") || "");
+  const currency = String(fd.get("currency") || "").trim().toUpperCase();
+  const openingBalance = Number(fd.get("opening_balance"));
+  const closingBalance = Number(fd.get("closing_balance"));
+  const file = fd.get("statement_file");
+  if (!(file instanceof File) || file.size < 1 || file.size > 10 * 1024 * 1024 || !file.name.toLowerCase().endsWith(".csv")) {
+    throw new Error("Fichier CSV invalide ou supérieur à 10 Mo.");
+  }
+  if (!accountId || !reference || !/^\d{4}-\d{2}-\d{2}$/.test(periodStart) || !/^\d{4}-\d{2}-\d{2}$/.test(periodEnd) || periodStart > periodEnd) {
+    throw new Error("Les informations du relevé sont incomplètes ou invalides.");
+  }
+  if (!Number.isFinite(openingBalance) || !Number.isFinite(closingBalance) || Math.round(openingBalance * 100) !== openingBalance * 100 || Math.round(closingBalance * 100) !== closingBalance * 100) {
+    throw new Error("Les soldes du relevé doivent être renseignés avec deux décimales maximum.");
+  }
+  const { data: account, error: accountError } = await ctx.supabase
+    .from("financial_accounts").select("id,type,details,is_active")
+    .eq("id", accountId).eq("organization_id", ctx.organizationId).maybeSingle();
+  if (accountError || !account || !account.is_active || !["bank", "mobile_money"].includes(account.type)) {
+    throw new Error("Compte bancaire ou Mobile Money actif introuvable.");
+  }
+  const accountCurrency = String(account.details?.currency || "MGA").toUpperCase();
+  if (currency !== accountCurrency) throw new Error("La devise du relevé ne correspond pas à celle du compte.");
+
+  const source = (await file.text()).replace(/^\uFEFF/, "");
+  const firstLine = source.split(/\r?\n/, 1)[0] || "";
+  const delimiter = [",", ";", "\t"].sort((a, b) => firstLine.split(b).length - firstLine.split(a).length)[0];
+  const csvRows: string[][] = [];
+  let currentRow: string[] = [], currentCell = "", quoted = false;
+  for (let i = 0; i < source.length; i++) {
+    const char = source[i];
+    if (char === '"' && quoted && source[i + 1] === '"') { currentCell += '"'; i++; }
+    else if (char === '"') quoted = !quoted;
+    else if (char === delimiter && !quoted) { currentRow.push(currentCell.trim()); currentCell = ""; }
+    else if ((char === "\n" || char === "\r") && !quoted) {
+      if (char === "\r" && source[i + 1] === "\n") i++;
+      currentRow.push(currentCell.trim()); currentCell = "";
+      if (currentRow.some((value) => value !== "")) csvRows.push(currentRow);
+      currentRow = [];
+    } else currentCell += char;
+  }
+  currentRow.push(currentCell.trim());
+  if (currentRow.some((value) => value !== "")) csvRows.push(currentRow);
+  if (csvRows.length < 2 || csvRows.length > 5001) throw new Error("Le CSV doit contenir entre 1 et 5 000 opérations.");
+  const headers = csvRows[0].map((value) => value.toLocaleLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "_"));
+  const aliases: Record<string, string[]> = {
+    date: ["date", "transaction_date", "date_operation"],
+    amount: ["amount", "montant", "debit_credit", "montant_operation"],
+    description: ["description", "libelle", "label", "motif"],
+    reference: ["reference", "ref", "reference_operation"],
+    external_id: ["external_id", "bank_id", "id_operation", "identifiant"],
+    value_date: ["value_date", "date_valeur"],
+    running_balance: ["running_balance", "balance", "solde"],
+  };
+  const indexes: Record<string, number> = {};
+  for (const [field, candidates] of Object.entries(aliases)) indexes[field] = headers.findIndex((header) => candidates.includes(header));
+  if (indexes.date < 0 || indexes.amount < 0) throw new Error("Colonnes obligatoires introuvables : date et amount/montant.");
+  const parseDate = (value: string) => {
+    const v = value.trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return v;
+    const match = v.match(/^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})$/);
+    if (match) return `${match[3]}-${match[2].padStart(2, "0")}-${match[1].padStart(2, "0")}`;
+    throw new Error(`Date de mouvement invalide : ${value}`);
+  };
+  const parseAmount = (value: string) => {
+    const normalized = value.replace(/[\s\u00a0]/g, "").replace(/[€$£]/g, "");
+    const canonical = normalized.includes(",") && normalized.includes(".")
+      ? (normalized.lastIndexOf(",") > normalized.lastIndexOf(".") ? normalized.replace(/\./g, "").replace(",", ".") : normalized.replace(/,/g, ""))
+      : normalized.replace(",", ".");
+    const amount = Number(canonical);
+    if (!Number.isFinite(amount) || Math.round(amount * 100) !== amount * 100) throw new Error(`Montant invalide : ${value}`);
+    return amount;
+  };
+  const lines = csvRows.slice(1).map((row, index) => {
+    const get = (field: string) => indexes[field] >= 0 ? (row[indexes[field]] || "") : "";
+    const transactionDate = parseDate(get("date"));
+    const amount = parseAmount(get("amount"));
+    if (transactionDate < periodStart || transactionDate > periodEnd || amount === 0) throw new Error(`Opération invalide à la ligne ${index + 2}.`);
+    return {
+      line_number: index + 1, transaction_date: transactionDate,
+      value_date: get("value_date") ? parseDate(get("value_date")) : null,
+      description: get("description"), reference: get("reference") || null,
+      amount, running_balance: get("running_balance") ? parseAmount(get("running_balance")) : null,
+      external_id: get("external_id") || null,
+      raw_data: Object.fromEntries(headers.map((header, column) => [header || `column_${column + 1}`, row[column] || ""])),
+    };
+  });
+  const bytes = Buffer.from(await file.arrayBuffer());
+  const fileSha256 = createHash("sha256").update(bytes).digest("hex");
+  const filePath = `${ctx.organizationId}/${accountId}/${fileSha256}.csv`;
+  const { data: existingFile, error: listError } = await ctx.supabase.storage
+    .from("financial-bank-statements").list(`${ctx.organizationId}/${accountId}`, { search: `${fileSha256}.csv`, limit: 5 });
+  if (listError) throw new Error("Impossible de vérifier le stockage privé du relevé.");
+  if (!(existingFile || []).some((item: any) => item.name === `${fileSha256}.csv`)) {
+    const { error: uploadError } = await ctx.supabase.storage.from("financial-bank-statements")
+      .upload(filePath, bytes, { contentType: "text/csv", upsert: false });
+    if (uploadError) throw new Error(`Téléversement du relevé impossible : ${uploadError.message}`);
+  }
+  const { error: importError } = await ctx.supabase.rpc("create_financial_bank_statement", {
+    p_org: ctx.organizationId, p_account: accountId, p_reference: reference,
+    p_period_start: periodStart, p_period_end: periodEnd, p_currency: currency,
+    p_opening_balance: openingBalance, p_closing_balance: closingBalance,
+    p_file_path: filePath, p_file_sha256: fileSha256, p_lines: lines,
+  });
+  if (importError) throw new Error(importError.message);
+  revalidatePath("/tresorerie");
+}
+
+async function matchBankStatementLine(fd: FormData) {
+  "use server";
+  const ctx = await requireOrganization();
+  await assertPermission(ctx, "treasury.reconcile");
+  const lineId = String(fd.get("line_id") || "");
+  const transactionId = String(fd.get("transaction_id") || "");
+  if (!lineId || !transactionId) throw new Error("Ligne et mouvement obligatoires.");
+  const { error } = await ctx.supabase.rpc("match_financial_bank_statement_line", {
+    p_org: ctx.organizationId, p_line: lineId, p_transaction: transactionId,
+  });
+  if (error) throw new Error(error.message);
+  revalidatePath("/tresorerie");
+}
+
+async function ignoreBankStatementLine(fd: FormData) {
+  "use server";
+  const ctx = await requireOrganization();
+  await assertPermission(ctx, "treasury.reconcile");
+  const lineId = String(fd.get("line_id") || "");
+  const reason = String(fd.get("reason") || "").trim();
+  if (!lineId || reason.length < 8) throw new Error("Une justification d’au moins 8 caractères est obligatoire.");
+  const { error } = await ctx.supabase.rpc("ignore_financial_bank_statement_line", {
+    p_org: ctx.organizationId, p_line: lineId, p_reason: reason,
+  });
+  if (error) throw new Error(error.message);
+  revalidatePath("/tresorerie");
+}
+
+async function finalizeBankStatement(fd: FormData) {
+  "use server";
+  const ctx = await requireOrganization();
+  await assertPermission(ctx, "treasury.reconcile");
+  const statementId = String(fd.get("statement_id") || "");
+  if (!statementId) throw new Error("Relevé bancaire obligatoire.");
+  const { error } = await ctx.supabase.rpc("finalize_financial_bank_statement", {
+    p_org: ctx.organizationId, p_statement: statementId,
+  });
+  if (error) throw new Error(error.message);
+  revalidatePath("/tresorerie");
+}
+
+export default async function Treasury(){const ctx=await requireOrganization();await requirePermission(ctx,"treasury.view");const canReconcile=await hasPermission(ctx,"treasury.reconcile");const {supabase,organizationId}=ctx;
+  const [{ data: accountsData, error: accountsError }, { data: org }, {data:transactionsData, error:transactionsError},{data:reconciliationsData, error:reconciliationsError},{data:internalTransfersData, error:internalTransfersError},{data:institutionsData,error:institutionsError},{data:locationsData,error:locationsError},{data:forecastData,error:forecastError},{data:bankStatementsData,error:bankStatementsError},{data:bankStatementLinesData,error:bankStatementLinesError}] = await Promise.all([
     supabase
       .from("financial_accounts")
       .select("id,name,type,balance,is_active,mvola_account_category,details,magnisa_reference")
@@ -91,6 +247,8 @@ export default async function Treasury(){const ctx=await requireOrganization();a
     supabase.from("financial_institutions").select("id,display_name,category,verification_status").eq("country_code","MG").eq("is_active",true).or(`organization_id.is.null,organization_id.eq.${organizationId}`).order("display_name"),
     supabase.from("financial_institution_locations").select("id,institution_id,branch_name,city,region,address,verification_status").eq("is_active",true).or(`organization_id.is.null,organization_id.eq.${organizationId}`).order("city").order("branch_name"),
     supabase.rpc("get_treasury_forecast",{p_org:organizationId,p_horizon_days:90}),
+    supabase.from("financial_bank_statements").select("id,financial_account_id,statement_reference,period_start,period_end,currency,opening_balance,closing_balance,status,imported_at").eq("organization_id",organizationId).order("imported_at",{ascending:false}).limit(100),
+    supabase.from("financial_bank_statement_lines").select("id,statement_id,line_number,transaction_date,value_date,description,reference,amount,running_balance,external_id,match_status,matched_transaction_id,raw_data").eq("organization_id",organizationId).order("line_number"),
   ]);
   // PostgREST returns data:null on a query error; a default value in destructuring
   // only handles undefined. Never crash the whole treasury page on an unavailable
@@ -107,6 +265,8 @@ export default async function Treasury(){const ctx=await requireOrganization();a
   if(institutionsError) console.error("[tresorerie] Institution catalog query failed", institutionsError.code, institutionsError.message);
   if(locationsError) console.error("[tresorerie] Institution location catalog query failed", locationsError.code, locationsError.message);
   if(forecastError) console.error("[tresorerie] Forecast query failed", forecastError.code, forecastError.message);
+  if(bankStatementsError) console.error("[tresorerie] Bank statements query failed", bankStatementsError.code, bankStatementsError.message);
+  if(bankStatementLinesError) console.error("[tresorerie] Bank statement lines query failed", bankStatementLinesError.code, bankStatementLinesError.message);
   if(internalTransfersError) console.error("[tresorerie] Transfer query failed", internalTransfersError.code, internalTransfersError.message);
 
   const organizationCurrency = org?.currency || "MGA";
@@ -221,10 +381,12 @@ export default async function Treasury(){const ctx=await requireOrganization();a
           <h3>Historique des transferts antérieurs</h3>
           <p className="muted">Les anciens transferts déjà comptabilisés restent visibles dans Mouvements. Ils ne sont pas recréés dans le nouveau suivi.</p>
         </section>}
-        reconciliation={<section className="section"><h2>Rapprochement bancaire — contrôle interne</h2>
-          <p className="muted">Contrôle de cohérence entre les soldes MAGNISA et les mouvements enregistrés. L'import de relevés bancaires externes et le lettrage ligne par ligne restent à intégrer : cet écran ne les simule pas.</p>
+        reconciliation={<section className="section"><h2>Rapprochement bancaire</h2>
+          <p className="muted">Importe les relevés externes puis rapproche chaque ligne avec un mouvement déjà enregistré dans MAGNISA. L'import ne crée jamais de mouvement financier.</p>
+          <TreasuryBankStatementImport accounts={accounts.filter((account:any)=>account.is_active&&["bank","mobile_money"].includes(account.type))} statements={bankStatementsData??[]} lines={bankStatementLinesData??[]} transactions={transactions} canImport={canReconcile} importStatement={importBankStatement} matchLine={matchBankStatementLine} ignoreLine={ignoreBankStatementLine} finalizeStatement={finalizeBankStatement}/>
+          <h3>Contrôle des soldes internes</h3>
           {reconciliationsError
-            ? <p className="error" role="alert">Les données de rapprochement sont actuellement indisponibles.</p>
+            ? <p className="error" role="alert">Les données de contrôle interne sont actuellement indisponibles.</p>
             : !reconciliations.length?<EmptyState title="Aucun rapprochement disponible" description="Aucune donnée de contrôle à afficher."/>:
           <div className="card" style={{overflowX:"auto"}}><table style={{width:"100%"}}><thead><tr><th>Compte</th><th>Solde</th><th>Somme des mouvements</th><th>Écart</th><th>État</th></tr></thead><tbody>
           {reconciliations.map((a:any)=><tr key={a.financial_account_id}><td>{a.name}</td><td>{money(a.balance,accountCurrency(accounts.find((account:any)=>account.id===a.financial_account_id)))}</td><td>{money(a.movements_sum,accountCurrency(accounts.find((account:any)=>account.id===a.financial_account_id)))}</td><td>{money(a.balance_difference,accountCurrency(accounts.find((account:any)=>account.id===a.financial_account_id)))}</td><td>{a.reconciliation_status||"À contrôler"}</td></tr>)}
