@@ -227,8 +227,9 @@ BEGIN
   END IF;
 
   IF jsonb_typeof(p_lines) <> 'array' OR jsonb_array_length(p_lines) < 1
-     OR jsonb_array_length(p_lines) > 5000 THEN
-    RAISE EXCEPTION 'Le relevé doit contenir entre 1 et 5000 lignes.';
+     OR jsonb_array_length(p_lines) > 5000
+     OR pg_column_size(p_lines) > 5242880 THEN
+    RAISE EXCEPTION 'Le relevé doit contenir entre 1 et 5000 lignes et rester sous 5 Mo de données structurées.';
   END IF;
 
   SELECT * INTO v_account
@@ -254,6 +255,7 @@ BEGIN
       transaction_date date,
       value_date date,
       amount numeric,
+      running_balance numeric,
       external_id text
     )
     WHERE line.line_number IS NULL
@@ -263,6 +265,8 @@ BEGIN
        OR line.transaction_date > p_period_end
        OR line.amount IS NULL
        OR line.amount = 0
+       OR round(line.amount, 2) <> line.amount
+       OR (line.running_balance IS NOT NULL AND round(line.running_balance, 2) <> line.running_balance)
   ) THEN
     RAISE EXCEPTION 'Une ou plusieurs lignes du relevé sont invalides.';
   END IF;
@@ -306,14 +310,37 @@ BEGIN
     RAISE EXCEPTION 'Le dernier solde courant du relevé ne correspond pas au solde de clôture.';
   END IF;
 
-  SELECT id INTO v_statement_id
-  FROM public.financial_bank_statements
-  WHERE organization_id = p_org
-    AND financial_account_id = p_account
-    AND file_sha256 = p_file_sha256;
+  IF NOT EXISTS (
+    SELECT 1 FROM storage.objects
+    WHERE bucket_id = 'financial-bank-statements'
+      AND name = p_file_path
+  ) THEN
+    RAISE EXCEPTION 'Le fichier privé du relevé doit être téléversé avant son import.';
+  END IF;
 
-  IF FOUND THEN
-    IF NOT EXISTS (
+  -- The unique content key and ON CONFLICT make retries safe under concurrency.
+  INSERT INTO public.financial_bank_statements(
+    organization_id, financial_account_id, statement_reference,
+    period_start, period_end, currency, opening_balance, closing_balance,
+    file_path, file_sha256, imported_by
+  )
+  VALUES (
+    p_org, p_account, btrim(p_reference),
+    p_period_start, p_period_end, p_currency, p_opening_balance, p_closing_balance,
+    p_file_path, p_file_sha256, auth.uid()
+  )
+  ON CONFLICT (organization_id, financial_account_id, file_sha256) DO NOTHING
+  RETURNING id INTO v_statement_id;
+
+  IF v_statement_id IS NULL THEN
+    SELECT id INTO v_statement_id
+    FROM public.financial_bank_statements
+    WHERE organization_id = p_org
+      AND financial_account_id = p_account
+      AND file_sha256 = p_file_sha256
+    FOR UPDATE;
+
+    IF NOT FOUND OR NOT EXISTS (
       SELECT 1
       FROM public.financial_bank_statements AS existing
       WHERE existing.id = v_statement_id
@@ -329,26 +356,6 @@ BEGIN
     END IF;
     RETURN v_statement_id;
   END IF;
-
-  IF NOT EXISTS (
-    SELECT 1 FROM storage.objects
-    WHERE bucket_id = 'financial-bank-statements'
-      AND name = p_file_path
-  ) THEN
-    RAISE EXCEPTION 'Le fichier privé du relevé doit être téléversé avant son import.';
-  END IF;
-
-  INSERT INTO public.financial_bank_statements(
-    organization_id, financial_account_id, statement_reference,
-    period_start, period_end, currency, opening_balance, closing_balance,
-    file_path, file_sha256, imported_by
-  )
-  VALUES (
-    p_org, p_account, btrim(p_reference),
-    p_period_start, p_period_end, p_currency, p_opening_balance, p_closing_balance,
-    p_file_path, p_file_sha256, auth.uid()
-  )
-  RETURNING id INTO v_statement_id;
 
   INSERT INTO public.financial_bank_statement_lines(
     organization_id, statement_id, line_number, transaction_date, value_date,
