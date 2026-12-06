@@ -184,5 +184,27 @@ BEGIN
   ) <> 3 THEN
     RAISE EXCEPTION 'Company settings raw-table restrictive guards are missing';
   END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.organizations'::regclass
+      AND conname = 'organizations_reference_currency_mga_only'
+      AND convalidated
+      AND pg_get_constraintdef(oid) = 'CHECK ((currency = ''MGA''::text))'
+  ) THEN
+    RAISE EXCEPTION 'Organization reference currency must be constrained to MGA';
+  END IF;
+
+  IF position('upper(btrim(coalesce(p_currency' in lower(pg_get_functiondef('public.create_organization(text,text)'::regprocedure))) = 0
+    OR position('must be mga' in lower(pg_get_functiondef('public.create_organization(text,text)'::regprocedure))) = 0
+    OR position('v_country <> ''mg''' in lower(pg_get_functiondef('public.magnisa_create_onboarded_company(jsonb)'::regprocedure))) = 0
+    OR position('v_currency <> ''mga''' in lower(pg_get_functiondef('public.magnisa_create_onboarded_company(jsonb)'::regprocedure))) = 0 THEN
+    RAISE EXCEPTION 'Organization creation RPCs must enforce Madagascar and MGA independently of the client';
+  END IF;
+
+  IF has_function_privilege('anon','public.create_organization(text,text)','EXECUTE')
+    OR has_function_privilege('anon','public.magnisa_create_onboarded_company(jsonb)','EXECUTE') THEN
+    RAISE EXCEPTION 'Anonymous users must not execute organization creation RPCs';
+  END IF;
 END;
-$$;
+$;
