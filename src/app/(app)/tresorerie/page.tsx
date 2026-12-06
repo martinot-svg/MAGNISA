@@ -22,6 +22,7 @@ async function createAccount(fd: FormData) {
   const field=(key:string)=>String(fd.get(key)||"").trim();
   const currency=field("currency");
   if(!["MGA","EUR","USD"].includes(currency)) throw new Error("Devise invalide.");
+  if(type==="mobile_money" && currency!=="MGA") throw new Error("Les comptes Mobile Money malgaches doivent être libellés en MGA.");
   let name=field("name");
   const details:Record<string,string>={currency};
   if(type==="mobile_money"){
@@ -35,11 +36,34 @@ async function createAccount(fd: FormData) {
     name=service;
     Object.assign(details,{service,operator,phone,account_type:accountType});
   }else if(type==="bank"){
-    const bank=field("bank")==="Autre"?field("other_bank"):field("bank");
+    const institutionId=field("institution_id");
+    const manual=institutionId==="manual";
+    let institutionName=manual?field("other_bank"):"";
+    let institutionCategory="other";
+    let institutionLocation: {id:string;branch_name:string;city:string;region:string|null;address:string|null}|null=null;
+    if(institutionId&&!manual){
+      const {data:institution,error:institutionError}=await ctx.supabase.from("financial_institutions")
+        .select("id,display_name,category").eq("id",institutionId).eq("country_code","MG").eq("is_active",true)
+        .or(`organization_id.is.null,organization_id.eq.${ctx.organizationId}`).maybeSingle();
+      if(institutionError||!institution)throw new Error("Établissement financier invalide ou indisponible.");
+      if(!["bank","microfinance"].includes(institution.category))throw new Error("Catégorie d'établissement non autorisée pour ce compte.");
+      institutionName=institution.display_name;
+      institutionCategory=institution.category;
+      const locationId=field("location_id");
+      if(locationId){
+        const {data:location,error:locationError}=await ctx.supabase.from("financial_institution_locations")
+          .select("id,branch_name,city,region,address").eq("id",locationId).eq("institution_id",institution.id).eq("is_active",true)
+          .or(`organization_id.is.null,organization_id.eq.${ctx.organizationId}`).maybeSingle();
+        if(locationError||!location)throw new Error("Agence ou point de service invalide pour cet établissement.");
+        institutionLocation=location;
+      }
+    }
+    const bank=institutionName.trim();
     const bankType=field("bank_type"),holder=field("holder"),accountNumber=field("account_number");
     if(!bank||!holder||!accountNumber||!["current","savings","term","other"].includes(bankType)) throw new Error("Informations bancaires incomplètes.");
+    if(!manual&&!institutionId)throw new Error("Sélectionne une banque ou une institution de microfinance.");
     name=bank;
-    Object.assign(details,{bank,bank_type:bankType,holder,account_number:accountNumber,branch:field("branch"),address:field("bank_address"),rib:field("rib"),description:field("description")});
+    Object.assign(details,{bank,institution_id:manual?"":institutionId,institution_category:institutionCategory,institution_name:bank,location_id:institutionLocation?.id??"",location_label:institutionLocation?[institutionLocation.branch_name,institutionLocation.city,institutionLocation.region,institutionLocation.address].filter(Boolean).join(" · "):"",bank_type:bankType,holder,account_number:accountNumber,branch:institutionLocation?.branch_name||field("branch"),address:field("bank_address"),rib:field("rib"),description:field("description")});
   }else if(type==="cash"){
     if(!name||!field("responsible")||!["main","secondary","petty","sales","other"].includes(field("cash_type"))) throw new Error("Informations de caisse incomplètes.");
     Object.assign(details,{cash_type:field("cash_type"),responsible:field("responsible"),location:field("location"),description:field("description")});
@@ -54,16 +78,19 @@ async function createAccount(fd: FormData) {
 }
 
 export default async function Treasury(){const ctx=await requireOrganization();await requirePermission(ctx,"treasury.view");const {supabase,organizationId}=ctx;
-  const [{ data: accountsData, error: accountsError }, { data: org }, {data:transactionsData, error:transactionsError},{data:reconciliationsData, error:reconciliationsError},{data:internalTransfersData, error:internalTransfersError}] = await Promise.all([
+  const [{ data: accountsData, error: accountsError }, { data: org }, {data:transactionsData, error:transactionsError},{data:reconciliationsData, error:reconciliationsError},{data:internalTransfersData, error:internalTransfersError},{data:institutionsData,error:institutionsError},{data:locationsData,error:locationsError},{data:forecastData,error:forecastError}] = await Promise.all([
     supabase
       .from("financial_accounts")
       .select("id,name,type,balance,is_active,mvola_account_category,details,magnisa_reference")
       .eq("organization_id", organizationId)
       .order("name"),
     supabase.from("organizations").select("currency").eq("id", organizationId).single(),
-    supabase.from("financial_transactions").select("id,magnisa_reference,financial_account_id,transaction_date,amount,kind,description,reference").eq("organization_id",organizationId).order("transaction_date",{ascending:false}).limit(100),
+    supabase.from("financial_transactions").select("id,magnisa_reference,financial_account_id,transaction_date,amount,kind,source_type,description,reference").eq("organization_id",organizationId).order("transaction_date",{ascending:false}).limit(100),
     supabase.from("magnisa_account_reconciliation").select("financial_account_id,name,balance,movements_sum,balance_difference,reconciliation_status").eq("organization_id",organizationId),
     supabase.from("magnisa_internal_transfers").select("id,magnisa_reference,source_account_id,destination_account_id,transfer_date,received_date,source_debit,destination_credit,operator_fee,source_reference,destination_reference,status").eq("organization_id",organizationId).order("transfer_date",{ascending:false}).limit(100),
+    supabase.from("financial_institutions").select("id,display_name,category,verification_status").eq("country_code","MG").eq("is_active",true).or(`organization_id.is.null,organization_id.eq.${organizationId}`).order("display_name"),
+    supabase.from("financial_institution_locations").select("id,institution_id,branch_name,city,region,address,verification_status").eq("is_active",true).or(`organization_id.is.null,organization_id.eq.${organizationId}`).order("city").order("branch_name"),
+    supabase.rpc("get_treasury_forecast",{p_org:organizationId,p_horizon_days:90}),
   ]);
   // PostgREST returns data:null on a query error; a default value in destructuring
   // only handles undefined. Never crash the whole treasury page on an unavailable
@@ -77,13 +104,46 @@ export default async function Treasury(){const ctx=await requireOrganization();a
     throw new Error("Les comptes ou mouvements de trésorerie ne peuvent pas être chargés.");
   }
   if(reconciliationsError) console.error("[tresorerie] Reconciliation query failed", reconciliationsError.code, reconciliationsError.message);
+  if(institutionsError) console.error("[tresorerie] Institution catalog query failed", institutionsError.code, institutionsError.message);
+  if(locationsError) console.error("[tresorerie] Institution location catalog query failed", locationsError.code, locationsError.message);
+  if(forecastError) console.error("[tresorerie] Forecast query failed", forecastError.code, forecastError.message);
   if(internalTransfersError) console.error("[tresorerie] Transfer query failed", internalTransfersError.code, internalTransfersError.message);
 
   const organizationCurrency = org?.currency || "MGA";
+  const accountCurrency = (account:any) => String(account?.details?.currency || organizationCurrency).toUpperCase();
+  const transactionCurrency = (transaction:any) => accountCurrency(accounts.find((account:any)=>account.id===transaction.financial_account_id));
+  const totalsByCurrency = (items:any[]) => {
+    const totals:Record<string,number> = {};
+    for(const item of items){const currency=transactionCurrency(item);totals[currency]=(totals[currency]||0)+Number(item.amount||0);}
+    return Object.entries(totals).sort(([a],[b])=>a.localeCompare(b));
+  };
   const comparableTransactions = transactions.filter((t:any) => {
     const account = accounts.find((a:any) => a.id === t.financial_account_id);
     return String(account?.details?.currency || organizationCurrency) === organizationCurrency;
   });
+  const isTransferMovement = (t:any) => t.source_type === "transfer" || String(t.kind || "").startsWith("transfer_");
+  const receiptTransactions = transactions.filter((t:any) => Number(t.amount) > 0 && !isTransferMovement(t));
+  const disbursementTransactions = transactions.filter((t:any) => Number(t.amount) < 0 && !isTransferMovement(t));
+  const forecast = forecastData as any;
+  const forecastSources = forecast?.sources ?? {};
+  const forecastReceivables = Array.isArray(forecast?.receivables) ? forecast.receivables : [];
+  const forecastSupplierPayables = Array.isArray(forecast?.supplier_payables) ? forecast.supplier_payables : [];
+  const forecastLoanInstallments = Array.isArray(forecast?.loan_installments) ? forecast.loan_installments : [];
+  const forecastPayroll = Array.isArray(forecast?.payroll_to_schedule) ? forecast.payroll_to_schedule : [];
+  const forecastCurrency = forecast?.currency || organizationCurrency;
+  const forecastInflows = forecastReceivables.reduce((sum:number,item:any)=>sum+Number(item.amount||0),0);
+  const forecastOutflows = [...forecastSupplierPayables,...forecastLoanInstallments].reduce((sum:number,item:any)=>sum+Number(item.amount||0),0);
+  const forecastPayrollTotal = forecastPayroll.reduce((sum:number,item:any)=>sum+Number(item.amount||0),0);
+  const renderTransactionTable = (items:any[],emptyTitle:string,emptyDescription:string) => !items.length
+    ? <EmptyState title={emptyTitle} description={emptyDescription}/>
+    : <div className="card" style={{overflowX:"auto"}}><table style={{width:"100%"}}><thead><tr><th>Date</th><th>Réf. MAGNISA</th><th>Compte</th><th>Opération</th><th>Référence source</th><th>Montant</th></tr></thead><tbody>
+        {items.map((t:any)=><tr key={t.id}><td>{t.transaction_date}</td><td><code>{t.magnisa_reference||"-"}</code></td><td>{accounts.find((a:any)=>a.id===t.financial_account_id)?.name||"Compte indisponible"}</td><td>{t.description||t.kind}</td><td>{t.reference||"-"}</td><td>{money(t.amount,transactionCurrency(t))}</td></tr>)}
+      </tbody></table></div>;
+  const renderForecastTable = (items:any[],emptyDescription:string) => !items.length
+    ? <EmptyState title="Aucune échéance" description={emptyDescription}/>
+    : <div className="card" style={{overflowX:"auto"}}><table style={{width:"100%"}}><thead><tr><th>Échéance</th><th>Référence</th><th>État</th><th>Montant</th></tr></thead><tbody>
+        {items.map((item:any,index:number)=><tr key={`${item.source}-${item.reference}-${index}`}><td>{item.due_date||"À planifier"}</td><td>{item.reference||item.source}</td><td>{item.due_state==="overdue"?"En retard":item.due_state==="unscheduled"?"Sans date":"À venir"}</td><td>{money(item.amount,forecastCurrency)}</td></tr>)}
+      </tbody></table></div>;
 
   return (
     <>
@@ -92,7 +152,7 @@ export default async function Treasury(){const ctx=await requireOrganization();a
           <h1>Trésorerie</h1>
           <p>Banque, caisse, Mobile Money, chèques et transferts internes.</p>
         </div>
-        <TreasuryAccountDialog createAccount={createAccount} />
+        <TreasuryAccountDialog createAccount={createAccount} institutions={institutionsData??[]} locations={locationsData??[]} />
       </div>
 
       <TreasuryNavigation
@@ -102,23 +162,34 @@ export default async function Treasury(){const ctx=await requireOrganization();a
           <p className="muted">Les soldes de comptes sont consultables dans Comptes. Les montants en devises différentes ne sont pas additionnés.</p>
           <h3>Activité récente</h3>
           {!transactions.length?<EmptyState title="Aucun mouvement" description="Les opérations réelles enregistrées apparaîtront ici."/>:
-          <div className="card">{transactions.slice(0,5).map((t:any)=><p key={t.id}><strong>{t.transaction_date}</strong> · {t.description||t.reference||t.kind} · {money(t.amount,org?.currency||"MGA")}</p>)}</div>}
+          <div className="card">{transactions.slice(0,5).map((t:any)=><p key={t.id}><strong>{t.transaction_date}</strong> · {t.description||t.reference||t.kind} · {money(t.amount,transactionCurrency(t))}</p>)}</div>}
         </section>}
         accounts={<section className="section">
           <h2>Comptes de trésorerie</h2>
           {!accounts.length?<EmptyState title="Aucun compte financier" description="Clique sur Nouveau compte en haut à droite pour créer ton premier compte."/>:
           <div className="grid2">{accounts.map((a:any)=><div className="card" key={a.id}>
             <div className="muted">{a.type==="bank"?"Banque":a.type==="cash"?"Caisse":a.type==="mobile_money"?"Mobile Money":"Chèques à encaisser"}</div>
-            <h3>{a.name}</h3><p className="muted"><code>{a.magnisa_reference || "-"}</code></p><div className="metric">{money(a.balance,org?.currency||"MGA")}</div>
+            <h3>{a.name}</h3><p className="muted"><code>{a.magnisa_reference || "-"}</code></p><div className="metric">{money(a.balance,accountCurrency(a))}</div>
             {!a.is_active&&<p className="muted">Compte inactif</p>}
             <Link className="button" href={`/tresorerie/comptes/${a.id}`}>Voir les mouvements</Link>
           </div>)}</div>}
         </section>}
-        movements={<section className="section"><h2>Mouvements de trésorerie</h2>
-          {!transactions.length?<EmptyState title="Aucun mouvement" description="Les entrées, sorties et transferts validés apparaîtront ici."/>:
-          <div className="card" style={{overflowX:"auto"}}><table style={{width:"100%"}}><thead><tr><th>Date</th><th>Réf. MAGNISA</th><th>Compte</th><th>Opération</th><th>Référence source</th><th>Montant</th></tr></thead><tbody>
-            {transactions.map((t:any)=><tr key={t.id}><td>{t.transaction_date}</td><td><code>{t.magnisa_reference||"-"}</code></td><td>{accounts.find((a:any)=>a.id===t.financial_account_id)?.name||"Compte indisponible"}</td><td>{t.description||t.kind}</td><td>{t.reference||"-"}</td><td>{money(t.amount,org?.currency||"MGA")}</td></tr>)}
-          </tbody></table></div>}
+        receipts={<section className="section">
+          <h2>Encaissements</h2>
+          <p className="muted">Entrées enregistrées dans les comptes de trésorerie, hors transferts entre comptes. Vue limitée aux 100 derniers mouvements chargés.</p>
+          <div className="grid2">{totalsByCurrency(receiptTransactions).map(([currency,total])=><div className="card" key={currency}><div className="muted">Total {currency}</div><div className="metric">{money(total,currency)}</div></div>)}</div>
+          {renderTransactionTable(receiptTransactions,"Aucun encaissement","Les paiements clients et autres entrées validées apparaîtront ici.")}
+        </section>}
+        disbursements={<section className="section">
+          <h2>Décaissements</h2>
+          <p className="muted">Sorties enregistrées, frais et règlements, hors transferts entre comptes. Vue limitée aux 100 derniers mouvements chargés.</p>
+          <div className="grid2">{totalsByCurrency(disbursementTransactions).map(([currency,total])=><div className="card" key={currency}><div className="muted">Total {currency}</div><div className="metric">{money(Math.abs(total),currency)}</div></div>)}</div>
+          {renderTransactionTable(disbursementTransactions,"Aucun décaissement","Les dépenses, règlements fournisseurs, salaires et remboursements apparaîtront ici.")}
+        </section>}
+        cashJournal={<section className="section">
+          <h2>Journal de caisse et de trésorerie</h2>
+          <p className="muted">Journal chronologique de tous les mouvements des comptes, transferts compris. Affichage des 100 dernières opérations.</p>
+          {renderTransactionTable(transactions,"Aucun mouvement","Les opérations réelles enregistrées apparaîtront ici.")}
         </section>}
         transfers={<section className="section">
           <h2>Transferts internes - opérations réelles</h2>
@@ -137,7 +208,7 @@ export default async function Treasury(){const ctx=await requireOrganization();a
           {internalTransfers.map((t:any)=><tr key={t.id}>
             <td>{t.transfer_date}<div><code>{t.magnisa_reference||"-"}</code></div><div className="muted">Source : {t.source_reference}</div></td>
             <td>{accounts.find((a:any)=>a.id===t.source_account_id)?.name||"Source"} → {accounts.find((a:any)=>a.id===t.destination_account_id)?.name||"Destination"}</td>
-            <td>{money(t.source_debit,org?.currency||"MGA")}</td><td>{money(t.operator_fee,org?.currency||"MGA")}</td><td>{money(t.destination_credit,org?.currency||"MGA")}</td>
+            <td>{money(t.source_debit,accountCurrency(accounts.find((a:any)=>a.id===t.source_account_id)))}</td><td>{money(t.operator_fee,accountCurrency(accounts.find((a:any)=>a.id===t.source_account_id)))}</td><td>{money(t.destination_credit,accountCurrency(accounts.find((a:any)=>a.id===t.destination_account_id)))}</td>
             <td>{t.status==="completed"?<><strong>Crédit confirmé</strong><div className="muted">{t.received_date} · {t.destination_reference}</div></>:
               <FormDialog title="Confirmer la réception du virement interne" buttonLabel="Confirmer le crédit reçu"><form action={confirmInternalTransferCredit} className="form">
                 <strong>En transit</strong><input type="hidden" name="transfer_id" value={t.id}/>
@@ -150,14 +221,51 @@ export default async function Treasury(){const ctx=await requireOrganization();a
           <h3>Historique des transferts antérieurs</h3>
           <p className="muted">Les anciens transferts déjà comptabilisés restent visibles dans Mouvements. Ils ne sont pas recréés dans le nouveau suivi.</p>
         </section>}
-        reconciliation={<section className="section"><h2>Rapprochement des comptes</h2>
-          <p className="muted">Contrôle de cohérence entre les soldes MAGNISA et les mouvements enregistrés. Ce contrôle ne constitue pas un rapprochement avec un relevé bancaire externe.</p>
+        reconciliation={<section className="section"><h2>Rapprochement bancaire — contrôle interne</h2>
+          <p className="muted">Contrôle de cohérence entre les soldes MAGNISA et les mouvements enregistrés. L'import de relevés bancaires externes et le lettrage ligne par ligne restent à intégrer : cet écran ne les simule pas.</p>
           {reconciliationsError
             ? <p className="error" role="alert">Les données de rapprochement sont actuellement indisponibles.</p>
             : !reconciliations.length?<EmptyState title="Aucun rapprochement disponible" description="Aucune donnée de contrôle à afficher."/>:
           <div className="card" style={{overflowX:"auto"}}><table style={{width:"100%"}}><thead><tr><th>Compte</th><th>Solde</th><th>Somme des mouvements</th><th>Écart</th><th>État</th></tr></thead><tbody>
-          {reconciliations.map((a:any)=><tr key={a.financial_account_id}><td>{a.name}</td><td>{money(a.balance,org?.currency||"MGA")}</td><td>{money(a.movements_sum,org?.currency||"MGA")}</td><td>{money(a.balance_difference,org?.currency||"MGA")}</td><td>{a.reconciliation_status||"À contrôler"}</td></tr>)}
+          {reconciliations.map((a:any)=><tr key={a.financial_account_id}><td>{a.name}</td><td>{money(a.balance,accountCurrency(accounts.find((account:any)=>account.id===a.financial_account_id)))}</td><td>{money(a.movements_sum,accountCurrency(accounts.find((account:any)=>account.id===a.financial_account_id)))}</td><td>{money(a.balance_difference,accountCurrency(accounts.find((account:any)=>account.id===a.financial_account_id)))}</td><td>{a.reconciliation_status||"À contrôler"}</td></tr>)}
           </tbody></table></div>}
+        </section>}
+        forecasts={<section className="section">
+          <h2>Prévisions de trésorerie</h2>
+          <p className="muted">Échéances des 90 prochains jours et retards connus, calculés à partir des factures et échéanciers enregistrés. Montants dans la devise de référence de l'organisation, sans conversion de devises.</p>
+          {forecastError
+            ? <p className="error" role="alert">Les prévisions ne sont pas disponibles pour le moment. Les autres espaces de trésorerie restent consultables.</p>
+            : <>
+              <div className="grid2">
+                <div className="card"><div className="muted">Créances clients ouvertes</div><div className="metric">{money(forecastInflows,forecastCurrency)}</div></div>
+                <div className="card"><div className="muted">Sorties fournisseurs et emprunts</div><div className="metric">{money(forecastOutflows,forecastCurrency)}</div></div>
+              </div>
+              {Object.values(forecastSources).some((allowed:any)=>allowed===false)&&<p className="muted">Certaines sources sont masquées selon les autorisations de votre rôle dans l'organisation.</p>}
+              <h3>Factures clients ouvertes</h3>
+              {forecastSources.customer_invoices
+                ? renderForecastTable(forecastReceivables,"Aucune facture client ouverte dans l'horizon sélectionné.")
+                : <p className="muted">Source non accessible : permission de consultation des factures requise.</p>}
+              <h3>Factures fournisseurs ouvertes</h3>
+              {forecastSources.supplier_invoices
+                ? renderForecastTable(forecastSupplierPayables,"Aucune facture fournisseur ouverte dans l'horizon sélectionné.")
+                : <p className="muted">Source non accessible : permission de consultation des fournisseurs requise.</p>}
+              <h3>Échéances d'emprunts</h3>
+              {forecastSources.loans
+                ? renderForecastTable(forecastLoanInstallments,"Aucune échéance d'emprunt ouverte dans l'horizon sélectionné.")
+                : <p className="muted">Source non accessible : permission de consultation financière requise.</p>}
+              <h3>Paie validée à planifier</h3>
+              {forecastSources.payroll
+                ? <><p className="muted">Montants nets restant à régler, présentés séparément car le module paie ne fournit pas de date de décaissement prévisionnelle.</p><div className="metric">{money(forecastPayrollTotal,forecastCurrency)}</div>{renderForecastTable(forecastPayroll,"Aucun bulletin validé restant à payer.")}</>
+                : <p className="muted">Source non accessible : permission de consultation de la paie requise.</p>}
+            </>}
+        </section>}
+        reports={<section className="section">
+          <h2>Rapports financiers</h2>
+          <p className="muted">Accède aux états et analyses déjà disponibles dans MAGNISA, sans dupliquer leurs calculs.</p>
+          <div className="grid2">
+            <div className="card"><h3>Rapports de gestion</h3><p className="muted">Synthèses, analyses et indicateurs de pilotage.</p><Link className="button" href="/rapports">Ouvrir les rapports</Link></div>
+            <div className="card"><h3>États financiers</h3><p className="muted">Bilan, compte de résultat et états comptables.</p><Link className="button" href="/etats-financiers">Ouvrir les états financiers</Link></div>
+          </div>
         </section>}
       />
     </>

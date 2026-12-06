@@ -16,3 +16,158 @@ describe("Trésorerie: robustesse des données optionnelles", () => {
     expect(source).toContain("role=\"alert\"");
   });
 });
+
+
+describe("Trésorerie: référentiel des banques et microfinances", () => {
+  const accountFields = readFileSync(resolve(process.cwd(),"src/components/financial-account-creation-fields.tsx"),"utf8");
+  const accountDialog = readFileSync(resolve(process.cwd(),"src/components/treasury-account-dialog.tsx"),"utf8");
+  const source = readFileSync(resolve(process.cwd(),"src/app/(app)/tresorerie/page.tsx"),"utf8");
+
+  it("affiche les banques et microfinances depuis le catalogue, sans liste bancaire dupliquée", () => {
+    expect(accountFields).toContain("institutions.map(item");
+    expect(accountFields).toContain('item.category==="microfinance"');
+    expect(accountFields).toContain("institutionLocations.map(item");
+    expect(accountFields).toContain('institutionId==="manual"');
+    expect(accountFields).not.toContain('["BNI Madagascar","BOA Madagascar"');
+    expect(accountDialog).toContain("institutions={institutions}");
+    expect(accountDialog).toContain("locations={locations}");
+  });
+
+  it("charge uniquement les établissements malgaches actifs accessibles à l'organisation", () => {
+    expect(source).toContain('from("financial_institutions")');
+    expect(source).toContain('.eq("country_code","MG").eq("is_active",true)');
+    expect(source).toContain("organization_id.is.null,organization_id.eq.");
+    expect(source).toContain('from("financial_institution_locations")');
+    expect(source).toContain('.eq("is_active",true).or(');
+  });
+
+  it("revalide côté serveur l'établissement et rattache chaque agence à celui-ci", () => {
+    expect(source).toContain('.eq("id",institutionId).eq("country_code","MG").eq("is_active",true)');
+    expect(source).toContain('["bank","microfinance"].includes(institution.category)');
+    expect(source).toContain('.eq("institution_id",institution.id)');
+    expect(source).toContain('.eq("id",locationId).eq("institution_id",institution.id).eq("is_active",true)');
+    expect(source).toContain("Agence ou point de service invalide pour cet établissement.");
+  });
+});
+
+
+describe("Trésorerie: alimentation automatique depuis les modules", () => {
+  const core = readFileSync(resolve(process.cwd(),"src/server/actions/core.ts"),"utf8");
+  const accounting = readFileSync(resolve(process.cwd(),"src/server/actions/accounting.ts"),"utf8");
+  const payroll = readFileSync(resolve(process.cwd(),"src/app/(app)/paie/page.tsx"),"utf8");
+  const loans = readFileSync(resolve(process.cwd(),"src/app/(app)/emprunts/[id]/page.tsx"),"utf8");
+  const commissions = readFileSync(resolve(process.cwd(),"src/server/actions/commissions.ts"),"utf8");
+
+  it("conserve les RPC sécurisées et idempotentes pour les encaissements et décaissements courants", () => {
+    expect(core).toContain('rpc("lot1_record_invoice_payment_idempotent"');
+    expect(core).toContain('rpc("lot1_transfer_funds_idempotent"');
+    expect(accounting).toContain('rpc("lot1_record_expense_v2_idempotent"');
+    expect(accounting).toContain('rpc("lot2_record_supplier_payment_v2_idempotent"');
+    expect(payroll).toContain('rpc("lot2_record_payroll_payment_idempotent"');
+  });
+
+  it("rattache les remboursements d'emprunt et commissions à un compte de trésorerie", () => {
+    expect(loans).toContain('rpc("record_loan_repayment"');
+    expect(loans).toContain("p_financial_account_id");
+    expect(loans).toContain("p_request_key");
+    expect(commissions).toContain('rpc("record_commission_payment"');
+    expect(commissions).toContain("p_account:");
+    expect(commissions).toContain("p_request_key:");
+  });
+});
+
+
+describe("Trésorerie: navigation complète et prévisions sécurisées", () => {
+  const navigation = readFileSync(resolve(process.cwd(),"src/components/treasury-navigation.tsx"),"utf8");
+  const page = readFileSync(resolve(process.cwd(),"src/app/(app)/tresorerie/page.tsx"),"utf8");
+  const forecastMigration = readFileSync(resolve(process.cwd(),"supabase/migrations/20261206130000_treasury_forecast_read_model.sql"),"utf8");
+
+  it("expose les neuf espaces avec la famille d'icônes MAGNISA", () => {
+    for (const id of ["dashboard","accounts","receipts","disbursements","transfers","reconciliation","forecasts","cashJournal","reports"]) {
+      expect(navigation).toContain(`id: "${id}"`);
+    }
+    expect(navigation).toContain("var(--mg-logo-cyan)");
+    expect(navigation).toContain("var(--mg-logo-blue)");
+    expect(navigation).toContain("var(--mg-logo-violet)");
+  });
+
+  it("sépare encaissements, décaissements, journal et rapports sans compter les transferts comme flux externes", () => {
+    expect(page).toContain('select("id,magnisa_reference,financial_account_id,transaction_date,amount,kind,source_type,description,reference")');
+    expect(page).toContain('t.source_type === "transfer"');
+    expect(page).toContain("receiptTransactions");
+    expect(page).toContain("disbursementTransactions");
+    expect(page).toContain("cashJournal=");
+    expect(page).toContain('href="/rapports"');
+    expect(page).toContain('href="/etats-financiers"');
+    expect(page).toContain("L'import de relevés bancaires externes et le lettrage ligne par ligne restent à intégrer");
+  });
+
+  it("protège les prévisions par permissions et les garde strictement en lecture seule", () => {
+    expect(page).toContain('rpc("get_treasury_forecast"');
+    expect(forecastMigration).toContain("SECURITY DEFINER");
+    expect(forecastMigration).toContain("public.assert_org_access(p_org)");
+    expect(forecastMigration).toContain("public.has_org_permission(p_org, 'treasury.view')");
+    expect(forecastMigration).toContain("public.has_org_permission(p_org, 'billing.view')");
+    expect(forecastMigration).toContain("public.has_org_permission(p_org, 'suppliers.view')");
+    expect(forecastMigration).toContain("public.has_org_permission(p_org, 'finance.view')");
+    expect(forecastMigration).toContain("public.has_org_permission(p_org, 'payroll.view')");
+    expect(forecastMigration).toContain("GRANT EXECUTE ON FUNCTION public.get_treasury_forecast(uuid, integer) TO authenticated");
+    expect(forecastMigration).not.toMatch(/insert into public\.|update public\.|delete from public\./i);
+  });
+});
+
+
+describe("Trésorerie: intégrité des devises", () => {
+  const accountFields = readFileSync(resolve(process.cwd(),"src/components/financial-account-creation-fields.tsx"),"utf8");
+  const transferForm = readFileSync(resolve(process.cwd(),"src/components/internal-transfer-form.tsx"),"utf8");
+  const page = readFileSync(resolve(process.cwd(),"src/app/(app)/tresorerie/page.tsx"),"utf8");
+  const currencyMigration = readFileSync(resolve(process.cwd(),"supabase/migrations/20261206140000_treasury_currency_integrity.sql"),"utf8");
+
+  it("impose MGA aux portefeuilles Mobile Money dans l'interface, le serveur et la base", () => {
+    expect(accountFields).toContain('type==="mobile_money"');
+    expect(accountFields).toContain('name="currency" value="MGA"');
+    expect(page).toContain('type==="mobile_money" && currency!=="MGA"');
+    expect(currencyMigration).toContain("financial_accounts_mobile_money_mga_only");
+  });
+
+  it("bloque les transferts entre comptes de devises différentes", () => {
+    expect(transferForm).toContain("compatibleDestinations");
+    expect(transferForm).toContain("sameCurrency");
+    expect(transferForm).toContain("Les transferts entre devises différentes sont bloqués");
+    expect(currencyMigration).toContain("v_source_currency <> v_destination_currency");
+  });
+
+  it("affiche les mouvements, soldes et rapprochements dans la devise de chaque compte", () => {
+    expect(page).toContain("const accountCurrency");
+    expect(page).toContain("const transactionCurrency");
+    expect(page).toContain("totalsByCurrency");
+    expect(page).toContain("money(t.amount,transactionCurrency(t))");
+    expect(page).toContain("money(a.balance,accountCurrency(a))");
+  });
+});
+
+
+describe("Trésorerie: permission de rapprochement externe", () => {
+  const permissions = readFileSync(resolve(process.cwd(),"src/lib/permissions.ts"),"utf8");
+  const migration = readFileSync(resolve(process.cwd(),"supabase/migrations/20261206150000_treasury_reconciliation_permission.sql"),"utf8");
+  const sqlContract = readFileSync(resolve(process.cwd(),"supabase/tests/treasury-reconciliation-permission.sql"),"utf8");
+
+  it("réserve l'import et le lettrage aux rôles de direction et de finance", () => {
+    expect(permissions).toContain('"treasury.reconcile"');
+    for (const role of ["owner","admin","director","finance_manager","accountant"]) {
+      const start = permissions.indexOf(`  ${role}: new Set<Permission>([`);
+      const end = permissions.indexOf("  ]),",start);
+      expect(start).toBeGreaterThanOrEqual(0);
+      expect(permissions.slice(start,end)).toContain('"treasury.reconcile"');
+    }
+    const cashierStart = permissions.indexOf('  cashier: new Set<Permission>([');
+    const cashierEnd = permissions.indexOf("  ]),",cashierStart);
+    expect(permissions.slice(cashierStart,cashierEnd)).not.toContain('"treasury.reconcile"');
+  });
+
+  it("applique la même séparation des rôles côté PostgreSQL", () => {
+    expect(migration).toContain("'treasury.reconcile'");
+    expect(sqlContract).toContain("treasury.reconcile");
+    expect(sqlContract).toContain("Cashier role must remain read-only");
+  });
+});

@@ -12,6 +12,7 @@ export function GeographicAddressFields({
   regionName = "residence_region_name",
   localityName = "residence_locality_name",
   defaultCountry = "MG",
+  countryLocked = false,
   defaultRegion = "",
   defaultLocality = "",
   addressName,
@@ -25,6 +26,7 @@ export function GeographicAddressFields({
   regionName?: string;
   localityName?: string;
   defaultCountry?: string;
+  countryLocked?: boolean;
   defaultRegion?: string;
   defaultLocality?: string;
   /** When set, persist the structured parts into an existing single address column. */
@@ -36,8 +38,8 @@ export function GeographicAddressFields({
   onRegionChange?: (value: string) => void;
 }) {
   const residenceCountry = useResidenceCountry();
-  const [localCountry, setLocalCountry] = useState(defaultCountry);
-  const country = residenceCountry?.country ?? localCountry;
+  const [localCountry, setLocalCountry] = useState(countryLocked ? "MG" : defaultCountry);
+  const country = countryLocked ? "MG" : residenceCountry?.country ?? localCountry;
   const setCountry = residenceCountry?.setCountry ?? setLocalCountry;
   const [region, setRegion] = useState(defaultRegion);
   const regionRef = useRef(defaultRegion);
@@ -52,10 +54,13 @@ export function GeographicAddressFields({
   const [suggestions, setSuggestions] = useState<Locality[]>([]);
   const [loading, setLoading] = useState(false);
   const parsedDefaultAddress = useRef(false);
-  const [countries, setCountries] = useState(() => SIGNUP_PHONE_COUNTRIES.map(item => ({
-    iso2: item.iso2, name: new Intl.DisplayNames(["fr"], { type: "region" }).of(item.iso2) || item.iso2,
-  })));
+  const [countries, setCountries] = useState(() => countryLocked
+    ? [{ iso2: "MG", name: "Madagascar" }]
+    : SIGNUP_PHONE_COUNTRIES.map(item => ({
+      iso2: item.iso2, name: new Intl.DisplayNames(["fr"], { type: "region" }).of(item.iso2) || item.iso2,
+    })));
   useEffect(() => {
+    if (countryLocked) return;
     const controller = new AbortController();
     fetch("/api/geography?kind=countries", { signal: controller.signal })
       .then(response => response.ok ? response.json() : { results: [] })
@@ -66,7 +71,7 @@ export function GeographicAddressFields({
       })
       .catch(() => undefined);
     return () => controller.abort();
-  }, []);
+  }, [countryLocked]);
 
   const selectedRegionName = regions.find(item => item.code === region)?.name || region;
   useEffect(() => {
@@ -78,14 +83,14 @@ export function GeographicAddressFields({
       item.name.localeCompare(countryPart, "fr", { sensitivity: "base" }) === 0 ||
       item.iso2.localeCompare(countryPart, "fr", { sensitivity: "base" }) === 0
     );
-    if (!matchedCountry) return;
+    if (!matchedCountry || (countryLocked && matchedCountry.iso2 !== "MG")) return;
     parsedDefaultAddress.current = true;
-    setCountry(matchedCountry.iso2);
+    if (!countryLocked) setCountry(matchedCountry.iso2);
     setRegion(parts[parts.length - 2]);
     setLocality(parts[parts.length - 3]);
     setStreetAddress(parts.slice(0, -3).join(", "));
-  }, [addressName, defaultAddress, countries, onAddressChange]);
-  const selectedCountryName = countries.find(item => item.iso2 === country)?.name || country;
+  }, [addressName, defaultAddress, countries, onAddressChange, countryLocked]);
+  const selectedCountryName = countryLocked ? "Madagascar" : countries.find(item => item.iso2 === country)?.name || country;
   const locationParts = locality.trim() || selectedRegionName.trim()
     ? [locality.trim(), selectedRegionName.trim(), selectedCountryName.trim()]
     : [];
@@ -150,11 +155,14 @@ export function GeographicAddressFields({
   }}>
     <div className="field">
       <label htmlFor={addressName ? "geo-address-country" : "geo-country"}>Pays</label>
-      <select id={addressName ? "geo-address-country" : "geo-country"} name={addressName ? undefined : countryName} value={country} required disabled={disabled} onChange={e => {
+      {countryLocked ? <>
+        <input id={addressName ? "geo-address-country" : "geo-country"} value="Madagascar" readOnly aria-readonly="true" />
+        {!addressName && <input type="hidden" name={countryName} value="MG" />}
+      </> : <select id={addressName ? "geo-address-country" : "geo-country"} name={addressName ? undefined : countryName} value={country} required disabled={disabled} onChange={e => {
         setCountry(e.target.value); setRegion(""); setRegionQuery(""); setManualRegion(false); setLocality(""); setLocalityQuery(""); setSuggestions([]);
       }}>
         {countries.map(item => <option key={item.iso2} value={item.iso2}>{item.name}</option>)}
-      </select>
+      </select>}
     </div>
     <div className="field">
       <label htmlFor={addressName ? "geo-address-region" : "geo-region-choice"}>Région / Province / État</label>

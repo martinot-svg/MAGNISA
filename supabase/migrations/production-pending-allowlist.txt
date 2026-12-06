@@ -60,3 +60,6 @@
 
 # Reviewed personal budget isolation and organization invitation lifecycle history.
 20261203100000
+
+# Reviewed Madagascar-only organization boundary and MGA reference currency.
+20261206110000
