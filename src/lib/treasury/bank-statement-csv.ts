@@ -67,11 +67,15 @@ export function parseBankStatementDate(value: string): string {
 export function parseBankStatementAmount(value: string): number {
   let input = value.trim().replace(/[\s\u00a0]/g, "").replace(/[€$£]/g, "");
   let negative = false;
-  if (input.startsWith("(") && input.endsWith(")")) {
+  const accountingNegative = input.startsWith("(") && input.endsWith(")");
+  if (accountingNegative) {
     negative = true;
     input = input.slice(1, -1);
+  } else if (input.startsWith("(") || input.endsWith(")")) {
+    throw new Error("Parenthèses de montant invalides : " + value);
   }
   if (input.startsWith("-") || input.startsWith("+")) {
+    if (accountingNegative) throw new Error("Signe redondant dans le montant : " + value);
     if (input[0] === "-") negative = !negative;
     input = input.slice(1);
   }
