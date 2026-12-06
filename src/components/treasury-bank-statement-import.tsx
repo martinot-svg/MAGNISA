@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import { parseBankStatementCsv } from "@/lib/treasury/bank-statement-csv";
 
 type Account = { id: string; name: string; type: string; details?: Record<string, unknown> | null };
 type Statement = {
@@ -15,49 +16,6 @@ type StatementLine = {
   matched_transaction_id: string | null; raw_data?: Record<string, unknown> | null;
 };
 type Transaction = { id: string; financial_account_id: string; transaction_date: string; amount: number; description?: string | null; reference?: string | null; magnisa_reference?: string | null };
-
-function parseCsv(source: string): { headers: string[]; rows: string[][] } {
-  const text = source.replace(/^\uFEFF/, "");
-  const firstLine = text.split(/\r?\n/, 1)[0] ?? "";
-  const delimiters = [",", ";", "\t"];
-  const delimiter = delimiters.sort((a, b) =>
-    firstLine.split(b).length - firstLine.split(a).length
-  )[0];
-  const rows: string[][] = [];
-  let row: string[] = [], cell = "", quoted = false;
-  for (let i = 0; i < text.length; i++) {
-    const char = text[i];
-    if (char === '"' && quoted && text[i + 1] === '"') { cell += '"'; i++; }
-    else if (char === '"') quoted = !quoted;
-    else if (char === delimiter && !quoted) { row.push(cell.trim()); cell = ""; }
-    else if ((char === "\n" || char === "\r") && !quoted) {
-      if (char === "\r" && text[i + 1] === "\n") i++;
-      row.push(cell.trim()); cell = "";
-      if (row.some((value) => value !== "")) rows.push(row);
-      row = [];
-    } else cell += char;
-  }
-  row.push(cell.trim());
-  if (row.some((value) => value !== "")) rows.push(row);
-  if (rows.length < 2) throw new Error("Le fichier doit contenir un en-tête et au moins une opération.");
-  return { headers: rows[0].map((h) => h.toLocaleLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "_")), rows: rows.slice(1) };
-}
-
-function parseDate(value: string): string {
-  const v = value.trim();
-  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return v;
-  const match = v.match(/^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})$/);
-  if (match) return `${match[3]}-${match[2].padStart(2, "0")}-${match[1].padStart(2, "0")}`;
-  throw new Error(`Date non reconnue : ${value}`);
-}
-function parseAmount(value: string): number {
-  const normalized = value.replace(/[\s\u00a0]/g, "").replace(/[€$£]/g, "");
-  const parsed = normalized.includes(",") && !normalized.includes(".")
-    ? Number(normalized.replace(",", "."))
-    : Number(normalized.replace(/,(?=\d{3}(?:\D|$))/g, ""));
-  if (!Number.isFinite(parsed) || Math.round(parsed * 100) !== parsed * 100) throw new Error(`Montant invalide : ${value}`);
-  return parsed;
-}
 
 export function TreasuryBankStatementImport({
   accounts, statements, lines, transactions, canImport, importStatement, matchLine, ignoreLine, finalizeStatement,
@@ -93,39 +51,8 @@ export function TreasuryBankStatementImport({
       setParseError("Choisis un fichier CSV de 10 Mo maximum."); return;
     }
     try {
-      const parsed = parseCsv(await next.text());
-      const aliases: Record<string, string[]> = {
-        date: ["date", "transaction_date", "date_operation"],
-        amount: ["amount", "montant", "debit_credit", "montant_operation"],
-        description: ["description", "libelle", "label", "motif"],
-        reference: ["reference", "ref", "reference_operation"],
-        external_id: ["external_id", "bank_id", "id_operation", "identifiant"],
-        value_date: ["value_date", "date_valeur"],
-        running_balance: ["running_balance", "balance", "solde"],
-      };
-      const indexes: Record<string, number> = {};
-      for (const [field, candidates] of Object.entries(aliases)) {
-        indexes[field] = parsed.headers.findIndex((header) => candidates.includes(header));
-      }
-      if (indexes.date < 0 || indexes.amount < 0) {
-        throw new Error("Colonnes obligatoires introuvables : date et amount/montant.");
-      }
-      if (parsed.rows.length > 5000) throw new Error("Le relevé dépasse la limite de 5 000 lignes.");
-      const lines = parsed.rows.map((row, index) => {
-        const get = (field: string) => indexes[field] >= 0 ? (row[indexes[field]] ?? "") : "";
-        return {
-          line_number: index + 1,
-          transaction_date: parseDate(get("date")),
-          value_date: get("value_date") ? parseDate(get("value_date")) : null,
-          description: get("description"),
-          reference: get("reference") || null,
-          amount: parseAmount(get("amount")),
-          running_balance: get("running_balance") ? parseAmount(get("running_balance")) : null,
-          external_id: get("external_id") || null,
-          raw_data: Object.fromEntries(parsed.headers.map((header, i) => [header || `column_${i + 1}`, row[i] ?? ""])),
-        };
-      });
-      if (lines.some((line) => line.amount === 0)) throw new Error("Un montant de mouvement ne peut pas être nul.");
+      const parsed = parseBankStatementCsv(await next.text());
+      const lines = parsed.lines;
       setLinesJson(JSON.stringify(lines)); setPreviewCount(lines.length);
     } catch (error) {
       setParseError(error instanceof Error ? error.message : "Impossible de lire ce fichier CSV.");
