@@ -28,7 +28,7 @@ DECLARE
   v_date date;
   v_value_date date;
   v_amount numeric;
-  v_running numeric(20,2);
+  v_running numeric;
 BEGIN
   IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Authentification requise.'; END IF;
   PERFORM public.assert_org_access(p_org);
@@ -76,6 +76,261 @@ BEGIN
   );
   IF p_expected IS DISTINCT FROM v_before THEN
     RAISE EXCEPTION 'La ligne a changé depuis son affichage. Recharge le relevé avant de corriger.';
+  END IF;
+
+  IF p_corrected ? 'transaction_date'
+     AND coalesce(p_corrected->>'transaction_date','') !~ '^\\d{4}-\\d{2}-\\d{2} WHEN p_corrected ? 'transaction_date' THEN (p_corrected->>'transaction_date')::date ELSE v_line.transaction_date END;
+    v_value_date := CASE WHEN p_corrected ? 'value_date' THEN nullif(p_corrected->>'value_date','')::date ELSE v_line.value_date END;
+    v_amount := CASE WHEN p_corrected ? 'amount' THEN (p_corrected->>'amount')::numeric ELSE v_line.amount END;
+    v_running := CASE WHEN p_corrected ? 'running_balance' THEN nullif(p_corrected->>'running_balance','')::numeric ELSE v_line.running_balance END;
+  EXCEPTION WHEN others THEN
+    RAISE EXCEPTION 'Date ou montant de correction invalide.';
+  END;
+
+  IF v_date < v_statement.period_start OR v_date > v_statement.period_end
+     OR v_amount IS NULL OR v_amount = 0
+     OR (p_corrected ? 'description' AND (p_corrected->>'description' IS NULL OR length(p_corrected->>'description') > 1000))
+     OR (p_corrected ? 'reference' AND length(coalesce(p_corrected->>'reference','')) > 250)
+     OR (p_corrected ? 'external_id' AND length(coalesce(p_corrected->>'external_id','')) > 250)
+     OR (p_corrected ? 'amount' AND round(v_amount,2) <> v_amount)
+     OR (p_corrected ? 'running_balance' AND v_running IS NOT NULL AND round(v_running,2) <> v_running) THEN
+    RAISE EXCEPTION 'La correction dépasse les limites autorisées ou sort de la période du relevé.';
+  END IF;
+
+  UPDATE public.financial_bank_statement_lines
+  SET transaction_date=v_date,
+      value_date=v_value_date,
+      description=CASE WHEN p_corrected ? 'description' THEN p_corrected->>'description' ELSE description END,
+      reference=CASE WHEN p_corrected ? 'reference' THEN nullif(btrim(p_corrected->>'reference'),'') ELSE reference END,
+      amount=v_amount,
+      running_balance=v_running,
+      external_id=CASE WHEN p_corrected ? 'external_id' THEN nullif(btrim(p_corrected->>'external_id'),'') ELSE external_id END,
+      correction_metadata=correction_metadata || jsonb_build_array(jsonb_build_object(
+        'corrected_by',auth.uid(),
+        'corrected_at',now(),
+        'reason',nullif(btrim(p_reason),''),
+        'before',v_before,
+        'after',jsonb_build_object(
+          'transaction_date',v_date,
+          'value_date',v_value_date,
+          'description',CASE WHEN p_corrected ? 'description' THEN p_corrected->>'description' ELSE v_line.description END,
+          'reference',CASE WHEN p_corrected ? 'reference' THEN nullif(btrim(p_corrected->>'reference'),'') ELSE v_line.reference END,
+          'amount',v_amount,
+          'running_balance',v_running,
+          'external_id',CASE WHEN p_corrected ? 'external_id' THEN nullif(btrim(p_corrected->>'external_id'),'') ELSE v_line.external_id END
+        )
+      ))
+  WHERE id=v_line.id AND organization_id=p_org;
+
+  SELECT jsonb_build_object(
+    'transaction_date',transaction_date,'value_date',value_date,'description',description,
+    'reference',reference,'amount',amount,'running_balance',running_balance,'external_id',external_id
+  ) INTO v_after
+  FROM public.financial_bank_statement_lines WHERE id=v_line.id;
+
+  PERFORM public.audit_event(
+    p_org,'treasury.bank_statement.line_corrected',
+    'financial_bank_statement_line',v_line.id,v_before,v_after
+  );
+  RETURN v_line.id;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.correct_financial_bank_statement_line(uuid,uuid,jsonb,jsonb,text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.correct_financial_bank_statement_line(uuid,uuid,jsonb,jsonb,text) TO authenticated;
+ THEN
+    RAISE EXCEPTION 'Format de date de transaction invalide (AAAA-MM-JJ attendu).';
+  END IF;
+  IF p_corrected ? 'value_date'
+     AND coalesce(p_corrected->>'value_date','') <> ''
+     AND (p_corrected->>'value_date') !~ '^\\d{4}-\\d{2}-\\d{2} WHEN p_corrected ? 'transaction_date' THEN (p_corrected->>'transaction_date')::date ELSE v_line.transaction_date END;
+    v_value_date := CASE WHEN p_corrected ? 'value_date' THEN nullif(p_corrected->>'value_date','')::date ELSE v_line.value_date END;
+    v_amount := CASE WHEN p_corrected ? 'amount' THEN (p_corrected->>'amount')::numeric(20,2) ELSE v_line.amount END;
+    v_running := CASE WHEN p_corrected ? 'running_balance' THEN nullif(p_corrected->>'running_balance','')::numeric(20,2) ELSE v_line.running_balance END;
+  EXCEPTION WHEN others THEN
+    RAISE EXCEPTION 'Date ou montant de correction invalide.';
+  END;
+
+  IF v_date < v_statement.period_start OR v_date > v_statement.period_end
+     OR v_amount IS NULL OR v_amount = 0
+     OR (p_corrected ? 'description' AND (p_corrected->>'description' IS NULL OR length(p_corrected->>'description') > 1000))
+     OR (p_corrected ? 'reference' AND length(coalesce(p_corrected->>'reference','')) > 250)
+     OR (p_corrected ? 'external_id' AND length(coalesce(p_corrected->>'external_id','')) > 250)
+     OR (p_corrected ? 'amount' AND round(v_amount,2) <> v_amount)
+     OR (p_corrected ? 'running_balance' AND v_running IS NOT NULL AND round(v_running,2) <> v_running) THEN
+    RAISE EXCEPTION 'La correction dépasse les limites autorisées ou sort de la période du relevé.';
+  END IF;
+
+  UPDATE public.financial_bank_statement_lines
+  SET transaction_date=v_date,
+      value_date=v_value_date,
+      description=CASE WHEN p_corrected ? 'description' THEN p_corrected->>'description' ELSE description END,
+      reference=CASE WHEN p_corrected ? 'reference' THEN nullif(btrim(p_corrected->>'reference'),'') ELSE reference END,
+      amount=v_amount,
+      running_balance=v_running,
+      external_id=CASE WHEN p_corrected ? 'external_id' THEN nullif(btrim(p_corrected->>'external_id'),'') ELSE external_id END,
+      correction_metadata=correction_metadata || jsonb_build_array(jsonb_build_object(
+        'corrected_by',auth.uid(),
+        'corrected_at',now(),
+        'reason',nullif(btrim(p_reason),''),
+        'before',v_before,
+        'after',jsonb_build_object(
+          'transaction_date',v_date,
+          'value_date',v_value_date,
+          'description',CASE WHEN p_corrected ? 'description' THEN p_corrected->>'description' ELSE v_line.description END,
+          'reference',CASE WHEN p_corrected ? 'reference' THEN nullif(btrim(p_corrected->>'reference'),'') ELSE v_line.reference END,
+          'amount',v_amount,
+          'running_balance',v_running,
+          'external_id',CASE WHEN p_corrected ? 'external_id' THEN nullif(btrim(p_corrected->>'external_id'),'') ELSE v_line.external_id END
+        )
+      ))
+  WHERE id=v_line.id AND organization_id=p_org;
+
+  SELECT jsonb_build_object(
+    'transaction_date',transaction_date,'value_date',value_date,'description',description,
+    'reference',reference,'amount',amount,'running_balance',running_balance,'external_id',external_id
+  ) INTO v_after
+  FROM public.financial_bank_statement_lines WHERE id=v_line.id;
+
+  PERFORM public.audit_event(
+    p_org,'treasury.bank_statement.line_corrected',
+    'financial_bank_statement_line',v_line.id,v_before,v_after
+  );
+  RETURN v_line.id;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.correct_financial_bank_statement_line(uuid,uuid,jsonb,jsonb,text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.correct_financial_bank_statement_line(uuid,uuid,jsonb,jsonb,text) TO authenticated;
+ THEN
+    RAISE EXCEPTION 'Format de date de valeur invalide (AAAA-MM-JJ attendu).';
+  END IF;
+  IF p_corrected ? 'amount'
+     AND coalesce(p_corrected->>'amount','') !~ '^-?[0-9]+([.][0-9]{1,2})? WHEN p_corrected ? 'transaction_date' THEN (p_corrected->>'transaction_date')::date ELSE v_line.transaction_date END;
+    v_value_date := CASE WHEN p_corrected ? 'value_date' THEN nullif(p_corrected->>'value_date','')::date ELSE v_line.value_date END;
+    v_amount := CASE WHEN p_corrected ? 'amount' THEN (p_corrected->>'amount')::numeric(20,2) ELSE v_line.amount END;
+    v_running := CASE WHEN p_corrected ? 'running_balance' THEN nullif(p_corrected->>'running_balance','')::numeric(20,2) ELSE v_line.running_balance END;
+  EXCEPTION WHEN others THEN
+    RAISE EXCEPTION 'Date ou montant de correction invalide.';
+  END;
+
+  IF v_date < v_statement.period_start OR v_date > v_statement.period_end
+     OR v_amount IS NULL OR v_amount = 0
+     OR (p_corrected ? 'description' AND (p_corrected->>'description' IS NULL OR length(p_corrected->>'description') > 1000))
+     OR (p_corrected ? 'reference' AND length(coalesce(p_corrected->>'reference','')) > 250)
+     OR (p_corrected ? 'external_id' AND length(coalesce(p_corrected->>'external_id','')) > 250)
+     OR (p_corrected ? 'amount' AND round(v_amount,2) <> v_amount)
+     OR (p_corrected ? 'running_balance' AND v_running IS NOT NULL AND round(v_running,2) <> v_running) THEN
+    RAISE EXCEPTION 'La correction dépasse les limites autorisées ou sort de la période du relevé.';
+  END IF;
+
+  UPDATE public.financial_bank_statement_lines
+  SET transaction_date=v_date,
+      value_date=v_value_date,
+      description=CASE WHEN p_corrected ? 'description' THEN p_corrected->>'description' ELSE description END,
+      reference=CASE WHEN p_corrected ? 'reference' THEN nullif(btrim(p_corrected->>'reference'),'') ELSE reference END,
+      amount=v_amount,
+      running_balance=v_running,
+      external_id=CASE WHEN p_corrected ? 'external_id' THEN nullif(btrim(p_corrected->>'external_id'),'') ELSE external_id END,
+      correction_metadata=correction_metadata || jsonb_build_array(jsonb_build_object(
+        'corrected_by',auth.uid(),
+        'corrected_at',now(),
+        'reason',nullif(btrim(p_reason),''),
+        'before',v_before,
+        'after',jsonb_build_object(
+          'transaction_date',v_date,
+          'value_date',v_value_date,
+          'description',CASE WHEN p_corrected ? 'description' THEN p_corrected->>'description' ELSE v_line.description END,
+          'reference',CASE WHEN p_corrected ? 'reference' THEN nullif(btrim(p_corrected->>'reference'),'') ELSE v_line.reference END,
+          'amount',v_amount,
+          'running_balance',v_running,
+          'external_id',CASE WHEN p_corrected ? 'external_id' THEN nullif(btrim(p_corrected->>'external_id'),'') ELSE v_line.external_id END
+        )
+      ))
+  WHERE id=v_line.id AND organization_id=p_org;
+
+  SELECT jsonb_build_object(
+    'transaction_date',transaction_date,'value_date',value_date,'description',description,
+    'reference',reference,'amount',amount,'running_balance',running_balance,'external_id',external_id
+  ) INTO v_after
+  FROM public.financial_bank_statement_lines WHERE id=v_line.id;
+
+  PERFORM public.audit_event(
+    p_org,'treasury.bank_statement.line_corrected',
+    'financial_bank_statement_line',v_line.id,v_before,v_after
+  );
+  RETURN v_line.id;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.correct_financial_bank_statement_line(uuid,uuid,jsonb,jsonb,text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.correct_financial_bank_statement_line(uuid,uuid,jsonb,jsonb,text) TO authenticated;
+ THEN
+    RAISE EXCEPTION 'Le montant doit comporter au maximum deux décimales.';
+  END IF;
+  IF p_corrected ? 'running_balance'
+     AND coalesce(p_corrected->>'running_balance','') <> ''
+     AND (p_corrected->>'running_balance') !~ '^-?[0-9]+([.][0-9]{1,2})? WHEN p_corrected ? 'transaction_date' THEN (p_corrected->>'transaction_date')::date ELSE v_line.transaction_date END;
+    v_value_date := CASE WHEN p_corrected ? 'value_date' THEN nullif(p_corrected->>'value_date','')::date ELSE v_line.value_date END;
+    v_amount := CASE WHEN p_corrected ? 'amount' THEN (p_corrected->>'amount')::numeric(20,2) ELSE v_line.amount END;
+    v_running := CASE WHEN p_corrected ? 'running_balance' THEN nullif(p_corrected->>'running_balance','')::numeric(20,2) ELSE v_line.running_balance END;
+  EXCEPTION WHEN others THEN
+    RAISE EXCEPTION 'Date ou montant de correction invalide.';
+  END;
+
+  IF v_date < v_statement.period_start OR v_date > v_statement.period_end
+     OR v_amount IS NULL OR v_amount = 0
+     OR (p_corrected ? 'description' AND (p_corrected->>'description' IS NULL OR length(p_corrected->>'description') > 1000))
+     OR (p_corrected ? 'reference' AND length(coalesce(p_corrected->>'reference','')) > 250)
+     OR (p_corrected ? 'external_id' AND length(coalesce(p_corrected->>'external_id','')) > 250)
+     OR (p_corrected ? 'amount' AND round(v_amount,2) <> v_amount)
+     OR (p_corrected ? 'running_balance' AND v_running IS NOT NULL AND round(v_running,2) <> v_running) THEN
+    RAISE EXCEPTION 'La correction dépasse les limites autorisées ou sort de la période du relevé.';
+  END IF;
+
+  UPDATE public.financial_bank_statement_lines
+  SET transaction_date=v_date,
+      value_date=v_value_date,
+      description=CASE WHEN p_corrected ? 'description' THEN p_corrected->>'description' ELSE description END,
+      reference=CASE WHEN p_corrected ? 'reference' THEN nullif(btrim(p_corrected->>'reference'),'') ELSE reference END,
+      amount=v_amount,
+      running_balance=v_running,
+      external_id=CASE WHEN p_corrected ? 'external_id' THEN nullif(btrim(p_corrected->>'external_id'),'') ELSE external_id END,
+      correction_metadata=correction_metadata || jsonb_build_array(jsonb_build_object(
+        'corrected_by',auth.uid(),
+        'corrected_at',now(),
+        'reason',nullif(btrim(p_reason),''),
+        'before',v_before,
+        'after',jsonb_build_object(
+          'transaction_date',v_date,
+          'value_date',v_value_date,
+          'description',CASE WHEN p_corrected ? 'description' THEN p_corrected->>'description' ELSE v_line.description END,
+          'reference',CASE WHEN p_corrected ? 'reference' THEN nullif(btrim(p_corrected->>'reference'),'') ELSE v_line.reference END,
+          'amount',v_amount,
+          'running_balance',v_running,
+          'external_id',CASE WHEN p_corrected ? 'external_id' THEN nullif(btrim(p_corrected->>'external_id'),'') ELSE v_line.external_id END
+        )
+      ))
+  WHERE id=v_line.id AND organization_id=p_org;
+
+  SELECT jsonb_build_object(
+    'transaction_date',transaction_date,'value_date',value_date,'description',description,
+    'reference',reference,'amount',amount,'running_balance',running_balance,'external_id',external_id
+  ) INTO v_after
+  FROM public.financial_bank_statement_lines WHERE id=v_line.id;
+
+  PERFORM public.audit_event(
+    p_org,'treasury.bank_statement.line_corrected',
+    'financial_bank_statement_line',v_line.id,v_before,v_after
+  );
+  RETURN v_line.id;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.correct_financial_bank_statement_line(uuid,uuid,jsonb,jsonb,text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.correct_financial_bank_statement_line(uuid,uuid,jsonb,jsonb,text) TO authenticated;
+ THEN
+    RAISE EXCEPTION 'Le solde doit comporter au maximum deux décimales.';
   END IF;
 
   BEGIN
