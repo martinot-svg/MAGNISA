@@ -143,11 +143,18 @@ BEGIN
     RETURN v_id;
   END IF;
 
+  -- Lock both accounts in stable UUID order to avoid opposite-transfer deadlocks
+  -- and prevent either currency from changing between validation and debit.
+  PERFORM 1
+  FROM public.financial_accounts
+  WHERE organization_id = p_org
+    AND id IN (p_source, p_destination)
+  ORDER BY id
+  FOR UPDATE;
+
   SELECT * INTO v_source
   FROM public.financial_accounts
-  WHERE id = p_source
-    AND organization_id = p_org
-  FOR UPDATE;
+  WHERE id = p_source AND organization_id = p_org;
 
   IF NOT FOUND OR NOT v_source.is_active THEN
     RAISE EXCEPTION 'Compte source introuvable ou inactif';
@@ -155,8 +162,7 @@ BEGIN
 
   SELECT * INTO v_dest
   FROM public.financial_accounts
-  WHERE id = p_destination
-    AND organization_id = p_org;
+  WHERE id = p_destination AND organization_id = p_org;
 
   IF NOT FOUND OR NOT v_dest.is_active THEN
     RAISE EXCEPTION 'Compte destinataire introuvable ou inactif';
