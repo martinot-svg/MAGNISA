@@ -9,12 +9,16 @@ const types: {value: Type; label:string; description:string}[] = [
  {value:"cheque_clearing",label:"Chèques à encaisser",description:"Chèques reçus en attente"}
 ];
 const services: Record<string,string>={"MVola":"Yas","Orange Money":"Orange","Airtel Money":"Airtel"};
-export function FinancialAccountCreationFields() {
+type Institution = {id:string;display_name:string;category:"bank"|"microfinance";verification_status:string};
+type InstitutionLocation = {id:string;institution_id:string;branch_name:string;city:string;region:string|null;address:string|null;verification_status:string};
+export function FinancialAccountCreationFields({institutions=[],locations=[]}:{institutions?:Institution[];locations?:InstitutionLocation[]}) {
  const [page,setPage]=useState(1);
  const [type,setType]=useState<Type>("bank");
  const [service,setService]=useState("MVola");
- const [bank,setBank]=useState("");
+ const [institutionId,setInstitutionId]=useState("");
+ const [locationId,setLocationId]=useState("");
  const [bankType,setBankType]=useState("");
+ const [branch,setBranch]=useState("");
  const [cashType,setCashType]=useState("");
  const [category,setCategory]=useState("");
  const [phone,setPhone]=useState("");
@@ -24,8 +28,11 @@ export function FinancialAccountCreationFields() {
  const [responsible,setResponsible]=useState("");
  const [otherBank,setOtherBank]=useState("");
  const [currency,setCurrency]=useState("MGA");
+ const selectedInstitution=institutions.find(item=>item.id===institutionId);
+ const selectedLocation=locations.find(item=>item.id===locationId&&item.institution_id===institutionId);
+ const institutionLocations=locations.filter(item=>item.institution_id===institutionId);
  const valid= type==="mobile_money" ? /^\+261\d{9}$/.test(phone.replace(/[ .-]/g,""))&&!!category :
- type==="bank" ? !!bank&&(bank!=="Autre"||!!otherBank.trim())&&!!bankType&&!!holder.trim()&&!!accountNumber.trim():
+ type==="bank" ? !!institutionId&&(institutionId!=="manual"||!!otherBank.trim())&&!!bankType&&!!holder.trim()&&!!accountNumber.trim():
  type==="cash" ? !!name.trim()&&!!cashType&&!!responsible.trim() : !!name.trim();
  return <div className="form">
   <p className="muted">Étape {page} sur 2 : {page===1?"Choisir le type de compte":"Informations du compte"}</p>
@@ -48,12 +55,17 @@ export function FinancialAccountCreationFields() {
     <div className="field"><label htmlFor="mm-phone">Numéro associé *</label><input id="mm-phone" name="phone" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+261 XX XXX XXX" required/></div>
     <div className="field"><label htmlFor="mm-cat">Type de compte *</label><select id="mm-cat" name="account_category" value={category} onChange={e=>setCategory(e.target.value)} required><option value="">Sélectionner</option><option value="personal">Particulier classique</option><option value="business">Entreprise</option><option value="merchant">Marchand</option></select></div>
    </> : type==="bank" ? <>
-    <div className="field"><label htmlFor="bank-name">Nom de la banque *</label><select id="bank-name" name="bank" value={bank} onChange={e=>setBank(e.target.value)} required><option value="">Sélectionner</option>{["BNI Madagascar","BOA Madagascar","BRED Madagasikara","BMOI","Société Générale Madagasikara","MCB Madagascar","SBM Madagascar","AccèsBanque Madagascar","Autre"].map(b=><option key={b}>{b}</option>)}</select></div>
-    {bank==="Autre"&&<div className="field"><label>Autre banque *</label><input name="other_bank" value={otherBank} onChange={e=>setOtherBank(e.target.value)} required/></div>}
+    <div className="field"><label htmlFor="bank-name">Banque ou institution de microfinance *</label><select id="bank-name" name="institution_id" value={institutionId} onChange={e=>{setInstitutionId(e.target.value);setLocationId("");setBranch("");}} required><option value="">Sélectionner</option>{institutions.map(item=><option key={item.id} value={item.id}>{item.display_name}{item.category==="microfinance"?" · Microfinance":" · Banque"}</option>)}<option value="manual">Autre établissement (saisie manuelle)</option></select><small>Référentiel Madagascar. Les fiches marquées « référence » restent à confirmer auprès de l'établissement.</small></div>
+    {institutionId==="manual"&&<div className="field"><label>Nom de l'établissement *</label><input name="other_bank" value={otherBank} onChange={e=>setOtherBank(e.target.value)} required/></div>}
+    {institutionId!=="manual"&&selectedInstitution&&<><input type="hidden" name="institution_category" value={selectedInstitution.category}/><input type="hidden" name="institution_name" value={selectedInstitution.display_name}/></>}
+    {institutionId&&institutionId!=="manual"&&institutionLocations.length>0?<div className="field"><label htmlFor="bank-location">Agence / point de service</label><select id="bank-location" name="location_id" value={locationId} onChange={e=>setLocationId(e.target.value)}><option value="">Agence non précisée</option>{institutionLocations.map(item=><option key={item.id} value={item.id}>{item.branch_name} — {item.city}{item.region?", "+item.region:""}</option>)}</select>{selectedLocation?.address&&<small>{selectedLocation.address}</small>}</div>:null}
     <div className="field"><label>Type de compte bancaire *</label><select name="bank_type" value={bankType} onChange={e=>setBankType(e.target.value)} required><option value="">Sélectionner</option><option value="current">Courant / à vue</option><option value="savings">Épargne</option><option value="term">Dépôt à terme</option><option value="other">Autre</option></select></div>
     <div className="field"><label>Titulaire du compte *</label><input name="holder" value={holder} onChange={e=>setHolder(e.target.value)} required/></div>
     <div className="field"><label>Numéro du compte *</label><input name="account_number" value={accountNumber} onChange={e=>setAccountNumber(e.target.value)} required/></div>
-    <div className="field"><label>Agence bancaire</label><input name="branch"/></div>
+    {(!institutionId||institutionId==="manual"||institutionLocations.length===0)&&<div className="field"><label>Agence / point de service</label><input name="branch" value={branch} onChange={e=>setBranch(e.target.value)}/></div>}
+    {selectedLocation&&<input type="hidden" name="branch" value={selectedLocation.branch_name}/>}
+    {selectedLocation&&<input type="hidden" name="location_label" value={[selectedLocation.city,selectedLocation.region,selectedLocation.address].filter(Boolean).join(" · ")}/>}
+    <input type="hidden" name="institution_id" value={institutionId==="manual"?"":institutionId}/>
     <ScopedBusinessAddressFields addressName="bank_address" defaultCountry="MG" required={false}/>
     <div className="field"><label>RIB / IBAN (facultatif)</label><input name="rib"/></div>
    </> : type==="cash" ? <>
