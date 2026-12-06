@@ -49,3 +49,29 @@ describe("Trésorerie: référentiel des banques et microfinances", () => {
     expect(source).toContain("Agence ou point de service invalide pour cet établissement.");
   });
 });
+
+
+describe("Trésorerie: alimentation automatique depuis les modules", () => {
+  const core = readFileSync(resolve(process.cwd(),"src/server/actions/core.ts"),"utf8");
+  const accounting = readFileSync(resolve(process.cwd(),"src/server/actions/accounting.ts"),"utf8");
+  const payroll = readFileSync(resolve(process.cwd(),"src/app/(app)/paie/page.tsx"),"utf8");
+  const loans = readFileSync(resolve(process.cwd(),"src/app/(app)/emprunts/[id]/page.tsx"),"utf8");
+  const commissions = readFileSync(resolve(process.cwd(),"src/server/actions/commissions.ts"),"utf8");
+
+  it("conserve les RPC sécurisées et idempotentes pour les encaissements et décaissements courants", () => {
+    expect(core).toContain('rpc("lot1_record_invoice_payment_idempotent"');
+    expect(core).toContain('rpc("lot1_transfer_funds_idempotent"');
+    expect(accounting).toContain('rpc("lot1_record_expense_v2_idempotent"');
+    expect(accounting).toContain('rpc("lot2_record_supplier_payment_v2_idempotent"');
+    expect(payroll).toContain('rpc("lot2_record_payroll_payment_idempotent"');
+  });
+
+  it("rattache les remboursements d'emprunt et commissions à un compte de trésorerie", () => {
+    expect(loans).toContain('rpc("record_loan_repayment"');
+    expect(loans).toContain("p_financial_account_id");
+    expect(loans).toContain("p_request_key");
+    expect(commissions).toContain('rpc("record_commission_payment"');
+    expect(commissions).toContain("p_account:");
+    expect(commissions).toContain("p_request_key:");
+  });
+});
