@@ -20,8 +20,8 @@ async function createAccount(fd: FormData) {
   const type=String(fd.get("type")||"");
   if(!["bank","cash","mobile_money","cheque_clearing"].includes(type)) throw new Error("Type de compte invalide.");
   const field=(key:string)=>String(fd.get(key)||"").trim();
-  const currency=field("currency");
-  if(!["MGA","EUR","USD"].includes(currency)) throw new Error("Devise invalide.");
+  const currency=field("currency").toUpperCase();
+  if(!/^[A-Z]{3}$/.test(currency)) throw new Error("Code devise invalide : trois lettres ISO 4217 sont requises.");
   if(type==="mobile_money" && currency!=="MGA") throw new Error("Les comptes Mobile Money malgaches doivent être libellés en MGA.");
   let name=field("name");
   const details:Record<string,string>={currency};
