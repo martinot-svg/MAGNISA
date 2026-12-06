@@ -69,7 +69,7 @@ export function TreasuryBankStatementImport({
   const [accountId, setAccountId] = useState(accounts[0]?.id ?? "");
   const selectedAccount = accounts.find((account) => account.id === accountId);
   const currency = String(selectedAccount?.details?.currency ?? "MGA").toUpperCase();
-  const canImport = Boolean(file && linesJson && accountId && !parseError && previewCount > 0);
+  const canSubmitImport = Boolean(file && linesJson && accountId && !parseError && previewCount > 0);
 
   const statementRows = useMemo(() => statements.slice(0, 20), [statements]);
 
@@ -120,7 +120,7 @@ export function TreasuryBankStatementImport({
   }
 
   function submit(formData: FormData) {
-    if (!canImport) return;
+    if (!canSubmitImport) return;
     formData.set("lines_json", linesJson);
     if (file) formData.set("statement_file", file);
     setMessage(""); setParseError("");
@@ -159,7 +159,7 @@ export function TreasuryBankStatementImport({
           {previewCount > 0 && <p role="status">{previewCount.toLocaleString("fr-FR")} ligne(s) lue(s) et prêtes à être contrôlées par le serveur.</p>}
           {parseError && <p className="error" role="alert">{parseError}</p>}
           {message && <p role="status">{message}</p>}
-          <button className="button" type="submit" disabled={!canImport || pending}>{pending ? "Import en cours…" : "Importer le relevé"}</button>
+          <button className="button" type="submit" disabled={!canSubmitImport || pending}>{pending ? "Import en cours…" : "Importer le relevé"}</button>
         </form>
       </div> : <p className="muted">Votre rôle permet de consulter les relevés, mais pas de les importer ou rapprocher.</p>}
       <div className="section">
