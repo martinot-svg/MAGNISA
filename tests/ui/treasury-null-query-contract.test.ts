@@ -115,3 +115,33 @@ describe("Trésorerie: navigation complète et prévisions sécurisées", () => 
     expect(forecastMigration).not.toMatch(/insert into public\.|update public\.|delete from public\./i);
   });
 });
+
+
+describe("Trésorerie: intégrité des devises", () => {
+  const accountFields = readFileSync(resolve(process.cwd(),"src/components/financial-account-creation-fields.tsx"),"utf8");
+  const transferForm = readFileSync(resolve(process.cwd(),"src/components/internal-transfer-form.tsx"),"utf8");
+  const page = readFileSync(resolve(process.cwd(),"src/app/(app)/tresorerie/page.tsx"),"utf8");
+  const currencyMigration = readFileSync(resolve(process.cwd(),"supabase/migrations/20261206140000_treasury_currency_integrity.sql"),"utf8");
+
+  it("impose MGA aux portefeuilles Mobile Money dans l'interface, le serveur et la base", () => {
+    expect(accountFields).toContain('type==="mobile_money"');
+    expect(accountFields).toContain('name="currency" value="MGA"');
+    expect(page).toContain('type==="mobile_money" && currency!=="MGA"');
+    expect(currencyMigration).toContain("financial_accounts_mobile_money_mga_only");
+  });
+
+  it("bloque les transferts entre comptes de devises différentes", () => {
+    expect(transferForm).toContain("compatibleDestinations");
+    expect(transferForm).toContain("sameCurrency");
+    expect(transferForm).toContain("Les transferts entre devises différentes sont bloqués");
+    expect(currencyMigration).toContain("v_source_currency <> v_destination_currency");
+  });
+
+  it("affiche les mouvements, soldes et rapprochements dans la devise de chaque compte", () => {
+    expect(page).toContain("const accountCurrency");
+    expect(page).toContain("const transactionCurrency");
+    expect(page).toContain("totalsByCurrency");
+    expect(page).toContain("money(t.amount,transactionCurrency(t))");
+    expect(page).toContain("money(a.balance,accountCurrency(a))");
+  });
+});
