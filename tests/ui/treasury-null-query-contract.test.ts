@@ -16,3 +16,36 @@ describe("Trésorerie: robustesse des données optionnelles", () => {
     expect(source).toContain("role=\"alert\"");
   });
 });
+
+
+describe("Trésorerie: référentiel des banques et microfinances", () => {
+  const accountFields = readFileSync(resolve(process.cwd(),"src/components/financial-account-creation-fields.tsx"),"utf8");
+  const accountDialog = readFileSync(resolve(process.cwd(),"src/components/treasury-account-dialog.tsx"),"utf8");
+  const source = readFileSync(resolve(process.cwd(),"src/app/(app)/tresorerie/page.tsx"),"utf8");
+
+  it("affiche les banques et microfinances depuis le catalogue, sans liste bancaire dupliquée", () => {
+    expect(accountFields).toContain("institutions.map(item");
+    expect(accountFields).toContain('item.category==="microfinance"');
+    expect(accountFields).toContain("institutionLocations.map(item");
+    expect(accountFields).toContain('institutionId==="manual"');
+    expect(accountFields).not.toContain('["BNI Madagascar","BOA Madagascar"');
+    expect(accountDialog).toContain("institutions={institutions}");
+    expect(accountDialog).toContain("locations={locations}");
+  });
+
+  it("charge uniquement les établissements malgaches actifs accessibles à l'organisation", () => {
+    expect(source).toContain('from("financial_institutions")');
+    expect(source).toContain('.eq("country_code","MG").eq("is_active",true)');
+    expect(source).toContain("organization_id.is.null,organization_id.eq.");
+    expect(source).toContain('from("financial_institution_locations")');
+    expect(source).toContain('.eq("is_active",true).or(');
+  });
+
+  it("revalide côté serveur l'établissement et rattache chaque agence à celui-ci", () => {
+    expect(source).toContain('.eq("id",institutionId).eq("country_code","MG").eq("is_active",true)');
+    expect(source).toContain('["bank","microfinance"].includes(institution.category)');
+    expect(source).toContain('.eq("institution_id",institution.id)');
+    expect(source).toContain('.eq("id",locationId).eq("institution_id",institution.id).eq("is_active",true)');
+    expect(source).toContain("Agence ou point de service invalide pour cet établissement.");
+  });
+});
