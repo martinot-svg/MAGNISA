@@ -100,7 +100,7 @@ BEGIN
     RAISE EXCEPTION 'Statement import RPC must exist as SECURITY DEFINER';
   END IF;
 
-  IF position('public.assert_org_permission(p_org, ''treasury.reconcile'')' in v_rpc_source)=0
+  IF position('public.assert_org_permission(p_org,''treasury.reconcile'')' in v_rpc_source)=0
      OR position('v_account_currency<>p_currency' in v_rpc_source)=0
      OR position('p_opening_balance + v_net_amount' in v_rpc_source)=0
      OR position('storage.objects' in v_rpc_source)=0
@@ -131,7 +131,7 @@ BEGIN
     RAISE EXCEPTION 'Validated match, ignore and finalization RPCs are required';
   END IF;
 
-  IF position('public.assert_org_permission(p_org, ''treasury.reconcile'')' in v_match_source)=0
+  IF position('public.assert_org_permission(p_org,''treasury.reconcile'')' in v_match_source)=0
      OR position('financial_account_id=v_statement.financial_account_id' in v_match_source)=0
      OR position('v_transaction.amount<>v_line.amount' in v_match_source)=0 THEN
     RAISE EXCEPTION 'Statement matching RPC must enforce permission, tenant/account scope and exact amount';
