@@ -145,6 +145,17 @@ async function importBankStatement(fd: FormData) {
   }
   const fileSha256 = createHash("sha256").update(bytes).digest("hex");
   const filePath = `${ctx.organizationId}/${accountId}/${fileSha256}.csv`;
+  const { data: existingStatement, error: existingStatementError } = await ctx.supabase
+    .from("financial_bank_statements")
+    .select("id,statement_reference")
+    .eq("organization_id", ctx.organizationId)
+    .eq("financial_account_id", accountId)
+    .eq("file_sha256", fileSha256)
+    .maybeSingle();
+  if (existingStatementError) throw new Error("Impossible de vérifier si ce relevé a déjà été importé.");
+  if (existingStatement) {
+    throw new Error(`Ce fichier est déjà enregistré sous le relevé ${existingStatement.statement_reference}. Aucun doublon ni remplacement silencieux n'a été effectué.`);
+  }
   const { data: existingFile, error: listError } = await ctx.supabase.storage
     .from("financial-bank-statements").list(`${ctx.organizationId}/${accountId}`, { search: `${fileSha256}.csv`, limit: 5 });
   if (listError) throw new Error("Impossible de vérifier le stockage privé du relevé.");
