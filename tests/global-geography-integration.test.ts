@@ -38,6 +38,8 @@ describe("Worldwide geographic address integration", () => {
     expect(settings).toContain('<GeographicAddressFields addressName="address"');
     expect(settings).toContain('countryLocked');
     expect(fields).toContain('countryLocked = false');
+    expect(fields).toContain('if (countryLocked) return;');
+    expect(fields).toContain('{ iso2: "MG", name: "Madagascar" }');
     expect(fields).toContain('value="Madagascar" readOnly');
     expect(fields).toContain('matchedCountry.iso2 !== "MG"');
     expect(fields).toContain('name={addressName} value={combinedAddress}');
