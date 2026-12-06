@@ -109,14 +109,20 @@ async function importBankStatement(fd: FormData) {
   const accountCurrency = String(account.details?.currency || "MGA").toUpperCase();
   if (currency !== accountCurrency) throw new Error("La devise du relevé ne correspond pas à celle du compte.");
 
-  const source = await file.text();
+  const bytes = Buffer.from(await file.arrayBuffer());
+  let source: string;
+  try {
+    source = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    throw new Error("Le fichier CSV doit être encodé en UTF-8 valide.");
+  }
+  if (source.includes("\u0000")) throw new Error("Le fichier contient des caractères binaires incompatibles avec un CSV.");
   const { lines } = parseBankStatementCsv(source, { start: periodStart, end: periodEnd });
   validateBankStatementBalances(lines, openingBalance, closingBalance);
   const linesPayloadBytes = Buffer.byteLength(JSON.stringify(lines), "utf8");
   if (linesPayloadBytes > 4 * 1024 * 1024) {
     throw new Error("Les données extraites dépassent la limite sécurisée de traitement. Réduis les colonnes ou importe le relevé par période.");
   }
-  const bytes = Buffer.from(await file.arrayBuffer());
   const fileSha256 = createHash("sha256").update(bytes).digest("hex");
   const filePath = `${ctx.organizationId}/${accountId}/${fileSha256}.csv`;
   const { data: existingFile, error: listError } = await ctx.supabase.storage
