@@ -67,10 +67,8 @@ export function TreasuryBankStatementImport({
       if (csvText.includes("\u0000")) throw new Error("Le fichier contient des caractères binaires incompatibles avec un CSV.");
       const parsed = parseBankStatementCsv(csvText);
       const lines = parsed.lines;
-      const credits = lines.reduce((sum, line) => sum + Math.max(line.amount, 0), 0);
-      const debits = lines.reduce((sum, line) => sum + Math.max(-line.amount, 0), 0);
+      setPreviewLines(lines);
       setPreviewCount(lines.length);
-      setPreviewTotals({ credits, debits, net: credits - debits });
     } catch (error) {
       setParseError(error instanceof Error ? error.message : "Impossible de lire ce fichier CSV.");
     }
