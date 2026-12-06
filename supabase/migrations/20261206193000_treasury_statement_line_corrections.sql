@@ -39,6 +39,9 @@ CREATE TRIGGER financial_bank_statement_review_metadata_capture
 BEFORE INSERT ON public.financial_bank_statement_lines
 FOR EACH ROW
 EXECUTE FUNCTION public.capture_financial_bank_statement_review_metadata();
+REVOKE ALL ON FUNCTION public.capture_financial_bank_statement_review_metadata() FROM PUBLIC, anon, authenticated;
+ALTER FUNCTION public.capture_financial_bank_statement_review_metadata() OWNER TO postgres;
+
 
 -- Preserve review history from rows imported before this trigger existed.
 UPDATE public.financial_bank_statement_lines
@@ -198,6 +201,7 @@ $function$;
 
 REVOKE ALL ON FUNCTION public.correct_financial_bank_statement_line(uuid,uuid,jsonb,jsonb,text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.correct_financial_bank_statement_line(uuid,uuid,jsonb,jsonb,text) TO authenticated;
+ALTER FUNCTION public.correct_financial_bank_statement_line(uuid,uuid,jsonb,jsonb,text) OWNER TO postgres;
  THEN
     RAISE EXCEPTION 'Format de date de transaction invalide (AAAA-MM-JJ attendu).';
   END IF;
