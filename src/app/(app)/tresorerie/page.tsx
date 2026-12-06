@@ -222,7 +222,8 @@ export default async function Treasury(){const ctx=await requireOrganization();a
   if(reconciliationsError) console.error("[tresorerie] Reconciliation query failed", reconciliationsError.code, reconciliationsError.message);
   if(institutionsError) console.error("[tresorerie] Institution catalog query failed", institutionsError.code, institutionsError.message);
   if(locationsError) console.error("[tresorerie] Institution location catalog query failed", locationsError.code, locationsError.message);
-  if(forecastError) console.error("[tresorerie] Forecast query failed", forecastError.code, forecastError.message);\n  if(bankStatementsError) console.error("[tresorerie] Bank statements query failed", bankStatementsError.code, bankStatementsError.message);
+  if(forecastError) console.error("[tresorerie] Forecast query failed", forecastError.code, forecastError.message);
+  if(bankStatementsError) console.error("[tresorerie] Bank statements query failed", bankStatementsError.code, bankStatementsError.message);
   if(internalTransfersError) console.error("[tresorerie] Transfer query failed", internalTransfersError.code, internalTransfersError.message);
 
   const organizationCurrency = org?.currency || "MGA";
