@@ -12,3 +12,6 @@
 20261201010000
 # NEXUS permission-governance migration is intentionally not auto-applied to production.
 20261201090000
+# Original Madagascar-only onboarding timestamp is older than the remote ledger head;
+# its idempotent forward-only equivalent is allowlisted at 20261206120000.
+20261206110000
