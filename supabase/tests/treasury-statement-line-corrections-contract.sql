@@ -28,7 +28,9 @@ BEGIN
 
   IF v_capture_oid IS NULL
      OR position('NEW.correction_metadata' in v_capture_source)=0
-     OR position('NEW.raw_data := NEW.raw_data -' in v_capture_source)=0 THEN
+     OR position('NEW.raw_data := NEW.raw_data -' in v_capture_source)=0
+     OR position('reviewed_by' in v_capture_source)=0
+     OR position('auth.uid()' in v_capture_source)=0 THEN
     RAISE EXCEPTION 'Import must move review provenance to correction_metadata and preserve raw_data';
   END IF;
 
