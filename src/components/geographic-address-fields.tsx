@@ -40,7 +40,7 @@ export function GeographicAddressFields({
   const residenceCountry = useResidenceCountry();
   const [localCountry, setLocalCountry] = useState(countryLocked ? "MG" : defaultCountry);
   const country = countryLocked ? "MG" : residenceCountry?.country ?? localCountry;
-  const setCountry = countryLocked ? (() => undefined) : residenceCountry?.setCountry ?? setLocalCountry;
+  const setCountry = residenceCountry?.setCountry ?? setLocalCountry;
   const [region, setRegion] = useState(defaultRegion);
   const regionRef = useRef(defaultRegion);
   regionRef.current = region;
