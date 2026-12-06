@@ -27,7 +27,7 @@ DECLARE
   v_key text;
   v_date date;
   v_value_date date;
-  v_amount numeric(20,2);
+  v_amount numeric;
   v_running numeric(20,2);
 BEGIN
   IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Authentification requise.'; END IF;
@@ -89,7 +89,7 @@ BEGIN
 
   IF v_date < v_statement.period_start OR v_date > v_statement.period_end
      OR v_amount IS NULL OR v_amount = 0
-     OR (p_corrected ? 'description' AND length(p_corrected->>'description') > 1000)
+     OR (p_corrected ? 'description' AND (p_corrected->>'description' IS NULL OR length(p_corrected->>'description') > 1000))
      OR (p_corrected ? 'reference' AND length(coalesce(p_corrected->>'reference','')) > 250)
      OR (p_corrected ? 'external_id' AND length(coalesce(p_corrected->>'external_id','')) > 250)
      OR (p_corrected ? 'amount' AND round(v_amount,2) <> v_amount)
