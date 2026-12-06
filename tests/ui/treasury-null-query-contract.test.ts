@@ -75,3 +75,43 @@ describe("Trésorerie: alimentation automatique depuis les modules", () => {
     expect(commissions).toContain("p_request_key:");
   });
 });
+
+
+describe("Trésorerie: navigation complète et prévisions sécurisées", () => {
+  const navigation = readFileSync(resolve(process.cwd(),"src/components/treasury-navigation.tsx"),"utf8");
+  const page = readFileSync(resolve(process.cwd(),"src/app/(app)/tresorerie/page.tsx"),"utf8");
+  const forecastMigration = readFileSync(resolve(process.cwd(),"supabase/migrations/20261206130000_treasury_forecast_read_model.sql"),"utf8");
+
+  it("expose les neuf espaces avec la famille d'icônes MAGNISA", () => {
+    for (const id of ["dashboard","accounts","receipts","disbursements","transfers","reconciliation","forecasts","cashJournal","reports"]) {
+      expect(navigation).toContain(`id: "${id}"`);
+    }
+    expect(navigation).toContain("var(--mg-logo-cyan)");
+    expect(navigation).toContain("var(--mg-logo-blue)");
+    expect(navigation).toContain("var(--mg-logo-violet)");
+  });
+
+  it("sépare encaissements, décaissements, journal et rapports sans compter les transferts comme flux externes", () => {
+    expect(page).toContain('select("id,magnisa_reference,financial_account_id,transaction_date,amount,kind,source_type,description,reference")');
+    expect(page).toContain('t.source_type === "transfer"');
+    expect(page).toContain("receiptTransactions");
+    expect(page).toContain("disbursementTransactions");
+    expect(page).toContain("cashJournal=");
+    expect(page).toContain('href="/rapports"');
+    expect(page).toContain('href="/etats-financiers"');
+    expect(page).toContain("ne constitue pas un rapprochement avec un relevé bancaire externe");
+  });
+
+  it("protège les prévisions par permissions et les garde strictement en lecture seule", () => {
+    expect(page).toContain('rpc("get_treasury_forecast"');
+    expect(forecastMigration).toContain("SECURITY DEFINER");
+    expect(forecastMigration).toContain("public.assert_org_access(p_org)");
+    expect(forecastMigration).toContain("public.has_org_permission(p_org, 'treasury.view')");
+    expect(forecastMigration).toContain("public.has_org_permission(p_org, 'billing.view')");
+    expect(forecastMigration).toContain("public.has_org_permission(p_org, 'suppliers.view')");
+    expect(forecastMigration).toContain("public.has_org_permission(p_org, 'finance.view')");
+    expect(forecastMigration).toContain("public.has_org_permission(p_org, 'payroll.view')");
+    expect(forecastMigration).toContain("GRANT EXECUTE ON FUNCTION public.get_treasury_forecast(uuid, integer) TO authenticated");
+    expect(forecastMigration).not.toMatch(/insert into public\\.|update public\\.|delete from public\\./i);
+  });
+});
