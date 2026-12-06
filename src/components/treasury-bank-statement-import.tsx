@@ -31,7 +31,6 @@ export function TreasuryBankStatementImport({
   finalizeStatement: (formData: FormData) => Promise<void>;
 }) {
   const [file, setFile] = useState<File | null>(null);
-  const [linesJson, setLinesJson] = useState("");
   const [previewCount, setPreviewCount] = useState(0);
   const [parseError, setParseError] = useState("");
   const [message, setMessage] = useState("");
@@ -40,12 +39,12 @@ export function TreasuryBankStatementImport({
   const [accountId, setAccountId] = useState(accounts[0]?.id ?? "");
   const selectedAccount = accounts.find((account) => account.id === accountId);
   const currency = String(selectedAccount?.details?.currency ?? "MGA").toUpperCase();
-  const canSubmitImport = Boolean(file && linesJson && accountId && !parseError && previewCount > 0);
+  const canSubmitImport = Boolean(file && accountId && !parseError && previewCount > 0);
 
   const statementRows = useMemo(() => statements.slice(0, 20), [statements]);
 
   async function selectFile(next: File | null) {
-    setFile(next); setLinesJson(""); setPreviewCount(0); setParseError(""); setMessage("");
+    setFile(next); setPreviewCount(0); setParseError(""); setMessage("");
     if (!next) return;
     if (!next.name.toLowerCase().endsWith(".csv") || next.size > 10 * 1024 * 1024) {
       setParseError("Choisis un fichier CSV de 10 Mo maximum."); return;
@@ -53,7 +52,7 @@ export function TreasuryBankStatementImport({
     try {
       const parsed = parseBankStatementCsv(await next.text());
       const lines = parsed.lines;
-      setLinesJson(JSON.stringify(lines)); setPreviewCount(lines.length);
+      setPreviewCount(lines.length);
     } catch (error) {
       setParseError(error instanceof Error ? error.message : "Impossible de lire ce fichier CSV.");
     }
@@ -61,14 +60,13 @@ export function TreasuryBankStatementImport({
 
   function submit(formData: FormData) {
     if (!canSubmitImport) return;
-    formData.set("lines_json", linesJson);
     if (file) formData.set("statement_file", file);
     setMessage(""); setParseError("");
     startTransition(async () => {
       try {
         await importStatement(formData);
         setMessage("Relevé importé. Les mouvements sont enregistrés pour rapprochement, sans créer de mouvements de trésorerie.");
-        setFile(null); setLinesJson(""); setPreviewCount(0);
+        setFile(null); setPreviewCount(0);
       } catch (error) {
         setParseError(error instanceof Error ? error.message : "L'import a échoué.");
       }
