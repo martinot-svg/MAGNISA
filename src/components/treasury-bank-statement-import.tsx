@@ -124,9 +124,9 @@ export function TreasuryBankStatementImport({
             </div>
             <div className="card" style={{ overflowX: "auto" }}>
               <table style={{ width: "100%", minWidth: "980px" }}>
-                <thead><tr><th>Ligne</th><th>Date opération</th><th>Date valeur</th><th>Libellé</th><th>Référence</th><th>Montant ({currency})</th><th>Solde courant</th><th>Identifiant bancaire</th></tr></thead>
+                <thead><tr><th>Ligne / source</th><th>Date opération</th><th>Date valeur</th><th>Libellé</th><th>Référence</th><th>Montant ({currency})</th><th>Solde courant</th><th>Identifiant bancaire</th></tr></thead>
                 <tbody>{visiblePreviewLines.map((line) => <tr key={line.line_number}>
-                  <td>#{line.line_number}</td>
+                  <td><strong>#{line.line_number}</strong><details><summary>Voir la ligne source</summary><pre style={{ whiteSpace: "pre-wrap", maxWidth: "260px" }}>{JSON.stringify(line.raw_data, null, 2)}</pre></details></td>
                   <td><input aria-label={`Date opération ligne ${line.line_number}`} type="date" value={line.transaction_date} onChange={(event) => updatePreviewLine(line.line_number, "transaction_date", event.target.value)} /></td>
                   <td><input aria-label={`Date valeur ligne ${line.line_number}`} type="date" value={line.value_date ?? ""} onChange={(event) => updatePreviewLine(line.line_number, "value_date", event.target.value)} /></td>
                   <td><input aria-label={`Libellé ligne ${line.line_number}`} value={line.description} maxLength={2000} onChange={(event) => updatePreviewLine(line.line_number, "description", event.target.value)} /></td>
