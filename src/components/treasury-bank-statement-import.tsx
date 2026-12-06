@@ -32,6 +32,8 @@ export function TreasuryBankStatementImport({
 }) {
   const [file, setFile] = useState<File | null>(null);
   const [previewCount, setPreviewCount] = useState(0);
+  const [previewTotals, setPreviewTotals] = useState<{ credits: number; debits: number; net: number } | null>(null);
+  const [fileInputKey, setFileInputKey] = useState(0);
   const [parseError, setParseError] = useState("");
   const [message, setMessage] = useState("");
   const [selectedStatementId, setSelectedStatementId] = useState("");
@@ -44,7 +46,7 @@ export function TreasuryBankStatementImport({
   const statementRows = useMemo(() => statements.slice(0, 20), [statements]);
 
   async function selectFile(next: File | null) {
-    setFile(next); setPreviewCount(0); setParseError(""); setMessage("");
+    setFile(next); setPreviewCount(0); setPreviewTotals(null); setParseError(""); setMessage("");
     if (!next) return;
     if (!next.name.toLowerCase().endsWith(".csv") || next.size > 10 * 1024 * 1024) {
       setParseError("Choisis un fichier CSV de 10 Mo maximum."); return;
@@ -52,7 +54,10 @@ export function TreasuryBankStatementImport({
     try {
       const parsed = parseBankStatementCsv(await next.text());
       const lines = parsed.lines;
+      const credits = lines.reduce((sum, line) => sum + Math.max(line.amount, 0), 0);
+      const debits = lines.reduce((sum, line) => sum + Math.max(-line.amount, 0), 0);
       setPreviewCount(lines.length);
+      setPreviewTotals({ credits, debits, net: credits - debits });
     } catch (error) {
       setParseError(error instanceof Error ? error.message : "Impossible de lire ce fichier CSV.");
     }
@@ -66,7 +71,7 @@ export function TreasuryBankStatementImport({
       try {
         await importStatement(formData);
         setMessage("Relevé importé. Les mouvements sont enregistrés pour rapprochement, sans créer de mouvements de trésorerie.");
-        setFile(null); setPreviewCount(0);
+        setFile(null); setPreviewCount(0); setPreviewTotals(null); setFileInputKey((value) => value + 1);
       } catch (error) {
         setParseError(error instanceof Error ? error.message : "L'import a échoué.");
       }
@@ -92,9 +97,13 @@ export function TreasuryBankStatementImport({
             <label>Solde d'ouverture<input name="opening_balance" type="number" step="0.01" required /></label>
             <label>Solde de clôture<input name="closing_balance" type="number" step="0.01" required /></label>
           </div>
-          <label>Fichier CSV<input type="file" accept=".csv,text/csv" onChange={(event) => void selectFile(event.target.files?.[0] ?? null)} required /></label>
+          <label>Fichier CSV<input key={fileInputKey} type="file" accept=".csv,text/csv" onChange={(event) => void selectFile(event.target.files?.[0] ?? null)} required /></label>
           <p className="muted">Colonnes requises : date et amount/montant, ou colonnes debit et credit. Colonnes facultatives : description, reference, external_id, value_date, running_balance. Dates acceptées : AAAA-MM-JJ ou JJ/MM/AAAA.</p>
-          {previewCount > 0 && <p role="status">{previewCount.toLocaleString("fr-FR")} ligne(s) lue(s) et prêtes à être contrôlées par le serveur.</p>}
+          {previewCount > 0 && previewTotals && <div className="muted" role="status">
+            <p>{previewCount.toLocaleString("fr-FR")} opération(s) lue(s) et prêtes à être contrôlées par le serveur.</p>
+            <p>Crédits : {previewTotals.credits.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {currency} · Débits : {previewTotals.debits.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {currency}</p>
+            <p>Variation nette du relevé : {previewTotals.net.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {currency}</p>
+          </div>}
           {parseError && <p className="error" role="alert">{parseError}</p>}
           {message && <p role="status">{message}</p>}
           <button className="button" type="submit" disabled={!canSubmitImport || pending}>{pending ? "Import en cours…" : "Importer le relevé"}</button>
