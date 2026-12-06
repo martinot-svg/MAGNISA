@@ -78,8 +78,8 @@ BEGIN
   IF v_confirm_oid IS NULL
      OR position('v_t.source_currency' in v_confirm_source)=0
      OR position('v_t.destination_currency' in v_confirm_source)=0
-     OR position('v_source_currency <> v_t.source_currency' in v_confirm_source)=0
-     OR position('v_destination_currency <> v_t.destination_currency' in v_confirm_source)=0 THEN
+     OR position('v_source_currency<>v_t.source_currency' in v_confirm_source)=0
+     OR position('v_destination_currency<>v_t.destination_currency' in v_confirm_source)=0 THEN
     RAISE EXCEPTION 'Transfer confirmation must reject currency changes after the source debit';
   END IF;
 
