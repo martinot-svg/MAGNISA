@@ -13,7 +13,7 @@ import { TreasuryNavigation } from "@/components/treasury-navigation";
 import { TreasuryDashboardChart } from "@/components/treasury-dashboard-chart";
 import { InternalTransferForm } from "@/components/internal-transfer-form";
 import { TreasuryBankStatementImport } from "@/components/treasury-bank-statement-import";
-import { parseBankStatementCsv, validateBankStatementBalances } from "@/lib/treasury/bank-statement-csv";
+import { parseBankStatementCsv, parseBankStatementDate, validateBankStatementBalances } from "@/lib/treasury/bank-statement-csv";
 
 async function createAccount(fd: FormData) {
   "use server";
