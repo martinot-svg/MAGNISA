@@ -14,6 +14,8 @@ export type ParsedBankStatementCsv = { headers: string[]; lines: ParsedBankState
 const aliases: Record<string, string[]> = {
   date: ["date", "transaction_date", "date_operation"],
   amount: ["amount", "montant", "debit_credit", "montant_operation"],
+  debit: ["debit", "debit_amount", "debit_montant", "montant_debit"],
+  credit: ["credit", "credit_amount", "credit_montant", "montant_credit"],
   description: ["description", "libelle", "label", "motif"],
   reference: ["reference", "ref", "reference_operation"],
   external_id: ["external_id", "bank_id", "id_operation", "identifiant"],
@@ -115,11 +117,25 @@ export function parseBankStatementCsv(source: string, period?: { start: string; 
   }
   const indexes: Record<string, number> = {};
   for (const [field, candidates] of Object.entries(aliases)) indexes[field] = headers.findIndex((header) => candidates.includes(header));
-  if (indexes.date < 0 || indexes.amount < 0) throw new Error("Colonnes obligatoires introuvables : date et amount/montant.");
+  if (indexes.date < 0 || (indexes.amount < 0 && indexes.debit < 0 && indexes.credit < 0)) throw new Error("Colonnes obligatoires introuvables : date et amount/montant, ou debit/credit.");
+  for (const [field, candidates] of Object.entries(aliases)) {
+    const matched = headers.filter((header) => candidates.includes(header));
+    if (matched.length > 1) throw new Error("Plusieurs colonnes correspondent au champ " + field + " ; le relevé est ambigu.");
+  }
   const lines = rows.slice(1).map((row, index) => {
     const get = (field: string) => indexes[field] >= 0 ? (row[indexes[field]] ?? "") : "";
     const transactionDate = parseBankStatementDate(get("date"));
-    const amount = parseBankStatementAmount(get("amount"));
+    let amount: number;
+    if (indexes.amount >= 0) {
+      amount = parseBankStatementAmount(get("amount"));
+    } else {
+      const debit = get("debit") ? parseBankStatementAmount(get("debit")) : 0;
+      const credit = get("credit") ? parseBankStatementAmount(get("credit")) : 0;
+      if (debit < 0 || credit < 0 || (debit !== 0 && credit !== 0)) {
+        throw new Error("Débit et crédit doivent être positifs et renseignés dans une seule colonne par ligne (ligne " + (index + 2) + ").");
+      }
+      amount = credit - debit;
+    }
     if (period && (transactionDate < period.start || transactionDate > period.end)) {
       throw new Error("La date de l'opération à la ligne " + (index + 2) + " est hors de la période du relevé.");
     }
