@@ -205,7 +205,7 @@ BEGIN
     RAISE EXCEPTION 'Organization onboarding country metadata must be constrained to Madagascar';
   END IF;
 
-  IF position('upper(btrim(coalesce(p_currency' in lower(pg_get_functiondef('public.create_organization(text,text)'::regprocedure))) = 0
+  IF position('upper(trim(coalesce(p_currency' in lower(pg_get_functiondef('public.create_organization(text,text)'::regprocedure))) = 0
     OR position('doit être mga' in lower(pg_get_functiondef('public.create_organization(text,text)'::regprocedure))) = 0
     OR position('has_magnisa_signup_age_check' in lower(pg_get_functiondef('public.create_organization(text,text)'::regprocedure))) = 0
     OR position('v_country <> ''mg''' in lower(pg_get_functiondef('public.magnisa_create_onboarded_company(jsonb)'::regprocedure))) = 0
