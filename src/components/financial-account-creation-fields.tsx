@@ -9,7 +9,7 @@ const types: {value: Type; label:string; description:string}[] = [
  {value:"cheque_clearing",label:"Chèques à encaisser",description:"Chèques reçus en attente"}
 ];
 const services: Record<string,string>={"MVola":"Yas","Orange Money":"Orange","Airtel Money":"Airtel"};
-type Institution = {id:string;display_name:string;category:"bank"|"microfinance";verification_status:string};
+type Institution = {id:string;display_name:string;category:string;verification_status:string};
 type InstitutionLocation = {id:string;institution_id:string;branch_name:string;city:string;region:string|null;address:string|null;verification_status:string};
 export function FinancialAccountCreationFields({institutions=[],locations=[]}:{institutions?:Institution[];locations?:InstitutionLocation[]}) {
  const [page,setPage]=useState(1);
