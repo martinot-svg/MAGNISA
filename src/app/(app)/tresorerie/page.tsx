@@ -35,11 +35,34 @@ async function createAccount(fd: FormData) {
     name=service;
     Object.assign(details,{service,operator,phone,account_type:accountType});
   }else if(type==="bank"){
-    const bank=field("bank")==="Autre"?field("other_bank"):field("bank");
+    const institutionId=field("institution_id");
+    const manual=institutionId==="manual";
+    let institutionName=manual?field("other_bank"):"";
+    let institutionCategory="other";
+    let institutionLocation: {id:string;branch_name:string;city:string;region:string|null;address:string|null}|null=null;
+    if(institutionId&&!manual){
+      const {data:institution,error:institutionError}=await ctx.supabase.from("financial_institutions")
+        .select("id,display_name,category").eq("id",institutionId).eq("country_code","MG").eq("is_active",true)
+        .or(`organization_id.is.null,organization_id.eq.${ctx.organizationId}`).maybeSingle();
+      if(institutionError||!institution)throw new Error("Établissement financier invalide ou indisponible.");
+      if(!["bank","microfinance"].includes(institution.category))throw new Error("Catégorie d'établissement non autorisée pour ce compte.");
+      institutionName=institution.display_name;
+      institutionCategory=institution.category;
+      const locationId=field("location_id");
+      if(locationId){
+        const {data:location,error:locationError}=await ctx.supabase.from("financial_institution_locations")
+          .select("id,branch_name,city,region,address").eq("id",locationId).eq("institution_id",institution.id).eq("is_active",true)
+          .or(`organization_id.is.null,organization_id.eq.${ctx.organizationId}`).maybeSingle();
+        if(locationError||!location)throw new Error("Agence ou point de service invalide pour cet établissement.");
+        institutionLocation=location;
+      }
+    }
+    const bank=institutionName.trim();
     const bankType=field("bank_type"),holder=field("holder"),accountNumber=field("account_number");
     if(!bank||!holder||!accountNumber||!["current","savings","term","other"].includes(bankType)) throw new Error("Informations bancaires incomplètes.");
+    if(!manual&&!institutionId)throw new Error("Sélectionne une banque ou une institution de microfinance.");
     name=bank;
-    Object.assign(details,{bank,bank_type:bankType,holder,account_number:accountNumber,branch:field("branch"),address:field("bank_address"),rib:field("rib"),description:field("description")});
+    Object.assign(details,{bank,institution_id:manual?"":institutionId,institution_category:institutionCategory,institution_name:bank,location_id:institutionLocation?.id??"",location_label:institutionLocation?[institutionLocation.branch_name,institutionLocation.city,institutionLocation.region,institutionLocation.address].filter(Boolean).join(" · "):"",bank_type:bankType,holder,account_number:accountNumber,branch:institutionLocation?.branch_name||field("branch"),address:field("bank_address"),rib:field("rib"),description:field("description")});
   }else if(type==="cash"){
     if(!name||!field("responsible")||!["main","secondary","petty","sales","other"].includes(field("cash_type"))) throw new Error("Informations de caisse incomplètes.");
     Object.assign(details,{cash_type:field("cash_type"),responsible:field("responsible"),location:field("location"),description:field("description")});
@@ -54,7 +77,7 @@ async function createAccount(fd: FormData) {
 }
 
 export default async function Treasury(){const ctx=await requireOrganization();await requirePermission(ctx,"treasury.view");const {supabase,organizationId}=ctx;
-  const [{ data: accountsData, error: accountsError }, { data: org }, {data:transactionsData, error:transactionsError},{data:reconciliationsData, error:reconciliationsError},{data:internalTransfersData, error:internalTransfersError}] = await Promise.all([
+  const [{ data: accountsData, error: accountsError }, { data: org }, {data:transactionsData, error:transactionsError},{data:reconciliationsData, error:reconciliationsError},{data:internalTransfersData, error:internalTransfersError},{data:institutionsData,error:institutionsError},{data:locationsData,error:locationsError}] = await Promise.all([
     supabase
       .from("financial_accounts")
       .select("id,name,type,balance,is_active,mvola_account_category,details,magnisa_reference")
@@ -64,6 +87,8 @@ export default async function Treasury(){const ctx=await requireOrganization();a
     supabase.from("financial_transactions").select("id,magnisa_reference,financial_account_id,transaction_date,amount,kind,description,reference").eq("organization_id",organizationId).order("transaction_date",{ascending:false}).limit(100),
     supabase.from("magnisa_account_reconciliation").select("financial_account_id,name,balance,movements_sum,balance_difference,reconciliation_status").eq("organization_id",organizationId),
     supabase.from("magnisa_internal_transfers").select("id,magnisa_reference,source_account_id,destination_account_id,transfer_date,received_date,source_debit,destination_credit,operator_fee,source_reference,destination_reference,status").eq("organization_id",organizationId).order("transfer_date",{ascending:false}).limit(100),
+    supabase.from("financial_institutions").select("id,display_name,category,verification_status").eq("country_code","MG").eq("is_active",true).or(`organization_id.is.null,organization_id.eq.${organizationId}`).order("display_name"),
+    supabase.from("financial_institution_locations").select("id,institution_id,branch_name,city,region,address,verification_status").eq("is_active",true).or(`organization_id.is.null,organization_id.eq.${organizationId}`).order("city").order("branch_name"),
   ]);
   // PostgREST returns data:null on a query error; a default value in destructuring
   // only handles undefined. Never crash the whole treasury page on an unavailable
@@ -77,6 +102,8 @@ export default async function Treasury(){const ctx=await requireOrganization();a
     throw new Error("Les comptes ou mouvements de trésorerie ne peuvent pas être chargés.");
   }
   if(reconciliationsError) console.error("[tresorerie] Reconciliation query failed", reconciliationsError.code, reconciliationsError.message);
+  if(institutionsError) console.error("[tresorerie] Institution catalog query failed", institutionsError.code, institutionsError.message);
+  if(locationsError) console.error("[tresorerie] Institution location catalog query failed", locationsError.code, locationsError.message);
   if(internalTransfersError) console.error("[tresorerie] Transfer query failed", internalTransfersError.code, internalTransfersError.message);
 
   const organizationCurrency = org?.currency || "MGA";
@@ -92,7 +119,7 @@ export default async function Treasury(){const ctx=await requireOrganization();a
           <h1>Trésorerie</h1>
           <p>Banque, caisse, Mobile Money, chèques et transferts internes.</p>
         </div>
-        <TreasuryAccountDialog createAccount={createAccount} />
+        <TreasuryAccountDialog createAccount={createAccount} institutions={institutionsData??[]} locations={locationsData??[]} />
       </div>
 
       <TreasuryNavigation
