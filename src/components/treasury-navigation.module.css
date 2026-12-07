@@ -1,134 +1,107 @@
-.nav {
+.workspace {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  width: 100%;
+}
+
+.desktopNav {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
-  margin: 22px 0 30px;
+  min-width: 0;
 }
 
-.item {
-  position: relative;
-  appearance: none;
+.navItem {
   display: grid;
   grid-template-columns: 28px minmax(0, 1fr);
-  grid-template-rows: 30px auto;
-  align-content: start;
-  gap: 8px 10px;
+  align-items: center;
+  gap: 10px;
   min-width: 0;
-  min-height: 108px;
-  padding: 15px 14px;
+  min-height: 68px;
+  padding: 12px;
   border: 1px solid var(--mg-border-default);
   border-radius: var(--mg-radius-lg);
   background: var(--mg-bg-surface);
   color: var(--mg-text-primary);
   text-align: left;
   cursor: pointer;
-  box-shadow: var(--mg-shadow-sm);
-  transition:
-    border-color var(--mg-duration-base) var(--mg-ease-standard),
-    background-color var(--mg-duration-base) var(--mg-ease-standard),
-    box-shadow var(--mg-duration-base) var(--mg-ease-standard),
-    transform var(--mg-duration-base) var(--mg-ease-standard);
 }
 
-.item:hover {
-  border-color: var(--mg-logo-azure);
-  background: var(--mg-bg-surface-raised);
-  box-shadow: var(--mg-shadow-md);
-  transform: translateY(-2px);
-}
-
-.item:active {
+.navActive {
   border-color: var(--mg-border-focus);
   background: var(--mg-bg-surface-subtle);
-  box-shadow: inset 0 0 0 1px var(--mg-border-focus);
-  transform: translateY(0);
 }
 
-.item:focus-visible {
-  outline: 2px solid var(--mg-border-focus);
-  outline-offset: 3px;
-}
+.icon { width: 26px; height: 26px; }
 
-.active {
-  border-color: transparent;
-  background: var(--mg-bg-surface);
-  box-shadow: inset 0 0 0 1px var(--mg-border-focus), var(--mg-shadow-md);
-}
-
-.icon {
-  display: block;
-  width: 28px;
-  height: 28px;
-  flex: 0 0 28px;
-  overflow: visible;
-}
-
-.copy {
+.navCopy {
   display: grid;
-  grid-column: 1 / -1;
-  gap: 5px;
+  gap: 3px;
   min-width: 0;
 }
 
-.title {
+.navTitle,
+.navDescription {
   display: block;
-  color: var(--mg-text-primary);
-  font-size: 14px;
-  line-height: 1.35;
-  font-weight: 700;
-  overflow-wrap: break-word;
-  hyphens: auto;
-}
-
-.active .title {
-  color: transparent;
-  background: var(--mg-gradient-brand);
-  background-clip: text;
-  -webkit-background-clip: text;
-}
-
-.description {
-  display: block;
-  color: var(--mg-text-secondary);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 12px;
-  line-height: 1.45;
-  overflow-wrap: anywhere;
+  line-height: 1.35;
 }
 
-@media (min-width: 768px) {
-  .nav { gap: 14px; }
-  .item { min-height: 112px; padding: 17px 16px; }
+.navTitle {
+  color: var(--mg-text-primary);
+  font-weight: 700;
 }
 
-@media (max-width: 860px) {
-  .nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.navDescription {
+  color: var(--mg-text-secondary);
+  font-weight: 400;
+}
+
+.sectionPicker { display: none; }
+
+.panel {
+  min-width: 0;
+  width: 100%;
+}
+
+@media (max-width: 900px) {
+  .desktopNav { display: none; }
+  .sectionPicker {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    min-width: 0;
+  }
+  .sectionPicker label {
+    color: var(--mg-text-secondary);
+    font-size: 12px;
+    font-weight: 650;
+    white-space: nowrap;
+  }
+  .sectionPicker select {
+    width: min(100%, 300px);
+    min-width: 0;
+    min-height: 40px;
+    padding: 8px 34px 8px 12px;
+    border: 1px solid var(--mg-border-default);
+    border-radius: var(--mg-radius-md);
+    background: var(--mg-bg-surface);
+    color: var(--mg-text-primary);
+  }
 }
 
 @media (max-width: 460px) {
-  .nav {
+  .sectionPicker {
+    display: grid;
     grid-template-columns: 1fr;
-    gap: 9px;
+    gap: 5px;
+    justify-content: stretch;
   }
-
-  .item {
-    grid-template-columns: 30px minmax(0, 1fr);
-    grid-template-rows: auto;
-    align-items: center;
-    min-height: 72px;
-    padding: 13px 12px;
-    gap: 10px;
-  }
-
-  .copy {
-    grid-column: auto;
-    gap: 3px;
-  }
-
-  .title { font-size: 13px; line-height: 1.4; }
-  .description { font-size: 11.5px; line-height: 1.5; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .item { transition: none; }
-  .item:hover { transform: none; }
+  .sectionPicker select { width: 100%; }
 }
