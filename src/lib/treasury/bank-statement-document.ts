@@ -15,7 +15,7 @@ function csvCell(value: string): string {
   return /[",\r\n]/.test(value) ? '"' + value.replace(/"/g, '""') + '"' : value;
 }
 
-function parseExtractedRows(text: string): ParsedBankStatementCsv {
+export function parseBankStatementExtractedText(text: string): ParsedBankStatementCsv {
   const rows: string[][] = [["Date", "Amount", "Description"]];
   for (const rawLine of text.split(/\r?\n/)) {
     const line = rawLine.replace(/\s+/g, " ").trim();
@@ -87,8 +87,10 @@ export async function parseBankStatementDocument(file: File): Promise<DocumentPa
 
   if (text.length > MAX_TEXT_LENGTH) throw new Error("Le texte extrait dépasse la limite autorisée.");
   try {
-    const parsed = parseExtractedRows(text);
-    if (parsed.lines.length > 0) return { ...parsed, extraction: "pdf-text", pages, extractedText: text.slice(0, MAX_TEXT_LENGTH) };
+    if (isPdf) {
+      const parsed = parseBankStatementExtractedText(text);
+      if (parsed.lines.length > 0) return { ...parsed, extraction: "pdf-text", pages, extractedText: text.slice(0, MAX_TEXT_LENGTH) };
+    }
   } catch (error) {
     if (!isPdf) throw error;
   }
@@ -135,7 +137,7 @@ export async function parseBankStatementDocument(file: File): Promise<DocumentPa
     }
     const extractedText = recognized.join("\n");
     if (extractedText.length > MAX_TEXT_LENGTH) throw new Error("Le texte OCR dépasse la limite autorisée.");
-    const parsed = parseExtractedRows(extractedText);
+    const parsed = parseBankStatementExtractedText(extractedText);
     return { ...parsed, extraction: "ocr", pages, extractedText };
   } finally {
     await worker.terminate();
