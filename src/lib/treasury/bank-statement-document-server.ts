@@ -4,7 +4,6 @@ import { parseBankStatementExtractedText } from "@/lib/treasury/bank-statement-d
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const MAX_PDF_PAGES = 20;
 const MAX_TEXT_LENGTH = 2_000_000;
-const MAX_IMAGE_PIXELS = 40_000_000;
 
 export type ServerDocumentParseResult = ParsedBankStatementCsv & {
   extraction: "pdf-text" | "ocr";
