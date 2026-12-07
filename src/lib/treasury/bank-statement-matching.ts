@@ -56,12 +56,12 @@ export function rankBankStatementCandidates<T extends MatchCandidateInput>(
         reasons.push("Référence identique");
       } else if (sourceReference && candidateReference &&
         (sourceReference.includes(candidateReference) || candidateReference.includes(sourceReference))) {
-        score += 20;
+        score += 10;
         reasons.push("Référence proche");
       }
       const similarity = tokenOverlap(line.description, candidate.description);
       if (similarity >= 0.5) {
-        score += Math.round(similarity * 20);
+        score += Math.round(similarity * 15);
         reasons.push("Libellé similaire");
       }
       return { ...candidate, score: Math.min(100, score), reasons };
