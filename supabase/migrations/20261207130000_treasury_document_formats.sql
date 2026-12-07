@@ -306,10 +306,21 @@ BEGIN
   )
   ORDER BY line.line_number;
 
-  PERFORM public.audit_event(
-    p_org,'treasury.bank_statement.imported','financial_bank_statement',v_statement_id,NULL,
-    jsonb_build_object('financial_account_id',p_account,'statement_reference',btrim(p_reference),
-      'file_sha256',p_file_sha256,'line_count',v_line_count,'period_start',p_period_start,'period_end',p_period_end)
+  -- Preserve the real human actor although this privileged RPC runs as service_role.
+  INSERT INTO public.audit_logs(
+    organization_id, actor_user_id, action, entity_type, entity_id, old_values, new_values
+  )
+  VALUES (
+    p_org, p_actor_id, 'treasury.bank_statement.imported',
+    'financial_bank_statement', v_statement_id, NULL,
+    jsonb_build_object(
+      'financial_account_id', p_account,
+      'statement_reference', btrim(p_reference),
+      'file_sha256', p_file_sha256,
+      'line_count', v_line_count,
+      'period_start', p_period_start,
+      'period_end', p_period_end
+    )
   );
   RETURN v_statement_id;
 END;
