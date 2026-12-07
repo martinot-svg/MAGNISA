@@ -132,9 +132,9 @@ export async function parseBankStatementDocument(file: File): Promise<DocumentPa
           const context = canvas.getContext("2d");
           if (!context) throw new Error("Impossible de préparer une page PDF pour l'OCR.");
           await page.render({ canvasContext: context, viewport }).promise;
-        const result = await worker.recognize(canvas);
-        recognized.push(result.data.text);
-        if (Number.isFinite(result.data.confidence)) { confidenceTotal += result.data.confidence; confidenceCount++; }
+          const result = await worker.recognize(canvas);
+          recognized.push(result.data.text);
+          if (Number.isFinite(result.data.confidence)) { confidenceTotal += result.data.confidence; confidenceCount++; }
           canvas.width = 0;
           canvas.height = 0;
         }
