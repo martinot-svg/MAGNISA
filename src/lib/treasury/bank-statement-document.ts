@@ -55,15 +55,15 @@ export async function parseBankStatementDocument(file: File): Promise<DocumentPa
   if (isPdf) {
     const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
     pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/legacy/build/pdf.worker.mjs", import.meta.url).toString();
-    const document = await pdfjs.getDocument({ data: bytes, isEvalSupported: false }).promise;
-    pages = document.numPages;
+    const pdfDocument = await pdfjs.getDocument({ data: bytes, isEvalSupported: false }).promise;
+    pages = pdfDocument.numPages;
     if (pages < 1 || pages > MAX_PAGES) {
-      await document.destroy();
+      await pdfDocument.destroy();
       throw new Error("Le PDF doit contenir entre 1 et 20 pages.");
     }
     const textPages: string[] = [];
     for (let pageNumber = 1; pageNumber <= pages; pageNumber++) {
-      const page = await document.getPage(pageNumber);
+      const page = await pdfDocument.getPage(pageNumber);
       const content = await page.getTextContent();
       const items = content.items.filter((item): item is typeof item & { str: string; transform: number[] } =>
         "str" in item && "transform" in item && typeof item.str === "string" && Array.isArray(item.transform)
@@ -79,7 +79,7 @@ export async function parseBankStatementDocument(file: File): Promise<DocumentPa
         .map(([, parts]) => parts.sort((a, b) => a.x - b.x).map((part) => part.text).join(" "))
         .join("\n"));
     }
-    await document.destroy();
+    await pdfDocument.destroy();
     text = textPages.join("\n");
   } else {
     text = "";
@@ -100,7 +100,7 @@ export async function parseBankStatementDocument(file: File): Promise<DocumentPa
       const bitmap = await createImageBitmap(file);
       try {
         if (bitmap.width * bitmap.height > 40_000_000) throw new Error("Image trop grande pour le traitement OCR sécurisé.");
-        const canvas = document.createElement("canvas");
+        const canvas = globalThis.document.createElement("canvas");
         canvas.width = bitmap.width;
         canvas.height = bitmap.height;
         const context = canvas.getContext("2d");
@@ -113,13 +113,13 @@ export async function parseBankStatementDocument(file: File): Promise<DocumentPa
     } else {
       const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
       pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/legacy/build/pdf.worker.mjs", import.meta.url).toString();
-      const document = await pdfjs.getDocument({ data: bytes, isEvalSupported: false }).promise;
+      const pdfDocument = await pdfjs.getDocument({ data: bytes, isEvalSupported: false }).promise;
       try {
-        for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber++) {
-          const page = await document.getPage(pageNumber);
+        for (let pageNumber = 1; pageNumber <= pdfDocument.numPages; pageNumber++) {
+          const page = await pdfDocument.getPage(pageNumber);
           const viewport = page.getViewport({ scale: 1.6 });
           if (viewport.width * viewport.height > 40_000_000) throw new Error("Une page PDF est trop grande pour le traitement OCR sécurisé.");
-          const canvas = document.createElement("canvas");
+          const canvas = globalThis.document.createElement("canvas");
           canvas.width = Math.ceil(viewport.width);
           canvas.height = Math.ceil(viewport.height);
           const context = canvas.getContext("2d");
@@ -130,7 +130,7 @@ export async function parseBankStatementDocument(file: File): Promise<DocumentPa
           canvas.height = 0;
         }
       } finally {
-        await document.destroy();
+        await pdfDocument.destroy();
       }
     }
     const extractedText = recognized.join("\n");
