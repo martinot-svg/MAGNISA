@@ -56,10 +56,11 @@ export async function parseBankStatementDocument(file: File): Promise<DocumentPa
   if (isPdf) {
     const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
     pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/legacy/build/pdf.worker.mjs", import.meta.url).toString();
-    const pdfDocument = await pdfjs.getDocument({ data: bytes, isEvalSupported: false, enableScripting: false } as Parameters<typeof pdfjs.getDocument>[0]).promise;
+    const loadingTask = pdfjs.getDocument({ data: bytes, isEvalSupported: false, enableScripting: false } as Parameters<typeof pdfjs.getDocument>[0]);
+    const pdfDocument = await loadingTask.promise;
     pages = pdfDocument.numPages;
     if (pages < 1 || pages > MAX_PAGES) {
-      await pdfDocument.destroy();
+      await loadingTask.destroy();
       throw new Error("Le PDF doit contenir entre 1 et 20 pages.");
     }
     const textPages: string[] = [];
@@ -120,7 +121,8 @@ export async function parseBankStatementDocument(file: File): Promise<DocumentPa
     } else {
       const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
       pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/legacy/build/pdf.worker.mjs", import.meta.url).toString();
-      const pdfDocument = await pdfjs.getDocument({ data: bytes, isEvalSupported: false, enableScripting: false } as Parameters<typeof pdfjs.getDocument>[0]).promise;
+      const loadingTask = pdfjs.getDocument({ data: bytes, isEvalSupported: false, enableScripting: false } as Parameters<typeof pdfjs.getDocument>[0]);
+      const pdfDocument = await loadingTask.promise;
       try {
         for (let pageNumber = 1; pageNumber <= pdfDocument.numPages; pageNumber++) {
           const page = await pdfDocument.getPage(pageNumber);
