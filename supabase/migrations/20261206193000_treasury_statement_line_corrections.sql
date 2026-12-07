@@ -73,6 +73,11 @@ DECLARE
   v_value_date date;
   v_amount numeric;
   v_running numeric;
+  v_net_amount numeric;
+  v_any_running_balance boolean;
+  v_all_running_balances boolean;
+  v_ascending_balances_valid boolean;
+  v_descending_balances_valid boolean;
 BEGIN
   IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Authentification requise.'; END IF;
   PERFORM public.assert_org_access(p_org);
@@ -184,6 +189,60 @@ BEGIN
         )
       ))
   WHERE id=v_line.id AND organization_id=p_org;
+
+  -- Revalidate the complete statement after every post-import correction.
+  -- The row update and audit event remain atomic: any failed check rolls back.
+  SELECT
+    coalesce(sum(amount), 0),
+    coalesce(bool_or(running_balance IS NOT NULL), false),
+    coalesce(bool_and(running_balance IS NOT NULL), false)
+  INTO v_net_amount, v_any_running_balance, v_all_running_balances
+  FROM public.financial_bank_statement_lines
+  WHERE statement_id=v_statement.id AND organization_id=p_org;
+
+  IF abs((v_statement.opening_balance + v_net_amount) - v_statement.closing_balance) > 0.01 THEN
+    RAISE EXCEPTION 'La correction rend le solde de clôture du relevé incohérent.';
+  END IF;
+
+  IF v_any_running_balance AND NOT v_all_running_balances THEN
+    RAISE EXCEPTION 'Les soldes courants doivent être renseignés pour toutes les lignes ou aucune.';
+  END IF;
+
+  IF v_all_running_balances THEN
+    SELECT coalesce(bool_and(
+      abs((v_statement.opening_balance + line.cumulative_amount) - line.running_balance) <= 0.01
+    ), false)
+    INTO v_ascending_balances_valid
+    FROM (
+      SELECT
+        parsed.running_balance,
+        sum(parsed.amount) OVER (
+          ORDER BY parsed.line_number
+          ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+        ) AS cumulative_amount
+      FROM public.financial_bank_statement_lines AS parsed
+      WHERE parsed.statement_id=v_statement.id AND parsed.organization_id=p_org
+    ) AS line;
+
+    SELECT coalesce(bool_and(
+      abs((v_statement.closing_balance - line.prior_amount) - line.running_balance) <= 0.01
+    ), false)
+    INTO v_descending_balances_valid
+    FROM (
+      SELECT
+        parsed.running_balance,
+        coalesce(sum(parsed.amount) OVER (
+          ORDER BY parsed.line_number
+          ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING
+        ), 0) AS prior_amount
+      FROM public.financial_bank_statement_lines AS parsed
+      WHERE parsed.statement_id=v_statement.id AND parsed.organization_id=p_org
+    ) AS line;
+
+    IF NOT v_ascending_balances_valid AND NOT v_descending_balances_valid THEN
+      RAISE EXCEPTION 'Les soldes courants ne correspondent ni à un relevé croissant ni à un relevé décroissant.';
+    END IF;
+  END IF;
 
   SELECT jsonb_build_object(
     'transaction_date',transaction_date,'value_date',value_date,'description',description,
