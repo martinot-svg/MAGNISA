@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { parseBankStatementCsv, type ParsedBankStatementLine } from "@/lib/treasury/bank-statement-csv";
 import { parseBankStatementXlsx } from "@/lib/treasury/bank-statement-xlsx";
+import { parseBankStatementDocument } from "@/lib/treasury/bank-statement-document";
 
 type Account = { id: string; name: string; type: string; details?: Record<string, unknown> | null };
 type Statement = {
@@ -31,6 +32,7 @@ export function TreasuryBankStatementImport({
   finalizeStatement: (formData: FormData) => Promise<void>;
 }) {
   const [file, setFile] = useState<File | null>(null);
+  const [documentExtraction, setDocumentExtraction] = useState<"pdf-text" | "ocr" | null>(null);
   const [previewCount, setPreviewCount] = useState(0);
   const [sourcePreviewLines, setSourcePreviewLines] = useState<ParsedBankStatementLine[]>([]);
   const [previewLines, setPreviewLines] = useState<ParsedBankStatementLine[]>([]);
@@ -92,15 +94,22 @@ export function TreasuryBankStatementImport({
   async function selectFile(next: File | null) {
     setFile(next); setPreviewCount(0); setSourcePreviewLines([]); setPreviewLines([]); setPreviewPage(0); setParseError(""); setMessage("");
     if (!next) return;
-    const isCsv = next.name.toLowerCase().endsWith(".csv");
-    const isXlsx = next.name.toLowerCase().endsWith(".xlsx");
-    if ((!isCsv && !isXlsx) || next.size < 1 || next.size > 10 * 1024 * 1024) {
-      setParseError("Choisis un fichier CSV ou XLSX valide de 10 Mo maximum."); return;
+    const extension = next.name.toLowerCase();
+    const isCsv = extension.endsWith(".csv");
+    const isXlsx = extension.endsWith(".xlsx");
+    const isDocument = /\\.(pdf|png|jpe?g)$/.test(extension);
+    setDocumentExtraction(null);
+    if ((!isCsv && !isXlsx && !isDocument) || next.size < 1 || next.size > 10 * 1024 * 1024) {
+      setParseError("Choisis un CSV, XLSX, PDF, PNG ou JPEG de 10 Mo maximum."); return;
     }
     try {
       const bytes = new Uint8Array(await next.arrayBuffer());
       let lines: ParsedBankStatementLine[];
-      if (isXlsx) {
+      if (isDocument) {
+        const result = await parseBankStatementDocument(next);
+        lines = result.lines;
+        setDocumentExtraction(result.extraction);
+      } else if (isXlsx) {
         lines = parseBankStatementXlsx(bytes).lines;
       } else {
         const csvText = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
@@ -118,6 +127,10 @@ export function TreasuryBankStatementImport({
   function submit(formData: FormData) {
     if (!canSubmitImport) return;
     if (file) formData.set("statement_file", file);
+    if (documentExtraction) {
+      formData.set("document_lines", JSON.stringify(sourcePreviewLines));
+      formData.set("document_extraction", documentExtraction);
+    }
     const sourceByLine = new Map(sourcePreviewLines.map((line) => [line.line_number, line]));
     const editableFields = ["transaction_date", "value_date", "description", "reference", "amount", "running_balance", "external_id"] as const;
     const corrections = previewLines.flatMap((line) => {
@@ -135,7 +148,7 @@ export function TreasuryBankStatementImport({
       try {
         await importStatement(formData);
         setMessage("Relevé importé. Les mouvements sont enregistrés pour rapprochement, sans créer de mouvements de trésorerie.");
-        setFile(null); setPreviewCount(0); setSourcePreviewLines([]); setPreviewLines([]); setPreviewPage(0); setFileInputKey((value) => value + 1);
+        setFile(null); setDocumentExtraction(null); setPreviewCount(0); setSourcePreviewLines([]); setPreviewLines([]); setPreviewPage(0); setFileInputKey((value) => value + 1);
       } catch (error) {
         setParseError(error instanceof Error ? error.message : "L'import a échoué.");
       }
@@ -178,8 +191,9 @@ export function TreasuryBankStatementImport({
             <label>Solde d'ouverture<input name="opening_balance" type="number" step="0.01" required /></label>
             <label>Solde de clôture<input name="closing_balance" type="number" step="0.01" required /></label>
           </div>
-          <label>Fichier de relevé (CSV ou XLSX)<input key={fileInputKey} type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={(event) => void selectFile(event.target.files?.[0] ?? null)} required /></label>
-          <p className="muted">CSV : colonnes date et amount/montant, ou debit et credit. XLSX : première feuille avec ces mêmes colonnes. Colonnes facultatives : description, reference, external_id, value_date, running_balance.</p>
+          <label>Fichier de relevé (CSV, XLSX, PDF ou image)<input key={fileInputKey} type="file" accept=".csv,.xlsx,.pdf,.png,.jpg,.jpeg,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/pdf,image/png,image/jpeg" onChange={(event) => void selectFile(event.target.files?.[0] ?? null)} required /></label>
+          <p className="muted">CSV/XLSX : colonnes bancaires habituelles. PDF texte : extraction des opérations. PDF numérisé, PNG et JPEG : OCR local en français et anglais. Les résultats restent à vérifier et corriger avant enregistrement.</p>
+          {documentExtraction && <p className="muted" role="status">{documentExtraction === "ocr" ? "OCR local terminé : vérifie attentivement les montants et les dates reconnus." : "Texte du PDF extrait : vérifie les opérations avant validation."}</p>}
           {previewLines.length > 0 && <div className="section" aria-label="Vérification et correction des lignes du relevé">
             <div className="card">
               <h3>Vérifier et corriger avant l'enregistrement</h3>
