@@ -28,6 +28,7 @@ ALTER TABLE public.financial_bank_statements
 -- Accept bank statement CSV exports in chronological or reverse-chronological order.
 -- Keep the server-side RPC authoritative and consistent with the shared CSV parser.
 CREATE OR REPLACE FUNCTION public.create_financial_bank_statement(
+  p_actor_id uuid,
   p_org uuid,
   p_account uuid,
   p_reference text,
@@ -55,13 +56,39 @@ DECLARE
   v_ascending_balances_valid boolean;
   v_descending_balances_valid boolean;
   v_account_currency text;
+  v_actor_role text;
+  v_permission_override boolean;
 BEGIN
-  IF auth.uid() IS NULL THEN
-    RAISE EXCEPTION 'Authentification requise.';
+  -- Only the trusted server-side action may invoke this privileged import RPC.
+  IF auth.role() IS DISTINCT FROM 'service_role' OR p_actor_id IS NULL THEN
+    RAISE EXCEPTION 'Import documentaire réservé au serveur.';
   END IF;
 
-  PERFORM public.assert_org_access(p_org);
-  PERFORM public.assert_org_permission(p_org, 'treasury.reconcile');
+  SELECT role INTO v_actor_role
+  FROM public.organization_members
+  WHERE organization_id = p_org
+    AND user_id = p_actor_id
+    AND status = 'active'
+  LIMIT 1;
+  IF v_actor_role IS NULL THEN
+    RAISE EXCEPTION 'Accès refusé à cette organisation.';
+  END IF;
+
+  IF v_actor_role <> 'owner' THEN
+    SELECT allowed INTO v_permission_override
+    FROM public.role_permissions
+    WHERE organization_id = p_org
+      AND role = v_actor_role
+      AND permission_key = 'treasury.reconcile'
+    LIMIT 1;
+    IF FOUND THEN
+      IF NOT coalesce(v_permission_override, false) THEN
+        RAISE EXCEPTION 'Action non autorisée pour ce rôle.';
+      END IF;
+    ELSIF v_actor_role NOT IN ('admin', 'director', 'finance_manager', 'accountant') THEN
+      RAISE EXCEPTION 'Action non autorisée pour ce rôle.';
+    END IF;
+  END IF;
 
   IF p_period_start IS NULL OR p_period_end IS NULL OR p_period_start > p_period_end THEN
     RAISE EXCEPTION 'Période de relevé invalide.';
@@ -289,6 +316,9 @@ END;
 $function$;
 
 
-ALTER FUNCTION public.create_financial_bank_statement(uuid,uuid,text,date,date,text,numeric,numeric,text,text,jsonb) OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.create_financial_bank_statement(uuid,uuid,text,date,date,text,numeric,numeric,text,text,jsonb) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.create_financial_bank_statement(uuid,uuid,text,date,date,text,numeric,numeric,text,text,jsonb) TO authenticated;
+ALTER FUNCTION public.create_financial_bank_statement(uuid,uuid,uuid,text,date,date,text,numeric,numeric,text,text,jsonb) OWNER TO postgres;
+REVOKE ALL ON FUNCTION public.create_financial_bank_statement(uuid,uuid,uuid,text,date,date,text,numeric,numeric,text,text,jsonb) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.create_financial_bank_statement(uuid,uuid,uuid,text,date,date,text,numeric,numeric,text,text,jsonb) TO service_role;
+
+-- Remove the former authenticated-callable overload so it cannot bypass server extraction.
+DROP FUNCTION IF EXISTS public.create_financial_bank_statement(uuid,uuid,text,date,date,text,numeric,numeric,text,text,jsonb);
