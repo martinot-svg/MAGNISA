@@ -134,6 +134,12 @@ async function importBankStatement(fd: FormData) {
   } else if (isDocument) {
     const rawLines = fd.get("document_lines");
     const extraction = fd.get("document_extraction");
+    if (fd.get("document_review_confirmed") !== "true") {
+      throw new Error("La revue humaine du document est obligatoire avant l'import.");
+    }
+    const { data: authData, error: authError } = await ctx.supabase.auth.getUser();
+    if (authError || !authData.user) throw new Error("Utilisateur authentifié introuvable pour tracer la revue du relevé.");
+    const documentReviewedAt = new Date().toISOString();
     if (typeof rawLines !== "string" || rawLines.length > 4 * 1024 * 1024 ||
         (extraction !== "pdf-text" && extraction !== "ocr")) {
       throw new Error("Les données extraites du document sont absentes ou invalides. Relance l'extraction locale.");
@@ -160,7 +166,7 @@ async function importBankStatement(fd: FormData) {
         description, reference: typeof line.reference === "string" ? line.reference.slice(0, 120) : null,
         amount, running_balance: runningBalance,
         external_id: typeof line.external_id === "string" ? line.external_id.slice(0, 120) : null,
-        raw_data: { extraction_method: extraction, source_format: isPdf ? "pdf" : "image" },
+        raw_data: { extraction_method: extraction, source_format: isPdf ? "pdf" : "image", human_review_confirmed: true, human_reviewed_by: authData.user.id, human_reviewed_at: documentReviewedAt },
       };
     });
   } else {
