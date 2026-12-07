@@ -81,7 +81,7 @@ export async function parseBankStatementDocument(file: File): Promise<DocumentPa
         .map(([, parts]) => parts.sort((a, b) => a.x - b.x).map((part) => part.text).join(" "))
         .join("\n"));
     }
-    await pdfDocument.destroy();
+    await loadingTask.destroy();
     text = textPages.join("\n");
   } else {
     text = "";
@@ -141,7 +141,7 @@ export async function parseBankStatementDocument(file: File): Promise<DocumentPa
           canvas.height = 0;
         }
       } finally {
-        await pdfDocument.destroy();
+        await loadingTask.destroy();
       }
     }
     const extractedText = recognized.join("\n");
