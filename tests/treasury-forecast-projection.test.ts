@@ -47,6 +47,13 @@ describe("treasury forecast projection", () => {
     expect(result.unscheduledAmount).toBe(7000);
   });
 
+  it("rejects impossible reference dates", () => {
+    expect(() => buildTreasuryForecastProjection({
+      asOfDate: "2026-02-30", openingBalance: 0, currency: "MGA",
+      receivables: [], supplierPayables: [], loanInstallments: [],
+    })).toThrow(/Date de référence/);
+  });
+
   it("ignores invalid negative or non-finite amounts", () => {
     const result = buildTreasuryForecastProjection({
       asOfDate: "2026-12-01",
