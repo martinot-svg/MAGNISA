@@ -23,7 +23,7 @@ ALTER TABLE public.financial_bank_statements
     file_path ~ (
       '^' || organization_id::text || '/' ||
       financial_account_id::text || '/' ||
-      file_sha256 || '\\.(csv|xlsx|pdf|png|jpg)$'
+      file_sha256 || '[.](csv|xlsx|pdf|png|jpg)$'
     )
   );
 
@@ -71,7 +71,7 @@ BEGIN
   END IF;
   IF p_file_sha256 IS NULL OR p_file_sha256 !~ '^[a-f0-9]{64}$'
      OR p_file_path !~ ('^' || p_org::text || '/' || p_account::text || '/' ||
-       p_file_sha256 || '\\.(csv|xlsx|pdf|png|jpg)$') THEN
+       p_file_sha256 || '[.](csv|xlsx|pdf|png|jpg)$') THEN
     RAISE EXCEPTION 'Chemin, extension ou empreinte du relevé invalide.';
   END IF;
   IF jsonb_typeof(p_lines) IS DISTINCT FROM 'array'
