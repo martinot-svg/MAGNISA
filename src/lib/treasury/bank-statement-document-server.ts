@@ -1,4 +1,4 @@
-import { parseBankStatementCsv, type ParsedBankStatementCsv } from "@/lib/treasury/bank-statement-csv";
+import type { ParsedBankStatementCsv } from "@/lib/treasury/bank-statement-csv";
 import { parseBankStatementExtractedText } from "@/lib/treasury/bank-statement-document";
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
