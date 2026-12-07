@@ -25,7 +25,7 @@ const items: NavigationItem[] = [
   { id: "accounts", title: "Comptes", description: "Banque" },
   { id: "receipts", title: "Encaissements", description: "Entrées" },
   { id: "disbursements", title: "Décaissements", description: "Sorties" },
-  { id: "transfers", title: "Transferts", description: "Entre comptes" },
+  { id: "transfers", title: "Transferts", description: "Interne" },
   { id: "reconciliation", title: "Rapprochement", description: "Relevés" },
   { id: "forecasts", title: "Prévisions", description: "Échéances" },
   { id: "cashJournal", title: "Journal", description: "Chronologie" },
