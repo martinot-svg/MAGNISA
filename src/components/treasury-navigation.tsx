@@ -154,14 +154,6 @@ export function TreasuryNavigation({
           </button>
         ))}
       </nav>
-      <div className={styles.sectionPicker}>
-        <label htmlFor="treasury-section-select">Section</label>
-        <select id="treasury-section-select" value={active}
-          onChange={(event) => setActive(event.target.value as Section)}
-          aria-label="Choisir une section de trésorerie">
-          {items.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
-        </select>
-      </div>
       <div className={styles.panel} aria-live="polite">{panels[active]}</div>
     </div>
   );
