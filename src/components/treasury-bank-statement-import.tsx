@@ -34,6 +34,8 @@ export function TreasuryBankStatementImport({
 }) {
   const [file, setFile] = useState<File | null>(null);
   const [documentExtraction, setDocumentExtraction] = useState<"pdf-text" | "ocr" | null>(null);
+  const [ocrConfidence, setOcrConfidence] = useState<number | null>(null);
+  const [documentReviewed, setDocumentReviewed] = useState(false);
   const [previewCount, setPreviewCount] = useState(0);
   const [sourcePreviewLines, setSourcePreviewLines] = useState<ParsedBankStatementLine[]>([]);
   const [previewLines, setPreviewLines] = useState<ParsedBankStatementLine[]>([]);
@@ -93,7 +95,7 @@ export function TreasuryBankStatementImport({
   }, [selectedStatementId, loadStatementDetails]);
 
   async function selectFile(next: File | null) {
-    setFile(next); setPreviewCount(0); setSourcePreviewLines([]); setPreviewLines([]); setPreviewPage(0); setParseError(""); setMessage("");
+    setFile(next); setPreviewCount(0); setSourcePreviewLines([]); setPreviewLines([]); setPreviewPage(0); setParseError(""); setMessage(""); setOcrConfidence(null); setDocumentReviewed(false);
     if (!next) return;
     const extension = next.name.toLowerCase();
     const isCsv = extension.endsWith(".csv");
@@ -110,6 +112,7 @@ export function TreasuryBankStatementImport({
         const result = await parseBankStatementDocument(next);
         lines = result.lines;
         setDocumentExtraction(result.extraction);
+        setOcrConfidence(result.confidence);
       } else if (isXlsx) {
         lines = parseBankStatementXlsx(bytes).lines;
       } else {
@@ -127,10 +130,12 @@ export function TreasuryBankStatementImport({
 
   function submit(formData: FormData) {
     if (!canSubmitImport) return;
+    if (documentExtraction && !documentReviewed) { setParseError("Confirme la vérification humaine de toutes les lignes extraites avant l’enregistrement."); return; }
     if (file) formData.set("statement_file", file);
     if (documentExtraction) {
       formData.set("document_lines", JSON.stringify(sourcePreviewLines));
       formData.set("document_extraction", documentExtraction);
+      formData.set("document_review_confirmed", "true");
     }
     const sourceByLine = new Map(sourcePreviewLines.map((line) => [line.line_number, line]));
     const editableFields = ["transaction_date", "value_date", "description", "reference", "amount", "running_balance", "external_id"] as const;
@@ -149,7 +154,7 @@ export function TreasuryBankStatementImport({
       try {
         await importStatement(formData);
         setMessage("Relevé importé. Les mouvements sont enregistrés pour rapprochement, sans créer de mouvements de trésorerie.");
-        setFile(null); setDocumentExtraction(null); setPreviewCount(0); setSourcePreviewLines([]); setPreviewLines([]); setPreviewPage(0); setFileInputKey((value) => value + 1);
+        setFile(null); setDocumentExtraction(null); setOcrConfidence(null); setDocumentReviewed(false); setPreviewCount(0); setSourcePreviewLines([]); setPreviewLines([]); setPreviewPage(0); setFileInputKey((value) => value + 1);
       } catch (error) {
         setParseError(error instanceof Error ? error.message : "L'import a échoué.");
       }
@@ -194,7 +199,7 @@ export function TreasuryBankStatementImport({
           </div>
           <label>Fichier de relevé (CSV, XLSX, PDF ou image)<input key={fileInputKey} type="file" accept=".csv,.xlsx,.pdf,.png,.jpg,.jpeg,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/pdf,image/png,image/jpeg" capture="environment" onChange={(event) => void selectFile(event.target.files?.[0] ?? null)} required /></label>
           <p className="muted">CSV/XLSX : colonnes bancaires habituelles. PDF texte : extraction des opérations. PDF numérisé, PNG et JPEG : OCR local en français et anglais. Les résultats restent à vérifier et corriger avant enregistrement.</p>
-          {documentExtraction && <p className="muted" role="status">{documentExtraction === "ocr" ? "OCR local terminé : vérifie attentivement les montants et les dates reconnus." : "Texte du PDF extrait : vérifie les opérations avant validation."}</p>}
+          {documentExtraction && <><p className="muted" role="status">{documentExtraction === "ocr" ? "OCR local terminé." : "Texte du PDF extrait."} {ocrConfidence !== null && <>Confiance moyenne OCR : {Math.round(ocrConfidence)} %.</>} Vérifie attentivement les montants et les dates sur le document original.</p><label><input type="checkbox" checked={documentReviewed} onChange={(event) => setDocumentReviewed(event.target.checked)} /> Je confirme avoir vérifié les dates, libellés, montants et soldes extraits.</label></>}
           {previewLines.length > 0 && <div className="section" aria-label="Vérification et correction des lignes du relevé">
             <div className="card">
               <h3>Vérifier et corriger avant l'enregistrement</h3>
@@ -228,7 +233,7 @@ export function TreasuryBankStatementImport({
           </div>}
           {parseError && <p className="error" role="alert">{parseError}</p>}
           {message && <p role="status">{message}</p>}
-          <button className="button" type="submit" disabled={!canSubmitImport || pending}>{pending ? "Import en cours…" : "Importer le relevé"}</button>
+          <button className="button" type="submit" disabled={!canSubmitImport || pending || Boolean(documentExtraction && !documentReviewed)}>{pending ? "Import en cours…" : "Importer le relevé"}</button>
         </form>
       </div> : <p className="muted">Votre rôle permet de consulter les relevés, mais pas de les importer ou rapprocher.</p>}
       <div className="section">
