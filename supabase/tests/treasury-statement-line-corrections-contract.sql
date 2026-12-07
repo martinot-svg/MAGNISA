@@ -63,9 +63,13 @@ BEGIN
      OR position('FOR UPDATE' in v_correct_source)=0
      OR position('p_expected IS DISTINCT FROM v_before' in v_correct_source)=0
      OR position('round(v_amount,2) <> v_amount' in v_correct_source)=0
+     OR position('v_statement.opening_balance + v_net_amount' in v_correct_source)=0
+     OR position('v_ascending_balances_valid' in v_correct_source)=0
+     OR position('v_descending_balances_valid' in v_correct_source)=0
+     OR position('v_all_running_balances' in v_correct_source)=0
      OR position('correction_metadata=correction_metadata || jsonb_build_array' in v_correct_source)=0
      OR position('treasury.bank_statement.line_corrected' in v_correct_source)=0 THEN
-    RAISE EXCEPTION 'Correction RPC is missing tenant, permission, concurrency, precision or audit safeguards';
+    RAISE EXCEPTION 'Correction RPC is missing tenant, permission, concurrency, balance-integrity, precision or audit safeguards';
   END IF;
 
   IF position('::numeric(20,2)' in v_correct_source)>0 THEN
