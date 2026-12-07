@@ -23,6 +23,8 @@ describe("Treasury statement document intake", () => {
     expect(packageJson).toContain('"pdfjs-dist": "^6.2.108"');
     expect(documentParser).toContain("enableScripting: false");
     expect(documentParser).toContain("createOcrWorker");
+    expect(documentParser).toContain("page.render({ canvas, canvasContext: context, viewport })");
+    expect(documentParser).toContain("await loadingTask.destroy()");
     expect(documentParser).toContain('createWorker("fra+eng")');
     expect(documentParser).toContain("confidence: confidenceCount ? confidenceTotal / confidenceCount : 0");
     expect(component).toContain("Confiance moyenne OCR");
