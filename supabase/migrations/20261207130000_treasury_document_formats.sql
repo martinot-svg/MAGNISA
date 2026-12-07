@@ -82,7 +82,13 @@ BEGIN
   END IF;
 
   IF p_file_sha256 IS NULL OR p_file_sha256 !~ '^[a-f0-9]{64}$'
-     OR p_file_path !~ ('^' || p_org::text || '/' || p_account::text || '/' || p_file_sha256 || '[.](csv|xlsx|pdf|png|jpg)' || '$') THEN
+     OR split_part(p_file_path, '/', 1) <> p_org::text
+     OR split_part(p_file_path, '/', 2) <> p_account::text
+     OR split_part(p_file_path, '/', 3) <> p_file_sha256 || '.' ||
+       CASE WHEN right(p_file_path, 5) = '.xlsx' THEN 'xlsx' ELSE right(p_file_path, 3) END
+     OR split_part(p_file_path, '/', 4) <> ''
+     OR NOT (right(p_file_path, 4) IN ('.csv', '.pdf', '.png', '.jpg') OR right(p_file_path, 5) = '.xlsx') THEN
+    RAISE EXCEPTION 'Chemin ou empreinte du relevé invalide.';
     RAISE EXCEPTION 'Chemin ou empreinte du relevé invalide.';
   END IF;
 
