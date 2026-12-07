@@ -15,6 +15,7 @@ import { InternalTransferForm } from "@/components/internal-transfer-form";
 import { TreasuryBankStatementImport } from "@/components/treasury-bank-statement-import";
 import { applyBankStatementLineCorrections, parseBankStatementCsv, parseBankStatementDate, validateBankStatementBalances } from "@/lib/treasury/bank-statement-csv";
 import { parseBankStatementXlsx } from "@/lib/treasury/bank-statement-xlsx";
+import { buildTreasuryForecastProjection } from "@/lib/treasury/forecast-projection";
 
 async function createAccount(fd: FormData) {
   "use server";
@@ -377,6 +378,19 @@ export default async function Treasury(){const ctx=await requireOrganization();a
   const forecastInflows = forecastReceivables.reduce((sum:number,item:any)=>sum+Number(item.amount||0),0);
   const forecastOutflows = [...forecastSupplierPayables,...forecastLoanInstallments].reduce((sum:number,item:any)=>sum+Number(item.amount||0),0);
   const forecastPayrollTotal = forecastPayroll.reduce((sum:number,item:any)=>sum+Number(item.amount||0),0);
+  const forecastOpeningBalance = accounts.filter((account:any)=>account.is_active && accountCurrency(account)===forecastCurrency).reduce((sum:number,account:any)=>sum+Number(account.balance||0),0);
+  const forecastProjection = forecast?.as_of_date ? buildTreasuryForecastProjection({
+    asOfDate: forecast.as_of_date,
+    openingBalance: forecastOpeningBalance,
+    currency: forecastCurrency,
+    receivables: forecastReceivables,
+    supplierPayables: forecastSupplierPayables,
+    loanInstallments: forecastLoanInstallments,
+    unscheduled: [...forecastPayroll, ...forecastReceivables.filter((item:any)=>!item.due_date), ...forecastSupplierPayables.filter((item:any)=>!item.due_date)],
+  }) : null;
+  const accountBalancesByCurrency = accounts.filter((account:any)=>account.is_active).reduce((totals:Record<string,number>,account:any)=>{
+    const currency=accountCurrency(account); totals[currency]=(totals[currency]||0)+Number(account.balance||0); return totals;
+  },{});
   const renderTransactionTable = (items:any[],emptyTitle:string,emptyDescription:string) => !items.length
     ? <EmptyState title={emptyTitle} description={emptyDescription}/>
     : <div className="card" style={{overflowX:"auto"}}><table style={{width:"100%"}}><thead><tr><th>Date</th><th>Réf. MAGNISA</th><th>Compte</th><th>Opération</th><th>Référence source</th><th>Montant</th></tr></thead><tbody>
@@ -486,6 +500,15 @@ export default async function Treasury(){const ctx=await requireOrganization();a
                 <div className="card"><div className="muted">Sorties fournisseurs et emprunts</div><div className="metric">{money(forecastOutflows,forecastCurrency)}</div></div>
               </div>
               {Object.values(forecastSources).some((allowed:any)=>allowed===false)&&<p className="muted">Certaines sources sont masquées selon les autorisations de votre rôle dans l'organisation.</p>}
+              {forecastProjection && <section className="section" aria-label="Projection indicative du solde de trésorerie">
+                <h3>Projection indicative du solde — {forecastProjection.currency}</h3>
+                <p className="muted">Solde initial : {money(forecastProjection.openingBalance,forecastProjection.currency)} · Solde projeté à la dernière échéance datée : {money(forecastProjection.closingBalance,forecastProjection.currency)}. Cette projection additionne les soldes des comptes actifs dans la devise de référence et les échéances autorisées ; elle n'est ni une garantie de paiement ni une conversion de devises.</p>
+                {forecastProjection.overdueCount>0&&<p className="muted" role="status">{forecastProjection.overdueCount} échéance(s) en retard sont reportées à la date de référence pour rendre le risque visible.</p>}
+                {forecastProjection.days.length>0?<div className="card" style={{overflowX:"auto"}}><table style={{width:"100%"}}><thead><tr><th>Date projetée</th><th>Entrées</th><th>Sorties</th><th>Solde prévisionnel</th><th>Échéances en retard</th></tr></thead><tbody>
+                  {forecastProjection.days.map((day:any)=><tr key={day.date}><td>{day.date}</td><td>{money(day.inflows,forecastCurrency)}</td><td>{money(day.outflows,forecastCurrency)}</td><td><strong>{money(day.closingBalance,forecastCurrency)}</strong></td><td>{day.overdueItems||"—"}</td></tr>)}
+                </tbody></table></div>:<EmptyState title="Aucune échéance datée" description="Les soldes actuels restent visibles ; les montants sans date ne sont pas projetés arbitrairement."/>}
+                {forecastProjection.unscheduledCount>0&&<p className="muted">{forecastProjection.unscheduledCount} montant(s), soit {money(forecastProjection.unscheduledAmount,forecastCurrency)}, restent hors de la courbe faute de date fiable. Les paies non planifiées sont notamment conservées séparément.</p>}
+              </section>}
               <h3>Factures clients ouvertes</h3>
               {forecastSources.customer_invoices
                 ? renderForecastTable(forecastReceivables,"Aucune facture client ouverte dans l'horizon sélectionné.")
@@ -505,10 +528,17 @@ export default async function Treasury(){const ctx=await requireOrganization();a
             </>}
         </section>}
         reports={<section className="section">
-          <h2>Rapports financiers</h2>
-          <p className="muted">Accède aux états et analyses déjà disponibles dans MAGNISA, sans dupliquer leurs calculs.</p>
+          <h2>Rapports de trésorerie</h2>
+          <p className="muted">Situation des soldes par devise et contrôle des rapprochements disponibles. Les flux ci-dessous restent limités aux 100 derniers mouvements chargés ; les états réglementaires complets sont accessibles dans les rapports et états financiers généraux.</p>
+          <h3>Soldes des comptes actifs par devise</h3>
+          <div className="grid2">{Object.entries(accountBalancesByCurrency).sort(([a],[b])=>a.localeCompare(b)).map(([currency,balance])=><div className="card" key={currency}><div className="muted">Solde total {currency}</div><div className="metric">{money(balance,currency)}</div></div>)}</div>
+          <h3>Contrôle des rapprochements de comptes</h3>
+          {reconciliationsError?<p className="error" role="alert">Les données de rapprochement sont indisponibles ; aucun rapport de contrôle ne peut être certifié.</p>:!reconciliations.length?<EmptyState title="Aucun contrôle disponible" description="Aucune donnée de rapprochement de compte n'est retournée."/>:
+            <div className="card" style={{overflowX:"auto"}}><table style={{width:"100%"}}><thead><tr><th>Compte</th><th>Solde</th><th>Mouvements</th><th>Écart</th><th>État</th></tr></thead><tbody>{reconciliations.map((item:any)=><tr key={item.financial_account_id}><td>{item.name}</td><td>{money(item.balance,accountCurrency(accounts.find((account:any)=>account.id===item.financial_account_id)))}</td><td>{money(item.movements_sum,accountCurrency(accounts.find((account:any)=>account.id===item.financial_account_id)))}</td><td>{money(item.balance_difference,accountCurrency(accounts.find((account:any)=>account.id===item.financial_account_id)))}</td><td>{item.reconciliation_status||"À contrôler"}</td></tr>)}</tbody></table></div>}
+          <h3>Activité récente</h3>
+          {renderTransactionTable(transactions.slice(0,100),"Aucun mouvement récent","Les mouvements validés apparaîtront ici.")}
           <div className="grid2">
-            <div className="card"><h3>Rapports de gestion</h3><p className="muted">Synthèses, analyses et indicateurs de pilotage.</p><Link className="button" href="/rapports">Ouvrir les rapports</Link></div>
+            <div className="card"><h3>Rapports de gestion</h3><p className="muted">Synthèses et analyses générales de l'entreprise.</p><Link className="button" href="/rapports">Ouvrir les rapports</Link></div>
             <div className="card"><h3>États financiers</h3><p className="muted">Bilan, compte de résultat et états comptables.</p><Link className="button" href="/etats-financiers">Ouvrir les états financiers</Link></div>
           </div>
         </section>}
