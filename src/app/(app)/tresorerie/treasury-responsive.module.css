@@ -1,4 +1,4 @@
-.tableWrap.tableWrap {
+:global(html body .appShell) .tableWrap.tableWrap {
   width: 100%;
   max-width: 100%;
   min-width: 0;
