@@ -21,6 +21,11 @@ describe("Treasury statement document intake", () => {
     expect(xlsxParser).toContain("MAX_UNCOMPRESSED_BYTES");
     expect(documentParser).toContain("createOcrWorker");
     expect(documentParser).toContain('createWorker("fra+eng")');
+    expect(documentParser).toContain("confidence: confidenceCount ? confidenceTotal / confidenceCount : 0");
+    expect(component).toContain("Confiance moyenne OCR");
+    expect(component).toContain("documentReviewed");
+    expect(page).toContain('fd.get("document_review_confirmed") !== "true"');
+    expect(page).toContain("human_reviewed_by: authData.user.id");
   });
 
   it("offers rear-camera capture on mobile while retaining file selection", () => {
