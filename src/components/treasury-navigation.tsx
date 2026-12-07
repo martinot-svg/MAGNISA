@@ -22,14 +22,14 @@ type NavigationItem = {
 
 const items: NavigationItem[] = [
   { id: "dashboard", title: "Vue générale", description: "Soldes et activité" },
-  { id: "accounts", title: "Comptes financiers", description: "Banque, caisse, Mobile Money" },
-  { id: "receipts", title: "Encaissements", description: "Entrées réellement enregistrées" },
-  { id: "disbursements", title: "Décaissements", description: "Sorties réellement enregistrées" },
+  { id: "accounts", title: "Comptes", description: "Banque, caisse, mobile" },
+  { id: "receipts", title: "Encaissements", description: "Entrées validées" },
+  { id: "disbursements", title: "Décaissements", description: "Sorties validées" },
   { id: "transfers", title: "Transferts", description: "Mouvements entre comptes" },
-  { id: "reconciliation", title: "Rapprochement bancaire", description: "Contrôle des soldes" },
-  { id: "forecasts", title: "Prévisions", description: "Échéances et paiements à planifier" },
-  { id: "cashJournal", title: "Journal de caisse", description: "Historique chronologique" },
-  { id: "reports", title: "Rapports", description: "Synthèses et états financiers" },
+  { id: "reconciliation", title: "Rapprochement", description: "Relevés & soldes" },
+  { id: "forecasts", title: "Prévisions", description: "Échéances à venir" },
+  { id: "cashJournal", title: "Journal", description: "Historique des flux" },
+  { id: "reports", title: "Rapports", description: "Synthèses financières" },
 ];
 
 function TreasuryIcon({ name }: { name: Section }) {
@@ -144,7 +144,7 @@ export function TreasuryNavigation({
         {items.map((item) => (
           <button key={item.id} type="button"
             className={active === item.id ? `${styles.navItem} ${styles.navActive}` : styles.navItem}
-            aria-current={active === item.id ? "page" : undefined}
+            aria-pressed={active === item.id}
             onClick={() => setActive(item.id)}>
             <TreasuryIcon name={item.id} />
             <span className={styles.navCopy}>
@@ -154,14 +154,6 @@ export function TreasuryNavigation({
           </button>
         ))}
       </nav>
-      <div className={styles.sectionPicker}>
-        <label htmlFor="treasury-section-select">Section</label>
-        <select id="treasury-section-select" value={active}
-          onChange={(event) => setActive(event.target.value as Section)}
-          aria-label="Choisir une section de trésorerie">
-          {items.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
-        </select>
-      </div>
       <div className={styles.panel} aria-live="polite">{panels[active]}</div>
     </div>
   );
