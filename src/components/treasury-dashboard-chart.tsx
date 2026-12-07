@@ -21,7 +21,7 @@ function formatMoney(amount: number, currency: string) {
 export function TreasuryDashboardChart({ active, total, inflows, outflows, currency }: Props) {
   const inactive = Math.max(0, total - active);
   const maxFlow = Math.max(1, inflows, outflows);
-  const cards = [
+  const cards: { label: string; value: string; detail: string; kind: string; ratio?: number }[] = [
     { label: "Comptes actifs", value: `${active} / ${total}`, detail: `${inactive} inactif(s)`, kind: "accounts" },
     { label: "Comptes enregistrés", value: String(total), detail: "Tous types de comptes", kind: "total" },
     { label: "Entrées récentes", value: formatMoney(inflows, currency), detail: "100 derniers mouvements chargés", kind: "inflows", ratio: inflows / maxFlow },
