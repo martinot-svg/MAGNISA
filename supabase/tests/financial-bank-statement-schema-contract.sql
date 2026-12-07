@@ -94,13 +94,16 @@ BEGIN
   SELECT p.oid,p.prosrc,p.prosecdef
     INTO v_rpc_oid,v_rpc_source,v_security_definer
   FROM pg_proc p
-  WHERE p.oid=to_regprocedure('public.create_financial_bank_statement(uuid,uuid,text,date,date,text,numeric,numeric,text,text,jsonb)');
+  WHERE p.oid=to_regprocedure('public.create_financial_bank_statement(uuid,uuid,uuid,text,date,date,text,numeric,numeric,text,text,jsonb)');
 
   IF v_rpc_oid IS NULL OR NOT v_security_definer THEN
     RAISE EXCEPTION 'Statement import RPC must exist as SECURITY DEFINER';
   END IF;
 
-  IF position('public.assert_org_permission(p_org, ''treasury.reconcile'')' in v_rpc_source)=0
+  IF position('auth.role() IS DISTINCT FROM ''service_role''' in v_rpc_source)=0
+     OR position('p_actor_id' in v_rpc_source)=0
+     OR position('public.organization_members' in v_rpc_source)=0
+     OR position('treasury.reconcile' in v_rpc_source)=0
      OR position('v_account_currency <> p_currency' in v_rpc_source)=0
      OR position('p_opening_balance + v_net_amount' in v_rpc_source)=0
      OR position('storage.objects' in v_rpc_source)=0
@@ -108,13 +111,17 @@ BEGIN
      OR position('jsonb_typeof(p_lines) IS DISTINCT FROM ''array''' in v_rpc_source)=0
      OR position('round(line.amount,2) <> line.amount' in v_rpc_source)=0
      OR position('upper(btrim(p_currency))' in v_rpc_source)=0
+     OR position('actor_user_id' in v_rpc_source)=0
+     OR position('p_actor_id' in v_rpc_source)=0
      OR position('treasury.bank_statement.imported' in v_rpc_source)=0 THEN
     RAISE EXCEPTION 'Statement import RPC is missing permission, currency, balance or stored-file validation';
   END IF;
 
-  IF NOT has_function_privilege('authenticated',v_rpc_oid,'EXECUTE')
-     OR has_function_privilege('anon',v_rpc_oid,'EXECUTE') THEN
-    RAISE EXCEPTION 'Statement import RPC execute grants are not restricted to authenticated users';
+  IF has_function_privilege('authenticated',v_rpc_oid,'EXECUTE')
+     OR has_function_privilege('anon',v_rpc_oid,'EXECUTE')
+     OR NOT has_function_privilege('service_role',v_rpc_oid,'EXECUTE')
+     OR to_regprocedure('public.create_financial_bank_statement(uuid,uuid,text,date,date,text,numeric,numeric,text,text,jsonb)') IS NOT NULL THEN
+    RAISE EXCEPTION 'Statement import RPC must be callable only by the trusted service role';
   END IF;
 
   SELECT p.oid,p.prosrc INTO v_match_oid,v_match_source

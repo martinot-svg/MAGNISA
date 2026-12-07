@@ -7,7 +7,7 @@ BEGIN
   SELECT p.prosrc INTO v_source
   FROM pg_proc p
   WHERE p.oid = to_regprocedure(
-    'public.create_financial_bank_statement(uuid,uuid,text,date,date,text,numeric,numeric,text,text,jsonb)'
+    'public.create_financial_bank_statement(uuid,uuid,uuid,text,date,date,text,numeric,numeric,text,text,jsonb)'
   );
 
   IF v_source IS NULL THEN

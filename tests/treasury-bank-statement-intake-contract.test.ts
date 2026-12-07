@@ -38,6 +38,13 @@ describe("Treasury statement document intake", () => {
     expect(component).toContain('accept=".csv,.xlsx,.pdf,.png,.jpg,.jpeg');
   });
 
+  it("re-extracts PDF and image evidence on the server instead of trusting browser rows", () => {
+    expect(page).toContain("parseBankStatementDocumentServer(bytes, extension)");
+    expect(page).toContain("document_review_confirmed");
+    expect(page).not.toContain('fd.get("document_lines")');
+    expect(component).not.toContain('formData.set("document_lines"');
+  });
+
   it("never turns an imported statement directly into a cash movement", () => {
     expect(component).toContain("L'import ne crée aucun encaissement ni décaissement");
     expect(page).toContain("create_financial_bank_statement");
