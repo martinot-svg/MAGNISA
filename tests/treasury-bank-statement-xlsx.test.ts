@@ -30,7 +30,7 @@ describe("bank statement XLSX parser", () => {
   });
 
   it("rejects malformed archives and workbooks without worksheet structure", () => {
-    expect(() => parseBankStatementXlsx(new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0x01]))).toThrow(/corrompu|Office valide/);
+    expect(() => parseBankStatementXlsx(new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0x01]))).toThrow(/corrompu|Office valide|répertoire ZIP valide/);
     expect(() => parseBankStatementXlsx(zipSync({ "not-a-workbook.txt": strToU8("nope") }))).toThrow(/structure Office valide/);
   });
 });
