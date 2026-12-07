@@ -15,7 +15,7 @@ describe("Treasury server-side statement import", () => {
     const archive = zipSync({
       "xl/workbook.xml": strToU8('<workbook xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Relevé" sheetId="1" r:id="rId1"/></sheets></workbook>'),
       "xl/_rels/workbook.xml.rels": strToU8('<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml" Type="worksheet"/></Relationships>'),
-      "xl/worksheets/sheet1.xml": strToU8('<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>Date</t></is></c><c r="B1" t="inlineStr"><is><t>Amount</t></is></c><c r="C1" t="inlineStr"><is><t>Description</t></is></c></row><row r="2"><c r="A2"><v>46357</v></c><c r="B2"><v>-45.50</v></c><c r="C2" t="inlineStr"><is><t>Commission</t></is></c></row></sheetData></worksheet>'),
+      "xl/worksheets/sheet1.xml": strToU8('<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>Date</t></is></c><c r="B1" t="inlineStr"><is><t>Amount</t></is></c><c r="C1" t="inlineStr"><is><t>Description</t></is></c></row><row r="2"><c r="A2"><v>46361</v></c><c r="B2"><v>-45.50</v></c><c r="C2" t="inlineStr"><is><t>Commission</t></is></c></row></sheetData></worksheet>'),
     });
     const parsed = parseBankStatementXlsx(archive);
     expect(parsed.lines).toHaveLength(1);
