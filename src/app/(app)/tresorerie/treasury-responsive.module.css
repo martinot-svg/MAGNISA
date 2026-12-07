@@ -1,8 +1,9 @@
-.tableWrap {
+.tableWrap.tableWrap {
   width: 100%;
   max-width: 100%;
   min-width: 0;
-  overflow: visible !important;
+  overflow-x: clip !important;
+  overflow-y: visible !important;
 }
 
 /* Priorité supérieure aux règles globales html body .appShell table. */
