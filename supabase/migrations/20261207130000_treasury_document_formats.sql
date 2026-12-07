@@ -88,7 +88,6 @@ BEGIN
      OR substring(split_part(p_file_path, '/', 3) from 65) NOT IN ('.csv', '.xlsx', '.pdf', '.png', '.jpg')
      OR split_part(p_file_path, '/', 4) <> '' THEN
     RAISE EXCEPTION 'Chemin ou empreinte du relevé invalide.';
-    RAISE EXCEPTION 'Chemin ou empreinte du relevé invalide.';
   END IF;
 
   IF jsonb_typeof(p_lines) IS DISTINCT FROM 'array'
