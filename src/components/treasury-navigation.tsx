@@ -21,15 +21,15 @@ type NavigationItem = {
 };
 
 const items: NavigationItem[] = [
-  { id: "dashboard", title: "Vue générale", description: "Soldes et activité" },
-  { id: "accounts", title: "Comptes", description: "Banque, caisse, mobile" },
-  { id: "receipts", title: "Encaissements", description: "Entrées validées" },
-  { id: "disbursements", title: "Décaissements", description: "Sorties validées" },
-  { id: "transfers", title: "Transferts", description: "Mouvements entre comptes" },
-  { id: "reconciliation", title: "Rapprochement", description: "Relevés & soldes" },
-  { id: "forecasts", title: "Prévisions", description: "Échéances à venir" },
-  { id: "cashJournal", title: "Journal", description: "Historique des flux" },
-  { id: "reports", title: "Rapports", description: "Synthèses financières" },
+  { id: "dashboard", title: "Vue générale", description: "Soldes & flux" },
+  { id: "accounts", title: "Comptes", description: "Banque" },
+  { id: "receipts", title: "Encaissements", description: "Entrées" },
+  { id: "disbursements", title: "Décaissements", description: "Sorties" },
+  { id: "transfers", title: "Transferts", description: "Entre comptes" },
+  { id: "reconciliation", title: "Rapprochement", description: "Relevés" },
+  { id: "forecasts", title: "Prévisions", description: "Échéances" },
+  { id: "cashJournal", title: "Journal", description: "Chronologie" },
+  { id: "reports", title: "Rapports", description: "Synthèses" },
 ];
 
 function TreasuryIcon({ name }: { name: Section }) {
