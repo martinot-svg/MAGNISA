@@ -53,7 +53,8 @@ describe("Treasury server-side statement import", () => {
   });
 
   it("runs OCR from original PNG bytes on the server", async () => {
-    const bytes = new Uint8Array(24);\n    bytes.set([137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82,0,0,0,100,0,0,0,100]);
+    const bytes = new Uint8Array(24);
+    bytes.set([137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82,0,0,0,100,0,0,0,100]);
     const parsed = await parseBankStatementDocumentServer(bytes, "png");
     expect(parsed.extraction).toBe("ocr");
     expect(parsed.confidence).toBe(88.5);
