@@ -29,7 +29,7 @@ describe("Treasury statement document intake", () => {
   });
 
   it("never turns an imported statement directly into a cash movement", () => {
-    expect(page).toContain("L'import ne crée aucun encaissement ni décaissement");
+    expect(component).toContain("L'import ne crée aucun encaissement ni décaissement");
     expect(page).toContain("create_financial_bank_statement");
     expect(page).not.toContain("insert({ organization_id: ctx.organizationId, financial_account_id: accountId");
   });
