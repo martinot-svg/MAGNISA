@@ -13,14 +13,12 @@ const DATE_PATTERN = /\b(?:\d{4}-\d{2}-\d{2}|\d{1,2}[/. -]\d{1,2}[/. -]\d{4})\b/
 const AMOUNT_PATTERN = /-?\d[\d\u00a0 ]*(?:[.,]\d{2})(?!\d)/g;
 
 function csvCell(value: string): string {
-  return /[",\r
-]/.test(value) ? '"' + value.replace(/"/g, '""') + '"' : value;
+  return /[",\r\n]/.test(value) ? '"' + value.replace(/"/g, '""') + '"' : value;
 }
 
 export function parseBankStatementExtractedText(text: string): ParsedBankStatementCsv {
   const rows: string[][] = [["Date", "Amount", "Description"]];
-  for (const rawLine of text.split(/\r?
-/)) {
+  for (const rawLine of text.split(/\r?\n/)) {
     const line = rawLine.replace(/\s+/g, " ").trim();
     if (!line || /\b(date|libell[eé]|description|solde précédent|total)\b/i.test(line)) continue;
     const date = line.match(DATE_PATTERN);
@@ -37,8 +35,7 @@ export function parseBankStatementExtractedText(text: string): ParsedBankStateme
   if (rows.length < 2) {
     throw new Error("Aucune opération bancaire exploitable n'a été détectée. Vérifie le document ou sa qualité.");
   }
-  return parseBankStatementCsv(rows.map((row) => row.map(csvCell).join(",")).join("
-"));
+  return parseBankStatementCsv(rows.map((row) => row.map(csvCell).join(",")).join("\n"));
 }
 
 async function createOcrWorker() {
@@ -81,12 +78,10 @@ export async function parseBankStatementDocument(file: File): Promise<DocumentPa
       }
       textPages.push([...lines.entries()].sort((a, b) => b[0] - a[0])
         .map(([, parts]) => parts.sort((a, b) => a.x - b.x).map((part) => part.text).join(" "))
-        .join("
-"));
+        .join("\n"));
     }
     await pdfDocument.destroy();
-    text = textPages.join("
-");
+    text = textPages.join("\n");
   } else {
     text = "";
   }
@@ -95,7 +90,7 @@ export async function parseBankStatementDocument(file: File): Promise<DocumentPa
   try {
     if (isPdf) {
       const parsed = parseBankStatementExtractedText(text);
-      if (parsed.lines.length > 0) return { ...parsed, extraction: "pdf-text", pages, extractedText: text.slice(0, MAX_TEXT_LENGTH), confidence: null };
+      if (parsed.lines.length > 0) return { ...parsed, extraction: "pdf-text", pages, extractedText: text.slice(0, MAX_TEXT_LENGTH) , confidence: null };
     }
   } catch (error) {
     if (!isPdf) throw error;
@@ -137,9 +132,9 @@ export async function parseBankStatementDocument(file: File): Promise<DocumentPa
           const context = canvas.getContext("2d");
           if (!context) throw new Error("Impossible de préparer une page PDF pour l'OCR.");
           await page.render({ canvasContext: context, viewport }).promise;
-          const result = await worker.recognize(canvas);
-          recognized.push(result.data.text);
-          if (Number.isFinite(result.data.confidence)) { confidenceTotal += result.data.confidence; confidenceCount++; }
+        const result = await worker.recognize(canvas);
+        recognized.push(result.data.text);
+        if (Number.isFinite(result.data.confidence)) { confidenceTotal += result.data.confidence; confidenceCount++; }
           canvas.width = 0;
           canvas.height = 0;
         }
@@ -147,8 +142,7 @@ export async function parseBankStatementDocument(file: File): Promise<DocumentPa
         await pdfDocument.destroy();
       }
     }
-    const extractedText = recognized.join("
-");
+    const extractedText = recognized.join("\n");
     if (extractedText.length > MAX_TEXT_LENGTH) throw new Error("Le texte OCR dépasse la limite autorisée.");
     const parsed = parseBankStatementExtractedText(extractedText);
     return { ...parsed, extraction: "ocr", pages, extractedText, confidence: confidenceCount ? confidenceTotal / confidenceCount : 0 };
