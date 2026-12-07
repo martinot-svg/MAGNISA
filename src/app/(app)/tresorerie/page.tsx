@@ -15,6 +15,7 @@ import { InternalTransferForm } from "@/components/internal-transfer-form";
 import { TreasuryBankStatementImport } from "@/components/treasury-bank-statement-import";
 import { applyBankStatementLineCorrections, parseBankStatementCsv, parseBankStatementDate, validateBankStatementBalances } from "@/lib/treasury/bank-statement-csv";
 import { parseBankStatementXlsx } from "@/lib/treasury/bank-statement-xlsx";
+import { parseBankStatementDocumentServer } from "@/lib/treasury/bank-statement-document-server";
 import { buildTreasuryForecastProjection } from "@/lib/treasury/forecast-projection";
 
 async function createAccount(fd: FormData) {
@@ -132,43 +133,27 @@ async function importBankStatement(fd: FormData) {
   if (isXlsx) {
     sourceLines = parseBankStatementXlsx(bytes).lines;
   } else if (isDocument) {
-    const rawLines = fd.get("document_lines");
-    const extraction = fd.get("document_extraction");
     if (fd.get("document_review_confirmed") !== "true") {
       throw new Error("La revue humaine du document est obligatoire avant l'import.");
     }
     const { data: authData, error: authError } = await ctx.supabase.auth.getUser();
     if (authError || !authData.user) throw new Error("Utilisateur authentifié introuvable pour tracer la revue du relevé.");
+    const extension = isPdf ? "pdf" : fileName.endsWith(".png") ? "png" : "jpg";
+    const result = await parseBankStatementDocumentServer(bytes, extension);
     const documentReviewedAt = new Date().toISOString();
-    if (typeof rawLines !== "string" || rawLines.length > 4 * 1024 * 1024 ||
-        (extraction !== "pdf-text" && extraction !== "ocr")) {
-      throw new Error("Les données extraites du document sont absentes ou invalides. Relance l'extraction locale.");
-    }
-    let parsed: unknown;
-    try { parsed = JSON.parse(rawLines); } catch { throw new Error("Les lignes extraites du document sont illisibles."); }
-    if (!Array.isArray(parsed) || parsed.length < 1 || parsed.length > 5000) {
-      throw new Error("Le document doit contenir entre 1 et 5 000 opérations.");
-    }
-    sourceLines = parsed.map((value, index) => {
-      if (!value || typeof value !== "object") throw new Error("Une ligne extraite est invalide.");
-      const line = value as Record<string, unknown>;
-      const transactionDate = typeof line.transaction_date === "string" ? parseBankStatementDate(line.transaction_date) : "";
-      const valueDate = typeof line.value_date === "string" && line.value_date ? parseBankStatementDate(line.value_date) : null;
-      const amount = Number(line.amount);
-      const description = typeof line.description === "string" ? line.description.trim().slice(0, 500) : "";
-      const runningBalance = line.running_balance == null ? null : Number(line.running_balance);
-      if (!transactionDate || !Number.isFinite(amount) || Math.round(amount * 100) !== amount * 100 ||
-          (runningBalance !== null && (!Number.isFinite(runningBalance) || Math.round(runningBalance * 100) !== runningBalance * 100)) || !description) {
-        throw new Error("Une opération extraite contient une date, un montant ou un libellé invalide.");
-      }
-      return {
-        line_number: index + 1, transaction_date: transactionDate, value_date: valueDate,
-        description, reference: typeof line.reference === "string" ? line.reference.slice(0, 120) : null,
-        amount, running_balance: runningBalance,
-        external_id: typeof line.external_id === "string" ? line.external_id.slice(0, 120) : null,
-        raw_data: { extraction_method: extraction, source_format: isPdf ? "pdf" : "image", human_review_confirmed: true, human_reviewed_by: authData.user.id, human_reviewed_at: documentReviewedAt },
-      };
-    });
+    sourceLines = result.lines.map((line) => ({
+      ...line,
+      raw_data: {
+        ...line.raw_data,
+        extraction_method: result.extraction,
+        source_format: extension,
+        extraction_pages: result.pages,
+        extraction_confidence: result.confidence,
+        human_review_confirmed: true,
+        human_reviewed_by: authData.user.id,
+        human_reviewed_at: documentReviewedAt,
+      },
+    }));
   } else {
     let source: string;
     try { source = new TextDecoder("utf-8", { fatal: true }).decode(bytes); }
