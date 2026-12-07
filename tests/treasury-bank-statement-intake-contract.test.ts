@@ -7,6 +7,7 @@ describe("Treasury statement document intake", () => {
   const page = readFileSync(resolve(process.cwd(), "src/app/(app)/tresorerie/page.tsx"), "utf8");
   const documentParser = readFileSync(resolve(process.cwd(), "src/lib/treasury/bank-statement-document.ts"), "utf8");
   const xlsxParser = readFileSync(resolve(process.cwd(), "src/lib/treasury/bank-statement-xlsx.ts"), "utf8");
+  const packageJson = readFileSync(resolve(process.cwd(), "package.json"), "utf8");
 
   it("recognizes document extensions consistently in browser and server", () => {
     expect(component).toContain('const isDocument = /\\.(pdf|png|jpe?g)$/.test(extension);');
@@ -19,6 +20,8 @@ describe("Treasury statement document intake", () => {
     expect(component).toContain("Vérifier et corriger avant l'enregistrement");
     expect(page).toContain('rpc("create_financial_bank_statement"');
     expect(xlsxParser).toContain("MAX_UNCOMPRESSED_BYTES");
+    expect(packageJson).toContain('"pdfjs-dist": "^6.2.108"');
+    expect(documentParser).toContain("enableScripting: false");
     expect(documentParser).toContain("createOcrWorker");
     expect(documentParser).toContain('createWorker("fra+eng")');
     expect(documentParser).toContain("confidence: confidenceCount ? confidenceTotal / confidenceCount : 0");
