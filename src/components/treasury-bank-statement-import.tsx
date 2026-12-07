@@ -5,6 +5,7 @@ import { parseBankStatementCsv, type ParsedBankStatementLine } from "@/lib/treas
 import { parseBankStatementXlsx } from "@/lib/treasury/bank-statement-xlsx";
 import { parseBankStatementDocument } from "@/lib/treasury/bank-statement-document";
 import { rankBankStatementCandidates } from "@/lib/treasury/bank-statement-matching";
+import treasuryStyles from "@/app/(app)/tresorerie/treasury-responsive.module.css";
 
 type Account = { id: string; name: string; type: string; details?: Record<string, unknown> | null };
 type Statement = {
@@ -207,18 +208,18 @@ export function TreasuryBankStatementImport({
               <p className="muted" role="status">{previewCount.toLocaleString("fr-FR")} ligne(s) · Crédits : {previewTotals.credits.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {currency} · Débits : {previewTotals.debits.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {currency} · Net : {previewTotals.net.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {currency}</p>
               <div className="muted">Corrige les dates, libellés, références, montants et soldes courants. Les contrôles serveur recalculeront les soldes avant tout enregistrement.</div>
             </div>
-            <div className="card" style={{ overflowX: "auto" }}>
-              <table style={{ width: "100%", minWidth: "980px" }}>
+            <div className={`card ${treasuryStyles.tableWrap}`}>
+              <table className={treasuryStyles.table}>
                 <thead><tr><th>Ligne / source</th><th>Date opération</th><th>Date valeur</th><th>Libellé</th><th>Référence</th><th>Montant ({currency})</th><th>Solde courant</th><th>Identifiant bancaire</th></tr></thead>
                 <tbody>{visiblePreviewLines.map((line) => <tr key={line.line_number}>
-                  <td><strong>#{line.line_number}</strong><details><summary>Voir la ligne source</summary><pre style={{ whiteSpace: "pre-wrap", maxWidth: "260px" }}>{JSON.stringify(line.raw_data, null, 2)}</pre></details></td>
-                  <td><input aria-label={`Date opération ligne ${line.line_number}`} type="date" value={line.transaction_date} onChange={(event) => updatePreviewLine(line.line_number, "transaction_date", event.target.value)} /></td>
-                  <td><input aria-label={`Date valeur ligne ${line.line_number}`} type="date" value={line.value_date ?? ""} onChange={(event) => updatePreviewLine(line.line_number, "value_date", event.target.value)} /></td>
-                  <td><input aria-label={`Libellé ligne ${line.line_number}`} value={line.description} maxLength={2000} onChange={(event) => updatePreviewLine(line.line_number, "description", event.target.value)} /></td>
-                  <td><input aria-label={`Référence ligne ${line.line_number}`} value={line.reference ?? ""} maxLength={500} onChange={(event) => updatePreviewLine(line.line_number, "reference", event.target.value)} /></td>
-                  <td><input aria-label={`Montant ligne ${line.line_number}`} type="number" step="0.01" value={Number.isFinite(line.amount) ? line.amount : ""} onChange={(event) => updatePreviewLine(line.line_number, "amount", event.target.value)} /></td>
-                  <td><input aria-label={`Solde courant ligne ${line.line_number}`} type="number" step="0.01" value={line.running_balance ?? ""} onChange={(event) => updatePreviewLine(line.line_number, "running_balance", event.target.value)} /></td>
-                  <td><input aria-label={`Identifiant bancaire ligne ${line.line_number}`} value={line.external_id ?? ""} maxLength={255} onChange={(event) => updatePreviewLine(line.line_number, "external_id", event.target.value)} /></td>
+                  <td data-label="Ligne / source"><strong>#{line.line_number}</strong><details><summary>Voir la ligne source</summary><pre style={{ whiteSpace: "pre-wrap", maxWidth: "260px" }}>{JSON.stringify(line.raw_data, null, 2)}</pre></details></td>
+                  <td data-label="Date opération"><input aria-label={`Date opération ligne ${line.line_number}`} type="date" value={line.transaction_date} onChange={(event) => updatePreviewLine(line.line_number, "transaction_date", event.target.value)} /></td>
+                  <td data-label="Date valeur"><input aria-label={`Date valeur ligne ${line.line_number}`} type="date" value={line.value_date ?? ""} onChange={(event) => updatePreviewLine(line.line_number, "value_date", event.target.value)} /></td>
+                  <td data-label="Libellé"><input aria-label={`Libellé ligne ${line.line_number}`} value={line.description} maxLength={2000} onChange={(event) => updatePreviewLine(line.line_number, "description", event.target.value)} /></td>
+                  <td data-label="Référence"><input aria-label={`Référence ligne ${line.line_number}`} value={line.reference ?? ""} maxLength={500} onChange={(event) => updatePreviewLine(line.line_number, "reference", event.target.value)} /></td>
+                  <td data-label="Montant"><input aria-label={`Montant ligne ${line.line_number}`} type="number" step="0.01" value={Number.isFinite(line.amount) ? line.amount : ""} onChange={(event) => updatePreviewLine(line.line_number, "amount", event.target.value)} /></td>
+                  <td data-label="Solde courant"><input aria-label={`Solde courant ligne ${line.line_number}`} type="number" step="0.01" value={line.running_balance ?? ""} onChange={(event) => updatePreviewLine(line.line_number, "running_balance", event.target.value)} /></td>
+                  <td data-label="Identifiant bancaire"><input aria-label={`Identifiant bancaire ligne ${line.line_number}`} value={line.external_id ?? ""} maxLength={255} onChange={(event) => updatePreviewLine(line.line_number, "external_id", event.target.value)} /></td>
                 </tr>)}</tbody>
               </table>
             </div>
@@ -239,15 +240,15 @@ export function TreasuryBankStatementImport({
       <div className="section">
         <h3>Relevés importés</h3>
         {!statementRows.length ? <p className="muted">Aucun relevé bancaire importé.</p> :
-          <div className="card" style={{ overflowX: "auto" }}>
-            <table style={{ width: "100%" }}>
+          <div className={`card ${treasuryStyles.tableWrap}`}>
+            <table className={treasuryStyles.table}>
               <thead><tr><th>Référence</th><th>Compte</th><th>Période</th><th>Clôture</th><th>État</th></tr></thead>
               <tbody>{statementRows.map((statement) => <tr key={statement.id}>
-                <td>{statement.statement_reference}</td>
-                <td>{accounts.find((account) => account.id === statement.financial_account_id)?.name ?? "Compte"}</td>
-                <td>{statement.period_start} – {statement.period_end}</td>
-                <td>{Number(statement.closing_balance).toLocaleString("fr-FR", { minimumFractionDigits: 2 })} {statement.currency}</td>
-                <td>{statement.status === "reconciled" ? "Rapproché" : statement.status === "reconciling" ? "En cours" : "Importé"}</td>
+                <td data-label="Référence">{statement.statement_reference}</td>
+                <td data-label="Compte">{accounts.find((account) => account.id === statement.financial_account_id)?.name ?? "Compte"}</td>
+                <td data-label="Période">{statement.period_start} – {statement.period_end}</td>
+                <td data-label="Clôture">{Number(statement.closing_balance).toLocaleString("fr-FR", { minimumFractionDigits: 2 })} {statement.currency}</td>
+                <td data-label="État">{statement.status === "reconciled" ? "Rapproché" : statement.status === "reconciling" ? "En cours" : "Importé"}</td>
               </tr>)}</tbody>
             </table>
           </div>}
@@ -278,17 +279,17 @@ export function TreasuryBankStatementImport({
             {detailsLoading ? <p className="muted" role="status">Chargement sécurisé des lignes et mouvements de cette période…</p> :
               detailsError ? <p className="error" role="alert">{detailsError}</p> :
               !statementLines.length ? <p className="muted">Aucune ligne disponible pour ce relevé.</p> :
-              <div className="card" style={{overflowX:"auto"}}>
-                <table style={{width:"100%"}}>
+              <div className={`card ${treasuryStyles.tableWrap}`}>
+                <table className={treasuryStyles.table}>
                   <thead><tr><th>Ligne / date</th><th>Libellé / référence</th><th>Montant</th><th>État</th><th>Action</th></tr></thead>
                   <tbody>{statementLines.map((line) => {
                     const candidates = rankBankStatementCandidates(line, candidateTransactions, statement.financial_account_id);
                     return <tr key={line.id}>
-                      <td>#{line.line_number}<div className="muted">{line.transaction_date}</div>{line.value_date && <div className="muted">Valeur : {line.value_date}</div>}</td>
-                      <td>{line.description || "—"}<div className="muted">{line.reference || line.external_id || "Sans référence"}</div></td>
-                      <td>{Number(line.amount).toLocaleString("fr-FR",{minimumFractionDigits:2})} {statement.currency}</td>
-                      <td>{line.match_status==="matched" ? <><strong>Rapprochée</strong><div className="muted">{line.matched_transaction_id?.slice(0,8)}</div></> : line.match_status==="ignored" ? <><strong>Ignorée</strong><div className="muted">{String(line.raw_data?.ignore_reason || "Justification enregistrée")}</div></> : "À traiter"}</td>
-                      <td>{canImport && !locked && line.match_status==="unmatched" ? <div className="form">
+                      <td data-label="Ligne / date">#{line.line_number}<div className="muted">{line.transaction_date}</div>{line.value_date && <div className="muted">Valeur : {line.value_date}</div>}</td>
+                      <td data-label="Libellé / référence">{line.description || "—"}<div className="muted">{line.reference || line.external_id || "Sans référence"}</div></td>
+                      <td data-label="Montant">{Number(line.amount).toLocaleString("fr-FR",{minimumFractionDigits:2})} {statement.currency}</td>
+                      <td data-label="État">{line.match_status==="matched" ? <><strong>Rapprochée</strong><div className="muted">{line.matched_transaction_id?.slice(0,8)}</div></> : line.match_status==="ignored" ? <><strong>Ignorée</strong><div className="muted">{String(line.raw_data?.ignore_reason || "Justification enregistrée")}</div></> : "À traiter"}</td>
+                      <td data-label="Action">{canImport && !locked && line.match_status==="unmatched" ? <div className="form">
                         {candidates.length ? <form action={matchLine}>
                           <input type="hidden" name="line_id" value={line.id}/>
                           <label>Mouvement existant
