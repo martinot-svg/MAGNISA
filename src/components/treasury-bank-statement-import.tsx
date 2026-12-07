@@ -100,7 +100,7 @@ export function TreasuryBankStatementImport({
     const extension = next.name.toLowerCase();
     const isCsv = extension.endsWith(".csv");
     const isXlsx = extension.endsWith(".xlsx");
-    const isDocument = /\\.(pdf|png|jpe?g)$/.test(extension);
+    const isDocument = /\.(pdf|png|jpe?g)$/.test(extension);
     setDocumentExtraction(null);
     if ((!isCsv && !isXlsx && !isDocument) || next.size < 1 || next.size > 10 * 1024 * 1024) {
       setParseError("Choisis un CSV, XLSX, PDF, PNG ou JPEG de 10 Mo maximum."); return;
