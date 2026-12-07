@@ -406,7 +406,6 @@ export default async function Treasury(){const ctx=await requireOrganization();a
           <h1>Trésorerie</h1>
           <p>Banque, caisse, Mobile Money, chèques et transferts internes.</p>
         </div>
-        <TreasuryAccountDialog createAccount={createAccount} institutions={institutionsData??[]} locations={locationsData??[]} />
       </div>
 
       <TreasuryNavigation
@@ -419,8 +418,11 @@ export default async function Treasury(){const ctx=await requireOrganization();a
           <div className="card">{transactions.slice(0,5).map((t:any)=><p key={t.id}><strong>{t.transaction_date}</strong> · {t.description||t.reference||t.kind} · {money(t.amount,transactionCurrency(t))}</p>)}</div>}
         </section>}
         accounts={<section className="section">
-          <h2>Comptes de trésorerie</h2>
-          {!accounts.length?<EmptyState title="Aucun compte financier" description="Clique sur Nouveau compte en haut à droite pour créer ton premier compte."/>:
+          <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,flexWrap:"wrap",marginBottom:16}}>
+            <h2 style={{margin:0}}>Comptes financiers</h2>
+            <TreasuryAccountDialog createAccount={createAccount} institutions={institutionsData??[]} locations={locationsData??[]} />
+          </div>
+          {!accounts.length?<EmptyState title="Aucun compte financier" description="Crée ton premier compte bancaire, de caisse ou Mobile Money pour commencer."/>:
           <div className="grid2">{accounts.map((a:any)=><div className="card" key={a.id}>
             <div className="muted">{a.type==="bank"?"Banque":a.type==="cash"?"Caisse":a.type==="mobile_money"?"Mobile Money":"Chèques à encaisser"}</div>
             <h3>{a.name}</h3><p className="muted"><code>{a.magnisa_reference || "-"}</code></p><div className="metric">{money(a.balance,accountCurrency(a))}</div>
