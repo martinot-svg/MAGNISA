@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import { parseBankStatementCsv, type ParsedBankStatementLine } from "@/lib/treasury/bank-statement-csv";
 import { parseBankStatementXlsx } from "@/lib/treasury/bank-statement-xlsx";
 import { parseBankStatementDocument } from "@/lib/treasury/bank-statement-document";
+import { rankBankStatementCandidates } from "@/lib/treasury/bank-statement-matching";
 
 type Account = { id: string; name: string; type: string; details?: Record<string, unknown> | null };
 type Statement = {
@@ -33,6 +34,8 @@ export function TreasuryBankStatementImport({
 }) {
   const [file, setFile] = useState<File | null>(null);
   const [documentExtraction, setDocumentExtraction] = useState<"pdf-text" | "ocr" | null>(null);
+  const [ocrConfidence, setOcrConfidence] = useState<number | null>(null);
+  const [documentReviewed, setDocumentReviewed] = useState(false);
   const [previewCount, setPreviewCount] = useState(0);
   const [sourcePreviewLines, setSourcePreviewLines] = useState<ParsedBankStatementLine[]>([]);
   const [previewLines, setPreviewLines] = useState<ParsedBankStatementLine[]>([]);
@@ -92,12 +95,12 @@ export function TreasuryBankStatementImport({
   }, [selectedStatementId, loadStatementDetails]);
 
   async function selectFile(next: File | null) {
-    setFile(next); setPreviewCount(0); setSourcePreviewLines([]); setPreviewLines([]); setPreviewPage(0); setParseError(""); setMessage("");
+    setFile(next); setPreviewCount(0); setSourcePreviewLines([]); setPreviewLines([]); setPreviewPage(0); setParseError(""); setMessage(""); setOcrConfidence(null); setDocumentReviewed(false);
     if (!next) return;
     const extension = next.name.toLowerCase();
     const isCsv = extension.endsWith(".csv");
     const isXlsx = extension.endsWith(".xlsx");
-    const isDocument = /\\.(pdf|png|jpe?g)$/.test(extension);
+    const isDocument = /\.(pdf|png|jpe?g)$/.test(extension);
     setDocumentExtraction(null);
     if ((!isCsv && !isXlsx && !isDocument) || next.size < 1 || next.size > 10 * 1024 * 1024) {
       setParseError("Choisis un CSV, XLSX, PDF, PNG ou JPEG de 10 Mo maximum."); return;
@@ -109,6 +112,7 @@ export function TreasuryBankStatementImport({
         const result = await parseBankStatementDocument(next);
         lines = result.lines;
         setDocumentExtraction(result.extraction);
+        setOcrConfidence(result.confidence);
       } else if (isXlsx) {
         lines = parseBankStatementXlsx(bytes).lines;
       } else {
@@ -126,10 +130,12 @@ export function TreasuryBankStatementImport({
 
   function submit(formData: FormData) {
     if (!canSubmitImport) return;
+    if (documentExtraction && !documentReviewed) { setParseError("Confirme la vérification humaine de toutes les lignes extraites avant l’enregistrement."); return; }
     if (file) formData.set("statement_file", file);
     if (documentExtraction) {
       formData.set("document_lines", JSON.stringify(sourcePreviewLines));
       formData.set("document_extraction", documentExtraction);
+      formData.set("document_review_confirmed", "true");
     }
     const sourceByLine = new Map(sourcePreviewLines.map((line) => [line.line_number, line]));
     const editableFields = ["transaction_date", "value_date", "description", "reference", "amount", "running_balance", "external_id"] as const;
@@ -148,7 +154,7 @@ export function TreasuryBankStatementImport({
       try {
         await importStatement(formData);
         setMessage("Relevé importé. Les mouvements sont enregistrés pour rapprochement, sans créer de mouvements de trésorerie.");
-        setFile(null); setDocumentExtraction(null); setPreviewCount(0); setSourcePreviewLines([]); setPreviewLines([]); setPreviewPage(0); setFileInputKey((value) => value + 1);
+        setFile(null); setDocumentExtraction(null); setOcrConfidence(null); setDocumentReviewed(false); setPreviewCount(0); setSourcePreviewLines([]); setPreviewLines([]); setPreviewPage(0); setFileInputKey((value) => value + 1);
       } catch (error) {
         setParseError(error instanceof Error ? error.message : "L'import a échoué.");
       }
@@ -191,9 +197,9 @@ export function TreasuryBankStatementImport({
             <label>Solde d'ouverture<input name="opening_balance" type="number" step="0.01" required /></label>
             <label>Solde de clôture<input name="closing_balance" type="number" step="0.01" required /></label>
           </div>
-          <label>Fichier de relevé (CSV, XLSX, PDF ou image)<input key={fileInputKey} type="file" accept=".csv,.xlsx,.pdf,.png,.jpg,.jpeg,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/pdf,image/png,image/jpeg" onChange={(event) => void selectFile(event.target.files?.[0] ?? null)} required /></label>
+          <label>Fichier de relevé (CSV, XLSX, PDF ou image)<input key={fileInputKey} type="file" accept=".csv,.xlsx,.pdf,.png,.jpg,.jpeg,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/pdf,image/png,image/jpeg" capture="environment" onChange={(event) => void selectFile(event.target.files?.[0] ?? null)} required /></label>
           <p className="muted">CSV/XLSX : colonnes bancaires habituelles. PDF texte : extraction des opérations. PDF numérisé, PNG et JPEG : OCR local en français et anglais. Les résultats restent à vérifier et corriger avant enregistrement.</p>
-          {documentExtraction && <p className="muted" role="status">{documentExtraction === "ocr" ? "OCR local terminé : vérifie attentivement les montants et les dates reconnus." : "Texte du PDF extrait : vérifie les opérations avant validation."}</p>}
+          {documentExtraction && <><p className="muted" role="status">{documentExtraction === "ocr" ? "OCR local terminé." : "Texte du PDF extrait."} {ocrConfidence !== null && <>Confiance moyenne OCR : {Math.round(ocrConfidence)} %.</>} Vérifie attentivement les montants et les dates sur le document original.</p><label><input type="checkbox" checked={documentReviewed} onChange={(event) => setDocumentReviewed(event.target.checked)} /> Je confirme avoir vérifié les dates, libellés, montants et soldes extraits.</label></>}
           {previewLines.length > 0 && <div className="section" aria-label="Vérification et correction des lignes du relevé">
             <div className="card">
               <h3>Vérifier et corriger avant l'enregistrement</h3>
@@ -227,7 +233,7 @@ export function TreasuryBankStatementImport({
           </div>}
           {parseError && <p className="error" role="alert">{parseError}</p>}
           {message && <p role="status">{message}</p>}
-          <button className="button" type="submit" disabled={!canSubmitImport || pending}>{pending ? "Import en cours…" : "Importer le relevé"}</button>
+          <button className="button" type="submit" disabled={!canSubmitImport || pending || Boolean(documentExtraction && !documentReviewed)}>{pending ? "Import en cours…" : "Importer le relevé"}</button>
         </form>
       </div> : <p className="muted">Votre rôle permet de consulter les relevés, mais pas de les importer ou rapprocher.</p>}
       <div className="section">
@@ -276,11 +282,7 @@ export function TreasuryBankStatementImport({
                 <table style={{width:"100%"}}>
                   <thead><tr><th>Ligne / date</th><th>Libellé / référence</th><th>Montant</th><th>État</th><th>Action</th></tr></thead>
                   <tbody>{statementLines.map((line) => {
-                    const candidates = candidateTransactions.filter((transaction) =>
-                      transaction.financial_account_id === statement.financial_account_id &&
-                      Number(transaction.amount) === Number(line.amount) &&
-                      transaction.transaction_date === line.transaction_date
-                    );
+                    const candidates = rankBankStatementCandidates(line, candidateTransactions, statement.financial_account_id);
                     return <tr key={line.id}>
                       <td>#{line.line_number}<div className="muted">{line.transaction_date}</div>{line.value_date && <div className="muted">Valeur : {line.value_date}</div>}</td>
                       <td>{line.description || "—"}<div className="muted">{line.reference || line.external_id || "Sans référence"}</div></td>
@@ -291,10 +293,10 @@ export function TreasuryBankStatementImport({
                           <input type="hidden" name="line_id" value={line.id}/>
                           <label>Mouvement existant
                             <select name="transaction_id" required>
-                              {candidates.map((candidate)=><option key={candidate.id} value={candidate.id}>{candidate.transaction_date} · {candidate.description || candidate.reference || candidate.magnisa_reference || candidate.id.slice(0,8)} · {Number(candidate.amount).toLocaleString("fr-FR",{minimumFractionDigits:2})}</option>)}
+                              {candidates.map((candidate)=><option key={candidate.id} value={candidate.id}>{candidate.transaction_date} · {candidate.description || candidate.reference || candidate.magnisa_reference || candidate.id.slice(0,8)} · {Number(candidate.amount).toLocaleString("fr-FR",{minimumFractionDigits:2})} · {candidate.score}/100</option>)}
                             </select>
                           </label>
-                          <button className="button" type="submit">Rapprocher</button>
+                          <p className="muted">Suggestions classées par référence et libellé ; compte, date et montant doivent rester strictement identiques. La sélection et la validation restent manuelles.</p><button className="button" type="submit">Confirmer ce rapprochement</button>
                         </form> : <p className="muted">Aucun mouvement exact trouvé pour ce compte, cette date et ce montant. Vérifie les données avant toute décision.</p>}
                         <details><summary>Ignorer avec justification</summary>
                           <form action={ignoreLine} className="form">
