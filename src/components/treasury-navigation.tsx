@@ -140,20 +140,29 @@ export function TreasuryNavigation({
 
   return (
     <div className={styles.workspace}>
+      <nav className={styles.desktopNav} aria-label="Navigation Trésorerie">
+        {items.map((item) => (
+          <button key={item.id} type="button"
+            className={active === item.id ? `${styles.navItem} ${styles.navActive}` : styles.navItem}
+            aria-current={active === item.id ? "page" : undefined}
+            onClick={() => setActive(item.id)}>
+            <TreasuryIcon name={item.id} />
+            <span className={styles.navCopy}>
+              <strong className={styles.navTitle}>{item.title}</strong>
+              <span className={styles.navDescription}>{item.description}</span>
+            </span>
+          </button>
+        ))}
+      </nav>
       <div className={styles.sectionPicker}>
-        <label htmlFor="treasury-section-select">Section de trésorerie</label>
-        <select
-          id="treasury-section-select"
-          value={active}
+        <label htmlFor="treasury-section-select">Section</label>
+        <select id="treasury-section-select" value={active}
           onChange={(event) => setActive(event.target.value as Section)}
-          aria-label="Choisir une section de trésorerie"
-        >
+          aria-label="Choisir une section de trésorerie">
           {items.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
         </select>
       </div>
-      <div className={styles.panel} aria-live="polite">
-        {panels[active]}
-      </div>
+      <div className={styles.panel} aria-live="polite">{panels[active]}</div>
     </div>
   );
 }
