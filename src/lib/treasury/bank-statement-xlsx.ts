@@ -136,7 +136,6 @@ export function parseBankStatementXlsx(bytes: Uint8Array): ParsedBankStatementCs
   const sharedStrings = sharedXml
     ? [...sharedXml.matchAll(/<si(?:\s[^>]*)?>([\s\S]*?)<\/si>/g)].map((match) =>
         [...match[1].matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map((part) => decodeXml(part[1])).join(""))
-      )
     : [];
 
   const rows = [...sheet.matchAll(/<row\b[^>]*>([\s\S]*?)<\/row>/g)];
