@@ -18,10 +18,41 @@ function assertPdf(bytes: Uint8Array) {
 }
 
 function assertImage(bytes: Uint8Array, extension: string) {
-  const png = bytes.length >= 8 && [137,80,78,71,13,10,26,10].every((v,i)=>bytes[i]===v);
-  const jpeg = bytes.length >= 3 && bytes[0]===0xff && bytes[1]===0xd8 && bytes[2]===0xff;
+  const png = bytes.length >= 24 && [137,80,78,71,13,10,26,10].every((v,i)=>bytes[i]===v);
+  const jpeg = bytes.length >= 4 && bytes[0]===0xff && bytes[1]===0xd8 && bytes[2]===0xff;
   if ((extension === "png" && !png) || (extension === "jpg" && !jpeg) || (!png && !jpeg)) {
     throw new Error("Le contenu du fichier ne correspond pas à son extension PNG/JPEG.");
+  }
+  let width = 0;
+  let height = 0;
+  if (png) {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    if (new TextDecoder().decode(bytes.subarray(12, 16)) !== "IHDR") throw new Error("En-tête PNG invalide.");
+    width = view.getUint32(16, false);
+    height = view.getUint32(20, false);
+  } else {
+    let offset = 2;
+    const startOfFrame = new Set([0xc0,0xc1,0xc2,0xc3,0xc5,0xc6,0xc7,0xc9,0xca,0xcb,0xcd,0xce,0xcf]);
+    while (offset + 4 <= bytes.length) {
+      if (bytes[offset] !== 0xff) { offset++; continue; }
+      while (offset < bytes.length && bytes[offset] === 0xff) offset++;
+      const marker = bytes[offset++];
+      if (marker === 0xd9 || marker === 0xda) break;
+      if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+      if (offset + 2 > bytes.length) break;
+      const segmentLength = (bytes[offset] << 8) | bytes[offset + 1];
+      if (segmentLength < 2 || offset + segmentLength > bytes.length) break;
+      if (startOfFrame.has(marker)) {
+        if (segmentLength < 7) break;
+        height = (bytes[offset + 3] << 8) | bytes[offset + 4];
+        width = (bytes[offset + 5] << 8) | bytes[offset + 6];
+        break;
+      }
+      offset += segmentLength;
+    }
+  }
+  if (!width || !height || width * height > 40_000_000) {
+    throw new Error("Dimensions d'image invalides ou supérieures à 40 millions de pixels.");
   }
 }
 
