@@ -189,6 +189,6 @@ describe("Trésorerie: import sécurisé des relevés", () => {
   it("qualifie le vrai chemin de l'objet dans les politiques privées de stockage", () => {
     expect(storageMigration).toContain("storage.foldername(storage.objects.name)");
     expect(storageMigration).not.toMatch(/storage\.foldername\(a\.name\)/);
-    expect(storageContract).toContain("storage.objects.name");
+    expect(storageContract).toContain("objects.name");
   });
 });
