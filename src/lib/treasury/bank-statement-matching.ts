@@ -22,7 +22,7 @@ function normalize(value: string | null | undefined): string {
     .trim();
 }
 
-function tokenOverlap(left: string, right: string): number {
+function tokenOverlap(left: string | null | undefined, right: string | null | undefined): number {
   const a = new Set(normalize(left).split(/\s+/).filter((token) => token.length > 2));
   const b = new Set(normalize(right).split(/\s+/).filter((token) => token.length > 2));
   if (!a.size || !b.size) return 0;
