@@ -3,7 +3,7 @@ import { parseBankStatementCsv, type ParsedBankStatementCsv } from "@/lib/treasu
 export type DocumentParseResult = ParsedBankStatementCsv & {
   extraction: "pdf-text" | "ocr";
   pages: number;
-  extractedText: string;
+  extractedText: string;\n  confidence: number | null;
 };
 
 const MAX_PAGES = 20;
@@ -89,7 +89,7 @@ export async function parseBankStatementDocument(file: File): Promise<DocumentPa
   try {
     if (isPdf) {
       const parsed = parseBankStatementExtractedText(text);
-      if (parsed.lines.length > 0) return { ...parsed, extraction: "pdf-text", pages, extractedText: text.slice(0, MAX_TEXT_LENGTH) };
+      if (parsed.lines.length > 0) return { ...parsed, extraction: "pdf-text", pages, extractedText: text.slice(0, MAX_TEXT_LENGTH), confidence: null };
     }
   } catch (error) {
     if (!isPdf) throw error;
@@ -97,7 +97,7 @@ export async function parseBankStatementDocument(file: File): Promise<DocumentPa
 
   const worker = await createOcrWorker();
   try {
-    const recognized: string[] = [];
+    const recognized: string[] = [];\n    let confidenceTotal = 0;\n    let confidenceCount = 0;
     if (isImage) {
       const bitmap = await createImageBitmap(file);
       try {
@@ -108,7 +108,7 @@ export async function parseBankStatementDocument(file: File): Promise<DocumentPa
         const context = canvas.getContext("2d");
         if (!context) throw new Error("Impossible de préparer l'image pour l'OCR.");
         context.drawImage(bitmap, 0, 0);
-        recognized.push((await worker.recognize(canvas)).data.text);
+        const result = await worker.recognize(canvas);\n        recognized.push(result.data.text);\n        if (Number.isFinite(result.data.confidence)) { confidenceTotal += result.data.confidence; confidenceCount++; }
       } finally {
         bitmap.close();
       }
@@ -127,7 +127,7 @@ export async function parseBankStatementDocument(file: File): Promise<DocumentPa
           const context = canvas.getContext("2d");
           if (!context) throw new Error("Impossible de préparer une page PDF pour l'OCR.");
           await page.render({ canvasContext: context, viewport }).promise;
-          recognized.push((await worker.recognize(canvas)).data.text);
+          const result = await worker.recognize(canvas);\n          recognized.push(result.data.text);\n          if (Number.isFinite(result.data.confidence)) { confidenceTotal += result.data.confidence; confidenceCount++; }
           canvas.width = 0;
           canvas.height = 0;
         }
@@ -138,7 +138,7 @@ export async function parseBankStatementDocument(file: File): Promise<DocumentPa
     const extractedText = recognized.join("\n");
     if (extractedText.length > MAX_TEXT_LENGTH) throw new Error("Le texte OCR dépasse la limite autorisée.");
     const parsed = parseBankStatementExtractedText(extractedText);
-    return { ...parsed, extraction: "ocr", pages, extractedText };
+    return { ...parsed, extraction: "ocr", pages, extractedText, confidence: confidenceCount ? confidenceTotal / confidenceCount : 0 };
   } finally {
     await worker.terminate();
   }
