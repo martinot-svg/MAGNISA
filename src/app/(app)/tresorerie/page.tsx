@@ -14,6 +14,7 @@ import { TreasuryDashboardChart } from "@/components/treasury-dashboard-chart";
 import { InternalTransferForm } from "@/components/internal-transfer-form";
 import { TreasuryBankStatementImport } from "@/components/treasury-bank-statement-import";
 import { applyBankStatementLineCorrections, parseBankStatementCsv, parseBankStatementDate, validateBankStatementBalances } from "@/lib/treasury/bank-statement-csv";
+import { parseBankStatementXlsx } from "@/lib/treasury/bank-statement-xlsx";
 
 async function createAccount(fd: FormData) {
   "use server";
@@ -98,8 +99,11 @@ async function importBankStatement(fd: FormData) {
   const openingBalance = Number(openingBalanceRaw);
   const closingBalance = Number(closingBalanceRaw);
   const file = fd.get("statement_file");
-  if (!(file instanceof File) || file.size < 1 || file.size > 10 * 1024 * 1024 || !file.name.toLowerCase().endsWith(".csv")) {
-    throw new Error("Fichier CSV invalide ou supérieur à 10 Mo.");
+  const fileName = file instanceof File ? file.name.toLowerCase() : "";
+  const isCsv = fileName.endsWith(".csv");
+  const isXlsx = fileName.endsWith(".xlsx");
+  if (!(file instanceof File) || file.size < 1 || file.size > 10 * 1024 * 1024 || (!isCsv && !isXlsx)) {
+    throw new Error("Fichier CSV ou XLSX invalide, ou supérieur à 10 Mo.");
   }
   if (!accountId || !reference || !/^\d{4}-\d{2}-\d{2}$/.test(periodStart) || !/^\d{4}-\d{2}-\d{2}$/.test(periodEnd) || periodStart > periodEnd) {
     throw new Error("Les informations du relevé sont incomplètes ou invalides.");
@@ -120,14 +124,19 @@ async function importBankStatement(fd: FormData) {
   if (currency !== accountCurrency) throw new Error("La devise du relevé ne correspond pas à celle du compte.");
 
   const bytes = Buffer.from(await file.arrayBuffer());
-  let source: string;
-  try {
-    source = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-  } catch {
-    throw new Error("Le fichier CSV doit être encodé en UTF-8 valide.");
+  let sourceLines;
+  if (isXlsx) {
+    sourceLines = parseBankStatementXlsx(bytes).lines;
+    if (sourceLines.some((line) => line.transaction_date < periodStart || line.transaction_date > periodEnd)) {
+      throw new Error("Une date XLSX est hors de la période du relevé.");
+    }
+  } else {
+    let source: string;
+    try { source = new TextDecoder("utf-8", { fatal: true }).decode(bytes); }
+    catch { throw new Error("Le fichier CSV doit être encodé en UTF-8 valide."); }
+    if (source.includes("\u0000")) throw new Error("Le fichier contient des caractères binaires incompatibles avec un CSV.");
+    sourceLines = parseBankStatementCsv(source, { start: periodStart, end: periodEnd }).lines;
   }
-  if (source.includes("\u0000")) throw new Error("Le fichier contient des caractères binaires incompatibles avec un CSV.");
-  const { lines: sourceLines } = parseBankStatementCsv(source, { start: periodStart, end: periodEnd });
   const correctionsRaw = fd.get("corrected_lines");
   if (typeof correctionsRaw !== "string" || !correctionsRaw) {
     throw new Error("La vérification des lignes du relevé est obligatoire avant l'enregistrement.");
@@ -145,7 +154,9 @@ async function importBankStatement(fd: FormData) {
     throw new Error("Les données extraites dépassent la limite sécurisée de traitement. Réduis les colonnes ou importe le relevé par période.");
   }
   const fileSha256 = createHash("sha256").update(bytes).digest("hex");
-  const filePath = `${ctx.organizationId}/${accountId}/${fileSha256}.csv`;
+  const extension = isXlsx ? "xlsx" : "csv";
+  const contentType = isXlsx ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : "text/csv";
+  const filePath = `${ctx.organizationId}/${accountId}/${fileSha256}.${extension}`;
   const { data: existingStatement, error: existingStatementError } = await ctx.supabase
     .from("financial_bank_statements")
     .select("id,statement_reference")
@@ -158,13 +169,13 @@ async function importBankStatement(fd: FormData) {
     throw new Error(`Ce fichier est déjà enregistré sous le relevé ${existingStatement.statement_reference}. Aucun doublon ni remplacement silencieux n'a été effectué.`);
   }
   const { data: existingFile, error: listError } = await ctx.supabase.storage
-    .from("financial-bank-statements").list(`${ctx.organizationId}/${accountId}`, { search: `${fileSha256}.csv`, limit: 5 });
+    .from("financial-bank-statements").list(`${ctx.organizationId}/${accountId}`, { search: `${fileSha256}.${extension}`, limit: 5 });
   if (listError) throw new Error("Impossible de vérifier le stockage privé du relevé.");
-  const fileAlreadyStored = (existingFile || []).some((item: any) => item.name === `${fileSha256}.csv`);
+  const fileAlreadyStored = (existingFile || []).some((item: any) => item.name === `${fileSha256}.${extension}`);
   let uploadedInThisRequest = false;
   if (!fileAlreadyStored) {
     const { error: uploadError } = await ctx.supabase.storage.from("financial-bank-statements")
-      .upload(filePath, bytes, { contentType: "text/csv", upsert: false });
+      .upload(filePath, bytes, { contentType, upsert: false });
     if (uploadError) throw new Error("Téléversement du relevé impossible : " + uploadError.message);
     uploadedInThisRequest = true;
   }
