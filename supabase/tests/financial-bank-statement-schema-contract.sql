@@ -111,6 +111,8 @@ BEGIN
      OR position('jsonb_typeof(p_lines) IS DISTINCT FROM ''array''' in v_rpc_source)=0
      OR position('round(line.amount,2) <> line.amount' in v_rpc_source)=0
      OR position('upper(btrim(p_currency))' in v_rpc_source)=0
+     OR position('actor_user_id' in v_rpc_source)=0
+     OR position('p_actor_id' in v_rpc_source)=0
      OR position('treasury.bank_statement.imported' in v_rpc_source)=0 THEN
     RAISE EXCEPTION 'Statement import RPC is missing permission, currency, balance or stored-file validation';
   END IF;
