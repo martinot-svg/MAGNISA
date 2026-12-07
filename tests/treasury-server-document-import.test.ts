@@ -53,7 +53,7 @@ describe("Treasury server-side statement import", () => {
   });
 
   it("runs OCR from original PNG bytes on the server", async () => {
-    const bytes = new Uint8Array([137,80,78,71,13,10,26,10]);
+    const bytes = new Uint8Array(24);\n    bytes.set([137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82,0,0,0,100,0,0,0,100]);
     const parsed = await parseBankStatementDocumentServer(bytes, "png");
     expect(parsed.extraction).toBe("ocr");
     expect(parsed.confidence).toBe(88.5);
@@ -61,7 +61,7 @@ describe("Treasury server-side statement import", () => {
   });
 
   it("runs OCR from original JPEG bytes on the server", async () => {
-    const bytes = new Uint8Array([0xff,0xd8,0xff,0xd9]);
+    const bytes = new Uint8Array([0xff,0xd8,0xff,0xc0,0,17,8,0,100,0,100,3,1,0x11,0,2,0x11,0,3,0x11,0,0xff,0xd9]);
     const parsed = await parseBankStatementDocumentServer(bytes, "jpg");
     expect(parsed.extraction).toBe("ocr");
     expect(parsed.lines).toHaveLength(1);
