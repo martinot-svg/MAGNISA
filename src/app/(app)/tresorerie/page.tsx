@@ -102,8 +102,11 @@ async function importBankStatement(fd: FormData) {
   const fileName = file instanceof File ? file.name.toLowerCase() : "";
   const isCsv = fileName.endsWith(".csv");
   const isXlsx = fileName.endsWith(".xlsx");
-  if (!(file instanceof File) || file.size < 1 || file.size > 10 * 1024 * 1024 || (!isCsv && !isXlsx)) {
-    throw new Error("Fichier CSV ou XLSX invalide, ou supérieur à 10 Mo.");
+  const isPdf = fileName.endsWith(".pdf");
+  const isImage = /\\.(png|jpe?g)$/.test(fileName);
+  const isDocument = isPdf || isImage;
+  if (!(file instanceof File) || file.size < 1 || file.size > 10 * 1024 * 1024 || (!isCsv && !isXlsx && !isDocument)) {
+    throw new Error("Fichier CSV, XLSX, PDF ou image invalide, ou supérieur à 10 Mo.");
   }
   if (!accountId || !reference || !/^\d{4}-\d{2}-\d{2}$/.test(periodStart) || !/^\d{4}-\d{2}-\d{2}$/.test(periodEnd) || periodStart > periodEnd) {
     throw new Error("Les informations du relevé sont incomplètes ou invalides.");
@@ -127,15 +130,48 @@ async function importBankStatement(fd: FormData) {
   let sourceLines;
   if (isXlsx) {
     sourceLines = parseBankStatementXlsx(bytes).lines;
-    if (sourceLines.some((line) => line.transaction_date < periodStart || line.transaction_date > periodEnd)) {
-      throw new Error("Une date XLSX est hors de la période du relevé.");
+  } else if (isDocument) {
+    const rawLines = fd.get("document_lines");
+    const extraction = fd.get("document_extraction");
+    if (typeof rawLines !== "string" || rawLines.length > 4 * 1024 * 1024 ||
+        (extraction !== "pdf-text" && extraction !== "ocr")) {
+      throw new Error("Les données extraites du document sont absentes ou invalides. Relance l'extraction locale.");
     }
+    let parsed: unknown;
+    try { parsed = JSON.parse(rawLines); } catch { throw new Error("Les lignes extraites du document sont illisibles."); }
+    if (!Array.isArray(parsed) || parsed.length < 1 || parsed.length > 5000) {
+      throw new Error("Le document doit contenir entre 1 et 5 000 opérations.");
+    }
+    sourceLines = parsed.map((value, index) => {
+      if (!value || typeof value !== "object") throw new Error("Une ligne extraite est invalide.");
+      const line = value as Record<string, unknown>;
+      const transactionDate = typeof line.transaction_date === "string" ? parseBankStatementDate(line.transaction_date) : "";
+      const valueDate = typeof line.value_date === "string" && line.value_date ? parseBankStatementDate(line.value_date) : null;
+      const amount = Number(line.amount);
+      const description = typeof line.description === "string" ? line.description.trim().slice(0, 500) : "";
+      const runningBalance = line.running_balance == null ? null : Number(line.running_balance);
+      if (!transactionDate || !Number.isFinite(amount) || Math.round(amount * 100) !== amount * 100 ||
+          (runningBalance !== null && (!Number.isFinite(runningBalance) || Math.round(runningBalance * 100) !== runningBalance * 100)) || !description) {
+        throw new Error("Une opération extraite contient une date, un montant ou un libellé invalide.");
+      }
+      return {
+        line_number: index + 1, transaction_date: transactionDate, value_date: valueDate,
+        description, reference: typeof line.reference === "string" ? line.reference.slice(0, 120) : null,
+        amount, running_balance: runningBalance,
+        external_id: typeof line.external_id === "string" ? line.external_id.slice(0, 120) : null,
+        raw_data: { extraction_method: extraction, source_format: isPdf ? "pdf" : "image" },
+      };
+    });
   } else {
     let source: string;
     try { source = new TextDecoder("utf-8", { fatal: true }).decode(bytes); }
     catch { throw new Error("Le fichier CSV doit être encodé en UTF-8 valide."); }
     if (source.includes("\u0000")) throw new Error("Le fichier contient des caractères binaires incompatibles avec un CSV.");
     sourceLines = parseBankStatementCsv(source, { start: periodStart, end: periodEnd }).lines;
+  }
+  if (sourceLines.some((line) => line.transaction_date < periodStart || line.transaction_date > periodEnd ||
+      (line.value_date && (line.value_date < periodStart || line.value_date > periodEnd)))) {
+    throw new Error("Une date du relevé est hors de la période déclarée.");
   }
   const correctionsRaw = fd.get("corrected_lines");
   if (typeof correctionsRaw !== "string" || !correctionsRaw) {
@@ -154,8 +190,9 @@ async function importBankStatement(fd: FormData) {
     throw new Error("Les données extraites dépassent la limite sécurisée de traitement. Réduis les colonnes ou importe le relevé par période.");
   }
   const fileSha256 = createHash("sha256").update(bytes).digest("hex");
-  const extension = isXlsx ? "xlsx" : "csv";
-  const contentType = isXlsx ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : "text/csv";
+  const extension = isXlsx ? "xlsx" : isPdf ? "pdf" : fileName.endsWith(".png") ? "png" : isImage ? "jpg" : "csv";
+  const contentType = isXlsx ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    : isPdf ? "application/pdf" : extension === "png" ? "image/png" : extension === "jpg" ? "image/jpeg" : "text/csv";
   const filePath = `${ctx.organizationId}/${accountId}/${fileSha256}.${extension}`;
   const { data: existingStatement, error: existingStatementError } = await ctx.supabase
     .from("financial_bank_statements")
