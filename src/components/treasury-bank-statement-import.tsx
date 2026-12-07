@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { parseBankStatementCsv, type ParsedBankStatementLine } from "@/lib/treasury/bank-statement-csv";
 
 type Account = { id: string; name: string; type: string; details?: Record<string, unknown> | null };
@@ -18,12 +18,11 @@ type StatementLine = {
 type Transaction = { id: string; financial_account_id: string; transaction_date: string; amount: number; description?: string | null; reference?: string | null; magnisa_reference?: string | null };
 
 export function TreasuryBankStatementImport({
-  accounts, statements, lines, transactions, canImport, importStatement, matchLine, ignoreLine, finalizeStatement,
+  accounts, statements, canImport, importStatement, loadStatementDetails, matchLine, ignoreLine, finalizeStatement,
 }: {
   accounts: Account[];
   statements: Statement[];
-  lines: StatementLine[];
-  transactions: Transaction[];
+  loadStatementDetails: (statementId: string) => Promise<{ lines: StatementLine[]; transactions: Transaction[] }>;
   canImport: boolean;
   importStatement: (formData: FormData) => Promise<void>;
   matchLine: (formData: FormData) => Promise<void>;
@@ -39,6 +38,10 @@ export function TreasuryBankStatementImport({
   const [parseError, setParseError] = useState("");
   const [message, setMessage] = useState("");
   const [selectedStatementId, setSelectedStatementId] = useState("");
+  const [statementLines, setStatementLines] = useState<StatementLine[]>([]);
+  const [candidateTransactions, setCandidateTransactions] = useState<Transaction[]>([]);
+  const [detailsLoading, setDetailsLoading] = useState(false);
+  const [detailsError, setDetailsError] = useState("");
   const [pending, startTransition] = useTransition();
   const [accountId, setAccountId] = useState(accounts[0]?.id ?? "");
   const selectedAccount = accounts.find((account) => account.id === accountId);
@@ -55,6 +58,35 @@ export function TreasuryBankStatementImport({
   }, { credits: 0, debits: 0, net: 0 }), [previewLines]);
 
   const statementRows = useMemo(() => statements.slice(0, 20), [statements]);
+
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!selectedStatementId) {
+      setStatementLines([]);
+      setCandidateTransactions([]);
+      setDetailsError("");
+      return;
+    }
+    setDetailsLoading(true);
+    setDetailsError("");
+    setStatementLines([]);
+    setCandidateTransactions([]);
+    loadStatementDetails(selectedStatementId)
+      .then((result) => {
+        if (cancelled) return;
+        setStatementLines(result.lines);
+        setCandidateTransactions(result.transactions);
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        setDetailsError(error instanceof Error ? error.message : "Impossible de charger le détail du relevé.");
+      })
+      .finally(() => {
+        if (!cancelled) setDetailsLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [selectedStatementId, loadStatementDetails]);
 
   async function selectFile(next: File | null) {
     setFile(next); setPreviewCount(0); setSourcePreviewLines([]); setPreviewLines([]); setPreviewPage(0); setParseError(""); setMessage("");
@@ -203,7 +235,6 @@ export function TreasuryBankStatementImport({
         {selectedStatementId && (() => {
           const statement = statementRows.find((item) => item.id === selectedStatementId);
           if (!statement) return null;
-          const statementLines = lines.filter((line) => line.statement_id === statement.id).sort((a,b) => a.line_number-b.line_number);
           const unresolved = statementLines.filter((line) => line.match_status === "unmatched").length;
           const locked = statement.status === "reconciled" || statement.status === "cancelled";
           const accountName = accounts.find((account) => account.id === statement.financial_account_id)?.name ?? "Compte";
@@ -217,12 +248,14 @@ export function TreasuryBankStatementImport({
                 <button className="button" type="submit" disabled={unresolved>0 || statementLines.length===0}>Finaliser le rapprochement</button>
               </form>}
             </div>
-            {!statementLines.length ? <p className="muted">Aucune ligne disponible pour ce relevé.</p> :
+            {detailsLoading ? <p className="muted" role="status">Chargement sécurisé des lignes et mouvements de cette période…</p> :
+              detailsError ? <p className="error" role="alert">{detailsError}</p> :
+              !statementLines.length ? <p className="muted">Aucune ligne disponible pour ce relevé.</p> :
               <div className="card" style={{overflowX:"auto"}}>
                 <table style={{width:"100%"}}>
                   <thead><tr><th>Ligne / date</th><th>Libellé / référence</th><th>Montant</th><th>État</th><th>Action</th></tr></thead>
                   <tbody>{statementLines.map((line) => {
-                    const candidates = transactions.filter((transaction) =>
+                    const candidates = candidateTransactions.filter((transaction) =>
                       transaction.financial_account_id === statement.financial_account_id &&
                       Number(transaction.amount) === Number(line.amount) &&
                       transaction.transaction_date === line.transaction_date

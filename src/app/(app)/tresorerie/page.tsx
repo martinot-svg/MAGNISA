@@ -196,6 +196,39 @@ async function importBankStatement(fd: FormData) {
   revalidatePath("/tresorerie");
 }
 
+async function loadBankStatementDetails(statementId: string) {
+  "use server";
+  const ctx = await requireOrganization();
+  await assertPermission(ctx, "treasury.view");
+  if (!statementId) throw new Error("Relevé bancaire obligatoire.");
+  const { data: statement, error: statementError } = await ctx.supabase
+    .from("financial_bank_statements")
+    .select("id,financial_account_id,period_start,period_end")
+    .eq("organization_id", ctx.organizationId)
+    .eq("id", statementId)
+    .single();
+  if (statementError || !statement) throw new Error("Relevé introuvable ou accès non autorisé.");
+  const [{ data: lines, error: linesError }, { data: candidates, error: candidatesError }] = await Promise.all([
+    ctx.supabase.from("financial_bank_statement_lines")
+      .select("id,statement_id,line_number,transaction_date,value_date,description,reference,amount,running_balance,external_id,match_status,matched_transaction_id,raw_data")
+      .eq("organization_id", ctx.organizationId)
+      .eq("statement_id", statement.id)
+      .order("line_number", { ascending: true })
+      .limit(5000),
+    ctx.supabase.from("financial_transactions")
+      .select("id,financial_account_id,transaction_date,amount,description,reference,magnisa_reference")
+      .eq("organization_id", ctx.organizationId)
+      .eq("financial_account_id", statement.financial_account_id)
+      .gte("transaction_date", statement.period_start)
+      .lte("transaction_date", statement.period_end)
+      .order("transaction_date", { ascending: false })
+      .limit(2000),
+  ]);
+  if (linesError) throw new Error("Impossible de charger les lignes de ce relevé.");
+  if (candidatesError) throw new Error("Impossible de charger les mouvements de la période du relevé.");
+  return { lines: lines ?? [], transactions: candidates ?? [] };
+}
+
 async function matchBankStatementLine(fd: FormData) {
   "use server";
   const ctx = await requireOrganization();
@@ -238,7 +271,7 @@ async function finalizeBankStatement(fd: FormData) {
 }
 
 export default async function Treasury(){const ctx=await requireOrganization();await requirePermission(ctx,"treasury.view");const canReconcile=await hasPermission(ctx,"treasury.reconcile");const {supabase,organizationId}=ctx;
-  const [{ data: accountsData, error: accountsError }, { data: org }, {data:transactionsData, error:transactionsError},{data:reconciliationsData, error:reconciliationsError},{data:internalTransfersData, error:internalTransfersError},{data:institutionsData,error:institutionsError},{data:locationsData,error:locationsError},{data:forecastData,error:forecastError},{data:bankStatementsData,error:bankStatementsError},{data:bankStatementLinesData,error:bankStatementLinesError}] = await Promise.all([
+  const [{ data: accountsData, error: accountsError }, { data: org }, {data:transactionsData, error:transactionsError},{data:reconciliationsData, error:reconciliationsError},{data:internalTransfersData, error:internalTransfersError},{data:institutionsData,error:institutionsError},{data:locationsData,error:locationsError},{data:forecastData,error:forecastError},{data:bankStatementsData,error:bankStatementsError}] = await Promise.all([
     supabase
       .from("financial_accounts")
       .select("id,name,type,balance,is_active,mvola_account_category,details,magnisa_reference")
@@ -252,7 +285,6 @@ export default async function Treasury(){const ctx=await requireOrganization();a
     supabase.from("financial_institution_locations").select("id,institution_id,branch_name,city,region,address,verification_status").eq("is_active",true).or(`organization_id.is.null,organization_id.eq.${organizationId}`).order("city").order("branch_name"),
     supabase.rpc("get_treasury_forecast",{p_org:organizationId,p_horizon_days:90}),
     supabase.from("financial_bank_statements").select("id,financial_account_id,statement_reference,period_start,period_end,currency,opening_balance,closing_balance,status,imported_at").eq("organization_id",organizationId).order("imported_at",{ascending:false}).limit(100),
-    supabase.from("financial_bank_statement_lines").select("id,statement_id,line_number,transaction_date,value_date,description,reference,amount,running_balance,external_id,match_status,matched_transaction_id,raw_data").eq("organization_id",organizationId).order("line_number"),
   ]);
   // PostgREST returns data:null on a query error; a default value in destructuring
   // only handles undefined. Never crash the whole treasury page on an unavailable
@@ -270,7 +302,6 @@ export default async function Treasury(){const ctx=await requireOrganization();a
   if(locationsError) console.error("[tresorerie] Institution location catalog query failed", locationsError.code, locationsError.message);
   if(forecastError) console.error("[tresorerie] Forecast query failed", forecastError.code, forecastError.message);
   if(bankStatementsError) console.error("[tresorerie] Bank statements query failed", bankStatementsError.code, bankStatementsError.message);
-  if(bankStatementLinesError) console.error("[tresorerie] Bank statement lines query failed", bankStatementLinesError.code, bankStatementLinesError.message);
   if(internalTransfersError) console.error("[tresorerie] Transfer query failed", internalTransfersError.code, internalTransfersError.message);
 
   const organizationCurrency = org?.currency || "MGA";
@@ -387,7 +418,7 @@ export default async function Treasury(){const ctx=await requireOrganization();a
         </section>}
         reconciliation={<section className="section"><h2>Rapprochement bancaire</h2>
           <p className="muted">Importe les relevés externes puis rapproche chaque ligne avec un mouvement déjà enregistré dans MAGNISA. L'import ne crée jamais de mouvement financier.</p>
-          <TreasuryBankStatementImport accounts={accounts.filter((account:any)=>account.is_active&&["bank","mobile_money"].includes(account.type))} statements={bankStatementsData??[]} lines={bankStatementLinesData??[]} transactions={transactions} canImport={canReconcile} importStatement={importBankStatement} matchLine={matchBankStatementLine} ignoreLine={ignoreBankStatementLine} finalizeStatement={finalizeBankStatement}/>
+          <TreasuryBankStatementImport accounts={accounts.filter((account:any)=>account.is_active&&["bank","mobile_money"].includes(account.type))} statements={bankStatementsData??[]} canImport={canReconcile} importStatement={importBankStatement} loadStatementDetails={loadBankStatementDetails} matchLine={matchBankStatementLine} ignoreLine={ignoreBankStatementLine} finalizeStatement={finalizeBankStatement}/>
           <h3>Contrôle des soldes internes</h3>
           {reconciliationsError
             ? <p className="error" role="alert">Les données de contrôle interne sont actuellement indisponibles.</p>
