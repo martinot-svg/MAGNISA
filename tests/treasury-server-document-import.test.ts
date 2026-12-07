@@ -11,6 +11,7 @@ vi.mock("pdfjs-dist/legacy/build/pdf.mjs", () => ({
     promise: Promise.resolve({
       numPages: 1,
       getPage: async () => ({
+        render: async () => ({ promise: Promise.resolve() }),
         getTextContent: async () => ({
           items: mockState.pdfHasText ? [{ str: "2026-12-01 Commission -45.50", transform: [1, 0, 0, 1, 10, 700] }] : [],
         }),
