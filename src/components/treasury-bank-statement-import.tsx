@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { parseBankStatementCsv, type ParsedBankStatementLine } from "@/lib/treasury/bank-statement-csv";
+import { parseBankStatementXlsx } from "@/lib/treasury/bank-statement-xlsx";
 
 type Account = { id: string; name: string; type: string; details?: Record<string, unknown> | null };
 type Statement = {
@@ -91,15 +92,21 @@ export function TreasuryBankStatementImport({
   async function selectFile(next: File | null) {
     setFile(next); setPreviewCount(0); setSourcePreviewLines([]); setPreviewLines([]); setPreviewPage(0); setParseError(""); setMessage("");
     if (!next) return;
-    if (!next.name.toLowerCase().endsWith(".csv") || next.size > 10 * 1024 * 1024) {
-      setParseError("Choisis un fichier CSV de 10 Mo maximum."); return;
+    const isCsv = next.name.toLowerCase().endsWith(".csv");
+    const isXlsx = next.name.toLowerCase().endsWith(".xlsx");
+    if ((!isCsv && !isXlsx) || next.size < 1 || next.size > 10 * 1024 * 1024) {
+      setParseError("Choisis un fichier CSV ou XLSX valide de 10 Mo maximum."); return;
     }
     try {
-      const csvBytes = await next.arrayBuffer();
-      const csvText = new TextDecoder("utf-8", { fatal: true }).decode(csvBytes);
-      if (csvText.includes("\u0000")) throw new Error("Le fichier contient des caractères binaires incompatibles avec un CSV.");
-      const parsed = parseBankStatementCsv(csvText);
-      const lines = parsed.lines;
+      const bytes = new Uint8Array(await next.arrayBuffer());
+      let lines: ParsedBankStatementLine[];
+      if (isXlsx) {
+        lines = parseBankStatementXlsx(bytes).lines;
+      } else {
+        const csvText = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+        if (csvText.includes("\u0000")) throw new Error("Le fichier contient des caractères binaires incompatibles avec un CSV.");
+        lines = parseBankStatementCsv(csvText).lines;
+      }
       setSourcePreviewLines(lines);
       setPreviewLines(lines);
       setPreviewCount(lines.length);
@@ -155,7 +162,7 @@ export function TreasuryBankStatementImport({
   return (
     <div className="section">
       {canImport ? <div className="card">
-        <h3>Importer un relevé bancaire CSV</h3>
+        <h3>Importer un relevé bancaire</h3>
         <p className="muted">Le fichier est conservé dans un espace privé. L'import ne crée aucun encaissement ni décaissement ; il prépare uniquement le rapprochement.</p>
         <form action={submit} className="form">
           <label>Compte bancaire ou Mobile Money
@@ -171,8 +178,8 @@ export function TreasuryBankStatementImport({
             <label>Solde d'ouverture<input name="opening_balance" type="number" step="0.01" required /></label>
             <label>Solde de clôture<input name="closing_balance" type="number" step="0.01" required /></label>
           </div>
-          <label>Fichier CSV<input key={fileInputKey} type="file" accept=".csv,text/csv" onChange={(event) => void selectFile(event.target.files?.[0] ?? null)} required /></label>
-          <p className="muted">Colonnes requises : date et amount/montant, ou colonnes debit et credit. Colonnes facultatives : description, reference, external_id, value_date, running_balance. Dates acceptées : AAAA-MM-JJ ou JJ/MM/AAAA.</p>
+          <label>Fichier de relevé (CSV ou XLSX)<input key={fileInputKey} type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={(event) => void selectFile(event.target.files?.[0] ?? null)} required /></label>
+          <p className="muted">CSV : colonnes date et amount/montant, ou debit et credit. XLSX : première feuille avec ces mêmes colonnes. Colonnes facultatives : description, reference, external_id, value_date, running_balance.</p>
           {previewLines.length > 0 && <div className="section" aria-label="Vérification et correction des lignes du relevé">
             <div className="card">
               <h3>Vérifier et corriger avant l'enregistrement</h3>
