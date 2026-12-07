@@ -4,6 +4,7 @@ import { requireOrganization } from "@/lib/current-org";
 import { requirePermission } from "@/lib/permissions";
 import { money } from "@/lib/money";
 import { estimateMvolaFee, MVOLA_RATE_VERSION } from "@/lib/mvola-tariffs";
+import treasuryStyles from "../../treasury-responsive.module.css";
 
 type Movement = {
   id: string;
@@ -195,8 +196,8 @@ export default async function AccountStatement({
         {!movements.length ? (
           <p className="muted">Aucun mouvement enregistré sur ce compte.</p>
         ) : (
-          <div className="tableWrap">
-            <table>
+          <div className={treasuryStyles.tableWrap}>
+            <table className={treasuryStyles.table}>
               <thead>
                 <tr>
                   <th>Date</th>
@@ -228,13 +229,13 @@ export default async function AccountStatement({
                   const amount = Number(entry.amount);
                   return (
                     <tr key={entry.id}>
-                      <td>{entry.transaction_date}</td>
-                      <td>{itemLabel(entry)}{entry.description && <div className="muted">{entry.description}</div>}</td>
-                      <td>{detail || "-"}</td>
-                      <td>{feeLabel}</td>
-                      <td>{payment?.reference || entry.reference || "-"}</td>
-                      <td className="right">{amount > 0 ? money(amount, currency) : "-"}</td>
-                      <td className="right">{amount < 0 ? money(-amount, currency) : "-"}</td>
+                      <td data-label="Date">{entry.transaction_date}</td>
+                      <td data-label="Opération">{itemLabel(entry)}{entry.description && <div className="muted">{entry.description}</div>}</td>
+                      <td data-label="Facture / client">{detail || "-"}</td>
+                      <td data-label="Frais MVola">{feeLabel}</td>
+                      <td data-label="Référence">{payment?.reference || entry.reference || "-"}</td>
+                      <td data-label="Entrée" className="right">{amount > 0 ? money(amount, currency) : "-"}</td>
+                      <td data-label="Sortie" className="right">{amount < 0 ? money(-amount, currency) : "-"}</td>
                     </tr>
                   );
                 })}
