@@ -209,7 +209,14 @@ async function importBankStatement(fd: FormData) {
     if (uploadError) throw new Error("Téléversement du relevé impossible : " + uploadError.message);
     uploadedInThisRequest = true;
   }
-  const { error: importError } = await ctx.supabase.rpc("create_financial_bank_statement", {
+  const { data: importActor, error: importActorError } = await ctx.supabase.auth.getUser();
+  if (importActorError || !importActor.user) {
+    throw new Error("Utilisateur authentifié introuvable pour sécuriser l'import du relevé.");
+  }
+  // The import RPC is service-role only: authenticated clients cannot bypass
+  // the server-side extraction by submitting forged JSON lines directly.
+  const { error: importError } = await createAdminClient().rpc("create_financial_bank_statement", {
+    p_actor_id: importActor.user.id,
     p_org: ctx.organizationId, p_account: accountId, p_reference: reference,
     p_period_start: periodStart, p_period_end: periodEnd, p_currency: currency,
     p_opening_balance: openingBalance, p_closing_balance: closingBalance,
