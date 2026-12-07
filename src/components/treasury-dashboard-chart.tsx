@@ -44,10 +44,6 @@ export function TreasuryDashboardChart({ active, total, inflows, outflows, curre
           </article>
         ))}
       </div>
-      <p className={styles.note}>
-        Les flux portent sur les 100 derniers mouvements chargés et la devise de l’organisation.
-        Les transferts internes peuvent apparaître comme une entrée et une sortie distinctes.
-      </p>
     </section>
   );
 }
