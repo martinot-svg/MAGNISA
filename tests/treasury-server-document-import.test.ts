@@ -1,8 +1,29 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { zipSync, strToU8 } from "fflate";
 import { parseBankStatementCsv } from "@/lib/treasury/bank-statement-csv";
 import { parseBankStatementXlsx } from "@/lib/treasury/bank-statement-xlsx";
 import { parseBankStatementDocumentServer } from "@/lib/treasury/bank-statement-document-server";
+
+vi.mock("pdfjs-dist/legacy/build/pdf.mjs", () => ({
+  getDocument: () => ({
+    promise: Promise.resolve({
+      numPages: 1,
+      getPage: async () => ({
+        getTextContent: async () => ({
+          items: [{ str: "2026-12-01 Commission -45.50", transform: [1, 0, 0, 1, 10, 700] }],
+        }),
+      }),
+    }),
+    destroy: async () => undefined,
+  }),
+}));
+
+vi.mock("tesseract.js", () => ({
+  createWorker: async () => ({
+    recognize: async () => ({ data: { text: "2026-12-01 Commission -45.50", confidence: 88.5 } }),
+    terminate: async () => undefined,
+  }),
+}));
 
 describe("Treasury server-side statement import", () => {
   it("parses CSV rows on the server", () => {
@@ -20,6 +41,30 @@ describe("Treasury server-side statement import", () => {
     const parsed = parseBankStatementXlsx(archive);
     expect(parsed.lines).toHaveLength(1);
     expect(parsed.lines[0]).toMatchObject({ transaction_date: "2026-12-05", amount: -45.5, description: "Commission" });
+  });
+
+
+  it("extracts transaction lines from PDF bytes on the server", async () => {
+    const bytes = new TextEncoder().encode("%PDF-1.7\n");
+    const parsed = await parseBankStatementDocumentServer(bytes, "pdf");
+    expect(parsed.extraction).toBe("pdf-text");
+    expect(parsed.pages).toBe(1);
+    expect(parsed.lines[0]).toMatchObject({ transaction_date: "2026-12-01", amount: -45.5, description: "Commission" });
+  });
+
+  it("runs OCR from original PNG bytes on the server", async () => {
+    const bytes = new Uint8Array([137,80,78,71,13,10,26,10]);
+    const parsed = await parseBankStatementDocumentServer(bytes, "png");
+    expect(parsed.extraction).toBe("ocr");
+    expect(parsed.confidence).toBe(88.5);
+    expect(parsed.lines[0]).toMatchObject({ transaction_date: "2026-12-01", amount: -45.5, description: "Commission" });
+  });
+
+  it("runs OCR from original JPEG bytes on the server", async () => {
+    const bytes = new Uint8Array([0xff,0xd8,0xff,0xd9]);
+    const parsed = await parseBankStatementDocumentServer(bytes, "jpg");
+    expect(parsed.extraction).toBe("ocr");
+    expect(parsed.lines).toHaveLength(1);
   });
 
   it("rejects a PDF whose bytes do not match its declared format", async () => {
