@@ -36,7 +36,8 @@ jobs:
           git add package-lock.json
           if ! git diff --cached --quiet; then
             git commit -m "[lockfile-bot] Add PDF.js and local OCR dependencies"
-            git push origin feat/treasury-multiformat-imports
+            git pull --rebase origin feat/treasury-multiformat-imports
+          git push origin feat/treasury-multiformat-imports
           fi
       - name: Dispatch full verification
         env:
