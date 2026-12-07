@@ -30,7 +30,8 @@ describe("bank statement matching suggestions", () => {
       description: "Paiement fournisseur ABC",
     }, candidates, "account-1");
 
-    expect(ranked.map((item) => item.id)).toEqual(["lower", "best"]);
+    expect(ranked.map((item) => item.id)).toEqual(["best", "lower"]);
+    expect(ranked[0].score).toBe(ranked[1].score);
   });
 
   it("returns no suggestion when there is no exact financial match", () => {
