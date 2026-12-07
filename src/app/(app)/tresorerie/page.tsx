@@ -104,7 +104,7 @@ async function importBankStatement(fd: FormData) {
   const isCsv = fileName.endsWith(".csv");
   const isXlsx = fileName.endsWith(".xlsx");
   const isPdf = fileName.endsWith(".pdf");
-  const isImage = /\\.(png|jpe?g)$/.test(fileName);
+  const isImage = /\.(png|jpe?g)$/.test(fileName);
   const isDocument = isPdf || isImage;
   if (!(file instanceof File) || file.size < 1 || file.size > 10 * 1024 * 1024 || (!isCsv && !isXlsx && !isDocument)) {
     throw new Error("Fichier CSV, XLSX, PDF ou image invalide, ou supérieur à 10 Mo.");
