@@ -77,3 +77,5 @@
 20261206180000
 # Reviewed additive treasury RPC fix: validate running balances in both chronological export orders.
 20261206190000
+# Reviewed additive audited correction provenance and optimistic-concurrency RPC for bank statement lines.
+20261206193000
