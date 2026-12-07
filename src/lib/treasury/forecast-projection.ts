@@ -40,7 +40,9 @@ export function buildTreasuryForecastProjection(input: {
   loanInstallments: TreasuryForecastItem[];
   unscheduled?: TreasuryForecastItem[];
 }): TreasuryForecastProjection {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.asOfDate) || !Number.isFinite(Date.parse(input.asOfDate))) {
+  const [year, month, day] = input.asOfDate.split("-").map(Number);
+  const calendarDate = new Date(Date.UTC(year, month - 1, day));
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.asOfDate) || calendarDate.getUTCFullYear() !== year || calendarDate.getUTCMonth() !== month - 1 || calendarDate.getUTCDate() !== day) {
     throw new Error("Date de référence de prévision invalide.");
   }
   if (!Number.isFinite(input.openingBalance)) throw new Error("Solde d'ouverture de prévision invalide.");
