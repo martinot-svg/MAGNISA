@@ -386,7 +386,7 @@ export default async function Treasury(){const ctx=await requireOrganization();a
     receivables: forecastReceivables,
     supplierPayables: forecastSupplierPayables,
     loanInstallments: forecastLoanInstallments,
-    unscheduled: [...forecastPayroll, ...forecastReceivables.filter((item:any)=>!item.due_date), ...forecastSupplierPayables.filter((item:any)=>!item.due_date)],
+    unscheduled: forecastPayroll,
   }) : null;
   const accountBalancesByCurrency = accounts.filter((account:any)=>account.is_active).reduce((totals:Record<string,number>,account:any)=>{
     const currency=accountCurrency(account); totals[currency]=(totals[currency]||0)+Number(account.balance||0); return totals;
