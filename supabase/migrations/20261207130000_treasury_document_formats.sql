@@ -82,7 +82,7 @@ BEGIN
   END IF;
 
   IF p_file_sha256 IS NULL OR p_file_sha256 !~ '^[a-f0-9]{64}$'
-     OR p_file_path !~ ('^' || p_org::text || '/' || p_account::text || '/' || p_file_sha256 || '[.](csv|xlsx|pdf|png|jpg)
+     OR p_file_path !~ ('^' || p_org::text || '/' || p_account::text || '/' || p_file_sha256 || '[.](csv|xlsx|pdf|png|jpg)' || '$') THEN
     RAISE EXCEPTION 'Chemin ou empreinte du relevé invalide.';
   END IF;
 
