@@ -4,17 +4,29 @@ import { parseBankStatementCsv } from "@/lib/treasury/bank-statement-csv";
 import { parseBankStatementXlsx } from "@/lib/treasury/bank-statement-xlsx";
 import { parseBankStatementDocumentServer } from "@/lib/treasury/bank-statement-document-server";
 
+const mockState = vi.hoisted(() => ({ pdfHasText: true }));
+
 vi.mock("pdfjs-dist/legacy/build/pdf.mjs", () => ({
   getDocument: () => ({
     promise: Promise.resolve({
       numPages: 1,
       getPage: async () => ({
         getTextContent: async () => ({
-          items: [{ str: "2026-12-01 Commission -45.50", transform: [1, 0, 0, 1, 10, 700] }],
+          items: mockState.pdfHasText ? [{ str: "2026-12-01 Commission -45.50", transform: [1, 0, 0, 1, 10, 700] }] : [],
         }),
       }),
     }),
     destroy: async () => undefined,
+  }),
+}));
+
+
+vi.mock("@napi-rs/canvas", () => ({
+  createCanvas: (width: number, height: number) => ({
+    width,
+    height,
+    getContext: () => ({}),
+    toBuffer: () => Buffer.from("mock-png"),
   }),
 }));
 
@@ -50,6 +62,20 @@ describe("Treasury server-side statement import", () => {
     expect(parsed.extraction).toBe("pdf-text");
     expect(parsed.pages).toBe(1);
     expect(parsed.lines[0]).toMatchObject({ transaction_date: "2026-12-01", amount: -45.5, description: "Commission" });
+  });
+
+
+  it("falls back to server OCR for scanned PDF pages", async () => {
+    mockState.pdfHasText = false;
+    try {
+      const bytes = new TextEncoder().encode("%PDF-1.7\n");
+      const parsed = await parseBankStatementDocumentServer(bytes, "pdf");
+      expect(parsed.extraction).toBe("ocr");
+      expect(parsed.pages).toBe(1);
+      expect(parsed.lines[0]).toMatchObject({ transaction_date: "2026-12-01", amount: -45.5 });
+    } finally {
+      mockState.pdfHasText = true;
+    }
   });
 
   it("runs OCR from original PNG bytes on the server", async () => {
