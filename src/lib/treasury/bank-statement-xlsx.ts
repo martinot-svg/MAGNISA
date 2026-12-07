@@ -62,6 +62,48 @@ export function parseBankStatementXlsx(bytes: Uint8Array): ParsedBankStatementCs
     throw new Error("Le fichier ne possède pas une signature XLSX valide.");
   }
 
+  // Inspect ZIP metadata before inflation to prevent archive bombs and path traversal.
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let endOffset = -1;
+  for (let offset = Math.max(0, bytes.length - 65557); offset <= bytes.length - 22; offset++) {
+    if (view.getUint32(offset, true) === 0x06054b50) endOffset = offset;
+  }
+  if (endOffset < 0) throw new Error("Le classeur XLSX ne possède pas de répertoire ZIP valide.");
+  const entryCount = view.getUint16(endOffset + 10, true);
+  const centralSize = view.getUint32(endOffset + 12, true);
+  const centralOffset = view.getUint32(endOffset + 16, true);
+  if (entryCount < 1 || entryCount > 1000 || centralOffset + centralSize > endOffset ||
+      entryCount === 0xffff || centralSize === 0xffffffff || centralOffset === 0xffffffff) {
+    throw new Error("La structure ZIP du classeur XLSX dépasse les limites autorisées.");
+  }
+  let cursor = centralOffset;
+  let declaredUncompressed = 0;
+  for (let index = 0; index < entryCount; index++) {
+    if (cursor + 46 > bytes.length || view.getUint32(cursor, true) !== 0x02014b50) {
+      throw new Error("Le répertoire ZIP du classeur XLSX est invalide.");
+    }
+    const flags = view.getUint16(cursor + 8, true);
+    const compressed = view.getUint32(cursor + 20, true);
+    const uncompressed = view.getUint32(cursor + 24, true);
+    const nameLength = view.getUint16(cursor + 28, true);
+    const extraLength = view.getUint16(cursor + 30, true);
+    const commentLength = view.getUint16(cursor + 32, true);
+    const end = cursor + 46 + nameLength + extraLength + commentLength;
+    if (end > bytes.length || (flags & 1) !== 0 || uncompressed === 0xffffffff || compressed === 0xffffffff) {
+      throw new Error("Le classeur XLSX contient une entrée chiffrée ou ZIP64 non prise en charge.");
+    }
+    const name = new TextDecoder().decode(bytes.subarray(cursor + 46, cursor + 46 + nameLength));
+    if (name.startsWith("/") || name.split("/").includes("..") || /vbaProject\.bin|externalLinks|embeddings/i.test(name)) {
+      throw new Error("Le classeur XLSX contient un chemin ou un contenu actif non autorisé.");
+    }
+    declaredUncompressed += uncompressed;
+    if (declaredUncompressed > MAX_UNCOMPRESSED_BYTES || (uncompressed > 1024 * 1024 && compressed > 0 && uncompressed / compressed > 100)) {
+      throw new Error("Le classeur XLSX dépasse les limites de décompression sécurisée.");
+    }
+    cursor = end;
+  }
+  if (cursor > centralOffset + centralSize) throw new Error("Le répertoire ZIP du classeur XLSX est incohérent.");
+
   let archive: Record<string, Uint8Array>;
   try {
     archive = unzipSync(bytes);
