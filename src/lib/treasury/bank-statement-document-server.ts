@@ -89,8 +89,63 @@ export async function parseBankStatementDocumentServer(
       }
       const text = pages.join("\n");
       if (text.length > MAX_TEXT_LENGTH) throw new Error("Le texte extrait dépasse la limite autorisée.");
-      const parsed = parseBankStatementExtractedText(text);
-      return { ...parsed, extraction: "pdf-text", pages: document.numPages, confidence: null };
+      try {
+        const parsed = parseBankStatementExtractedText(text);
+        if (parsed.lines.length > 0) {
+          return { ...parsed, extraction: "pdf-text", pages: document.numPages, confidence: null };
+        }
+      } catch {
+        // A scanned PDF has no usable text layer; OCR the original PDF pages below.
+      }
+
+      const [{ createCanvas }, { createWorker }] = await Promise.all([
+        import("@napi-rs/canvas"),
+        import("tesseract.js"),
+      ]);
+      const worker = await createWorker("fra+eng");
+      try {
+        const recognized: string[] = [];
+        let confidenceTotal = 0;
+        let confidenceCount = 0;
+        let totalPixels = 0;
+        for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber++) {
+          const page = await document.getPage(pageNumber);
+          const viewport = page.getViewport({ scale: 1.5 });
+          const width = Math.ceil(viewport.width);
+          const height = Math.ceil(viewport.height);
+          const pixels = width * height;
+          totalPixels += pixels;
+          if (!width || !height || pixels > 20_000_000 || totalPixels > 80_000_000) {
+            throw new Error("Le PDF dépasse les limites de résolution autorisées pour l'OCR.");
+          }
+          const canvas = createCanvas(width, height);
+          const context = canvas.getContext("2d");
+          await page.render({
+            canvas: canvas as unknown as HTMLCanvasElement,
+            canvasContext: context as unknown as CanvasRenderingContext2D,
+            viewport,
+          }).promise;
+          const result = await worker.recognize(canvas.toBuffer("image/png"));
+          recognized.push(result.data.text);
+          if (Number.isFinite(result.data.confidence)) {
+            confidenceTotal += result.data.confidence;
+            confidenceCount++;
+          }
+          canvas.width = 0;
+          canvas.height = 0;
+        }
+        const extractedText = recognized.join("\n");
+        if (extractedText.length > MAX_TEXT_LENGTH) throw new Error("Le texte OCR dépasse la limite autorisée.");
+        const parsed = parseBankStatementExtractedText(extractedText);
+        return {
+          ...parsed,
+          extraction: "ocr",
+          pages: document.numPages,
+          confidence: confidenceCount ? confidenceTotal / confidenceCount : 0,
+        };
+      } finally {
+        await worker.terminate();
+      }
     } finally {
       await task.destroy();
     }
