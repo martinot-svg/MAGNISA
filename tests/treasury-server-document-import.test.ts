@@ -103,6 +103,6 @@ describe("Treasury server-side statement import", () => {
 
   it("rejects an image whose bytes do not match its declared format", async () => {
     await expect(parseBankStatementDocumentServer(new Uint8Array([80,75,3,4]), "png"))
-      .rejects.toThrow("signature PNG/JPEG");
+      .rejects.toThrow("extension PNG/JPEG");
   });
 });
