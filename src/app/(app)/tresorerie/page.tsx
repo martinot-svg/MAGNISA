@@ -17,6 +17,7 @@ import { applyBankStatementLineCorrections, parseBankStatementCsv, parseBankStat
 import { parseBankStatementXlsx } from "@/lib/treasury/bank-statement-xlsx";
 import { parseBankStatementDocumentServer } from "@/lib/treasury/bank-statement-document-server";
 import { buildTreasuryForecastProjection } from "@/lib/treasury/forecast-projection";
+import { groupActiveTreasuryBalancesByCurrency, sumActiveTreasuryBalancesForCurrency, treasuryAccountCurrency } from "@/lib/treasury/currency-aggregation";
 
 async function createAccount(fd: FormData) {
   "use server";
@@ -345,7 +346,7 @@ export default async function Treasury(){const ctx=await requireOrganization();a
   if(internalTransfersError) console.error("[tresorerie] Transfer query failed", internalTransfersError.code, internalTransfersError.message);
 
   const organizationCurrency = org?.currency || "MGA";
-  const accountCurrency = (account:any) => String(account?.details?.currency || organizationCurrency).toUpperCase();
+  const accountCurrency = (account:any) => treasuryAccountCurrency(account, organizationCurrency);
   const transactionCurrency = (transaction:any) => accountCurrency(accounts.find((account:any)=>account.id===transaction.financial_account_id));
   const totalsByCurrency = (items:any[]) => {
     const totals:Record<string,number> = {};
@@ -369,7 +370,7 @@ export default async function Treasury(){const ctx=await requireOrganization();a
   const forecastInflows = forecastReceivables.reduce((sum:number,item:any)=>sum+Number(item.amount||0),0);
   const forecastOutflows = [...forecastSupplierPayables,...forecastLoanInstallments].reduce((sum:number,item:any)=>sum+Number(item.amount||0),0);
   const forecastPayrollTotal = forecastPayroll.reduce((sum:number,item:any)=>sum+Number(item.amount||0),0);
-  const forecastOpeningBalance = accounts.filter((account:any)=>account.is_active && accountCurrency(account)===forecastCurrency).reduce((sum:number,account:any)=>sum+Number(account.balance||0),0);
+  const forecastOpeningBalance = sumActiveTreasuryBalancesForCurrency(accounts, forecastCurrency, organizationCurrency);
   const forecastProjection = forecast?.as_of_date ? buildTreasuryForecastProjection({
     asOfDate: forecast.as_of_date,
     openingBalance: forecastOpeningBalance,
@@ -379,9 +380,7 @@ export default async function Treasury(){const ctx=await requireOrganization();a
     loanInstallments: forecastLoanInstallments,
     unscheduled: forecastPayroll,
   }) : null;
-  const accountBalancesByCurrency = accounts.filter((account:any)=>account.is_active).reduce((totals:Record<string,number>,account:any)=>{
-    const currency=accountCurrency(account); totals[currency]=(totals[currency]||0)+Number(account.balance||0); return totals;
-  },{});
+  const accountBalancesByCurrency = groupActiveTreasuryBalancesByCurrency(accounts, organizationCurrency);
   const renderTransactionTable = (items:any[],emptyTitle:string,emptyDescription:string) => !items.length
     ? <EmptyState title={emptyTitle} description={emptyDescription}/>
     : <div className="card" style={{overflowX:"auto"}}><table style={{width:"100%"}}><thead><tr><th>Date</th><th>Réf. MAGNISA</th><th>Compte</th><th>Opération</th><th>Référence source</th><th>Montant</th></tr></thead><tbody>
@@ -522,7 +521,7 @@ export default async function Treasury(){const ctx=await requireOrganization();a
           <h2>Rapports de trésorerie</h2>
           <p className="muted">Situation des soldes par devise et contrôle des rapprochements disponibles. Les flux ci-dessous restent limités aux 100 derniers mouvements chargés ; les états réglementaires complets sont accessibles dans les rapports et états financiers généraux.</p>
           <h3>Soldes des comptes actifs par devise</h3>
-          <div className="grid2">{Object.entries(accountBalancesByCurrency).sort(([a],[b])=>a.localeCompare(b)).map(([currency,balance])=><div className="card" key={currency}><div className="muted">Solde total {currency}</div><div className="metric">{money(balance,currency)}</div></div>)}</div>
+          <div className="grid2">{accountBalancesByCurrency.map(([currency,balance])=><div className="card" key={currency}><div className="muted">Solde total {currency}</div><div className="metric">{money(balance,currency)}</div></div>)}</div>
           <h3>Contrôle des rapprochements de comptes</h3>
           {reconciliationsError?<p className="error" role="alert">Les données de rapprochement sont indisponibles ; aucun rapport de contrôle ne peut être certifié.</p>:!reconciliations.length?<EmptyState title="Aucun contrôle disponible" description="Aucune donnée de rapprochement de compte n'est retournée."/>:
             <div className="card" style={{overflowX:"auto"}}><table style={{width:"100%"}}><thead><tr><th>Compte</th><th>Solde</th><th>Mouvements</th><th>Écart</th><th>État</th></tr></thead><tbody>{reconciliations.map((item:any)=><tr key={item.financial_account_id}><td>{item.name}</td><td>{money(item.balance,accountCurrency(accounts.find((account:any)=>account.id===item.financial_account_id)))}</td><td>{money(item.movements_sum,accountCurrency(accounts.find((account:any)=>account.id===item.financial_account_id)))}</td><td>{money(item.balance_difference,accountCurrency(accounts.find((account:any)=>account.id===item.financial_account_id)))}</td><td>{item.reconciliation_status||"À contrôler"}</td></tr>)}</tbody></table></div>}
