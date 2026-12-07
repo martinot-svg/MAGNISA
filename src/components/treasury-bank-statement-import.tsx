@@ -133,8 +133,8 @@ export function TreasuryBankStatementImport({
     if (documentExtraction && !documentReviewed) { setParseError("Confirme la vérification humaine de toutes les lignes extraites avant l’enregistrement."); return; }
     if (file) formData.set("statement_file", file);
     if (documentExtraction) {
-      formData.set("document_lines", JSON.stringify(sourcePreviewLines));
-      formData.set("document_extraction", documentExtraction);
+      // The server re-extracts the original uploaded bytes; only the review
+      // attestation and explicit human corrections cross this boundary.
       formData.set("document_review_confirmed", "true");
     }
     const sourceByLine = new Map(sourcePreviewLines.map((line) => [line.line_number, line]));
