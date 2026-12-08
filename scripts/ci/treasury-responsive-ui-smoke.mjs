@@ -1,0 +1,131 @@
+import { chromium } from "playwright";
+import { mkdirSync } from "node:fs";
+import { resolve } from "node:path";
+
+const base = process.env.NEXT_PUBLIC_APP_URL || "http://127.0.0.1:3000";
+const email = process.env.TEST_EMAIL;
+const password = process.env.TEST_PASSWORD;
+if (!email || !password) throw new Error("L'audit Trésorerie nécessite le compte de recette local et isolé.");
+
+const screens = [
+  [360,800],[390,844],[430,932],
+  [768,1024],[1024,768],
+  [1280,720],[1440,900],
+];
+const errors = [];
+const assert = (condition, message) => { if (!condition) throw new Error(message); };
+mkdirSync("test-results/treasury-responsive", { recursive:true });
+
+const browser = await chromium.launch({ headless:true, args:["--no-sandbox"] });
+try {
+  const page = await browser.newPage({ viewport:{width:1280,height:720}, deviceScaleFactor:1 });
+  page.setDefaultTimeout(25000);
+  page.on("pageerror", error => errors.push(error.message));
+
+  await page.goto(base+"/login",{waitUntil:"domcontentloaded"});
+  await page.locator('input[name="email"]').fill(email);
+  await page.locator('input[name="password"]').fill(password);
+  await page.getByRole("button",{name:"Se connecter"}).click();
+  await page.waitForURL(url=>url.pathname==="/espace-personnel",{timeout:30000});
+  await page.goto(base+"/espace-personnel/entreprises",{waitUntil:"domcontentloaded"});
+  const openCompanyButton = page.getByRole("button",{name:"Ouvrir cette entreprise"}).first();
+  const openCompanyForm = openCompanyButton.locator("xpath=ancestor::form");
+  await openCompanyForm.locator('input[name="password"]').fill(password);
+  await openCompanyButton.click();
+  await page.waitForURL(url=>url.pathname==="/dashboard"||url.pathname==="/",{timeout:30000});
+
+  const response = await page.goto(base+"/tresorerie",{waitUntil:"domcontentloaded"});
+  assert(response?.ok(), "La page Trésorerie est inaccessible : HTTP "+response?.status());
+  const nav = page.locator('nav[aria-label="Navigation Trésorerie"]');
+  await nav.waitFor({state:"visible"});
+
+  for (const [width,height] of screens) {
+    await page.setViewportSize({width,height});
+    await page.waitForTimeout(150);
+    const state = await page.evaluate(() => {
+      const root = document.documentElement;
+      const nav = document.querySelector('nav[aria-label="Navigation Trésorerie"]');
+      const cards = [...(nav?.querySelectorAll("button") ?? [])];
+      const navStyle = nav ? getComputedStyle(nav) : null;
+      const cardData = cards.map(card => {
+        const title = card.querySelector('[class*="navTitle"]');
+        const description = card.querySelector('[class*="navDescription"]');
+        const icon = card.querySelector("svg");
+        const cardRect = card.getBoundingClientRect();
+        const titleRect = title?.getBoundingClientRect();
+        const descriptionRect = description?.getBoundingClientRect();
+        const iconRect = icon?.getBoundingClientRect();
+        return {
+          title: title?.textContent?.trim() ?? "",
+          description: description?.textContent?.trim() ?? "",
+          cardWidth: card.clientWidth,
+          cardScrollWidth: card.scrollWidth,
+          cardRect: {left:cardRect.left,right:cardRect.right,top:cardRect.top,bottom:cardRect.bottom},
+          titleRect: titleRect ? {left:titleRect.left,right:titleRect.right,top:titleRect.top,bottom:titleRect.bottom,height:titleRect.height} : null,
+          descriptionRect: descriptionRect ? {left:descriptionRect.left,right:descriptionRect.right,top:descriptionRect.top,bottom:descriptionRect.bottom,height:descriptionRect.height} : null,
+          iconRect: iconRect ? {left:iconRect.left,right:iconRect.right,top:iconRect.top,bottom:iconRect.bottom} : null,
+          titleScrollWidth: title?.scrollWidth ?? 0,
+          titleClientWidth: title?.clientWidth ?? 0,
+          descriptionScrollWidth: description?.scrollWidth ?? 0,
+          descriptionClientWidth: description?.clientWidth ?? 0,
+        };
+      });
+      const tableWraps = [...document.querySelectorAll('[class*="tableWrap"]')];
+      return {
+        documentWidth:root.scrollWidth,
+        viewportWidth:root.clientWidth,
+        navColumns:navStyle ? navStyle.gridTemplateColumns.split(" ").length : 0,
+        navWidth:nav?.getBoundingClientRect().width ?? 0,
+        cardData,
+        tableWraps:tableWraps.map(el=>({width:el.clientWidth,scrollWidth:el.scrollWidth,overflowX:getComputedStyle(el).overflowX})),
+      };
+    });
+
+    assert(state.documentWidth <= state.viewportWidth + 2,
+      `Débordement horizontal Trésorerie à ${width}x${height}: ${state.documentWidth} > ${state.viewportWidth}`);
+    assert(state.cardData.length === 9,
+      `Les neuf cartes ne sont pas toutes présentes à ${width}x${height}: ${state.cardData.length}`);
+    const expectedColumns = width < 640 ? 3 : width < 1200 ? 4 : 9;
+    assert(state.navColumns === expectedColumns,
+      `Grille incorrecte à ${width}x${height}: ${state.navColumns} colonnes au lieu de ${expectedColumns}`);
+    assert(state.navWidth <= state.viewportWidth + 2,
+      `Navigation plus large que le viewport à ${width}x${height}`);
+
+    for (const card of state.cardData) {
+      assert(card.title && card.description, `Carte incomplète à ${width}x${height}`);
+      assert(card.iconRect, `Icône absente : ${card.title} à ${width}x${height}`);
+      assert(card.cardScrollWidth <= card.cardWidth + 2,
+        `Débordement interne de la carte ${card.title} à ${width}x${height}`);
+      for (const [label,rect] of [["titre",card.titleRect],["description",card.descriptionRect],["icône",card.iconRect]]) {
+        assert(rect && rect.left >= card.cardRect.left - 1 && rect.right <= card.cardRect.right + 1,
+          `${label} hors de la carte ${card.title} à ${width}x${height}`);
+      }
+      assert(card.titleScrollWidth <= card.titleClientWidth + 1,
+        `Titre tronqué ou débordant : ${card.title} à ${width}x${height}`);
+      assert(card.descriptionScrollWidth <= card.descriptionClientWidth + 1,
+        `Sous-texte tronqué ou débordant : ${card.description} à ${width}x${height}`);
+      assert(card.titleRect.height <= 18 && card.descriptionRect.height <= 18,
+        `Titre ou sous-texte sur plusieurs lignes : ${card.title} à ${width}x${height}`);
+    }
+    for (const table of state.tableWraps) {
+      assert(table.scrollWidth <= table.width + 2,
+        `Débordement horizontal dans un tableau à ${width}x${height}`);
+    }
+
+    // Verify keyboard-compatible button semantics and all nine panel switches.
+    const buttons = nav.locator("button");
+    for (let index=0; index<9; index++) {
+      const button = buttons.nth(index);
+      await button.click();
+      assert(await button.getAttribute("aria-pressed") === "true",
+        `La carte ${index+1} ne devient pas active à ${width}x${height}`);
+    }
+    await buttons.first().click();
+    await page.screenshot({path:resolve(`test-results/treasury-responsive/treasury-${width}x${height}.png`),fullPage:true});
+    process.stdout.write(`OK Trésorerie ${width}x${height}: 9 cartes, ${state.navColumns} colonnes, aucun débordement\n`);
+  }
+
+  assert(errors.length===0,"Erreurs JavaScript dans la Trésorerie : "+errors.join(" | "));
+} finally {
+  await browser.close();
+}
