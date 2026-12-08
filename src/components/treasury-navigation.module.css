@@ -1,6 +1,6 @@
 .workspace {
   display: grid;
-  gap: 16px;
+  gap: 8px;
   width: 100%;
   min-width: 0;
 }
@@ -8,7 +8,7 @@
 .desktopNav {
   display: grid;
   grid-template-columns: repeat(9, minmax(0, 1fr));
-  gap: 8px;
+  gap: 6px;
   width: 100%;
   min-width: 0;
 }
@@ -17,12 +17,12 @@
   display: grid;
   grid-template-columns: 18px minmax(0, 1fr);
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   min-width: 0;
-  min-height: 64px;
-  padding: 6px 4px;
+  min-height: 60px;
+  padding: 6px;
   border: 1px solid var(--mg-border-default);
-  border-radius: var(--mg-radius-lg);
+  border-radius: var(--mg-radius-md);
   background: var(--mg-bg-surface);
   color: var(--mg-text-primary);
   text-align: left;
@@ -56,7 +56,7 @@
 
 .navCopy {
   display: grid;
-  gap: 3px;
+  gap: 2px;
   min-width: 0;
   align-content: center;
 }
@@ -66,22 +66,49 @@
   display: block;
   min-width: 0;
   overflow: visible;
-  white-space: nowrap;
-  text-overflow: clip;
-  font-size: 10px;
-  line-height: 1.25;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: normal;
 }
 
 .navTitle {
   color: var(--mg-text-primary);
+  font-size: 11px;
+  line-height: 1.2;
   font-weight: 650;
 }
 
 .navDescription {
   color: var(--mg-text-secondary);
-  font-size: 12px;
+  font-size: 10px;
   line-height: 1.2;
   font-weight: 400;
+}
+
+.sectionContext {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: 8px;
+  row-gap: 2px;
+  min-width: 0;
+  padding: 1px 0 2px;
+}
+
+.sectionTitle {
+  margin: 0;
+  color: var(--mg-text-primary);
+  font-size: 15px;
+  line-height: 1.25;
+  font-weight: 650;
+}
+
+.sectionDescription {
+  margin: 0;
+  color: var(--mg-text-secondary);
+  font-size: 12px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
 .panel {
@@ -89,110 +116,19 @@
   min-width: 0;
 }
 
-@media (max-width: 1199px) {
-  .desktopNav {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
-  }
-}
-
-@media (max-width: 639px) {
+@media (max-width: 1023px) {
   .desktopNav {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
   }
 
   .navItem {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 16px auto;
-    justify-items: center;
-    align-content: center;
-    gap: 3px;
-    min-height: 64px;
-    padding: 5px 3px;
-    text-align: center;
-  }
-
-  .icon {
-    width: 14px;
-    height: 14px;
-    flex-basis: 14px;
-  }
-
-  .navCopy {
-    width: 100%;
-    justify-items: center;
-    gap: 2px;
-  }
-
-  .navTitle {
-    font-size: 9px;
-    line-height: 1.2;
-  }
-
-  .navDescription {
-    font-size: 11px;
-    line-height: 1.2;
+    min-height: 58px;
   }
 }
 
-:global(html body .appShell) .desktopNav {
-  display: grid;
-  grid-auto-flow: row;
-  grid-template-columns: repeat(9, minmax(0, 1fr));
-  width: 100%;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  overflow: visible;
-  grid-column: auto;
-  grid-row: auto;
-}
-
-@media (max-width: 1199px) {
-  :global(html body .appShell) .desktopNav {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 1200px) and (max-width: 1359px) {
-  .navItem {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 16px auto;
-    justify-items: center;
-    align-content: center;
-    gap: 3px;
-    padding: 4px 3px;
-    text-align: center;
-  }
-
-  .icon {
-    width: 16px;
-    height: 16px;
-    flex-basis: 16px;
-  }
-
-  .navCopy {
-    width: 100%;
-    justify-items: center;
-    gap: 2px;
-  }
-
-  .navTitle {
-    font-size: 9px;
-    line-height: 1.2;
-  }
-
-  .navDescription {
-    font-size: 10px;
-    line-height: 1.2;
-  }
-}
-
-@media (max-width: 639px) {
-  :global(html body .appShell) .desktopNav {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
+@media (max-width: 379px) {
+  .desktopNav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
