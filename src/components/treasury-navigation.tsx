@@ -140,6 +140,10 @@ export function TreasuryNavigation({
 
   return (
     <div className={styles.workspace}>
+      <div className={styles.sectionContext} aria-live="polite">
+        <h2 className={styles.sectionTitle}>{items.find((item) => item.id === active)?.title}</h2>
+        <p className={styles.sectionDescription}>{items.find((item) => item.id === active)?.description}</p>
+      </div>
       <nav className={styles.desktopNav} aria-label="Navigation Trésorerie">
         {items.map((item) => (
           <button key={item.id} type="button"
@@ -154,10 +158,6 @@ export function TreasuryNavigation({
           </button>
         ))}
       </nav>
-      <div className={styles.sectionContext} aria-live="polite">
-        <h2 className={styles.sectionTitle}>{items.find((item) => item.id === active)?.title}</h2>
-        <p className={styles.sectionDescription}>{items.find((item) => item.id === active)?.description}</p>
-      </div>
       <div className={styles.panel}>{panels[active]}</div>
     </div>
   );
