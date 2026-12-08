@@ -436,6 +436,7 @@ export default async function Treasury(){const ctx=await requireOrganization();a
           <TreasuryDashboardChart
             active={accounts.filter((a:any)=>a.is_active).length}
             total={accounts.length}
+            balance={sumActiveTreasuryBalancesForCurrency(accounts, organizationCurrency, organizationCurrency)}
             inflows={dashboardFlowTransactions.reduce((sum:any,t:any)=>sum+Math.max(0,Number(t.amount)||0),0)}
             outflows={dashboardFlowTransactions.reduce((sum:any,t:any)=>sum+Math.max(0,-(Number(t.amount)||0)),0)}
             currency={organizationCurrency}
