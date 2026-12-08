@@ -135,3 +135,57 @@
 @media (prefers-reduced-motion: reduce) {
   .navItem { transition: none; }
 }
+
+
+.sectionView {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.backButton {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--mg-border-default);
+  border-radius: var(--mg-radius-md);
+  background: var(--mg-bg-surface);
+  color: var(--mg-accent-soft-fg);
+  cursor: pointer;
+  transition: border-color var(--mg-duration-fast) var(--mg-ease-standard),
+    background var(--mg-duration-fast) var(--mg-ease-standard);
+}
+
+.backButton:hover {
+  border-color: var(--mg-border-strong);
+  background: var(--mg-nav-item-active-bg);
+}
+
+.backButton:focus-visible {
+  outline: 2px solid var(--mg-border-focus);
+  outline-offset: 2px;
+}
+
+.backButton svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+}
+
+.sectionHeading {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
