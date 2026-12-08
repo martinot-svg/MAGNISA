@@ -22,5 +22,5 @@
 .backButton:hover{opacity:.75}
 .backButton svg{display:block;width:18px;height:18px;flex:0 0 18px}
 @media(max-width:1024px){.overviewGrid{grid-template-columns:minmax(0,1fr)}.overviewPanel{overflow:visible}.sectionsGridContainer{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.navTitle{font-size:clamp(10px,1.6vw,12px)}.navSubtitle{font-size:clamp(9px,1.3vw,11px)}}
-@media(max-width:480px){.sectionsGridContainer{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px 4px}.sectionNavItem{gap:5px;padding:8px 4px}.icon{width:18px;height:18px;flex-basis:18px}.navTitle{font-size:clamp(9px,2.3vw,11px)}.navSubtitle{font-size:clamp(8px,2vw,10px)}}
+@media(max-width:480px){.sectionsGridContainer{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:8px 2px}.sectionNavItem{gap:4px;padding:6px 2px}.icon{width:16px;height:16px;flex-basis:16px}.navTextGroup{flex:1 1 0;min-width:0}.navTitle{font-size:clamp(8px,2.1vw,10px);letter-spacing:-.01em}.navSubtitle{font-size:clamp(7px,1.8vw,9px);letter-spacing:-.01em}}
 @media(prefers-reduced-motion:reduce){.sectionNavItem{transition:none}}
