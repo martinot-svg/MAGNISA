@@ -119,6 +119,19 @@ try {
       await button.click();
       assert(await button.getAttribute("aria-pressed") === "true",
         `La carte ${index+1} ne devient pas active à ${width}x${height}`);
+      const sectionState = await page.evaluate(() => {
+        const root = document.documentElement;
+        const wraps = [...document.querySelectorAll('[class*="tableWrap"]')];
+        return {
+          documentWidth:root.scrollWidth,
+          viewportWidth:root.clientWidth,
+          tableOverflow:wraps.some(el=>el.scrollWidth>el.clientWidth+2),
+        };
+      });
+      assert(sectionState.documentWidth <= sectionState.viewportWidth + 2,
+        `Débordement horizontal dans la section ${index+1} à ${width}x${height}`);
+      assert(!sectionState.tableOverflow,
+        `Débordement horizontal de tableau dans la section ${index+1} à ${width}x${height}`);
     }
     await buttons.first().click();
     await page.screenshot({path:resolve(`test-results/treasury-responsive/treasury-${width}x${height}.png`),fullPage:true});
