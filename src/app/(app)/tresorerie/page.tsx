@@ -432,6 +432,9 @@ export default async function Treasury(){const ctx=await requireOrganization();a
       </div>
 
       <TreasuryNavigation
+        activities={<div className={treasuryStyles.activitySummary}>
+          {!dashboardActivity.length ? <p className="muted">Aucun mouvement réel enregistré.</p> : <table className={treasuryStyles.activityTable}><thead><tr><th>Date</th><th>Opération</th><th>Montant</th></tr></thead><tbody>{dashboardActivity.map((item:any)=><tr key={item.id}><td>{item.date}</td><td><span>{item.description}</span>{item.reference&&<small>{item.reference}</small>}</td><td>{money(item.amount,item.currency)}</td></tr>)}</tbody></table>}
+        </div>}
         dashboard={<section className="section">
           <TreasuryDashboardChart
             active={accounts.filter((a:any)=>a.is_active).length}
@@ -441,7 +444,7 @@ export default async function Treasury(){const ctx=await requireOrganization();a
             outflows={dashboardFlowTransactions.reduce((sum:any,t:any)=>sum+Math.max(0,-(Number(t.amount)||0)),0)}
             currency={organizationCurrency}
             trend={dashboardTrend}
-            activity={dashboardActivity}
+            activity={[]}
           />
         </section>}
         accounts={<section className="section">
