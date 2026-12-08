@@ -219,6 +219,8 @@ try {
           backText:back?.textContent?.trim() ?? "",
           backIconStroke:icon ? getComputedStyle(icon).stroke : "",
           backIconWidth:back?.querySelector("svg")?.getBoundingClientRect().width ?? 0,
+          backBackground:back ? getComputedStyle(back).backgroundColor : "",
+          backBorderWidth:back ? getComputedStyle(back).borderWidth : "",
           navigationStillVisible:!!document.querySelector('nav[aria-label="Navigation Trésorerie"]'),
         };
       });
@@ -230,6 +232,8 @@ try {
         `Le retour de la rubrique ${index+1} doit être une icône seule, sans texte`);
       assert(sectionState.backIconStroke !== "none" && sectionState.backIconWidth === 18,
         `L'icône de retour de la rubrique ${index+1} n'a pas le style attendu`);
+      assert(sectionState.backBackground === "rgba(0, 0, 0, 0)" && sectionState.backBorderWidth === "0px",
+        `Le bouton retour de la rubrique ${index+1} possède encore un fond ou une bordure`);
       assert(!sectionState.navigationStillVisible,
         `La navigation principale reste visible dans la vue dédiée ${index+1}`);
       await page.getByRole("button",{name:"Retour au tableau de bord"}).click();
