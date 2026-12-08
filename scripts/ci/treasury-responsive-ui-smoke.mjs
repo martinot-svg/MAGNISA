@@ -40,15 +40,25 @@ try {
   await nav.waitFor({state:"visible"});
 
   // The dashboard controls must switch real representations without changing the source data.
-  const optionsButton = page.getByRole("button",{name:"Options"});
+  // Wait for the client component to hydrate before interacting with its controlled menu.
+  const optionsButton = page.locator('button[aria-controls="treasury-dashboard-options"]');
+  await optionsButton.waitFor({state:"visible"});
+  await page.waitForLoadState("networkidle");
+  await page.waitForFunction(() =>
+    document.querySelector('button[aria-controls="treasury-dashboard-options"]')?.getAttribute("aria-expanded") === "false"
+  );
   await optionsButton.click();
-  await page.getByRole("radio",{name:"Barres"}).check();
-  assert(await page.locator('[class*="chartMode"]').textContent() === "Barres",
+  await page.waitForFunction(() =>
+    document.querySelector('button[aria-controls="treasury-dashboard-options"]')?.getAttribute("aria-expanded") === "true"
+  );
+  const chartModeInput = value => page.locator(`input[name="treasury-chart-type"][value="${value}"]`);
+  await chartModeInput("bars").check();
+  assert((await page.locator('[class*="chartMode"]').textContent())?.trim() === "Barres",
     "Le mode Barres n'est pas appliqué immédiatement");
-  await page.getByRole("radio",{name:"Graphiques circulaires"}).check();
-  assert(await page.locator('[class*="chartMode"]').textContent() === "Graphique circulaire",
+  await chartModeInput("donut").check();
+  assert((await page.locator('[class*="chartMode"]').textContent())?.trim() === "Graphique circulaire",
     "Le mode circulaire n'est pas appliqué immédiatement");
-  await page.getByRole("radio",{name:"Courbes"}).check();
+  await chartModeInput("line").check();
   const activityToggle = page.getByLabel("Afficher l’activité récente");
   await activityToggle.uncheck();
   assert(await page.locator('[class*="activityCard"]').count() === 0,
