@@ -365,8 +365,10 @@ export default async function Treasury(){const ctx=await requireOrganization();a
     const account = accounts.find((a:any) => a.id === t.financial_account_id);
     return String(account?.details?.currency || organizationCurrency) === organizationCurrency;
   });
+  const isTransferMovement = (t:any) => t.source_type === "transfer" || String(t.kind || "").startsWith("transfer_");
+  const dashboardFlowTransactions = comparableTransactions.filter((transaction:any) => !isTransferMovement(transaction));
   const dashboardTrendMap = new Map<string, { label: string; inflows: number; outflows: number }>();
-  for (const transaction of comparableTransactions) {
+  for (const transaction of dashboardFlowTransactions) {
     const date = String(transaction.transaction_date || "");
     if (!date) continue;
     const point = dashboardTrendMap.get(date) ?? { label: date.slice(5), inflows: 0, outflows: 0 };
@@ -387,7 +389,6 @@ export default async function Treasury(){const ctx=await requireOrganization();a
     amount: Number(transaction.amount) || 0,
     currency: transactionCurrency(transaction),
   }));
-  const isTransferMovement = (t:any) => t.source_type === "transfer" || String(t.kind || "").startsWith("transfer_");
   const receiptTransactions = transactions.filter((t:any) => Number(t.amount) > 0 && !isTransferMovement(t));
   const disbursementTransactions = transactions.filter((t:any) => Number(t.amount) < 0 && !isTransferMovement(t));
   const forecast = forecastData as any;
@@ -435,8 +436,8 @@ export default async function Treasury(){const ctx=await requireOrganization();a
           <TreasuryDashboardChart
             active={accounts.filter((a:any)=>a.is_active).length}
             total={accounts.length}
-            inflows={comparableTransactions.reduce((sum:any,t:any)=>sum+Math.max(0,Number(t.amount)||0),0)}
-            outflows={comparableTransactions.reduce((sum:any,t:any)=>sum+Math.max(0,-(Number(t.amount)||0)),0)}
+            inflows={dashboardFlowTransactions.reduce((sum:any,t:any)=>sum+Math.max(0,Number(t.amount)||0),0)}
+            outflows={dashboardFlowTransactions.reduce((sum:any,t:any)=>sum+Math.max(0,-(Number(t.amount)||0)),0)}
             currency={organizationCurrency}
             trend={dashboardTrend}
             activity={dashboardActivity}
