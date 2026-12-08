@@ -392,8 +392,8 @@
   overflow-wrap: anywhere;
 }
 
-.amountIn { color: var(--mg-status-success-text); }
-.amountOut { color: var(--mg-status-danger-text); }
+.amountIn { color: var(--mg-status-success-fg); }
+.amountOut { color: var(--mg-status-danger-fg); }
 
 .empty {
   margin: 12px 0;
@@ -437,9 +437,8 @@
   }
 
   .optionsWrap {
-    position: absolute;
-    right: 0;
-    margin-top: 0;
+    position: static;
+    justify-content: flex-end;
   }
 
   .metrics {
