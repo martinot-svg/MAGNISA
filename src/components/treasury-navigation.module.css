@@ -155,6 +155,40 @@
   }
 }
 
+@media (min-width: 1200px) and (max-width: 1359px) {
+  .navItem {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 16px auto;
+    justify-items: center;
+    align-content: center;
+    gap: 3px;
+    padding: 4px 3px;
+    text-align: center;
+  }
+
+  .icon {
+    width: 16px;
+    height: 16px;
+    flex-basis: 16px;
+  }
+
+  .navCopy {
+    width: 100%;
+    justify-items: center;
+    gap: 2px;
+  }
+
+  .navTitle {
+    font-size: 9px;
+    line-height: 1.2;
+  }
+
+  .navDescription {
+    font-size: 10px;
+    line-height: 1.2;
+  }
+}
+
 @media (max-width: 639px) {
   :global(html body .appShell) .desktopNav {
     grid-template-columns: repeat(3, minmax(0, 1fr));
