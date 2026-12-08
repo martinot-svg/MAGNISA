@@ -115,8 +115,8 @@ export function TreasuryDashboardChart({ active, total, inflows, outflows, curre
   const cards = [
     { label: "Comptes actifs", value: `${active} / ${total}`, detail: `${inactive} inactif(s)`, kind: "accounts" },
     { label: "Comptes enregistrés", value: String(total), detail: "Tous types de comptes", kind: "total" },
-    { label: "Entrées récentes", value: formatMoney(inflows, currency), detail: "100 derniers mouvements chargés", kind: "inflows" },
-    { label: "Sorties récentes", value: formatMoney(outflows, currency), detail: "100 derniers mouvements chargés", kind: "outflows" },
+    { label: "Entrées récentes", value: formatMoney(inflows, currency), detail: "Mouvements hors transferts internes", kind: "inflows" },
+    { label: "Sorties récentes", value: formatMoney(outflows, currency), detail: "Mouvements hors transferts internes", kind: "outflows" },
   ];
 
   useEffect(() => {
