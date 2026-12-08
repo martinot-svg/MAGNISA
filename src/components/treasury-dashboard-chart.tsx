@@ -32,7 +32,7 @@ function formatMoney(amount: number, currency: string) {
   }).format(amount);
 }
 
-function TreasuryTrend({ type, data }: { type: ChartType; data: TrendPoint[] }) {
+function TreasuryTrend({ type, data, currency }: { type: ChartType; data: TrendPoint[]; currency: string }) {
   if (!data.length) {
     return <p className={styles.empty}>Aucun mouvement daté disponible pour représenter une tendance.</p>;
   }
@@ -76,8 +76,8 @@ function TreasuryTrend({ type, data }: { type: ChartType; data: TrendPoint[] }) 
           <text x="50" y="59" className={styles.donutCaption}>des flux</text>
         </svg>
         <div className={styles.legend}>
-          <span><i className={styles.inflowDot} /> Entrées <strong>{formatMoney(inflowTotal, "MGA")}</strong></span>
-          <span><i className={styles.outflowDot} /> Sorties <strong>{formatMoney(outflowTotal, "MGA")}</strong></span>
+          <span><i className={styles.inflowDot} /> Entrées <strong>{formatMoney(inflowTotal, currency)}</strong></span>
+          <span><i className={styles.outflowDot} /> Sorties <strong>{formatMoney(outflowTotal, currency)}</strong></span>
         </div>
       </div>
     );
@@ -186,7 +186,7 @@ export function TreasuryDashboardChart({ active, total, inflows, outflows, curre
             <div><h3>Évolution des flux</h3><p>Entrées et sorties issues des mouvements réels chargés</p></div>
             <span className={styles.chartMode}>{chartDescription}</span>
           </div>
-          <TreasuryTrend type={chartType} data={trend} />
+          <TreasuryTrend type={chartType} data={trend} currency={currency} />
           <div className={styles.chartLegend}>
             <span><i className={styles.inflowDot} /> Entrées</span>
             <span><i className={styles.outflowDot} /> Sorties</span>
