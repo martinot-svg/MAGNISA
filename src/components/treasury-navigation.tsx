@@ -33,20 +33,9 @@ const items: NavigationItem[] = [
 ];
 
 function TreasuryIcon({ name }: { name: Section }) {
-  const gradientId = `treasury-gradient-${name}`;
-
   return (
     <svg className={styles.icon} viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" focusable="false">
-      <defs>
-        <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="var(--mg-logo-cyan)" />
-          <stop offset="35%" stopColor="var(--mg-logo-blue)" />
-          <stop offset="58%" stopColor="var(--mg-logo-indigo)" />
-          <stop offset="80%" stopColor="var(--mg-logo-violet)" />
-          <stop offset="100%" stopColor="var(--mg-logo-magenta)" />
-        </linearGradient>
-      </defs>
-      <g fill={`url(#${gradientId})`}>
+      <g fill="var(--mg-accent-soft-fg)">
         {name === "dashboard" && <>
           <rect x="2.5" y="2.5" width="8.5" height="8.5" rx="2" />
           <rect x="13" y="2.5" width="8.5" height="5.5" rx="1.7" />
