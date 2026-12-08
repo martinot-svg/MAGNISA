@@ -102,3 +102,10 @@
     grid-column: 1 / -1;
   }
 }
+
+.activitySummary{width:100%;min-width:0;max-height:100%;overflow:hidden}
+.activityTable{width:100%;table-layout:fixed;border-collapse:collapse;font-size:11px}
+.activityTable th,.activityTable td{padding:7px 6px;border-bottom:1px solid var(--mg-border-default);text-align:left;vertical-align:top;overflow-wrap:anywhere}
+.activityTable th:first-child,.activityTable td:first-child{width:88px;white-space:nowrap}
+.activityTable th:last-child,.activityTable td:last-child{width:132px;text-align:right;font-variant-numeric:tabular-nums}
+.activityTable small{display:block;margin-top:2px;color:var(--mg-text-secondary)}
