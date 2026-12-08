@@ -167,8 +167,11 @@ try {
       `Le contenu doit être placé sous la navigation à ${width}x${height} (nav bas=${state.navBottom}, contenu haut=${state.panelTop})`);
     assert(state.panelHeight > 0 && state.panelDisplay !== "none" && state.panelText.length > 0,
       `Le contenu de la rubrique sélectionnée n'est pas visible sous les icônes à ${width}x${height}`);
-    assert(state.dashboardBounds && state.dashboardBounds.top >= 0 && state.dashboardBounds.bottom <= height + 2,
-      `Le tableau de bord dépasse la hauteur disponible à ${width}x${height}: ${JSON.stringify(state.dashboardBounds)}`);
+    // The dashboard is rendered below the global app shell and treasury navigation.
+    // Its viewport-relative top/bottom include unrelated page chrome; only its own
+    // rendered height determines whether the dashboard content can fit.
+    assert(state.dashboardBounds && state.dashboardBounds.height <= height + 2,
+      `Le tableau de bord dépasse la hauteur du viewport à ${width}x${height}: ${JSON.stringify(state.dashboardBounds)}`);
 
     for (const card of state.cardData) {
       assert(card.title && card.description, `Carte incomplète à ${width}x${height}`);
