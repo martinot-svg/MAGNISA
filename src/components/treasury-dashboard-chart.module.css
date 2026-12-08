@@ -207,6 +207,23 @@
 .inflowPoint { fill: var(--mg-chart-1); }
 .outflowPoint { fill: var(--mg-chart-2); }
 
+.axisLabels {
+  display: grid;
+  gap: 2px;
+  margin-top: 2px;
+  color: var(--mg-text-muted);
+  font-size: 9px;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.axisLabels span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .barChart {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
