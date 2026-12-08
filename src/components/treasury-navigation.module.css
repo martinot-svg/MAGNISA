@@ -158,18 +158,16 @@
   width: 32px;
   height: 32px;
   padding: 0;
-  border: 1px solid var(--mg-border-default);
-  border-radius: var(--mg-radius-md);
-  background: var(--mg-bg-surface);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--mg-accent-soft-fg);
   cursor: pointer;
-  transition: border-color var(--mg-duration-fast) var(--mg-ease-standard),
-    background var(--mg-duration-fast) var(--mg-ease-standard);
+  transition: opacity var(--mg-duration-fast) var(--mg-ease-standard);
 }
 
 .backButton:hover {
-  border-color: var(--mg-border-strong);
-  background: var(--mg-nav-item-active-bg);
+  opacity: 0.75;
 }
 
 .backButton:focus-visible {
