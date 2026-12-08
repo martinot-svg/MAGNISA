@@ -126,7 +126,7 @@
   }
 }
 
-@media (max-width: 379px) {
+@media (max-width: 339px) {
   .desktopNav {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
