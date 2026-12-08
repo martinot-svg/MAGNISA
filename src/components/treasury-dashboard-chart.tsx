@@ -17,6 +17,7 @@ type ActivityItem = {
 type Props = {
   active: number;
   total: number;
+  balance: number;
   inflows: number;
   outflows: number;
   currency: string;
@@ -112,14 +113,14 @@ function TreasuryTrend({ type, data, currency }: { type: ChartType; data: TrendP
   );
 }
 
-export function TreasuryDashboardChart({ active, total, inflows, outflows, currency, trend, activity }: Props) {
+export function TreasuryDashboardChart({ active, total, balance, inflows, outflows, currency, trend, activity }: Props) {
   const [chartType, setChartType] = useState<ChartType>("line");
   const [showActivity, setShowActivity] = useState(true);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const inactive = Math.max(0, total - active);
   const cards = [
     { label: "Comptes actifs", value: `${active} / ${total}`, detail: `${inactive} inactif(s)`, kind: "accounts" },
-    { label: "Comptes enregistrés", value: String(total), detail: "Tous types de comptes", kind: "total" },
+    { label: "Solde disponible", value: formatMoney(balance, currency), detail: "Comptes actifs · devise de référence", kind: "balance" },
     { label: "Entrées récentes", value: formatMoney(inflows, currency), detail: "Mouvements hors transferts internes", kind: "inflows" },
     { label: "Sorties récentes", value: formatMoney(outflows, currency), detail: "Mouvements hors transferts internes", kind: "outflows" },
   ];
