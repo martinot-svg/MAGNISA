@@ -413,7 +413,6 @@ export default async function Treasury(){const ctx=await requireOrganization();a
         dashboard={<section className="section">
           <h2>Tableau de bord de trésorerie</h2>
           <TreasuryDashboardChart active={accounts.filter((a:any)=>a.is_active).length} total={accounts.length} inflows={comparableTransactions.reduce((sum:any,t:any)=>sum+Math.max(0,Number(t.amount)||0),0)} outflows={comparableTransactions.reduce((sum:any,t:any)=>sum+Math.max(0,-(Number(t.amount)||0)),0)} currency={organizationCurrency}/>
-          <p className="muted">Les soldes de comptes sont consultables dans Comptes. Les montants en devises différentes ne sont pas additionnés.</p>
           <h3>Activité récente</h3>
           {!transactions.length?<EmptyState title="Aucun mouvement" description="Les opérations réelles enregistrées apparaîtront ici."/>:
           <div className="card">{transactions.slice(0,5).map((t:any)=><p key={t.id}><strong>{t.transaction_date}</strong> · {t.description||t.reference||t.kind} · {money(t.amount,transactionCurrency(t))}</p>)}</div>}
