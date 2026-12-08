@@ -148,7 +148,7 @@ try {
       `Débordement horizontal Trésorerie à ${width}x${height}: ${state.documentWidth} > ${state.viewportWidth}`);
     assert(state.cardData.length === 9,
       `Les neuf cartes ne sont pas toutes présentes à ${width}x${height}: ${state.cardData.length}`);
-    const expectedColumns = width < 380 ? 2 : width < 1024 ? 3 : 9;
+    const expectedColumns = width < 340 ? 2 : width < 1024 ? 3 : 9;
     assert(state.navColumns === expectedColumns,
       `Grille incorrecte à ${width}x${height}: ${state.navColumns} colonnes au lieu de ${expectedColumns}`);
     assert(state.navWidth <= state.viewportWidth + 2,
