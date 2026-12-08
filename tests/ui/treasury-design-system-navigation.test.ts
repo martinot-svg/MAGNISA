@@ -49,7 +49,7 @@ describe("Trésorerie — navigation conforme au Design System", () => {
     expect(css).toContain("border: 0");
     expect(css).toContain("background: transparent");
     expect(css).toContain("opacity: 0.75");
-    expect(css).not.toContain(".backButton:hover {\\n  border-color:");
+    expect(css).not.toMatch(/\\.backButton:hover\\s*\\{[^}]*border(?:-color)?:/s);
     expect(css).toContain("var(--mg-accent-soft-fg)");
     expect(navigation.indexOf("styles.sectionContext")).toBeLessThan(navigation.indexOf("styles.desktopNav"));
   });
