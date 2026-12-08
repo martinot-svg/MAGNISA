@@ -95,7 +95,7 @@ try {
       assert(card.title && card.description, `Carte incomplète à ${width}x${height}`);
       assert(card.iconRect, `Icône absente : ${card.title} à ${width}x${height}`);
       assert(card.cardScrollWidth <= card.cardWidth + 2,
-        `Débordement interne de la carte ${card.title} à ${width}x${height}`);
+        `Débordement interne de la carte ${card.title} à ${width}x${height}: carte=${card.cardWidth}px, scroll=${card.cardScrollWidth}px, titre=${card.titleClientWidth}/${card.titleScrollWidth}px, description=${card.descriptionClientWidth}/${card.descriptionScrollWidth}px, icône=${JSON.stringify(card.iconRect)}`);
       for (const [label,rect] of [["titre",card.titleRect],["description",card.descriptionRect],["icône",card.iconRect]]) {
         assert(rect && rect.left >= card.cardRect.left - 1 && rect.right <= card.cardRect.right + 1,
           `${label} hors de la carte ${card.title} à ${width}x${height}`);
