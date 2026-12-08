@@ -432,11 +432,15 @@ export default async function Treasury(){const ctx=await requireOrganization();a
 
       <TreasuryNavigation
         dashboard={<section className="section">
-          <h2>Tableau de bord de trésorerie</h2>
-          <TreasuryDashboardChart active={accounts.filter((a:any)=>a.is_active).length} total={accounts.length} inflows={comparableTransactions.reduce((sum:any,t:any)=>sum+Math.max(0,Number(t.amount)||0),0)} outflows={comparableTransactions.reduce((sum:any,t:any)=>sum+Math.max(0,-(Number(t.amount)||0)),0)} currency={organizationCurrency}/>
-          <h3>Activité récente</h3>
-          {!transactions.length?<EmptyState title="Aucun mouvement" description="Les opérations réelles enregistrées apparaîtront ici."/>:
-          <div className="card">{transactions.slice(0,5).map((t:any)=><p key={t.id}><strong>{t.transaction_date}</strong> · {t.description||t.reference||t.kind} · {money(t.amount,transactionCurrency(t))}</p>)}</div>}
+          <TreasuryDashboardChart
+            active={accounts.filter((a:any)=>a.is_active).length}
+            total={accounts.length}
+            inflows={comparableTransactions.reduce((sum:any,t:any)=>sum+Math.max(0,Number(t.amount)||0),0)}
+            outflows={comparableTransactions.reduce((sum:any,t:any)=>sum+Math.max(0,-(Number(t.amount)||0)),0)}
+            currency={organizationCurrency}
+            trend={dashboardTrend}
+            activity={dashboardActivity}
+          />
         </section>}
         accounts={<section className="section">
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,flexWrap:"wrap",marginBottom:16}}>
