@@ -16,13 +16,29 @@ describe("Trésorerie — navigation conforme au Design System", () => {
     expect(navigation).not.toContain("<select");
   });
 
-  it("affiche les titres et descriptions sans troncature", () => {
-    expect(styles).toContain("white-space: nowrap");
-    expect(styles).toContain("text-overflow: clip");
+  it("affiche les titres et sous-titres complets avec retour à la ligne sans troncature", () => {
+    expect(styles).toContain("white-space: normal");
+    expect(styles).toContain("overflow-wrap: anywhere");
     expect(styles).not.toContain("text-overflow: ellipsis");
     expect(styles).toContain("repeat(9, minmax(0, 1fr))");
-    expect(styles).toContain("repeat(4, minmax(0, 1fr))");
     expect(styles).toContain("repeat(3, minmax(0, 1fr))");
+    expect(styles).toContain("repeat(2, minmax(0, 1fr))");
+    expect(navigation).toContain('description: "Banque, chèque, caisse & Mobile Money"');
+    expect(navigation).toContain('description: "Entrées de fonds"');
+    expect(navigation).toContain('description: "Sorties de fonds"');
+    expect(navigation).toContain('description: "Mouvements internes"');
+    expect(navigation).toContain('title: "Rapprochements", description: "Relevés & contrôles"');
+    expect(navigation).toContain('description: "Flux & échéances"');
+    expect(navigation).toContain('description: "Historique des opérations"');
+    expect(navigation).toContain('description: "Analyses & synthèses"');
+  });
+
+  it("place le contexte dynamique sous le titre permanent et avant les neuf sections", () => {
+    expect(page).toContain("<h1>TRÉSORERIE</h1>");
+    expect(navigation).toContain("styles.sectionContext");
+    expect(navigation).toContain("styles.sectionTitle");
+    expect(navigation).toContain("styles.sectionDescription");
+    expect(navigation.indexOf("styles.sectionContext")).toBeLessThan(navigation.indexOf("styles.desktopNav"));
   });
 
   it("retire uniquement les deux textes informatifs ciblés", () => {
