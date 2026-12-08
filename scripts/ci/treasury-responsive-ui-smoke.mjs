@@ -39,6 +39,25 @@ try {
   const nav = page.locator('nav[aria-label="Navigation Trésorerie"]');
   await nav.waitFor({state:"visible"});
 
+  // The dashboard controls must switch real representations without changing the source data.
+  const optionsButton = page.getByRole("button",{name:"Options"});
+  await optionsButton.click();
+  await page.getByRole("radio",{name:"Barres"}).check();
+  assert(await page.locator('[class*="chartMode"]').textContent() === "Barres",
+    "Le mode Barres n'est pas appliqué immédiatement");
+  await page.getByRole("radio",{name:"Graphiques circulaires"}).check();
+  assert(await page.locator('[class*="chartMode"]').textContent() === "Graphique circulaire",
+    "Le mode circulaire n'est pas appliqué immédiatement");
+  await page.getByRole("radio",{name:"Courbes"}).check();
+  const activityToggle = page.getByLabel("Afficher l’activité récente");
+  await activityToggle.uncheck();
+  assert(await page.locator('[class*="activityCard"]').count() === 0,
+    "L'activité récente reste affichée après désactivation");
+  await activityToggle.check();
+  assert(await page.locator('[class*="activityCard"]').count() === 1,
+    "L'activité récente ne réapparaît pas après réactivation");
+  await optionsButton.click();
+
   for (const [width,height] of screens) {
     await page.setViewportSize({width,height});
     await page.waitForTimeout(150);
@@ -113,6 +132,12 @@ try {
         panelHeight:panelRect?.height ?? 0,
         panelText:panel?.innerText?.trim() ?? "",
         panelDisplay:panel ? getComputedStyle(panel).display : "missing",
+        dashboardBounds: (() => {
+          const dashboard = panel?.querySelector('[class*="dashboard"]');
+          if (!dashboard) return null;
+          const rect = dashboard.getBoundingClientRect();
+          return {top:rect.top,bottom:rect.bottom,height:rect.height};
+        })(),
         ancestors: (() => { const result=[]; let el=nav; for(let i=0;el && i<7;i++,el=el.parentElement){const rect=el.getBoundingClientRect();const style=getComputedStyle(el);result.push({tag:el.tagName,className:typeof el.className==="string"?el.className:"",width:rect.width,left:rect.left,display:style.display,gridTemplateColumns:style.gridTemplateColumns,flex:style.flex,minWidth:style.minWidth,overflowX:style.overflowX});} return result; })(),
         cardData,
         tableWraps:tableWraps.map(el=>({width:el.clientWidth,scrollWidth:el.scrollWidth,overflowX:getComputedStyle(el).overflowX})),
@@ -132,6 +157,8 @@ try {
       `Le contenu doit être placé sous la navigation à ${width}x${height} (nav bas=${state.navBottom}, contenu haut=${state.panelTop})`);
     assert(state.panelHeight > 0 && state.panelDisplay !== "none" && state.panelText.length > 0,
       `Le contenu de la rubrique sélectionnée n'est pas visible sous les icônes à ${width}x${height}`);
+    assert(state.dashboardBounds && state.dashboardBounds.top >= 0 && state.dashboardBounds.bottom <= height + 2,
+      `Le tableau de bord dépasse la hauteur disponible à ${width}x${height}: ${JSON.stringify(state.dashboardBounds)}`);
 
     for (const card of state.cardData) {
       assert(card.title && card.description, `Carte incomplète à ${width}x${height}`);
