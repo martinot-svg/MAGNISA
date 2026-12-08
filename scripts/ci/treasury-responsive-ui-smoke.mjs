@@ -76,6 +76,7 @@ try {
         viewportWidth:root.clientWidth,
         navColumns:navStyle ? navStyle.gridTemplateColumns.split(" ").length : 0,
         navWidth:nav?.getBoundingClientRect().width ?? 0,
+        ancestors: (() => { const result=[]; let el=nav; for(let i=0;el && i<7;i++,el=el.parentElement){const rect=el.getBoundingClientRect();const style=getComputedStyle(el);result.push({tag:el.tagName,className:typeof el.className==="string"?el.className:"",width:rect.width,left:rect.left,display:style.display,gridTemplateColumns:style.gridTemplateColumns,flex:style.flex,minWidth:style.minWidth,overflowX:style.overflowX});} return result; })(),
         cardData,
         tableWraps:tableWraps.map(el=>({width:el.clientWidth,scrollWidth:el.scrollWidth,overflowX:getComputedStyle(el).overflowX})),
       };
@@ -95,7 +96,7 @@ try {
       assert(card.title && card.description, `Carte incomplète à ${width}x${height}`);
       assert(card.iconRect, `Icône absente : ${card.title} à ${width}x${height}`);
       assert(card.cardScrollWidth <= card.cardWidth + 2,
-        `Débordement interne de la carte ${card.title} à ${width}x${height}`);
+        `Débordement interne de la carte ${card.title} à ${width}x${height}: viewport=${state.viewportWidth}px, nav=${state.navWidth}px, carte=${card.cardWidth}px, scroll=${card.cardScrollWidth}px, titre=${card.titleClientWidth}/${card.titleScrollWidth}px, description=${card.descriptionClientWidth}/${card.descriptionScrollWidth}px, ancêtres=${JSON.stringify(state.ancestors)}, icône=${JSON.stringify(card.iconRect)}`);
       for (const [label,rect] of [["titre",card.titleRect],["description",card.descriptionRect],["icône",card.iconRect]]) {
         assert(rect && rect.left >= card.cardRect.left - 1 && rect.right <= card.cardRect.right + 1,
           `${label} hors de la carte ${card.title} à ${width}x${height}`);
