@@ -83,7 +83,7 @@ try {
       const navStyle = nav ? getComputedStyle(nav) : null;
       const cardData = cards.map(card => {
         const title = card.querySelector('[class*="navTitle"]');
-        const description = card.querySelector('[class*="navDescription"]');
+        const description = card.querySelector('[class*="navSubtitle"]');
         const icon = card.querySelector("svg");
         const cardRect = card.getBoundingClientRect();
         const titleRect = title?.getBoundingClientRect();
