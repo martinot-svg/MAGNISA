@@ -57,6 +57,15 @@ try {
         const iconRect = icon?.getBoundingClientRect();
         const titleStyle = title ? getComputedStyle(title) : null;
         const descriptionStyle = description ? getComputedStyle(description) : null;
+        const textMetrics = element => {
+          if (!element) return { lineCount:0, rect:null };
+          const range = document.createRange();
+          range.selectNodeContents(element);
+          const rect = range.getBoundingClientRect();
+          return { lineCount:range.getClientRects().length, rect:{left:rect.left,right:rect.right,top:rect.top,bottom:rect.bottom} };
+        };
+        const titleText = textMetrics(title);
+        const descriptionText = textMetrics(description);
         return {
           title: title?.textContent?.trim() ?? "",
           description: description?.textContent?.trim() ?? "",
@@ -74,6 +83,9 @@ try {
           titleOverflowY: titleStyle?.overflowY ?? "",
           titleTextOverflow: titleStyle?.textOverflow ?? "",
           titleLineClamp: titleStyle?.webkitLineClamp ?? "none",
+          titleWhiteSpace: titleStyle?.whiteSpace ?? "",
+          titleLineCount: titleText.lineCount,
+          titleTextRect: titleText.rect,
           descriptionScrollWidth: description?.scrollWidth ?? 0,
           descriptionClientWidth: description?.clientWidth ?? 0,
           descriptionScrollHeight: description?.scrollHeight ?? 0,
@@ -82,6 +94,9 @@ try {
           descriptionOverflowY: descriptionStyle?.overflowY ?? "",
           descriptionTextOverflow: descriptionStyle?.textOverflow ?? "",
           descriptionLineClamp: descriptionStyle?.webkitLineClamp ?? "none",
+          descriptionWhiteSpace: descriptionStyle?.whiteSpace ?? "",
+          descriptionLineCount: descriptionText.lineCount,
+          descriptionTextRect: descriptionText.rect,
         };
       });
       const tableWraps = [...document.querySelectorAll('[class*="tableWrap"]')];
