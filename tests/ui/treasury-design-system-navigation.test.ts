@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 describe("Trésorerie — navigation conforme au Design System", () => {
   const navigation = readFileSync(resolve(process.cwd(), "src/components/treasury-navigation.tsx"), "utf8");
   const styles = readFileSync(resolve(process.cwd(), "src/components/treasury-navigation.module.css"), "utf8");
+  const css = styles;
   const dashboard = readFileSync(resolve(process.cwd(), "src/components/treasury-dashboard-chart.tsx"), "utf8");
   const page = readFileSync(resolve(process.cwd(), "src/app/(app)/tresorerie/page.tsx"), "utf8");
 
@@ -12,6 +13,8 @@ describe("Trésorerie — navigation conforme au Design System", () => {
     const ids = ["dashboard", "accounts", "receipts", "disbursements", "transfers", "reconciliation", "forecasts", "cashJournal", "reports"];
     for (const id of ids) expect(navigation).toContain(`id: "${id}"`);
     expect(navigation).toContain("aria-pressed={active === item.id}");
+    expect(navigation).toContain('active === "dashboard"');
+    expect(navigation).toContain('onClick={() => setActive("dashboard")}');
     expect(navigation).not.toContain("sectionPicker");
     expect(navigation).not.toContain("<select");
   });
@@ -38,6 +41,12 @@ describe("Trésorerie — navigation conforme au Design System", () => {
     expect(navigation).toContain("styles.sectionContext");
     expect(navigation).toContain("styles.sectionTitle");
     expect(navigation).toContain("styles.sectionDescription");
+    expect(navigation).toContain("styles.sectionView");
+    expect(navigation).toContain("styles.backButton");
+    expect(navigation).toContain('aria-label="Retour au tableau de bord"');
+    expect(navigation).toContain('stroke="var(--mg-accent-soft-fg)"');
+    expect(css).toContain(".backButton");
+    expect(css).toContain("var(--mg-accent-soft-fg)");
     expect(navigation.indexOf("styles.sectionContext")).toBeLessThan(navigation.indexOf("styles.desktopNav"));
   });
 
