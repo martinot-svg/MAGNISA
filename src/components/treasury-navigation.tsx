@@ -103,8 +103,10 @@ export function TreasuryNavigation({
   forecasts,
   cashJournal,
   reports,
+  activities,
 }: {
   dashboard: ReactNode;
+  activities: ReactNode;
   accounts: ReactNode;
   receipts: ReactNode;
   disbursements: ReactNode;
@@ -133,9 +135,15 @@ export function TreasuryNavigation({
     <div className={styles.workspace}>
       {active === "dashboard" ? (
         <>
-          <div className={styles.sectionContext}>
-            <h2 className={styles.sectionTitle}>{activeItem.title}</h2>
-            <p className={styles.sectionDescription}>{activeItem.description}</p>
+          <div className={styles.overviewGrid}>
+            <section className={styles.overviewPanel} aria-labelledby="treasury-dashboard-title">
+              <h2 className={styles.sectionTitle} id="treasury-dashboard-title">Tableau de bord</h2>
+              {dashboard}
+            </section>
+            <section className={styles.overviewPanel} aria-labelledby="treasury-activities-title">
+              <h2 className={styles.sectionTitle} id="treasury-activities-title">Activités récentes</h2>
+              {activities}
+            </section>
           </div>
           <nav className={styles.desktopNav} aria-label="Navigation Trésorerie">
             {items.map((item) => (
@@ -151,7 +159,6 @@ export function TreasuryNavigation({
               </button>
             ))}
           </nav>
-          <div className={styles.panel}>{dashboard}</div>
         </>
       ) : (
         <section className={styles.sectionView} aria-label={activeItem.title}>
