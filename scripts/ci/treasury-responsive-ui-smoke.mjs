@@ -123,7 +123,7 @@ try {
       `Débordement horizontal Trésorerie à ${width}x${height}: ${state.documentWidth} > ${state.viewportWidth}`);
     assert(state.cardData.length === 9,
       `Les neuf cartes ne sont pas toutes présentes à ${width}x${height}: ${state.cardData.length}`);
-    const expectedColumns = width < 640 ? 3 : width < 1200 ? 4 : 9;
+    const expectedColumns = width < 380 ? 2 : width < 1024 ? 3 : 9;
     assert(state.navColumns === expectedColumns,
       `Grille incorrecte à ${width}x${height}: ${state.navColumns} colonnes au lieu de ${expectedColumns}`);
     assert(state.navWidth <= state.viewportWidth + 2,
@@ -146,8 +146,12 @@ try {
         `Titre tronqué ou débordant : ${card.title} à ${width}x${height}`);
       assert(card.descriptionScrollWidth <= card.descriptionClientWidth + 1,
         `Sous-texte tronqué ou débordant : ${card.description} à ${width}x${height}`);
-      assert(card.titleRect.height <= 18 && card.descriptionRect.height <= 18,
-        `Titre ou sous-texte sur plusieurs lignes : ${card.title} à ${width}x${height}`);
+      assert(card.titleScrollHeight <= card.titleClientHeight + 1,
+        `Titre coupé verticalement : ${card.title} à ${width}x${height}`);
+      assert(card.descriptionScrollHeight <= card.descriptionClientHeight + 1,
+        `Sous-texte coupé verticalement : ${card.title} à ${width}x${height}`);
+      assert(card.titleLineCount >= 1 && card.descriptionLineCount >= 1,
+        `Titre ou sous-texte invisible : ${card.title} à ${width}x${height}`);
     }
     for (const table of state.tableWraps) {
       assert(table.scrollWidth <= table.width + 2,
@@ -176,6 +180,15 @@ try {
         `Le contenu de la rubrique ${index+1} n'est pas sous la navigation à ${width}x${height}`);
       assert(sectionState.panelVisible,
         `Le contenu de la rubrique ${index+1} est absent ou masqué à ${width}x${height}`);
+      const context = await page.evaluate(() => {
+        const nav = document.querySelector('nav[aria-label="Navigation Trésorerie"]');
+        const heading = nav?.parentElement?.querySelector('[class*="sectionContext"]');
+        return { title:heading?.querySelector("h2")?.textContent?.trim() ?? "", description:heading?.querySelector("p")?.textContent?.trim() ?? "" };
+      });
+      assert(context.title === (await button.locator('[class*="navTitle"]').textContent())?.trim(),
+        `Le titre dynamique de la rubrique ${index+1} est incorrect à ${width}x${height}`);
+      assert(context.description === (await button.locator('[class*="navDescription"]').textContent())?.trim(),
+        `Le sous-titre dynamique de la rubrique ${index+1} est incorrect à ${width}x${height}`);
       const sectionOverflowState = await page.evaluate(() => {
         const root = document.documentElement;
         const wraps = [...document.querySelectorAll('[class*="tableWrap"]')];
