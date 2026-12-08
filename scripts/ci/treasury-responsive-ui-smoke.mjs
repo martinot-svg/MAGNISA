@@ -46,6 +46,9 @@ try {
       const root = document.documentElement;
       const nav = document.querySelector('nav[aria-label="Navigation Trésorerie"]');
       const cards = [...(nav?.querySelectorAll("button") ?? [])];
+      const panel = document.querySelector('[class*="panel"]');
+      const navRect = nav?.getBoundingClientRect();
+      const panelRect = panel?.getBoundingClientRect();
       const navStyle = nav ? getComputedStyle(nav) : null;
       const cardData = cards.map(card => {
         const title = card.querySelector('[class*="navTitle"]');
@@ -104,7 +107,12 @@ try {
         documentWidth:root.scrollWidth,
         viewportWidth:root.clientWidth,
         navColumns:navStyle ? navStyle.gridTemplateColumns.split(" ").length : 0,
-        navWidth:nav?.getBoundingClientRect().width ?? 0,
+        navWidth:navRect?.width ?? 0,
+        navBottom:navRect?.bottom ?? 0,
+        panelTop:panelRect?.top ?? -1,
+        panelHeight:panelRect?.height ?? 0,
+        panelText:panel?.innerText?.trim() ?? "",
+        panelDisplay:panel ? getComputedStyle(panel).display : "missing",
         ancestors: (() => { const result=[]; let el=nav; for(let i=0;el && i<7;i++,el=el.parentElement){const rect=el.getBoundingClientRect();const style=getComputedStyle(el);result.push({tag:el.tagName,className:typeof el.className==="string"?el.className:"",width:rect.width,left:rect.left,display:style.display,gridTemplateColumns:style.gridTemplateColumns,flex:style.flex,minWidth:style.minWidth,overflowX:style.overflowX});} return result; })(),
         cardData,
         tableWraps:tableWraps.map(el=>({width:el.clientWidth,scrollWidth:el.scrollWidth,overflowX:getComputedStyle(el).overflowX})),
@@ -120,6 +128,10 @@ try {
       `Grille incorrecte à ${width}x${height}: ${state.navColumns} colonnes au lieu de ${expectedColumns}`);
     assert(state.navWidth <= state.viewportWidth + 2,
       `Navigation plus large que le viewport à ${width}x${height}`);
+    assert(state.panelTop >= state.navBottom - 1,
+      `Le contenu doit être placé sous la navigation à ${width}x${height} (nav bas=${state.navBottom}, contenu haut=${state.panelTop})`);
+    assert(state.panelHeight > 0 && state.panelDisplay !== "none" && state.panelText.length > 0,
+      `Le contenu de la rubrique sélectionnée n'est pas visible sous les icônes à ${width}x${height}`);
 
     for (const card of state.cardData) {
       assert(card.title && card.description, `Carte incomplète à ${width}x${height}`);
@@ -150,6 +162,21 @@ try {
       assert(await button.getAttribute("aria-pressed") === "true",
         `La carte ${index+1} ne devient pas active à ${width}x${height}`);
       const sectionState = await page.evaluate(() => {
+        const nav = document.querySelector('nav[aria-label="Navigation Trésorerie"]');
+        const panel = document.querySelector('[class*="panel"]');
+        const navRect = nav?.getBoundingClientRect();
+        const panelRect = panel?.getBoundingClientRect();
+        return {
+          panelBelowNav:!!navRect && !!panelRect && panelRect.top >= navRect.bottom - 1,
+          panelVisible:!!panel && panelRect.height > 0 && getComputedStyle(panel).display !== "none" && !!panel.innerText.trim(),
+          panelText:panel?.innerText?.trim() ?? "",
+        };
+      });
+      assert(sectionState.panelBelowNav,
+        `Le contenu de la rubrique ${index+1} n'est pas sous la navigation à ${width}x${height}`);
+      assert(sectionState.panelVisible,
+        `Le contenu de la rubrique ${index+1} est absent ou masqué à ${width}x${height}`);
+      const sectionOverflowState = await page.evaluate(() => {
         const root = document.documentElement;
         const wraps = [...document.querySelectorAll('[class*="tableWrap"]')];
         return {
@@ -158,9 +185,9 @@ try {
           tableOverflow:wraps.some(el=>el.scrollWidth>el.clientWidth+2),
         };
       });
-      assert(sectionState.documentWidth <= sectionState.viewportWidth + 2,
+      assert(sectionOverflowState.documentWidth <= sectionOverflowState.viewportWidth + 2,
         `Débordement horizontal dans la section ${index+1} à ${width}x${height}`);
-      assert(!sectionState.tableOverflow,
+      assert(!sectionOverflowState.tableOverflow,
         `Débordement horizontal de tableau dans la section ${index+1} à ${width}x${height}`);
     }
     await buttons.first().click();
