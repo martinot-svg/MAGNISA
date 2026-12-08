@@ -55,6 +55,8 @@ try {
         const titleRect = title?.getBoundingClientRect();
         const descriptionRect = description?.getBoundingClientRect();
         const iconRect = icon?.getBoundingClientRect();
+        const titleStyle = title ? getComputedStyle(title) : null;
+        const descriptionStyle = description ? getComputedStyle(description) : null;
         return {
           title: title?.textContent?.trim() ?? "",
           description: description?.textContent?.trim() ?? "",
@@ -66,8 +68,20 @@ try {
           iconRect: iconRect ? {left:iconRect.left,right:iconRect.right,top:iconRect.top,bottom:iconRect.bottom} : null,
           titleScrollWidth: title?.scrollWidth ?? 0,
           titleClientWidth: title?.clientWidth ?? 0,
+          titleScrollHeight: title?.scrollHeight ?? 0,
+          titleClientHeight: title?.clientHeight ?? 0,
+          titleOverflowX: titleStyle?.overflowX ?? "",
+          titleOverflowY: titleStyle?.overflowY ?? "",
+          titleTextOverflow: titleStyle?.textOverflow ?? "",
+          titleLineClamp: titleStyle?.webkitLineClamp ?? "none",
           descriptionScrollWidth: description?.scrollWidth ?? 0,
           descriptionClientWidth: description?.clientWidth ?? 0,
+          descriptionScrollHeight: description?.scrollHeight ?? 0,
+          descriptionClientHeight: description?.clientHeight ?? 0,
+          descriptionOverflowX: descriptionStyle?.overflowX ?? "",
+          descriptionOverflowY: descriptionStyle?.overflowY ?? "",
+          descriptionTextOverflow: descriptionStyle?.textOverflow ?? "",
+          descriptionLineClamp: descriptionStyle?.webkitLineClamp ?? "none",
         };
       });
       const tableWraps = [...document.querySelectorAll('[class*="tableWrap"]')];
