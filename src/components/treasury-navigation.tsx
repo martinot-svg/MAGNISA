@@ -165,7 +165,7 @@ export function TreasuryNavigation({
           </nav>
         </>
       ) : (
-        <>
+        <section className={styles.sectionView} aria-label={activeItem.title}>
           <div className={styles.sectionContext} aria-live="polite">
             <button
               type="button"
@@ -183,10 +183,8 @@ export function TreasuryNavigation({
               <p className={styles.sectionDescription}>{activeItem.description}</p>
             </div>
           </div>
-          <section className={styles.sectionView} aria-label={activeItem.title}>
-            <div className={styles.panel}>{panels[active]}</div>
-          </section>
-        </>
+          <div className={styles.panel}>{panels[active]}</div>
+        </section>
       )}
     </div>
   );
