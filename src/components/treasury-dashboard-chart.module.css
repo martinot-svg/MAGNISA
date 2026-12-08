@@ -1,13 +1,21 @@
 .dashboard {
   display: grid;
-  gap: 12px;
+  gap: 8px;
   min-width: 0;
 }
 
-.grid {
+.dashboardToolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.metrics {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
+  gap: 8px;
   min-width: 0;
 }
 
@@ -15,57 +23,434 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 7px;
+  gap: 4px;
   min-width: 0;
-  min-height: 116px;
-  padding: 14px;
+  min-height: 76px;
+  padding: 8px 10px;
   border: 1px solid var(--mg-border-default);
-  border-radius: var(--mg-radius-lg);
+  border-radius: var(--mg-radius-md);
   background: var(--mg-bg-surface);
-  box-shadow: var(--mg-shadow-sm);
 }
 
 .label {
   color: var(--mg-text-secondary);
-  font-size: 13px;
-  line-height: 1.3;
+  font-size: 11px;
+  line-height: 1.25;
   font-weight: 600;
 }
 
 .value {
   color: var(--mg-text-primary);
-  font-size: clamp(17px, 2vw, 24px);
-  line-height: 1.2;
+  font-size: clamp(15px, 1.5vw, 21px);
+  line-height: 1.15;
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
 
 .detail {
   color: var(--mg-text-muted);
+  font-size: 10px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.optionsWrap {
+  position: relative;
+  display: flex;
+  justify-content: flex-end;
+  min-width: 64px;
+}
+
+.optionsButton {
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 1px solid var(--mg-border-default);
+  border-radius: var(--mg-radius-md);
+  background: var(--mg-bg-surface);
+  color: var(--mg-text-primary);
+  font: inherit;
   font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.optionsButton:hover,
+.optionsButton[aria-expanded="true"] {
+  border-color: var(--mg-border-focus);
+  background: var(--mg-nav-item-active-bg);
+}
+
+.optionsButton:focus-visible,
+.optionsPanel input:focus-visible {
+  outline: 2px solid var(--mg-border-focus);
+  outline-offset: 2px;
+}
+
+.optionsPanel {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 6px);
+  right: 0;
+  display: grid;
+  gap: 10px;
+  width: min(260px, calc(100vw - 32px));
+  padding: 12px;
+  border: 1px solid var(--mg-border-default);
+  border-radius: var(--mg-radius-lg);
+  background: var(--mg-bg-surface-raised);
+  box-shadow: var(--mg-shadow-md);
+  color: var(--mg-text-primary);
+  font-size: 12px;
+}
+
+.activityToggle,
+.chartChoices label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
   line-height: 1.35;
 }
 
-.track {
-  height: 6px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: var(--mg-bg-surface-subtle);
+.optionsPanel input {
+  accent-color: var(--mg-action-primary-bg);
 }
 
-.fill {
+.chartChoices {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding: 8px 0 0;
+  border: 0;
+  border-top: 1px solid var(--mg-border-default);
+}
+
+.chartChoices legend {
+  padding: 0 0 6px;
+  color: var(--mg-text-secondary);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.contentGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+}
+
+.chartCard,
+.activityCard {
+  min-width: 0;
+  min-height: 0;
+  padding: 10px;
+  border: 1px solid var(--mg-border-default);
+  border-radius: var(--mg-radius-md);
+  background: var(--mg-bg-surface);
+}
+
+.cardHeading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cardHeading h3 {
+  margin: 0;
+  color: var(--mg-text-primary);
+  font-size: 12px;
+  line-height: 1.25;
+  font-weight: 650;
+}
+
+.cardHeading p {
+  margin: 2px 0 0;
+  color: var(--mg-text-muted);
+  font-size: 10px;
+  line-height: 1.25;
+}
+
+.chartMode,
+.activityCount {
+  flex: 0 0 auto;
+  color: var(--mg-text-secondary);
+  font-size: 10px;
+}
+
+.lineChart {
   display: block;
+  width: 100%;
+  height: 104px;
+  margin-top: 4px;
+  overflow: visible;
+}
+
+.gridLine {
+  fill: none;
+  stroke: var(--mg-border-default);
+  stroke-width: .7;
+  stroke-dasharray: 2 2;
+}
+
+.inflowLine,
+.outflowLine {
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.inflowLine { stroke: var(--mg-chart-1); }
+.outflowLine { stroke: var(--mg-chart-2); }
+.inflowPoint { fill: var(--mg-chart-1); }
+.outflowPoint { fill: var(--mg-chart-2); }
+
+.barChart {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-items: end;
+  gap: 8px;
+  height: 104px;
+  margin-top: 4px;
+}
+
+.barGroup {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) 12px;
+  gap: 3px;
+  min-width: 0;
   height: 100%;
-  border-radius: inherit;
-  background: var(--mg-gradient-brand);
 }
 
-@media (max-width: 900px) {
-  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.barPair {
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  gap: 3px;
+  min-height: 0;
+  height: 100%;
+  border-bottom: 1px solid var(--mg-border-default);
 }
 
-@media (max-width: 360px) {
-  .metricCard { padding: 10px; min-height: 104px; }
-  .label { font-size: 12px; }
-  .value { font-size: 16px; }
+.inflowBar,
+.outflowBar {
+  display: block;
+  width: min(38%, 12px);
+  min-height: 2px;
+  border-radius: 3px 3px 0 0;
+}
+
+.inflowBar { background: var(--mg-chart-1); }
+.outflowBar { background: var(--mg-chart-2); }
+
+.axisLabel {
+  overflow: hidden;
+  color: var(--mg-text-muted);
+  font-size: 9px;
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.donutLayout {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  min-height: 104px;
+}
+
+.donut {
+  width: 104px;
+  height: 104px;
+  flex: 0 0 104px;
+}
+
+.donutTrack,
+.inflowStroke,
+.outflowStroke {
+  fill: none;
+  stroke-width: 10;
+}
+
+.donutTrack { stroke: var(--mg-bg-surface-subtle); }
+.inflowStroke { stroke: var(--mg-chart-1); }
+.outflowStroke { stroke: var(--mg-chart-2); }
+
+.donutValue {
+  fill: var(--mg-text-primary);
+  font-size: 11px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.donutCaption {
+  fill: var(--mg-text-muted);
+  font-size: 7px;
+  text-anchor: middle;
+}
+
+.legend {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  color: var(--mg-text-secondary);
+  font-size: 10px;
+}
+
+.legend span {
+  display: grid;
+  grid-template-columns: 8px minmax(0, auto);
+  align-items: center;
+  gap: 5px;
+}
+
+.legend strong {
+  grid-column: 2;
+  color: var(--mg-text-primary);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.chartLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  color: var(--mg-text-secondary);
+  font-size: 10px;
+}
+
+.chartLegend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.inflowDot,
+.outflowDot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.inflowDot { background: var(--mg-chart-1); }
+.outflowDot { background: var(--mg-chart-2); }
+
+.activityTableWrap {
+  width: 100%;
+  min-width: 0;
+}
+
+.activityTable {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 10px;
+}
+
+.activityTable th,
+.activityTable td {
+  padding: 5px 4px;
+  border-bottom: 1px solid var(--mg-border-default);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.activityTable th {
+  color: var(--mg-text-muted);
+  font-weight: 600;
+}
+
+.activityTable th:first-child,
+.activityTable td:first-child {
+  width: 68px;
+  white-space: nowrap;
+}
+
+.activityTable th:last-child,
+.activityTable td:last-child {
+  width: 108px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.operationName {
+  display: block;
+  color: var(--mg-text-primary);
+  font-weight: 550;
+}
+
+.activityTable small {
+  display: block;
+  margin-top: 2px;
+  color: var(--mg-text-muted);
+  font-size: 9px;
+  overflow-wrap: anywhere;
+}
+
+.amountIn { color: var(--mg-status-success-text); }
+.amountOut { color: var(--mg-status-danger-text); }
+
+.empty {
+  margin: 12px 0;
+  color: var(--mg-text-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+@media (max-width: 767px) {
+  .dashboardToolbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .contentGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lineChart,
+  .barChart {
+    height: 82px;
+  }
+
+  .activityTable th:first-child,
+  .activityTable td:first-child {
+    width: 62px;
+  }
+
+  .activityTable th:last-child,
+  .activityTable td:last-child {
+    width: 92px;
+  }
+}
+
+@media (max-width: 379px) {
+  .dashboardToolbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .optionsWrap {
+    position: absolute;
+    right: 0;
+    margin-top: 0;
+  }
+
+  .metrics {
+    padding-right: 0;
+  }
+
+  .metricCard {
+    padding: 7px;
+  }
+
+  .value {
+    font-size: 14px;
+  }
 }
