@@ -46,6 +46,10 @@ describe("Trésorerie — navigation conforme au Design System", () => {
     expect(navigation).toContain('aria-label="Retour au tableau de bord"');
     expect(navigation).toContain('stroke="var(--mg-accent-soft-fg)"');
     expect(css).toContain(".backButton");
+    expect(css).toContain("border: 0");
+    expect(css).toContain("background: transparent");
+    expect(css).toContain("opacity: 0.75");
+    expect(css).not.toContain(".backButton:hover {\\n  border-color:");
     expect(css).toContain("var(--mg-accent-soft-fg)");
     expect(navigation.indexOf("styles.sectionContext")).toBeLessThan(navigation.indexOf("styles.desktopNav"));
   });
