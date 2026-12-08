@@ -145,7 +145,11 @@ export function TreasuryNavigation({
               {activities}
             </section>
           </div>
-          <nav className={styles.sectionsGridContainer} aria-label="Navigation Trésorerie">
+          <div className={styles.sectionContext} aria-live="polite">
+            <h2 className={styles.sectionTitle}>{activeItem.title}</h2>
+            <p className={styles.sectionDescription}>{activeItem.description}</p>
+          </div>
+          <nav className={`${styles.desktopNav} ${styles.sectionsGridContainer}`} aria-label="Navigation Trésorerie">
             {items.map((item) => (
               <button key={item.id} type="button"
                 className={active === item.id ? `${styles.sectionNavItem} ${styles.navActive}` : styles.sectionNavItem}
@@ -161,8 +165,8 @@ export function TreasuryNavigation({
           </nav>
         </>
       ) : (
-        <section className={styles.sectionView} aria-label={activeItem.title}>
-          <header className={styles.sectionHeader}>
+        <>
+          <div className={styles.sectionContext} aria-live="polite">
             <button
               type="button"
               className={styles.backButton}
@@ -178,9 +182,25 @@ export function TreasuryNavigation({
               <h2 className={styles.sectionTitle}>{activeItem.title}</h2>
               <p className={styles.sectionDescription}>{activeItem.description}</p>
             </div>
-          </header>
-          <div className={styles.panel}>{panels[active]}</div>
-        </section>
+          </div>
+          <nav className={`${styles.desktopNav} ${styles.sectionsGridContainer}`} aria-label="Navigation Trésorerie">
+            {items.map((item) => (
+              <button key={item.id} type="button"
+                className={active === item.id ? `${styles.sectionNavItem} ${styles.navActive}` : styles.sectionNavItem}
+                aria-pressed={active === item.id}
+                onClick={() => setActive(item.id)}>
+                <TreasuryIcon name={item.id} />
+                <span className={styles.navTextGroup}>
+                  <strong className={styles.navTitle}>{item.title}</strong>
+                  <span className={styles.navSubtitle}>{item.description}</span>
+                </span>
+              </button>
+            ))}
+          </nav>
+          <section className={styles.sectionView} aria-label={activeItem.title}>
+            <div className={styles.panel}>{panels[active]}</div>
+          </section>
+        </>
       )}
     </div>
   );
