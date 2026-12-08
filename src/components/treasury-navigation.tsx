@@ -22,14 +22,14 @@ type NavigationItem = {
 
 const items: NavigationItem[] = [
   { id: "dashboard", title: "Vue générale", description: "Soldes & flux" },
-  { id: "accounts", title: "Comptes", description: "Banque" },
-  { id: "receipts", title: "Encaissements", description: "Entrées" },
-  { id: "disbursements", title: "Décaissements", description: "Sorties" },
-  { id: "transfers", title: "Transferts", description: "Interne" },
-  { id: "reconciliation", title: "Rapprochement", description: "Relevés" },
-  { id: "forecasts", title: "Prévisions", description: "Échéances" },
-  { id: "cashJournal", title: "Journal", description: "Chronologie" },
-  { id: "reports", title: "Rapports", description: "Synthèses" },
+  { id: "accounts", title: "Comptes", description: "Banque, chèque, caisse & Mobile Money" },
+  { id: "receipts", title: "Encaissements", description: "Entrées de fonds" },
+  { id: "disbursements", title: "Décaissements", description: "Sorties de fonds" },
+  { id: "transfers", title: "Transferts", description: "Mouvements internes" },
+  { id: "reconciliation", title: "Rapprochements", description: "Relevés & contrôles" },
+  { id: "forecasts", title: "Prévisions", description: "Flux & échéances" },
+  { id: "cashJournal", title: "Journal", description: "Historique des opérations" },
+  { id: "reports", title: "Rapports", description: "Analyses & synthèses" },
 ];
 
 function TreasuryIcon({ name }: { name: Section }) {
@@ -154,7 +154,11 @@ export function TreasuryNavigation({
           </button>
         ))}
       </nav>
-      <div className={styles.panel} aria-live="polite">{panels[active]}</div>
+      <div className={styles.sectionContext} aria-live="polite">
+        <h2 className={styles.sectionTitle}>{items.find((item) => item.id === active)?.title}</h2>
+        <p className={styles.sectionDescription}>{items.find((item) => item.id === active)?.description}</p>
+      </div>
+      <div className={styles.panel}>{panels[active]}</div>
     </div>
   );
 }
