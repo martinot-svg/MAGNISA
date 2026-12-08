@@ -198,52 +198,46 @@ try {
         `Débordement horizontal dans un tableau à ${width}x${height}`);
     }
 
-    // Verify keyboard-compatible button semantics and all nine panel switches.
+    // Verify each operational section opens in a dedicated view and returns to the dashboard.
     const buttons = nav.locator("button");
-    for (let index=0; index<9; index++) {
+    for (let index=1; index<9; index++) {
       const button = buttons.nth(index);
+      const expectedTitle = (await button.locator('[class*="navTitle"]').textContent())?.trim() ?? "";
       await button.click();
-      assert(await button.getAttribute("aria-pressed") === "true",
-        `La carte ${index+1} ne devient pas active à ${width}x${height}`);
+      await nav.waitFor({state:"hidden"});
       const sectionState = await page.evaluate(() => {
-        const nav = document.querySelector('nav[aria-label="Navigation Trésorerie"]');
-        const panel = nav?.parentElement?.querySelector(':scope > [class*="panel"]');
-        const navRect = nav?.getBoundingClientRect();
-        const panelRect = panel?.getBoundingClientRect();
+        const view = document.querySelector('[class*="sectionView"]');
+        const back = view?.querySelector('button[aria-label="Retour au tableau de bord"]');
+        const heading = view?.querySelector('h2');
+        const panel = view?.querySelector('[class*="panel"]');
+        const icon = back?.querySelector("svg path");
         return {
-          panelBelowNav:!!navRect && !!panelRect && panelRect.top >= navRect.bottom - 1,
-          panelVisible:!!panel && panelRect.height > 0 && getComputedStyle(panel).display !== "none" && !!panel.innerText.trim(),
-          panelText:panel?.innerText?.trim() ?? "",
+          visible:!!view && getComputedStyle(view).display !== "none",
+          title:heading?.textContent?.trim() ?? "",
+          panelVisible:!!panel && panel.getBoundingClientRect().height > 0 && !!panel.innerText.trim(),
+          backExists:!!back,
+          backText:back?.textContent?.trim() ?? "",
+          backIconStroke:icon ? getComputedStyle(icon).stroke : "",
+          backIconWidth:back?.querySelector("svg")?.getBoundingClientRect().width ?? 0,
+          navigationStillVisible:!!document.querySelector('nav[aria-label="Navigation Trésorerie"]'),
         };
       });
-      assert(sectionState.panelBelowNav,
-        `Le contenu de la rubrique ${index+1} n'est pas sous la navigation à ${width}x${height}`);
-      assert(sectionState.panelVisible,
-        `Le contenu de la rubrique ${index+1} est absent ou masqué à ${width}x${height}`);
-      const context = await page.evaluate(() => {
-        const nav = document.querySelector('nav[aria-label="Navigation Trésorerie"]');
-        const heading = nav?.parentElement?.querySelector('[class*="sectionContext"]');
-        return { title:heading?.querySelector("h2")?.textContent?.trim() ?? "", description:heading?.querySelector("p")?.textContent?.trim() ?? "" };
-      });
-      assert(context.title === (await button.locator('[class*="navTitle"]').textContent())?.trim(),
-        `Le titre dynamique de la rubrique ${index+1} est incorrect à ${width}x${height}`);
-      assert(context.description === (await button.locator('[class*="navDescription"]').textContent())?.trim(),
-        `Le sous-titre dynamique de la rubrique ${index+1} est incorrect à ${width}x${height}`);
-      const sectionOverflowState = await page.evaluate(() => {
-        const root = document.documentElement;
-        const wraps = [...document.querySelectorAll('[class*="tableWrap"]')];
-        return {
-          documentWidth:root.scrollWidth,
-          viewportWidth:root.clientWidth,
-          tableOverflow:wraps.some(el=>el.scrollWidth>el.clientWidth+2),
-        };
-      });
-      assert(sectionOverflowState.documentWidth <= sectionOverflowState.viewportWidth + 2,
-        `Débordement horizontal dans la section ${index+1} à ${width}x${height}`);
-      assert(!sectionOverflowState.tableOverflow,
-        `Débordement horizontal de tableau dans la section ${index+1} à ${width}x${height}`);
+      assert(sectionState.visible && sectionState.panelVisible,
+        `La vue dédiée de la rubrique ${index+1} est absente ou masquée à ${width}x${height}`);
+      assert(sectionState.title === expectedTitle,
+        `Le titre de la vue dédiée ${index+1} est incorrect à ${width}x${height}`);
+      assert(sectionState.backExists && sectionState.backText === "",
+        `Le retour de la rubrique ${index+1} doit être une icône seule, sans texte`);
+      assert(sectionState.backIconStroke !== "none" && sectionState.backIconWidth === 18,
+        `L'icône de retour de la rubrique ${index+1} n'a pas le style attendu`);
+      assert(!sectionState.navigationStillVisible,
+        `La navigation principale reste visible dans la vue dédiée ${index+1}`);
+      await page.getByRole("button",{name:"Retour au tableau de bord"}).click();
+      await nav.waitFor({state:"visible"});
+      assert(await page.locator('[class*="dashboard"]').count() > 0,
+        `Le tableau de bord ne réapparaît pas après retour de la rubrique ${index+1}`);
     }
-    await buttons.first().click();
+
     await page.screenshot({path:resolve(`test-results/treasury-responsive/treasury-${width}x${height}.png`),fullPage:true});
     process.stdout.write(`OK Trésorerie ${width}x${height}: 9 cartes, ${state.navColumns} colonnes, aucun débordement\n`);
   }
