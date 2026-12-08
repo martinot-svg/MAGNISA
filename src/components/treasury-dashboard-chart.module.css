@@ -227,7 +227,7 @@
 .barChart {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  align-items: end;
+  align-items: flex-end;
   gap: 8px;
   height: 104px;
   margin-top: 4px;
