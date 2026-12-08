@@ -103,25 +103,35 @@
   }
 
   .navItem {
-    grid-template-columns: 16px minmax(0, 1fr);
-    gap: 4px;
-    min-height: 60px;
-    padding: 6px 4px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 16px auto;
+    justify-items: center;
+    align-content: center;
+    gap: 3px;
+    min-height: 64px;
+    padding: 5px 3px;
+    text-align: center;
   }
 
   .icon {
-    width: 16px;
-    height: 16px;
-    flex-basis: 16px;
+    width: 14px;
+    height: 14px;
+    flex-basis: 14px;
+  }
+
+  .navCopy {
+    width: 100%;
+    justify-items: center;
+    gap: 2px;
   }
 
   .navTitle {
-    font-size: 10px;
+    font-size: 9px;
     line-height: 1.2;
   }
 
   .navDescription {
-    font-size: 12px;
+    font-size: 11px;
     line-height: 1.2;
   }
 }
