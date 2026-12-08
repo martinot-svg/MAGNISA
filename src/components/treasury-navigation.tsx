@@ -145,16 +145,16 @@ export function TreasuryNavigation({
               {activities}
             </section>
           </div>
-          <nav className={styles.desktopNav} aria-label="Navigation Trésorerie">
+          <nav className={styles.sectionsGridContainer} aria-label="Navigation Trésorerie">
             {items.map((item) => (
               <button key={item.id} type="button"
-                className={active === item.id ? `${styles.navItem} ${styles.navActive}` : styles.navItem}
+                className={active === item.id ? `${styles.sectionNavItem} ${styles.navActive}` : styles.sectionNavItem}
                 aria-pressed={active === item.id}
                 onClick={() => setActive(item.id)}>
                 <TreasuryIcon name={item.id} />
-                <span className={styles.navCopy}>
+                <span className={styles.navTextGroup}>
                   <strong className={styles.navTitle}>{item.title}</strong>
-                  <span className={styles.navDescription}>{item.description}</span>
+                  <span className={styles.navSubtitle}>{item.description}</span>
                 </span>
               </button>
             ))}
