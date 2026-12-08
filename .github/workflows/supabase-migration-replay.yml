@@ -704,6 +704,18 @@ jobs:
         if: always() && steps.ui_user.outcome == 'success' && steps.app_server.outcome == 'success'
         run: node scripts/ci/modules-responsive-ui-smoke.mjs
 
+      - name: Audit Trésorerie responsive at the seven required resolutions
+        if: always() && steps.ui_user.outcome == 'success' && steps.app_server.outcome == 'success'
+        run: node scripts/ci/treasury-responsive-ui-smoke.mjs
+
+      - name: Upload Trésorerie seven-resolution screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: magnisa-treasury-responsive-seven-sizes
+          path: test-results/treasury-responsive/*.png
+          if-no-files-found: ignore
+
       - name: Upload module-by-module responsive evidence
         if: always()
         uses: actions/upload-artifact@v4

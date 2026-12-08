@@ -103,10 +103,67 @@
   }
 
   .navItem {
-    grid-template-columns: 16px minmax(0, 1fr);
-    gap: 4px;
-    min-height: 60px;
-    padding: 6px 4px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 16px auto;
+    justify-items: center;
+    align-content: center;
+    gap: 3px;
+    min-height: 64px;
+    padding: 5px 3px;
+    text-align: center;
+  }
+
+  .icon {
+    width: 14px;
+    height: 14px;
+    flex-basis: 14px;
+  }
+
+  .navCopy {
+    width: 100%;
+    justify-items: center;
+    gap: 2px;
+  }
+
+  .navTitle {
+    font-size: 9px;
+    line-height: 1.2;
+  }
+
+  .navDescription {
+    font-size: 11px;
+    line-height: 1.2;
+  }
+}
+
+:global(html body .appShell) .desktopNav {
+  display: grid;
+  grid-auto-flow: row;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  grid-column: auto;
+  grid-row: auto;
+}
+
+@media (max-width: 1199px) {
+  :global(html body .appShell) .desktopNav {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1200px) and (max-width: 1359px) {
+  .navItem {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 16px auto;
+    justify-items: center;
+    align-content: center;
+    gap: 3px;
+    padding: 4px 3px;
+    text-align: center;
   }
 
   .icon {
@@ -115,14 +172,27 @@
     flex-basis: 16px;
   }
 
+  .navCopy {
+    width: 100%;
+    justify-items: center;
+    gap: 2px;
+  }
+
   .navTitle {
-    font-size: 10px;
+    font-size: 9px;
     line-height: 1.2;
   }
 
   .navDescription {
-    font-size: 12px;
+    font-size: 10px;
     line-height: 1.2;
+  }
+}
+
+@media (max-width: 639px) {
+  :global(html body .appShell) .desktopNav {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
   }
 }
 

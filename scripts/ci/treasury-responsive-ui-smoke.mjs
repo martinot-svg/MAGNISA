@@ -1,0 +1,201 @@
+import { chromium } from "playwright";
+import { mkdirSync } from "node:fs";
+import { resolve } from "node:path";
+
+const base = process.env.NEXT_PUBLIC_APP_URL || "http://127.0.0.1:3000";
+const email = process.env.TEST_EMAIL;
+const password = process.env.TEST_PASSWORD;
+if (!email || !password) throw new Error("L'audit Trésorerie nécessite le compte de recette local et isolé.");
+
+const screens = [
+  [360,800],[390,844],[430,932],
+  [768,1024],[1024,768],
+  [1280,720],[1440,900],
+];
+const errors = [];
+const assert = (condition, message) => { if (!condition) throw new Error(message); };
+mkdirSync("test-results/treasury-responsive", { recursive:true });
+
+const browser = await chromium.launch({ headless:true, args:["--no-sandbox"] });
+try {
+  const page = await browser.newPage({ viewport:{width:1280,height:720}, deviceScaleFactor:1 });
+  page.setDefaultTimeout(25000);
+  page.on("pageerror", error => errors.push(error.message));
+
+  await page.goto(base+"/login",{waitUntil:"domcontentloaded"});
+  await page.locator('input[name="email"]').fill(email);
+  await page.locator('input[name="password"]').fill(password);
+  await page.getByRole("button",{name:"Se connecter"}).click();
+  await page.waitForURL(url=>url.pathname==="/espace-personnel",{timeout:30000});
+  await page.goto(base+"/espace-personnel/entreprises",{waitUntil:"domcontentloaded"});
+  const openCompanyButton = page.getByRole("button",{name:"Ouvrir cette entreprise"}).first();
+  const openCompanyForm = openCompanyButton.locator("xpath=ancestor::form");
+  await openCompanyForm.locator('input[name="password"]').fill(password);
+  await openCompanyButton.click();
+  await page.waitForURL(url=>url.pathname==="/dashboard"||url.pathname==="/",{timeout:30000});
+
+  const response = await page.goto(base+"/tresorerie",{waitUntil:"domcontentloaded"});
+  assert(response?.ok(), "La page Trésorerie est inaccessible : HTTP "+response?.status());
+  const nav = page.locator('nav[aria-label="Navigation Trésorerie"]');
+  await nav.waitFor({state:"visible"});
+
+  for (const [width,height] of screens) {
+    await page.setViewportSize({width,height});
+    await page.waitForTimeout(150);
+    const state = await page.evaluate(() => {
+      const root = document.documentElement;
+      const nav = document.querySelector('nav[aria-label="Navigation Trésorerie"]');
+      const cards = [...(nav?.querySelectorAll("button") ?? [])];
+      const panel = nav?.parentElement?.querySelector(':scope > [class*="panel"]');
+      const navRect = nav?.getBoundingClientRect();
+      const panelRect = panel?.getBoundingClientRect();
+      const navStyle = nav ? getComputedStyle(nav) : null;
+      const cardData = cards.map(card => {
+        const title = card.querySelector('[class*="navTitle"]');
+        const description = card.querySelector('[class*="navDescription"]');
+        const icon = card.querySelector("svg");
+        const cardRect = card.getBoundingClientRect();
+        const titleRect = title?.getBoundingClientRect();
+        const descriptionRect = description?.getBoundingClientRect();
+        const iconRect = icon?.getBoundingClientRect();
+        const titleStyle = title ? getComputedStyle(title) : null;
+        const descriptionStyle = description ? getComputedStyle(description) : null;
+        const textMetrics = element => {
+          if (!element) return { lineCount:0, rect:null };
+          const range = document.createRange();
+          range.selectNodeContents(element);
+          const rect = range.getBoundingClientRect();
+          return { lineCount:range.getClientRects().length, rect:{left:rect.left,right:rect.right,top:rect.top,bottom:rect.bottom} };
+        };
+        const titleText = textMetrics(title);
+        const descriptionText = textMetrics(description);
+        return {
+          title: title?.textContent?.trim() ?? "",
+          description: description?.textContent?.trim() ?? "",
+          cardWidth: card.clientWidth,
+          cardScrollWidth: card.scrollWidth,
+          cardRect: {left:cardRect.left,right:cardRect.right,top:cardRect.top,bottom:cardRect.bottom},
+          titleRect: titleRect ? {left:titleRect.left,right:titleRect.right,top:titleRect.top,bottom:titleRect.bottom,height:titleRect.height} : null,
+          descriptionRect: descriptionRect ? {left:descriptionRect.left,right:descriptionRect.right,top:descriptionRect.top,bottom:descriptionRect.bottom,height:descriptionRect.height} : null,
+          iconRect: iconRect ? {left:iconRect.left,right:iconRect.right,top:iconRect.top,bottom:iconRect.bottom} : null,
+          titleScrollWidth: title?.scrollWidth ?? 0,
+          titleClientWidth: title?.clientWidth ?? 0,
+          titleScrollHeight: title?.scrollHeight ?? 0,
+          titleClientHeight: title?.clientHeight ?? 0,
+          titleOverflowX: titleStyle?.overflowX ?? "",
+          titleOverflowY: titleStyle?.overflowY ?? "",
+          titleTextOverflow: titleStyle?.textOverflow ?? "",
+          titleLineClamp: titleStyle?.webkitLineClamp ?? "none",
+          titleWhiteSpace: titleStyle?.whiteSpace ?? "",
+          titleLineCount: titleText.lineCount,
+          titleTextRect: titleText.rect,
+          descriptionScrollWidth: description?.scrollWidth ?? 0,
+          descriptionClientWidth: description?.clientWidth ?? 0,
+          descriptionScrollHeight: description?.scrollHeight ?? 0,
+          descriptionClientHeight: description?.clientHeight ?? 0,
+          descriptionOverflowX: descriptionStyle?.overflowX ?? "",
+          descriptionOverflowY: descriptionStyle?.overflowY ?? "",
+          descriptionTextOverflow: descriptionStyle?.textOverflow ?? "",
+          descriptionLineClamp: descriptionStyle?.webkitLineClamp ?? "none",
+          descriptionWhiteSpace: descriptionStyle?.whiteSpace ?? "",
+          descriptionLineCount: descriptionText.lineCount,
+          descriptionTextRect: descriptionText.rect,
+        };
+      });
+      const tableWraps = [...document.querySelectorAll('[class*="tableWrap"]')];
+      return {
+        documentWidth:root.scrollWidth,
+        viewportWidth:root.clientWidth,
+        navColumns:navStyle ? navStyle.gridTemplateColumns.split(" ").length : 0,
+        navWidth:navRect?.width ?? 0,
+        navBottom:navRect?.bottom ?? 0,
+        panelTop:panelRect?.top ?? -1,
+        panelHeight:panelRect?.height ?? 0,
+        panelText:panel?.innerText?.trim() ?? "",
+        panelDisplay:panel ? getComputedStyle(panel).display : "missing",
+        ancestors: (() => { const result=[]; let el=nav; for(let i=0;el && i<7;i++,el=el.parentElement){const rect=el.getBoundingClientRect();const style=getComputedStyle(el);result.push({tag:el.tagName,className:typeof el.className==="string"?el.className:"",width:rect.width,left:rect.left,display:style.display,gridTemplateColumns:style.gridTemplateColumns,flex:style.flex,minWidth:style.minWidth,overflowX:style.overflowX});} return result; })(),
+        cardData,
+        tableWraps:tableWraps.map(el=>({width:el.clientWidth,scrollWidth:el.scrollWidth,overflowX:getComputedStyle(el).overflowX})),
+      };
+    });
+
+    assert(state.documentWidth <= state.viewportWidth + 2,
+      `Débordement horizontal Trésorerie à ${width}x${height}: ${state.documentWidth} > ${state.viewportWidth}`);
+    assert(state.cardData.length === 9,
+      `Les neuf cartes ne sont pas toutes présentes à ${width}x${height}: ${state.cardData.length}`);
+    const expectedColumns = width < 640 ? 3 : width < 1200 ? 4 : 9;
+    assert(state.navColumns === expectedColumns,
+      `Grille incorrecte à ${width}x${height}: ${state.navColumns} colonnes au lieu de ${expectedColumns}`);
+    assert(state.navWidth <= state.viewportWidth + 2,
+      `Navigation plus large que le viewport à ${width}x${height}`);
+    assert(state.panelTop >= state.navBottom - 1,
+      `Le contenu doit être placé sous la navigation à ${width}x${height} (nav bas=${state.navBottom}, contenu haut=${state.panelTop})`);
+    assert(state.panelHeight > 0 && state.panelDisplay !== "none" && state.panelText.length > 0,
+      `Le contenu de la rubrique sélectionnée n'est pas visible sous les icônes à ${width}x${height}`);
+
+    for (const card of state.cardData) {
+      assert(card.title && card.description, `Carte incomplète à ${width}x${height}`);
+      assert(card.iconRect, `Icône absente : ${card.title} à ${width}x${height}`);
+      assert(card.cardScrollWidth <= card.cardWidth + 2,
+        `Débordement interne de la carte ${card.title} à ${width}x${height}: viewport=${state.viewportWidth}px, nav=${state.navWidth}px, carte=${card.cardWidth}px, scroll=${card.cardScrollWidth}px, titre=${card.titleClientWidth}/${card.titleScrollWidth}px, description=${card.descriptionClientWidth}/${card.descriptionScrollWidth}px, ancêtres=${JSON.stringify(state.ancestors)}, icône=${JSON.stringify(card.iconRect)}`);
+      for (const [label,rect] of [["titre",card.titleRect],["description",card.descriptionRect],["icône",card.iconRect]]) {
+        assert(rect && rect.left >= card.cardRect.left - 1 && rect.right <= card.cardRect.right + 1,
+          `${label} hors de la carte ${card.title} à ${width}x${height}`);
+      }
+      assert(card.titleScrollWidth <= card.titleClientWidth + 1,
+        `Titre tronqué ou débordant : ${card.title} à ${width}x${height}`);
+      assert(card.descriptionScrollWidth <= card.descriptionClientWidth + 1,
+        `Sous-texte tronqué ou débordant : ${card.description} à ${width}x${height}`);
+      assert(card.titleRect.height <= 18 && card.descriptionRect.height <= 18,
+        `Titre ou sous-texte sur plusieurs lignes : ${card.title} à ${width}x${height}`);
+    }
+    for (const table of state.tableWraps) {
+      assert(table.scrollWidth <= table.width + 2,
+        `Débordement horizontal dans un tableau à ${width}x${height}`);
+    }
+
+    // Verify keyboard-compatible button semantics and all nine panel switches.
+    const buttons = nav.locator("button");
+    for (let index=0; index<9; index++) {
+      const button = buttons.nth(index);
+      await button.click();
+      assert(await button.getAttribute("aria-pressed") === "true",
+        `La carte ${index+1} ne devient pas active à ${width}x${height}`);
+      const sectionState = await page.evaluate(() => {
+        const nav = document.querySelector('nav[aria-label="Navigation Trésorerie"]');
+        const panel = nav?.parentElement?.querySelector(':scope > [class*="panel"]');
+        const navRect = nav?.getBoundingClientRect();
+        const panelRect = panel?.getBoundingClientRect();
+        return {
+          panelBelowNav:!!navRect && !!panelRect && panelRect.top >= navRect.bottom - 1,
+          panelVisible:!!panel && panelRect.height > 0 && getComputedStyle(panel).display !== "none" && !!panel.innerText.trim(),
+          panelText:panel?.innerText?.trim() ?? "",
+        };
+      });
+      assert(sectionState.panelBelowNav,
+        `Le contenu de la rubrique ${index+1} n'est pas sous la navigation à ${width}x${height}`);
+      assert(sectionState.panelVisible,
+        `Le contenu de la rubrique ${index+1} est absent ou masqué à ${width}x${height}`);
+      const sectionOverflowState = await page.evaluate(() => {
+        const root = document.documentElement;
+        const wraps = [...document.querySelectorAll('[class*="tableWrap"]')];
+        return {
+          documentWidth:root.scrollWidth,
+          viewportWidth:root.clientWidth,
+          tableOverflow:wraps.some(el=>el.scrollWidth>el.clientWidth+2),
+        };
+      });
+      assert(sectionOverflowState.documentWidth <= sectionOverflowState.viewportWidth + 2,
+        `Débordement horizontal dans la section ${index+1} à ${width}x${height}`);
+      assert(!sectionOverflowState.tableOverflow,
+        `Débordement horizontal de tableau dans la section ${index+1} à ${width}x${height}`);
+    }
+    await buttons.first().click();
+    await page.screenshot({path:resolve(`test-results/treasury-responsive/treasury-${width}x${height}.png`),fullPage:true});
+    process.stdout.write(`OK Trésorerie ${width}x${height}: 9 cartes, ${state.navColumns} colonnes, aucun débordement\n`);
+  }
+
+  assert(errors.length===0,"Erreurs JavaScript dans la Trésorerie : "+errors.join(" | "));
+} finally {
+  await browser.close();
+}
