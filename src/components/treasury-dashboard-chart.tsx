@@ -40,7 +40,7 @@ function TreasuryTrend({ type, data, currency }: { type: ChartType; data: TrendP
   const maximum = Math.max(1, ...data.flatMap((item) => [item.inflows, item.outflows]));
   if (type === "bars") {
     return (
-      <div className={styles.barChart} role="img" aria-label="Comparaison des entrées et sorties par date">
+      <div className={styles.barChart} style={{ gridTemplateColumns: `repeat(${data.length}, minmax(0, 1fr))` }} role="img" aria-label="Comparaison des entrées et sorties par date">
         {data.map((item) => (
           <div className={styles.barGroup} key={item.label}>
             <div className={styles.barPair}>
@@ -94,16 +94,21 @@ function TreasuryTrend({ type, data, currency }: { type: ChartType; data: TrendP
   const pathFor = (key: "inflowY" | "outflowY") => points
     .map((point, index) => `${index ? "L" : "M"} ${point.x} ${point[key]}`).join(" ");
   return (
-    <svg className={styles.lineChart} viewBox="0 0 100 100" preserveAspectRatio="none"
-      role="img" aria-label="Évolution des entrées et sorties par date">
-      <path d="M6 16 H94 M6 51 H94 M6 86 H94" className={styles.gridLine} />
-      <path d={pathFor("inflowY")} className={styles.inflowLine} />
-      <path d={pathFor("outflowY")} className={styles.outflowLine} />
-      {points.map((point, index) => <g key={data[index].label}>
-        <circle cx={point.x} cy={point.inflowY} r="1.8" className={styles.inflowPoint} />
-        <circle cx={point.x} cy={point.outflowY} r="1.8" className={styles.outflowPoint} />
-      </g>)}
-    </svg>
+    <>
+      <svg className={styles.lineChart} viewBox="0 0 100 100" preserveAspectRatio="none"
+        role="img" aria-label="Évolution des entrées et sorties par date">
+        <path d="M6 16 H94 M6 51 H94 M6 86 H94" className={styles.gridLine} />
+        <path d={pathFor("inflowY")} className={styles.inflowLine} />
+        <path d={pathFor("outflowY")} className={styles.outflowLine} />
+        {points.map((point, index) => <g key={data[index].label}>
+          <circle cx={point.x} cy={point.inflowY} r="1.8" className={styles.inflowPoint} />
+          <circle cx={point.x} cy={point.outflowY} r="1.8" className={styles.outflowPoint} />
+        </g>)}
+      </svg>
+      <div className={styles.axisLabels} style={{ gridTemplateColumns: `repeat(${data.length}, minmax(0, 1fr))` }}>
+        {data.map((item) => <span key={item.label}>{item.label}</span>)}
+      </div>
+    </>
   );
 }
 
