@@ -1,4 +1,4 @@
-.workspace{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:14px;width:100%;min-width:0;min-height:0;max-height:calc(100dvh - 132px);overflow:hidden}
+.workspace{display:flex;flex-direction:column;gap:14px;width:100%;min-width:0;min-height:0}
 .overviewGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;min-width:0;min-height:0}
 .overviewPanel{min-width:0;min-height:0;padding:14px;overflow:hidden;border:1px solid var(--mg-border-default);border-radius:var(--mg-radius-lg);background:var(--mg-bg-surface)}
 .sectionContext{display:flex;align-items:center;gap:10px;min-width:0;padding:2px 0}
@@ -15,12 +15,12 @@
 .navSubtitle{color:var(--mg-text-secondary);font-size:clamp(8px,.62vw,10px);font-weight:400}
 .navActive{background:var(--mg-nav-item-active-bg)}
 .panel{width:100%;min-width:0}
-.sectionView{display:grid;gap:12px;width:100%;min-width:0;min-height:0;height:100%;overflow:auto}
+.sectionView{display:grid;gap:12px;width:100%;min-width:0;min-height:0;overflow:visible}
 .sectionHeading{display:grid;gap:2px;min-width:0}
 .sectionDescription{margin:0;color:var(--mg-text-secondary);font-size:12px;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
 .backButton{display:inline-grid;place-items:center;flex:0 0 32px;width:32px;height:32px;padding:0;border:0;border-radius:0;background:transparent;color:var(--mg-accent-soft-fg);cursor:pointer}
 .backButton:hover{opacity:.75}
 .backButton svg{display:block;width:18px;height:18px;flex:0 0 18px}
-@media(max-width:1024px){.workspace{max-height:none;overflow:visible}.overviewGrid{grid-template-columns:minmax(0,1fr)}.overviewPanel{overflow:visible}.sectionsGridContainer{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.navTitle{font-size:clamp(10px,1.6vw,12px)}.navSubtitle{font-size:clamp(9px,1.3vw,11px)}}
-@media(max-width:480px){.sectionsGridContainer{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px 4px}.sectionNavItem{gap:5px;padding:8px 4px}.icon{width:18px;height:18px;flex-basis:18px}.navTitle{font-size:clamp(9px,2.3vw,11px)}.navSubtitle{font-size:clamp(8px,2vw,10px)}.workspace{grid-template-rows:auto auto}}
+@media(max-width:1024px){.overviewGrid{grid-template-columns:minmax(0,1fr)}.overviewPanel{overflow:visible}.sectionsGridContainer{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.navTitle{font-size:clamp(10px,1.6vw,12px)}.navSubtitle{font-size:clamp(9px,1.3vw,11px)}}
+@media(max-width:480px){.sectionsGridContainer{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px 4px}.sectionNavItem{gap:5px;padding:8px 4px}.icon{width:18px;height:18px;flex-basis:18px}.navTitle{font-size:clamp(9px,2.3vw,11px)}.navSubtitle{font-size:clamp(8px,2vw,10px)}}
 @media(prefers-reduced-motion:reduce){.sectionNavItem{transition:none}}
