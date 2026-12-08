@@ -39,6 +39,35 @@ try {
   const nav = page.locator('nav[aria-label="Navigation Trésorerie"]');
   await nav.waitFor({state:"visible"});
 
+  // The dashboard controls must switch real representations without changing the source data.
+  // Wait for the client component to hydrate before interacting with its controlled menu.
+  const optionsButton = page.locator('button[aria-controls="treasury-dashboard-options"]');
+  await optionsButton.waitFor({state:"visible"});
+  await page.waitForLoadState("networkidle");
+  await page.waitForFunction(() =>
+    document.querySelector('button[aria-controls="treasury-dashboard-options"]')?.getAttribute("aria-expanded") === "false"
+  );
+  await optionsButton.click();
+  await page.waitForFunction(() =>
+    document.querySelector('button[aria-controls="treasury-dashboard-options"]')?.getAttribute("aria-expanded") === "true"
+  );
+  const chartModeInput = value => page.locator(`input[name="treasury-chart-type"][value="${value}"]`);
+  await chartModeInput("bars").check();
+  assert((await page.locator('[class*="chartMode"]').textContent())?.trim() === "Barres",
+    "Le mode Barres n'est pas appliqué immédiatement");
+  await chartModeInput("donut").check();
+  assert((await page.locator('[class*="chartMode"]').textContent())?.trim() === "Graphique circulaire",
+    "Le mode circulaire n'est pas appliqué immédiatement");
+  await chartModeInput("line").check();
+  const activityToggle = page.getByLabel("Afficher l’activité récente");
+  await activityToggle.uncheck();
+  assert(await page.locator('[class*="activityCard"]').count() === 0,
+    "L'activité récente reste affichée après désactivation");
+  await activityToggle.check();
+  assert(await page.locator('[class*="activityCard"]').count() === 1,
+    "L'activité récente ne réapparaît pas après réactivation");
+  await optionsButton.click();
+
   for (const [width,height] of screens) {
     await page.setViewportSize({width,height});
     await page.waitForTimeout(150);
@@ -113,6 +142,12 @@ try {
         panelHeight:panelRect?.height ?? 0,
         panelText:panel?.innerText?.trim() ?? "",
         panelDisplay:panel ? getComputedStyle(panel).display : "missing",
+        dashboardBounds: (() => {
+          const dashboard = panel?.querySelector('[class*="dashboard"]');
+          if (!dashboard) return null;
+          const rect = dashboard.getBoundingClientRect();
+          return {top:rect.top,bottom:rect.bottom,height:rect.height};
+        })(),
         ancestors: (() => { const result=[]; let el=nav; for(let i=0;el && i<7;i++,el=el.parentElement){const rect=el.getBoundingClientRect();const style=getComputedStyle(el);result.push({tag:el.tagName,className:typeof el.className==="string"?el.className:"",width:rect.width,left:rect.left,display:style.display,gridTemplateColumns:style.gridTemplateColumns,flex:style.flex,minWidth:style.minWidth,overflowX:style.overflowX});} return result; })(),
         cardData,
         tableWraps:tableWraps.map(el=>({width:el.clientWidth,scrollWidth:el.scrollWidth,overflowX:getComputedStyle(el).overflowX})),
@@ -123,7 +158,7 @@ try {
       `Débordement horizontal Trésorerie à ${width}x${height}: ${state.documentWidth} > ${state.viewportWidth}`);
     assert(state.cardData.length === 9,
       `Les neuf cartes ne sont pas toutes présentes à ${width}x${height}: ${state.cardData.length}`);
-    const expectedColumns = width < 640 ? 3 : width < 1200 ? 4 : 9;
+    const expectedColumns = width < 340 ? 2 : width < 1024 ? 3 : 9;
     assert(state.navColumns === expectedColumns,
       `Grille incorrecte à ${width}x${height}: ${state.navColumns} colonnes au lieu de ${expectedColumns}`);
     assert(state.navWidth <= state.viewportWidth + 2,
@@ -132,6 +167,11 @@ try {
       `Le contenu doit être placé sous la navigation à ${width}x${height} (nav bas=${state.navBottom}, contenu haut=${state.panelTop})`);
     assert(state.panelHeight > 0 && state.panelDisplay !== "none" && state.panelText.length > 0,
       `Le contenu de la rubrique sélectionnée n'est pas visible sous les icônes à ${width}x${height}`);
+    // The dashboard is rendered below the global app shell and treasury navigation.
+    // Its viewport-relative top/bottom include unrelated page chrome; only its own
+    // rendered height determines whether the dashboard content can fit.
+    assert(state.dashboardBounds && state.dashboardBounds.height <= height + 2,
+      `Le tableau de bord dépasse la hauteur du viewport à ${width}x${height}: ${JSON.stringify(state.dashboardBounds)}`);
 
     for (const card of state.cardData) {
       assert(card.title && card.description, `Carte incomplète à ${width}x${height}`);
@@ -146,8 +186,12 @@ try {
         `Titre tronqué ou débordant : ${card.title} à ${width}x${height}`);
       assert(card.descriptionScrollWidth <= card.descriptionClientWidth + 1,
         `Sous-texte tronqué ou débordant : ${card.description} à ${width}x${height}`);
-      assert(card.titleRect.height <= 18 && card.descriptionRect.height <= 18,
-        `Titre ou sous-texte sur plusieurs lignes : ${card.title} à ${width}x${height}`);
+      assert(card.titleScrollHeight <= card.titleClientHeight + 1,
+        `Titre coupé verticalement : ${card.title} à ${width}x${height}`);
+      assert(card.descriptionScrollHeight <= card.descriptionClientHeight + 1,
+        `Sous-texte coupé verticalement : ${card.title} à ${width}x${height}`);
+      assert(card.titleLineCount >= 1 && card.descriptionLineCount >= 1,
+        `Titre ou sous-texte invisible : ${card.title} à ${width}x${height}`);
     }
     for (const table of state.tableWraps) {
       assert(table.scrollWidth <= table.width + 2,
@@ -176,6 +220,15 @@ try {
         `Le contenu de la rubrique ${index+1} n'est pas sous la navigation à ${width}x${height}`);
       assert(sectionState.panelVisible,
         `Le contenu de la rubrique ${index+1} est absent ou masqué à ${width}x${height}`);
+      const context = await page.evaluate(() => {
+        const nav = document.querySelector('nav[aria-label="Navigation Trésorerie"]');
+        const heading = nav?.parentElement?.querySelector('[class*="sectionContext"]');
+        return { title:heading?.querySelector("h2")?.textContent?.trim() ?? "", description:heading?.querySelector("p")?.textContent?.trim() ?? "" };
+      });
+      assert(context.title === (await button.locator('[class*="navTitle"]').textContent())?.trim(),
+        `Le titre dynamique de la rubrique ${index+1} est incorrect à ${width}x${height}`);
+      assert(context.description === (await button.locator('[class*="navDescription"]').textContent())?.trim(),
+        `Le sous-titre dynamique de la rubrique ${index+1} est incorrect à ${width}x${height}`);
       const sectionOverflowState = await page.evaluate(() => {
         const root = document.documentElement;
         const wraps = [...document.querySelectorAll('[class*="tableWrap"]')];

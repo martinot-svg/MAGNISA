@@ -366,6 +366,29 @@ export default async function Treasury(){const ctx=await requireOrganization();a
     return String(account?.details?.currency || organizationCurrency) === organizationCurrency;
   });
   const isTransferMovement = (t:any) => t.source_type === "transfer" || String(t.kind || "").startsWith("transfer_");
+  const dashboardFlowTransactions = comparableTransactions.filter((transaction:any) => !isTransferMovement(transaction));
+  const dashboardTrendMap = new Map<string, { label: string; inflows: number; outflows: number }>();
+  for (const transaction of dashboardFlowTransactions) {
+    const date = String(transaction.transaction_date || "");
+    if (!date) continue;
+    const point = dashboardTrendMap.get(date) ?? { label: date.slice(5), inflows: 0, outflows: 0 };
+    const amount = Number(transaction.amount) || 0;
+    if (amount > 0) point.inflows += amount;
+    if (amount < 0) point.outflows += Math.abs(amount);
+    dashboardTrendMap.set(date, point);
+  }
+  const dashboardTrend = [...dashboardTrendMap.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .slice(-7)
+    .map(([, point]) => point);
+  const dashboardActivity = transactions.slice(0, 5).map((transaction:any) => ({
+    id: transaction.id,
+    date: transaction.transaction_date,
+    description: transaction.description || transaction.reference || transaction.kind || "Mouvement",
+    reference: transaction.magnisa_reference || "",
+    amount: Number(transaction.amount) || 0,
+    currency: transactionCurrency(transaction),
+  }));
   const receiptTransactions = transactions.filter((t:any) => Number(t.amount) > 0 && !isTransferMovement(t));
   const disbursementTransactions = transactions.filter((t:any) => Number(t.amount) < 0 && !isTransferMovement(t));
   const forecast = forecastData as any;
@@ -404,22 +427,26 @@ export default async function Treasury(){const ctx=await requireOrganization();a
     <>
       <div className="pageHead">
         <div>
-          <h1>Trésorerie</h1>
-          <p>Banque, caisse, Mobile Money, chèques et transferts internes.</p>
+          <h1>TRÉSORERIE</h1>
         </div>
       </div>
 
       <TreasuryNavigation
         dashboard={<section className="section">
-          <h2>Tableau de bord de trésorerie</h2>
-          <TreasuryDashboardChart active={accounts.filter((a:any)=>a.is_active).length} total={accounts.length} inflows={comparableTransactions.reduce((sum:any,t:any)=>sum+Math.max(0,Number(t.amount)||0),0)} outflows={comparableTransactions.reduce((sum:any,t:any)=>sum+Math.max(0,-(Number(t.amount)||0)),0)} currency={organizationCurrency}/>
-          <h3>Activité récente</h3>
-          {!transactions.length?<EmptyState title="Aucun mouvement" description="Les opérations réelles enregistrées apparaîtront ici."/>:
-          <div className="card">{transactions.slice(0,5).map((t:any)=><p key={t.id}><strong>{t.transaction_date}</strong> · {t.description||t.reference||t.kind} · {money(t.amount,transactionCurrency(t))}</p>)}</div>}
+          <TreasuryDashboardChart
+            active={accounts.filter((a:any)=>a.is_active).length}
+            total={accounts.length}
+            balance={sumActiveTreasuryBalancesForCurrency(accounts, organizationCurrency, organizationCurrency)}
+            inflows={dashboardFlowTransactions.reduce((sum:any,t:any)=>sum+Math.max(0,Number(t.amount)||0),0)}
+            outflows={dashboardFlowTransactions.reduce((sum:any,t:any)=>sum+Math.max(0,-(Number(t.amount)||0)),0)}
+            currency={organizationCurrency}
+            trend={dashboardTrend}
+            activity={dashboardActivity}
+          />
         </section>}
         accounts={<section className="section">
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,flexWrap:"wrap",marginBottom:16}}>
-            <h2 style={{margin:0}}>Comptes financiers</h2>
+            
             <TreasuryAccountDialog createAccount={createAccount} institutions={institutionsData??[]} locations={locationsData??[]} />
           </div>
           {!accounts.length?<EmptyState title="Aucun compte financier" description="Crée ton premier compte bancaire, de caisse ou Mobile Money pour commencer."/>:
@@ -431,24 +458,24 @@ export default async function Treasury(){const ctx=await requireOrganization();a
           </div>)}</div>}
         </section>}
         receipts={<section className="section">
-          <h2>Encaissements</h2>
+          
           <p className="muted">Entrées enregistrées dans les comptes de trésorerie, hors transferts entre comptes. Vue limitée aux 100 derniers mouvements chargés.</p>
           <div className="grid2">{totalsByCurrency(receiptTransactions).map(([currency,total])=><div className="card" key={currency}><div className="muted">Total {currency}</div><div className="metric">{money(total,currency)}</div></div>)}</div>
           {renderTransactionTable(receiptTransactions,"Aucun encaissement","Les paiements clients et autres entrées validées apparaîtront ici.")}
         </section>}
         disbursements={<section className="section">
-          <h2>Décaissements</h2>
+          
           <p className="muted">Sorties enregistrées, frais et règlements, hors transferts entre comptes. Vue limitée aux 100 derniers mouvements chargés.</p>
           <div className="grid2">{totalsByCurrency(disbursementTransactions).map(([currency,total])=><div className="card" key={currency}><div className="muted">Total {currency}</div><div className="metric">{money(Math.abs(total),currency)}</div></div>)}</div>
           {renderTransactionTable(disbursementTransactions,"Aucun décaissement","Les dépenses, règlements fournisseurs, salaires et remboursements apparaîtront ici.")}
         </section>}
         cashJournal={<section className="section">
-          <h2>Journal de caisse et de trésorerie</h2>
+          
           <p className="muted">Journal chronologique de tous les mouvements des comptes, transferts compris. Affichage des 100 dernières opérations.</p>
           {renderTransactionTable(transactions,"Aucun mouvement","Les opérations réelles enregistrées apparaîtront ici.")}
         </section>}
         transfers={<section className="section">
-          <h2>Transferts internes - opérations réelles</h2>
+          
           <p className="muted">Enregistre uniquement un débit déjà constaté sur le compte source. Le destinataire n'est crédité dans MAGNISA qu'après confirmation de son crédit réel.</p>
           <div>
             {internalTransfersError
@@ -477,7 +504,7 @@ export default async function Treasury(){const ctx=await requireOrganization();a
           <h3>Historique des transferts antérieurs</h3>
           <p className="muted">Les anciens transferts déjà comptabilisés restent visibles dans Mouvements. Ils ne sont pas recréés dans le nouveau suivi.</p>
         </section>}
-        reconciliation={<section className="section"><h2>Rapprochement bancaire</h2>
+        reconciliation={<section className="section">
           <p className="muted">Importe les relevés externes puis rapproche chaque ligne avec un mouvement déjà enregistré dans MAGNISA. L'import ne crée jamais de mouvement financier.</p>
           <TreasuryBankStatementImport accounts={accounts.filter((account:any)=>account.is_active&&["bank","mobile_money"].includes(account.type))} statements={bankStatementsData??[]} canImport={canReconcile} importStatement={importBankStatement} loadStatementDetails={loadBankStatementDetails} matchLine={matchBankStatementLine} ignoreLine={ignoreBankStatementLine} finalizeStatement={finalizeBankStatement}/>
           <h3>Contrôle des soldes internes</h3>
@@ -489,7 +516,7 @@ export default async function Treasury(){const ctx=await requireOrganization();a
           </tbody></table></div>}
         </section>}
         forecasts={<section className="section">
-          <h2>Prévisions de trésorerie</h2>
+          
           <p className="muted">Échéances des 90 prochains jours et retards connus, calculés à partir des factures et échéanciers enregistrés. Montants dans la devise de référence de l'organisation, sans conversion de devises.</p>
           {forecastError
             ? <p className="error" role="alert">Les prévisions ne sont pas disponibles pour le moment. Les autres espaces de trésorerie restent consultables.</p>
@@ -527,7 +554,7 @@ export default async function Treasury(){const ctx=await requireOrganization();a
             </>}
         </section>}
         reports={<section className="section">
-          <h2>Rapports de trésorerie</h2>
+          
           <p className="muted">Situation des soldes par devise et contrôle des rapprochements disponibles. Les flux ci-dessous restent limités aux 100 derniers mouvements chargés ; les états réglementaires complets sont accessibles dans les rapports et états financiers généraux.</p>
           <h3>Soldes des comptes actifs par devise</h3>
           <div className="grid2">{accountBalancesByCurrency.map(([currency,balance])=><div className="card" key={currency}><div className="muted">Solde total {currency}</div><div className="metric">{money(balance,currency)}</div></div>)}</div>

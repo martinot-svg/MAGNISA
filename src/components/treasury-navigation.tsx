@@ -22,31 +22,20 @@ type NavigationItem = {
 
 const items: NavigationItem[] = [
   { id: "dashboard", title: "Vue générale", description: "Soldes & flux" },
-  { id: "accounts", title: "Comptes", description: "Banque" },
-  { id: "receipts", title: "Encaissements", description: "Entrées" },
-  { id: "disbursements", title: "Décaissements", description: "Sorties" },
-  { id: "transfers", title: "Transferts", description: "Interne" },
-  { id: "reconciliation", title: "Rapprochement", description: "Relevés" },
-  { id: "forecasts", title: "Prévisions", description: "Échéances" },
-  { id: "cashJournal", title: "Journal", description: "Chronologie" },
-  { id: "reports", title: "Rapports", description: "Synthèses" },
+  { id: "accounts", title: "Comptes", description: "Banque, chèque, caisse & Mobile Money" },
+  { id: "receipts", title: "Encaissements", description: "Entrées de fonds" },
+  { id: "disbursements", title: "Décaissements", description: "Sorties de fonds" },
+  { id: "transfers", title: "Transferts", description: "Mouvements internes" },
+  { id: "reconciliation", title: "Rapprochements", description: "Relevés & contrôles" },
+  { id: "forecasts", title: "Prévisions", description: "Flux & échéances" },
+  { id: "cashJournal", title: "Journal", description: "Historique des opérations" },
+  { id: "reports", title: "Rapports", description: "Analyses & synthèses" },
 ];
 
 function TreasuryIcon({ name }: { name: Section }) {
-  const gradientId = `treasury-gradient-${name}`;
-
   return (
     <svg className={styles.icon} viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" focusable="false">
-      <defs>
-        <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="var(--mg-logo-cyan)" />
-          <stop offset="35%" stopColor="var(--mg-logo-blue)" />
-          <stop offset="58%" stopColor="var(--mg-logo-indigo)" />
-          <stop offset="80%" stopColor="var(--mg-logo-violet)" />
-          <stop offset="100%" stopColor="var(--mg-logo-magenta)" />
-        </linearGradient>
-      </defs>
-      <g fill={`url(#${gradientId})`}>
+      <g fill="var(--mg-accent-soft-fg)">
         {name === "dashboard" && <>
           <rect x="2.5" y="2.5" width="8.5" height="8.5" rx="2" />
           <rect x="13" y="2.5" width="8.5" height="5.5" rx="1.7" />
@@ -138,23 +127,54 @@ export function TreasuryNavigation({
     reports,
   };
 
+  const activeItem = items.find((item) => item.id === active) ?? items[0];
+
   return (
     <div className={styles.workspace}>
-      <nav className={styles.desktopNav} aria-label="Navigation Trésorerie">
-        {items.map((item) => (
-          <button key={item.id} type="button"
-            className={active === item.id ? `${styles.navItem} ${styles.navActive}` : styles.navItem}
-            aria-pressed={active === item.id}
-            onClick={() => setActive(item.id)}>
-            <TreasuryIcon name={item.id} />
-            <span className={styles.navCopy}>
-              <strong className={styles.navTitle}>{item.title}</strong>
-              <span className={styles.navDescription}>{item.description}</span>
-            </span>
-          </button>
-        ))}
-      </nav>
-      <div className={styles.panel} aria-live="polite">{panels[active]}</div>
+      {active === "dashboard" ? (
+        <>
+          <div className={styles.sectionContext}>
+            <h2 className={styles.sectionTitle}>{activeItem.title}</h2>
+            <p className={styles.sectionDescription}>{activeItem.description}</p>
+          </div>
+          <nav className={styles.desktopNav} aria-label="Navigation Trésorerie">
+            {items.map((item) => (
+              <button key={item.id} type="button"
+                className={active === item.id ? `${styles.navItem} ${styles.navActive}` : styles.navItem}
+                aria-pressed={active === item.id}
+                onClick={() => setActive(item.id)}>
+                <TreasuryIcon name={item.id} />
+                <span className={styles.navCopy}>
+                  <strong className={styles.navTitle}>{item.title}</strong>
+                  <span className={styles.navDescription}>{item.description}</span>
+                </span>
+              </button>
+            ))}
+          </nav>
+          <div className={styles.panel}>{dashboard}</div>
+        </>
+      ) : (
+        <section className={styles.sectionView} aria-label={activeItem.title}>
+          <header className={styles.sectionHeader}>
+            <button
+              type="button"
+              className={styles.backButton}
+              aria-label="Retour au tableau de bord"
+              title="Retour au tableau de bord"
+              onClick={() => setActive("dashboard")}
+            >
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+                <path d="m15 18-6-6 6-6" fill="none" stroke="var(--mg-accent-soft-fg)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+            <div className={styles.sectionHeading}>
+              <h2 className={styles.sectionTitle}>{activeItem.title}</h2>
+              <p className={styles.sectionDescription}>{activeItem.description}</p>
+            </div>
+          </header>
+          <div className={styles.panel}>{panels[active]}</div>
+        </section>
+      )}
     </div>
   );
 }
