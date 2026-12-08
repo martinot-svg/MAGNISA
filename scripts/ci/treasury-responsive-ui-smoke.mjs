@@ -46,7 +46,7 @@ try {
       const root = document.documentElement;
       const nav = document.querySelector('nav[aria-label="Navigation Trésorerie"]');
       const cards = [...(nav?.querySelectorAll("button") ?? [])];
-      const panel = document.querySelector('[class*="panel"]');
+      const panel = nav?.parentElement?.querySelector(':scope > [class*="panel"]');
       const navRect = nav?.getBoundingClientRect();
       const panelRect = panel?.getBoundingClientRect();
       const navStyle = nav ? getComputedStyle(nav) : null;
@@ -163,7 +163,7 @@ try {
         `La carte ${index+1} ne devient pas active à ${width}x${height}`);
       const sectionState = await page.evaluate(() => {
         const nav = document.querySelector('nav[aria-label="Navigation Trésorerie"]');
-        const panel = document.querySelector('[class*="panel"]');
+        const panel = nav?.parentElement?.querySelector(':scope > [class*="panel"]');
         const navRect = nav?.getBoundingClientRect();
         const panelRect = panel?.getBoundingClientRect();
         return {
