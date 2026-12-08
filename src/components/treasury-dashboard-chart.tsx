@@ -213,7 +213,7 @@ export function TreasuryDashboardChart({ active, total, balance, inflows, outflo
                     <tr key={item.id}>
                       <td data-label="Date">{item.date}</td>
                       <td data-label="Opération"><span className={styles.operationName}>{item.description}</span>{item.reference && <small>{item.reference}</small>}</td>
-                      <td data-label="Montant" className={item.amount < 0 ? styles.amountOut : styles.amountIn}>
+                      <td data-label="Montant" className={styles.amount}>
                         {formatMoney(item.amount, item.currency)}
                       </td>
                     </tr>
