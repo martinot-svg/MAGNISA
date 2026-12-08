@@ -127,27 +127,54 @@ export function TreasuryNavigation({
     reports,
   };
 
+  const activeItem = items.find((item) => item.id === active) ?? items[0];
+
   return (
     <div className={styles.workspace}>
-      <div className={styles.sectionContext} aria-live="polite">
-        <h2 className={styles.sectionTitle}>{items.find((item) => item.id === active)?.title}</h2>
-        <p className={styles.sectionDescription}>{items.find((item) => item.id === active)?.description}</p>
-      </div>
-      <nav className={styles.desktopNav} aria-label="Navigation Trésorerie">
-        {items.map((item) => (
-          <button key={item.id} type="button"
-            className={active === item.id ? `${styles.navItem} ${styles.navActive}` : styles.navItem}
-            aria-pressed={active === item.id}
-            onClick={() => setActive(item.id)}>
-            <TreasuryIcon name={item.id} />
-            <span className={styles.navCopy}>
-              <strong className={styles.navTitle}>{item.title}</strong>
-              <span className={styles.navDescription}>{item.description}</span>
-            </span>
-          </button>
-        ))}
-      </nav>
-      <div className={styles.panel}>{panels[active]}</div>
+      {active === "dashboard" ? (
+        <>
+          <div className={styles.sectionContext}>
+            <h2 className={styles.sectionTitle}>{activeItem.title}</h2>
+            <p className={styles.sectionDescription}>{activeItem.description}</p>
+          </div>
+          <nav className={styles.desktopNav} aria-label="Navigation Trésorerie">
+            {items.map((item) => (
+              <button key={item.id} type="button"
+                className={active === item.id ? `${styles.navItem} ${styles.navActive}` : styles.navItem}
+                aria-pressed={active === item.id}
+                onClick={() => setActive(item.id)}>
+                <TreasuryIcon name={item.id} />
+                <span className={styles.navCopy}>
+                  <strong className={styles.navTitle}>{item.title}</strong>
+                  <span className={styles.navDescription}>{item.description}</span>
+                </span>
+              </button>
+            ))}
+          </nav>
+          <div className={styles.panel}>{dashboard}</div>
+        </>
+      ) : (
+        <section className={styles.sectionView} aria-label={activeItem.title}>
+          <header className={styles.sectionHeader}>
+            <button
+              type="button"
+              className={styles.backButton}
+              aria-label="Retour au tableau de bord"
+              title="Retour au tableau de bord"
+              onClick={() => setActive("dashboard")}
+            >
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+                <path d="m15 18-6-6 6-6" fill="none" stroke="var(--mg-accent-soft-fg)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+            <div className={styles.sectionHeading}>
+              <h2 className={styles.sectionTitle}>{activeItem.title}</h2>
+              <p className={styles.sectionDescription}>{activeItem.description}</p>
+            </div>
+          </header>
+          <div className={styles.panel}>{panels[active]}</div>
+        </section>
+      )}
     </div>
   );
 }
