@@ -409,8 +409,10 @@
   overflow-wrap: anywhere;
 }
 
-.amountIn { color: var(--mg-status-success-fg); }
-.amountOut { color: var(--mg-status-danger-fg); }
+ .amount {
+  color: var(--mg-text-primary);
+  font-weight: 600;
+}
 
 .empty {
   margin: 12px 0;
