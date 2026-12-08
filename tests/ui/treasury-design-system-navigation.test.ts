@@ -23,7 +23,7 @@ describe("Trésorerie — navigation conforme au Design System", () => {
     expect(styles).toContain("overflow-wrap:anywhere");
     expect(styles).toContain("overflow:visible");
     expect(styles).toContain("text-overflow:clip");
-    expect(styles).not.toMatch(/\\.workspace\\{[^}]*overflow:hidden/);
+    expect(styles.split("\n").find((line) => line.startsWith(".workspace"))).not.toContain("overflow:hidden");
     expect(styles).not.toContain("text-overflow:ellipsis");
     expect(styles).toContain("repeat(9,minmax(0,1fr))");
     expect(styles).toContain("repeat(3,minmax(0,1fr))");
