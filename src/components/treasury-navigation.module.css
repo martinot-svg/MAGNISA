@@ -58,6 +58,11 @@
    On garde les DEUX noms pour compatibilité ascendante. */
 .sectionsGridContainer,
 .desktopNav {
+  position: sticky;
+  top: var(--mg-app-header-offset, 0px);
+  z-index: 30;
+  align-self: start;
+  background: var(--mg-bg-canvas);
   display: grid !important;
   grid-template-columns: repeat(9, minmax(0, 1fr));
   grid-template-rows: minmax(0, auto);
