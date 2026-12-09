@@ -88,7 +88,7 @@ BEGIN
        OR length(trim(coalesce(p_details->>'holder',''))) < 2
        OR length(trim(coalesce(p_details->>'account_number',''))) < 2
        OR p_details->>'bank_type' NOT IN ('current','savings','term','other')
-       OR p_details->>'institution_category' NOT IN ('bank','microfinance') THEN
+ THEN
       RAISE EXCEPTION 'Informations bancaires incompletes';
     END IF;
     IF EXISTS (
