@@ -1,76 +1,493 @@
-.workspace{display:flex;flex-direction:column;gap:14px;width:100%;min-width:0;min-height:0}
-.overviewGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;min-width:0;min-height:0}
-.overviewPanel{min-width:0;min-height:0;padding:14px;overflow:hidden;border:1px solid var(--mg-border-default);border-radius:var(--mg-radius-lg);background:var(--mg-bg-surface)}
-.sectionContext{display:flex;align-items:center;gap:10px;min-width:0;padding:2px 0}
-.sectionTitle{margin:0 0 4px;color:var(--mg-text-primary);font-size:15px;line-height:1.3;font-weight:650;white-space:normal;overflow-wrap:anywhere}
-.sectionsGridContainer{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));grid-template-rows:minmax(0,auto);grid-auto-flow:row;gap:8px;width:100%;min-width:0;padding:8px;box-sizing:border-box}
-.desktopNav{width:100%;min-width:0}
-.sectionNavItem{display:flex;flex-direction:row;align-items:flex-start;gap:6px;width:100%;min-width:0;min-height:48px;padding:8px;border:0;border-radius:8px;background:transparent;color:inherit;text-decoration:none;text-align:left;cursor:pointer;transition:background .2s ease}
-.sectionNavItem:hover{background:rgba(0,0,0,.05)}
-.sectionNavItem:focus-visible,.backButton:focus-visible{outline:2px solid var(--mg-border-focus);outline-offset:2px}
-.icon{display:flex;align-items:center;justify-content:center;width:20px;height:20px;flex:0 0 20px}
-.navTextGroup{display:flex;flex:1 1 0;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;max-width:100%}
-.navTitle,.navSubtitle{display:block;width:100%;max-width:100%;min-width:0;white-space:normal;line-height:1.3;word-break:normal;overflow-wrap:break-word;overflow:visible;text-overflow:clip}
-.navTitle{color:var(--mg-text-primary);font-size:clamp(9px,.72vw,11px);font-weight:650}
-.navSubtitle{color:var(--mg-text-secondary);font-size:clamp(8px,.62vw,10px);font-weight:400}
-.navActive{background:var(--mg-nav-item-active-bg)}
-.panel{width:100%;min-width:0}
-.sectionView{display:grid;gap:12px;width:100%;min-width:0;min-height:0;overflow:visible}
-.sectionHeading{display:grid;gap:2px;min-width:0}
-.sectionDescription{margin:0;color:var(--mg-text-secondary);font-size:12px;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
-.backButton{display:inline-grid;place-items:center;flex:0 0 32px;width:32px;height:32px;padding:0;border:0;border-radius:0;background:transparent;color:var(--mg-accent-soft-fg);cursor:pointer}
-.backButton:hover{opacity:.75}
-.backButton svg{display:block;width:18px;height:18px;flex:0 0 18px}
-@media(max-width:1023px){.overviewGrid{grid-template-columns:minmax(0,1fr)}.overviewPanel{overflow:visible}.sectionsGridContainer{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,auto));grid-auto-flow:row;gap:12px}.navTitle{font-size:clamp(10px,1.6vw,12px)}.navSubtitle{font-size:clamp(9px,1.3vw,11px)}}
-@media(max-width:1023px){.sectionNavItem{flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;min-height:0;padding:10px 6px;text-align:center}.icon{width:20px;height:20px;flex:0 0 20px}.navTextGroup{flex:0 1 auto;width:100%;align-items:center;min-width:0}.navTitle{font-size:12px;line-height:1.25;letter-spacing:normal}.navSubtitle{font-size:10px;line-height:1.3;letter-spacing:normal}}@media(max-width:480px){.sectionsGridContainer{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px 2px}.sectionNavItem{gap:6px;padding:8px 4px}.navTitle{font-size:11px}.navSubtitle{font-size:9px}}
-@media(prefers-reduced-motion:reduce){.sectionNavItem{transition:none}}
+/* ============================================================
+   Navigation Trésorerie — feuille corrigée
+   Fusion de fix/treasury-navigation-mobile-labeled-cards et main.
+   Objectif : grille responsive (1/2/3/9 colonnes) + alias de
+   classes pour compatibilité test Playwright + override de
+   magnisa-ds.css qui force display:flex sur nav dans .appShell.
+   ============================================================ */
 
-/* Placement explicite : évite qu'une règle globale de bouton ou un auto-placement
-   ne regroupe les neuf rubriques sur une seule ligne en petit viewport. */
-@media (min-width:1024px) {
-  .sectionsGridContainer > .sectionNavItem { position:relative; grid-row:1; }
-  .sectionsGridContainer > .sectionNavItem:nth-child(1) { grid-column:1; }
-  .sectionsGridContainer > .sectionNavItem:nth-child(2) { grid-column:2; }
-  .sectionsGridContainer > .sectionNavItem:nth-child(3) { grid-column:3; }
-  .sectionsGridContainer > .sectionNavItem:nth-child(4) { grid-column:4; }
-  .sectionsGridContainer > .sectionNavItem:nth-child(5) { grid-column:5; }
-  .sectionsGridContainer > .sectionNavItem:nth-child(6) { grid-column:6; }
-  .sectionsGridContainer > .sectionNavItem:nth-child(7) { grid-column:7; }
-  .sectionsGridContainer > .sectionNavItem:nth-child(8) { grid-column:8; }
-  .sectionsGridContainer > .sectionNavItem:nth-child(9) { grid-column:9; }
-}
-@media (max-width:1023px) {
-  .sectionsGridContainer { grid-auto-rows:minmax(48px,auto); align-items:stretch; }
-  .sectionsGridContainer > .sectionNavItem { position:relative; }
-  .sectionsGridContainer > .sectionNavItem:nth-child(1) { grid-column:1; grid-row:1; }
-  .sectionsGridContainer > .sectionNavItem:nth-child(2) { grid-column:2; grid-row:1; }
-  .sectionsGridContainer > .sectionNavItem:nth-child(3) { grid-column:3; grid-row:1; }
-  .sectionsGridContainer > .sectionNavItem:nth-child(4) { grid-column:1; grid-row:2; }
-  .sectionsGridContainer > .sectionNavItem:nth-child(5) { grid-column:2; grid-row:2; }
-  .sectionsGridContainer > .sectionNavItem:nth-child(6) { grid-column:3; grid-row:2; }
-  .sectionsGridContainer > .sectionNavItem:nth-child(7) { grid-column:1; grid-row:3; }
-  .sectionsGridContainer > .sectionNavItem:nth-child(8) { grid-column:2; grid-row:3; }
-  .sectionsGridContainer > .sectionNavItem:nth-child(9) { grid-column:3; grid-row:3; }
+/* ---------- Conteneur de page ---------- */
+.workspace {
+  display: grid;
+  gap: 18px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 0;
 }
 
+.overviewGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+  min-height: 0;
+}
 
-/* La feuille globale magnisa-ds.css impose display:flex à tout nav dans
-   .appShell sur mobile. Cette navigation métier doit rester une grille 3x3. */
-@media (max-width:1023px) {
-  html body nav[aria-label="Navigation Trésorerie"].sectionsGridContainer {
-    display:grid;
-    grid-template-columns:repeat(3,minmax(0,1fr));
-    grid-template-rows:repeat(3,minmax(48px,auto));
-    grid-auto-flow:row;
-    align-items:stretch;
-    gap:12px;
-    overflow:visible;
-    padding:8px;
+.overviewPanel {
+  min-width: 0;
+  min-height: 0;
+  padding: 14px;
+  overflow: hidden;
+  border: 1px solid var(--mg-border-default);
+  border-radius: var(--mg-radius-lg);
+  background: var(--mg-bg-surface);
+}
+
+.sectionContext {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 2px 0;
+}
+
+.sectionTitle {
+  margin: 0 0 4px;
+  color: var(--mg-text-primary);
+  font-size: 15px;
+  line-height: 1.3;
+  font-weight: 650;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Conteneur de navigation ----------
+   Le composant React doit appliquer la classe .sectionsGridContainer
+   (ou .desktopNav) au <nav aria-label="Navigation Trésorerie">.
+   On garde les DEUX noms pour compatibilité ascendante. */
+.sectionsGridContainer,
+.desktopNav {
+  display: grid !important;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  grid-template-rows: minmax(0, auto);
+  grid-auto-flow: row;
+  gap: 8px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  padding: 8px;
+  box-sizing: border-box;
+}
+
+/* ---------- Item de navigation ----------
+   Alias : .sectionNavItem (main) === .navItem (fix/...) */
+.sectionNavItem,
+.navItem {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 6px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  text-decoration: none;
+  text-align: left;
+  cursor: pointer;
+  white-space: normal;
+  transition: background 0.2s ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.sectionNavItem:hover,
+.navItem:hover {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+.sectionNavItem:focus-visible,
+.navItem:focus-visible,
+.backButton:focus-visible {
+  outline: 2px solid var(--mg-border-focus);
+  outline-offset: 2px;
+}
+
+/* ---------- Icône ---------- */
+.icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+}
+
+.icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- Groupe texte ----------
+   Alias : .navTextGroup (main) === .navCopy (fix/...) */
+.navTextGroup,
+.navCopy {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+}
+
+/* ---------- Titre ---------- */
+.navTitle {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  color: var(--mg-text-primary);
+  font-size: clamp(9px, 0.72vw, 11px);
+  font-weight: 650;
+  line-height: 1.3;
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  text-overflow: clip;
+}
+
+/* ---------- Sous-texte ----------
+   Alias : .navSubtitle (main) === .navDescription (fix/...)
+   On déclare les DEUX sélecteurs pour que le test Playwright
+   qui cherche [class*="navDescription"] trouve bien un élément. */
+.navSubtitle,
+.navDescription {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  color: var(--mg-text-secondary);
+  font-size: clamp(8px, 0.62vw, 10px);
+  font-weight: 400;
+  line-height: 1.3;
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  text-overflow: clip;
+}
+
+/* ---------- État actif ---------- */
+.navActive {
+  background: var(--mg-nav-item-active-bg);
+  border-color: var(--mg-border-focus);
+  box-shadow: inset 0 0 0 1px var(--mg-border-focus);
+}
+
+/* ---------- Panneau ---------- */
+.panel {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.sectionView {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: visible;
+}
+
+.sectionHeading {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sectionDescription {
+  margin: 0;
+  color: var(--mg-text-secondary);
+  font-size: 12px;
+  line-height: 1.35;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.backButton {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--mg-accent-soft-fg);
+  cursor: pointer;
+}
+
+.backButton:hover { opacity: 0.75; }
+
+.backButton svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+}
+
+/* ============================================================
+   Paliers responsive — 1 / 2 / 3 / 9 colonnes
+   Alignés sur le test Playwright :
+     ≤ 560  → 1 colonne
+     ≤ 900  → 2 colonnes
+     ≤ 1023 → 3 colonnes
+     ≥ 1024 → 9 colonnes (une seule ligne)
+   ============================================================ */
+
+/* --- ≤ 1023px : 3 colonnes, 3 lignes --- */
+@media (max-width: 1023px) {
+  .overviewGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .overviewPanel {
+    overflow: visible;
+  }
+
+  .sectionsGridContainer,
+  .desktopNav {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, auto));
+    grid-auto-flow: row;
+    gap: 12px;
+    align-items: stretch;
+  }
+
+  .sectionNavItem,
+  .navItem {
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 6px;
+    min-height: 0;
+    padding: 10px 6px;
+    text-align: center;
+  }
+
+  .navTextGroup,
+  .navCopy {
+    flex: 0 1 auto;
+    width: 100%;
+    align-items: center;
+  }
+
+  .navTitle {
+    font-size: 12px;
+    line-height: 1.25;
+    letter-spacing: normal;
+  }
+
+  .navSubtitle,
+  .navDescription {
+    font-size: 10px;
+    line-height: 1.3;
+    letter-spacing: normal;
   }
 }
-@media (max-width:480px) {
-  html body nav[aria-label="Navigation Trésorerie"].sectionsGridContainer {
-    gap:8px;
-    padding:8px 2px;
+
+/* --- ≤ 900px : 2 colonnes --- */
+@media (max-width: 900px) {
+  .sectionsGridContainer,
+  .desktopNav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto;
+    grid-auto-rows: minmax(48px, auto);
+    gap: 10px;
+  }
+}
+
+/* --- ≤ 560px : 1 colonne, pleine largeur --- */
+@media (max-width: 560px) {
+  .workspace {
+    gap: 16px;
+  }
+
+  .sectionsGridContainer,
+  .desktopNav {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    grid-auto-rows: minmax(64px, auto);
+    gap: 9px;
+    padding: 8px 4px;
+  }
+
+  .sectionNavItem,
+  .navItem {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+    min-height: 64px;
+    padding: 12px 14px;
+    border-radius: var(--mg-radius-md);
+    text-align: left;
+  }
+
+  .icon {
+    width: 28px;
+    height: 28px;
+    flex: 0 0 28px;
+  }
+
+  .navTextGroup,
+  .navCopy {
+    align-items: flex-start;
+  }
+
+  .navTitle {
+    font-size: 14px;
+  }
+
+  .navSubtitle,
+  .navDescription {
+    font-size: 12px;
+  }
+}
+
+/* --- ≤ 480px : ajustements fins --- */
+@media (max-width: 480px) {
+  .sectionsGridContainer,
+  .desktopNav {
+    gap: 8px;
+    padding: 8px 2px;
+  }
+
+  .sectionNavItem,
+  .navItem {
+    gap: 10px;
+    padding: 10px 12px;
+  }
+
+  .navTitle { font-size: 13px; }
+  .navSubtitle,
+  .navDescription { font-size: 11px; }
+}
+
+/* ============================================================
+   Placement explicite — desktop (≥ 1024px), 9 colonnes / 1 ligne
+   ============================================================ */
+@media (min-width: 1024px) {
+  .sectionsGridContainer > .sectionNavItem,
+  .sectionsGridContainer > .navItem,
+  .desktopNav > .sectionNavItem,
+  .desktopNav > .navItem {
+    position: relative;
+    grid-row: 1;
+  }
+  .sectionsGridContainer > :nth-child(1),
+  .desktopNav > :nth-child(1) { grid-column: 1; }
+  .sectionsGridContainer > :nth-child(2),
+  .desktopNav > :nth-child(2) { grid-column: 2; }
+  .sectionsGridContainer > :nth-child(3),
+  .desktopNav > :nth-child(3) { grid-column: 3; }
+  .sectionsGridContainer > :nth-child(4),
+  .desktopNav > :nth-child(4) { grid-column: 4; }
+  .sectionsGridContainer > :nth-child(5),
+  .desktopNav > :nth-child(5) { grid-column: 5; }
+  .sectionsGridContainer > :nth-child(6),
+  .desktopNav > :nth-child(6) { grid-column: 6; }
+  .sectionsGridContainer > :nth-child(7),
+  .desktopNav > :nth-child(7) { grid-column: 7; }
+  .sectionsGridContainer > :nth-child(8),
+  .desktopNav > :nth-child(8) { grid-column: 8; }
+  .sectionsGridContainer > :nth-child(9),
+  .desktopNav > :nth-child(9) { grid-column: 9; }
+}
+
+/* ============================================================
+   Placement explicite — tablette/mobile (≤ 1023px), grille 3×3
+   (redondant avec les media queries ci-dessus, mais conservé
+   pour garantir l'ordre même si une règle globale interfère)
+   ============================================================ */
+@media (max-width: 1023px) {
+  .sectionsGridContainer > .sectionNavItem,
+  .sectionsGridContainer > .navItem,
+  .desktopNav > .sectionNavItem,
+  .desktopNav > .navItem {
+    position: relative;
+  }
+  .sectionsGridContainer > :nth-child(1),
+  .desktopNav > :nth-child(1) { grid-column: 1; grid-row: 1; }
+  .sectionsGridContainer > :nth-child(2),
+  .desktopNav > :nth-child(2) { grid-column: 2; grid-row: 1; }
+  .sectionsGridContainer > :nth-child(3),
+  .desktopNav > :nth-child(3) { grid-column: 3; grid-row: 1; }
+  .sectionsGridContainer > :nth-child(4),
+  .desktopNav > :nth-child(4) { grid-column: 1; grid-row: 2; }
+  .sectionsGridContainer > :nth-child(5),
+  .desktopNav > :nth-child(5) { grid-column: 2; grid-row: 2; }
+  .sectionsGridContainer > :nth-child(6),
+  .desktopNav > :nth-child(6) { grid-column: 3; grid-row: 2; }
+  .sectionsGridContainer > :nth-child(7),
+  .desktopNav > :nth-child(7) { grid-column: 1; grid-row: 3; }
+  .sectionsGridContainer > :nth-child(8),
+  .desktopNav > :nth-child(8) { grid-column: 2; grid-row: 3; }
+  .sectionsGridContainer > :nth-child(9),
+  .desktopNav > :nth-child(9) { grid-column: 3; grid-row: 3; }
+}
+
+/* ============================================================
+   Override magnisa-ds.css : force display:grid sur le <nav>
+   même quand la feuille globale impose flex sur .appShell nav.
+   ============================================================ */
+@media (max-width: 1023px) {
+  .desktopNav[aria-label="Navigation Trésorerie"] {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(48px, auto));
+    grid-auto-flow: row;
+    align-items: stretch;
+    gap: 12px;
+    overflow: visible;
+    padding: 8px;
+  }
+}
+
+@media (max-width: 560px) {
+  .desktopNav[aria-label="Navigation Trésorerie"] {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto !important;
+    grid-auto-rows: minmax(64px, auto);
+    gap: 9px;
+    padding: 8px 4px;
+  }
+}
+
+@media (max-width: 900px) and (min-width: 561px) {
+  .desktopNav[aria-label="Navigation Trésorerie"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-template-rows: auto !important;
+    grid-auto-rows: minmax(48px, auto);
+    gap: 10px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .desktopNav[aria-label="Navigation Trésorerie"] {
+    display: grid !important;
+    grid-template-columns: repeat(9, minmax(0, 1fr)) !important;
+    grid-template-rows: minmax(0, auto) !important;
+    gap: 8px;
+  }
+}
+
+/* ============================================================
+   Accessibilité : réduction des animations
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  .sectionNavItem,
+  .navItem {
+    transition: none;
   }
 }
