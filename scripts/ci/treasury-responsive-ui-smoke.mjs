@@ -8,7 +8,7 @@ const password = process.env.TEST_PASSWORD;
 if (!email || !password) throw new Error("L'audit Trésorerie nécessite le compte de recette local et isolé.");
 
 const screens = [
-  [320, 740], [340, 740], [360, 800], [390, 844], [430, 932], [480, 900],
+  [320, 740], [340, 740], [360, 800], [375, 812], [390, 844], [430, 932], [480, 900],
   [768, 1024], [820, 1180], [1023, 768], [1024, 768],
   [1280, 720], [1440, 900], [1920, 1080],
 ];
@@ -115,6 +115,18 @@ try {
         };
       });
       const tableWraps = [...document.querySelectorAll('[class*="tableWrap"]')];
+      const activityTables = [...document.querySelectorAll('table[class*="activityTable"]')].map(table => ({
+        fontSize: Number.parseFloat(getComputedStyle(table).fontSize),
+        cells: [...table.querySelectorAll("th, td")].map(cell => ({
+          text: cell.textContent?.trim() ?? "",
+          width: cell.clientWidth,
+          scrollWidth: cell.scrollWidth,
+          height: cell.clientHeight,
+          scrollHeight: cell.scrollHeight,
+          whiteSpace: getComputedStyle(cell).whiteSpace,
+          rect: (() => { const r = cell.getBoundingClientRect(); return { left: r.left, right: r.right }; })(),
+        })),
+      }));
       return {
         documentWidth: root.scrollWidth,
         viewportWidth: root.clientWidth,
@@ -129,6 +141,7 @@ try {
         ancestors: (() => { const result = []; let el = nav; for (let i = 0; el && i < 7; i++, el = el.parentElement) { const rect = el.getBoundingClientRect(); const style = getComputedStyle(el); result.push({ tag: el.tagName, className: typeof el.className === "string" ? el.className : "", width: rect.width, left: rect.left, display: style.display, gridTemplateColumns: style.gridTemplateColumns, flex: style.flex, minWidth: style.minWidth, overflowX: style.overflowX }); } return result; })(),
         cardData,
         tableWraps: tableWraps.map(el => ({ width: el.clientWidth, scrollWidth: el.scrollWidth, overflowX: getComputedStyle(el).overflowX })),
+        activityTables,
       };
     });
 
@@ -137,10 +150,11 @@ try {
     assert(state.cardData.length === 9,
       `Les neuf cartes ne sont pas toutes présentes à ${width}x${height}: ${state.cardData.length}`);
 
-    // --- Résolution du conflit de merge (fix/treasury-navigation-mobile-labeled-cards vs main) ---
-    // Fusion : paliers progressifs pour les colonnes + calcul cohérent du nombre de lignes.
-    const expectedColumns = width <= 560 ? 1 : width <= 900 ? 2 : width <= 1023 ? 3 : 9;
-    const expectedRows = Math.ceil(9 / expectedColumns);
+    // --- Contrat responsive Trésorerie ---
+    // Mobile/tablette : 3 colonnes × 3 lignes, sans exception de largeur.
+    // Desktop : 9 colonnes sur une seule ligne.
+    const expectedColumns = width <= 1023 ? 3 : 9;
+    const expectedRows = width <= 1023 ? 3 : 1;
     assert(state.navDisplay === "grid",
       `La navigation Trésorerie doit utiliser CSS Grid à ${width}x${height}: display=${state.navDisplay}`);
     // -------------------------------------------------------------------------------------------
@@ -176,6 +190,18 @@ try {
       assert(table.scrollWidth <= table.width + 2,
         `Débordement horizontal dans un tableau à ${width}x${height}`);
     }
+    for (const table of state.activityTables) {
+      if (width <= 767) {
+        assert(table.fontSize >= 12,
+          `Police des activités récentes inférieure à 12px à ${width}x${height}: ${table.fontSize}px`);
+      }
+      for (const cell of table.cells) {
+        assert(cell.scrollWidth <= cell.width + 1,
+          `Texte horizontalement coupé dans les activités récentes à ${width}x${height}: ${cell.text}`);
+        assert(cell.scrollHeight <= cell.height + 1,
+          `Texte verticalement coupé dans les activités récentes à ${width}x${height}: ${cell.text}`);
+      }
+    }
 
     // Les neuf cartes restent visibles ; chaque clic active son panneau sans masquer la navigation.
     const buttons = nav.locator("button");
@@ -183,17 +209,27 @@ try {
       const button = buttons.nth(index);
       const expectedTitle = (await button.locator('[class*="navTitle"]').textContent())?.trim() ?? "";
       await button.click();
-      await page.waitForFunction(title => {
-        const active = document.querySelector('nav[aria-label="Navigation Trésorerie"] button[aria-current="page"]');
-        const panel = document.querySelector('[class*="panel"]');
-        return active?.querySelector('[class*="navTitle"]')?.textContent?.trim() === title
-          && !!panel && panel.getBoundingClientRect().height > 0;
-      }, expectedTitle);
+      // Vérifie directement l'état accessible du bouton cliqué. L'ancien contrôle
+      // recherchait le texte dans le bouton actif et attendait aussi une hauteur
+      // de panneau, ce qui pouvait expirer sans distinguer un retard d'hydratation
+      // d'une vraie régression de navigation.
+      await page.waitForFunction(index => {
+        const buttons = document.querySelectorAll('nav[aria-label="Navigation Trésorerie"] button');
+        return buttons[index]?.getAttribute("aria-current") === "page";
+      }, index, { timeout: 5000 });
+      const activeTitle = (await button.locator('[class*="navTitle"]').textContent())?.trim() ?? "";
+      assert(activeTitle === expectedTitle,
+        `Le bouton actif ne correspond pas à ${expectedTitle} à ${width}px (reçu: ${activeTitle})`);
+      // Le panneau est le frère direct du <nav> et expose aria-live.
+      // Ne pas rechercher "[class*=panel]" : cela capture aussi l'icône
+      // lucide-panel-left-close du bouton de réduction de navigation.
+      const activePanel = nav.locator("xpath=following-sibling::div[@aria-live='polite']");
+      await activePanel.waitFor({ state: "visible", timeout: 5000 });
       assert(await nav.isVisible(),
         `La navigation doit rester visible après sélection de ${expectedTitle} à ${width}x${height}`);
       assert(await button.getAttribute("aria-current") === "page",
         `La carte ${expectedTitle} n'est pas marquée comme sélectionnée`);
-      assert(await page.locator('[class*="panel"]').count() === 1,
+      assert(await activePanel.count() === 1,
         `Le panneau de ${expectedTitle} est absent ou dupliqué`);
     }
 

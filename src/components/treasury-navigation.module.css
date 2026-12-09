@@ -238,12 +238,9 @@
 }
 
 /* ============================================================
-   Paliers responsive — 1 / 2 / 3 / 9 colonnes
-   Alignés sur le test Playwright :
-     ≤ 560  → 1 colonne
-     ≤ 900  → 2 colonnes
-     ≤ 1023 → 3 colonnes
-     ≥ 1024 → 9 colonnes (une seule ligne)
+   Paliers responsive — 3 / 9 colonnes
+   Mobile et tablette ≤ 1023px : 3 colonnes × 3 lignes
+   Desktop ≥ 1024px : 9 colonnes sur une seule ligne (une seule ligne)
    ============================================================ */
 
 /* --- ≤ 1023px : 3 colonnes, 3 lignes --- */
@@ -296,84 +293,6 @@
   }
 }
 
-/* --- ≤ 900px : 2 colonnes --- */
-@media (max-width: 900px) {
-  .sectionsGridContainer,
-  .desktopNav {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: auto;
-    grid-auto-rows: minmax(48px, auto);
-    gap: 10px;
-  }
-}
-
-/* --- ≤ 560px : 1 colonne, pleine largeur --- */
-@media (max-width: 560px) {
-  .workspace {
-    gap: 16px;
-  }
-
-  .sectionsGridContainer,
-  .desktopNav {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto;
-    grid-auto-rows: minmax(64px, auto);
-    gap: 9px;
-    padding: 8px 4px;
-  }
-
-  .sectionNavItem,
-  .navItem {
-    flex-direction: row;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 12px;
-    min-height: 64px;
-    padding: 12px 14px;
-    border-radius: var(--mg-radius-md);
-    text-align: left;
-  }
-
-  .icon {
-    width: 28px;
-    height: 28px;
-    flex: 0 0 28px;
-  }
-
-  .navTextGroup,
-  .navCopy {
-    align-items: flex-start;
-  }
-
-  .navTitle {
-    font-size: 14px;
-  }
-
-  .navSubtitle,
-  .navDescription {
-    font-size: 12px;
-  }
-}
-
-/* --- ≤ 480px : ajustements fins --- */
-@media (max-width: 480px) {
-  .sectionsGridContainer,
-  .desktopNav {
-    gap: 8px;
-    padding: 8px 2px;
-  }
-
-  .sectionNavItem,
-  .navItem {
-    gap: 10px;
-    padding: 10px 12px;
-  }
-
-  .navTitle { font-size: 13px; }
-  .navSubtitle,
-  .navDescription { font-size: 11px; }
-}
-
 /* ============================================================
    Placement explicite — desktop (≥ 1024px), 9 colonnes / 1 ligne
    ============================================================ */
@@ -407,8 +326,6 @@
 
 /* ============================================================
    Placement explicite — tablette/mobile (≤ 1023px), grille 3×3
-   (redondant avec les media queries ci-dessus, mais conservé
-   pour garantir l'ordre même si une règle globale interfère)
    ============================================================ */
 @media (max-width: 1023px) {
   .sectionsGridContainer > .sectionNavItem,
@@ -438,8 +355,8 @@
 }
 
 /* ============================================================
-   Override magnisa-ds.css : force display:grid sur le <nav>
-   même quand la feuille globale impose flex sur .appShell nav.
+   Override magnisa-ds.css : force display:grid sur le <nav>.
+   Le 3×3 est maintenu à TOUTES les largeurs mobiles/tablettes.
    ============================================================ */
 @media (max-width: 1023px) {
   .desktopNav[aria-label="Navigation Trésorerie"] {
@@ -451,25 +368,6 @@
     gap: 12px;
     overflow: visible;
     padding: 8px;
-  }
-}
-
-@media (max-width: 560px) {
-  .desktopNav[aria-label="Navigation Trésorerie"] {
-    grid-template-columns: minmax(0, 1fr) !important;
-    grid-template-rows: auto !important;
-    grid-auto-rows: minmax(64px, auto);
-    gap: 9px;
-    padding: 8px 4px;
-  }
-}
-
-@media (max-width: 900px) and (min-width: 561px) {
-  .desktopNav[aria-label="Navigation Trésorerie"] {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    grid-template-rows: auto !important;
-    grid-auto-rows: minmax(48px, auto);
-    gap: 10px;
   }
 }
 
@@ -490,4 +388,21 @@
   .navItem {
     transition: none;
   }
+}
+/* Typographie mobile de la navigation et des panneaux de synthèse.
+   Les composants enfants conservent leurs styles CSS Modules dédiés. */
+@media (max-width: 767px) {
+  .workspace { gap: 12px; }
+  .overviewPanel { padding: 10px; }
+  .overviewPanel > h2 { font-size: 16px; line-height: 1.3; }
+  .sectionTitle { font-size: 14px; }
+  .sectionDescription { font-size: 12px; line-height: 1.35; }
+  .navTitle { font-size: 12px; line-height: 1.25; }
+  .navSubtitle,
+  .navDescription { font-size: 12px; line-height: 1.3; }
+  .sectionsGridContainer,
+  .desktopNav { gap: 7px; padding: 5px; }
+  .sectionNavItem,
+  .navItem { gap: 4px; padding: 7px 3px; }
+  .icon { width: 18px; height: 18px; flex-basis: 18px; }
 }

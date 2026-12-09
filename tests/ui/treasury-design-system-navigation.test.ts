@@ -25,8 +25,6 @@ describe("Trésorerie — navigation et tableau de bord", () => {
     expect(styles).not.toMatch(/text-overflow:\s*ellipsis/);
     expect(styles).toMatch(/grid-template-columns:\s*repeat\(9,\s*minmax\(0,\s*1fr\)\)/);
     expect(styles).toMatch(/grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/);
-    expect(styles).toMatch(/grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
-    expect(styles).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\)/);
     for (const description of [
       'description: "Banque, chèque, caisse & Mobile Money"',
       'description: "Entrées de fonds"',
@@ -53,9 +51,11 @@ describe("Trésorerie — navigation et tableau de bord", () => {
   });
 
   it("maintient la grille responsive sans réduire les neuf destinations", () => {
-    expect(styles).toMatch(/@media \(max-width:\s*560px\)[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)/);
-    expect(styles).toMatch(/@media \(max-width:\s*900px\)[\s\S]*?grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
+    expect(styles).toMatch(/@media \(max-width:\s*1023px\)[\s\S]*?grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/);
     expect(styles).toMatch(/@media \(min-width:\s*1024px\)[\s\S]*?grid-template-columns:\s*repeat\(9,\s*minmax\(0,\s*1fr\)\)/);
+    expect(styles).not.toMatch(/grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
+    expect(styles).not.toMatch(/@media \(max-width:\s*560px\)[\s\S]*?\.sectionsGridContainer[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+    expect(styles).not.toMatch(/@media \(max-width:\s*900px\)[\s\S]*?\.sectionsGridContainer[\s\S]*?grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
     expect(navigation).toContain('description: "Soldes & flux"');
   });
 });
