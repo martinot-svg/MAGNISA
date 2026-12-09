@@ -383,7 +383,7 @@
   width: 100%;
   border-collapse: collapse;
   table-layout: fixed;
-  font-size: 10px;
+  font-size: var(--activity-table-font-size, 10px);
 }
 
 .activityTable th,
@@ -393,8 +393,8 @@
   text-align: left;
   vertical-align: top;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow: visible;
+  text-overflow: clip;
 }
 
 .activityTable th {
@@ -417,22 +417,22 @@
 
 .operationName {
   display: block;
-  overflow: hidden;
+  overflow: visible;
   white-space: nowrap;
-  text-overflow: ellipsis;
+  text-overflow: clip;
   color: var(--mg-text-primary);
   font-weight: 550;
 }
 
 .activityTable small {
   display: block;
-  overflow: hidden;
+  overflow: visible;
   white-space: nowrap;
-  text-overflow: ellipsis;
+  text-overflow: clip;
   margin-top: 2px;
   color: var(--mg-text-muted);
-  font-size: 9px;
-  overflow-wrap: anywhere;
+  font-size: inherit;
+  overflow-wrap: normal;
 }
 
  .amount {
