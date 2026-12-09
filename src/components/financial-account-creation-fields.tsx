@@ -39,7 +39,7 @@ function AccountTypeIcon({ name }: { name: IconName }) {
         {name === "cash" && <><path d="M3.2 5.1h17.6c.9 0 1.7.8 1.7 1.7v11.4c0 .9-.8 1.7-1.7 1.7H3.2c-.9 0-1.7-.8-1.7-1.7V6.8c0-.9.8-1.7 1.7-1.7Z" /><path d="M2 8.2h20v7.6H2z" opacity=".55" /><circle cx="12" cy="12" r="3.2" fill="var(--mg-bg-surface)" /><path d="M12 10.1v3.8m1.2-2.9c-.3-.5-.7-.7-1.2-.7-.7 0-1.2.4-1.2.9 0 1.3 2.4.6 2.4 1.8 0 .5-.5.9-1.2.9-.5 0-1-.2-1.3-.7" fill="none" stroke="url(#${gradientId})" strokeWidth="1" strokeLinecap="round" /></>}
         {name === "mobile_money" && <><rect x="6.1" y="1.8" width="11.8" height="20.4" rx="2.3" /><rect x="8.1" y="4.2" width="7.8" height="13.2" rx="1" fill="var(--mg-bg-surface)" /><circle cx="12" cy="19.3" r=".9" fill="var(--mg-bg-surface)" /><path d="m9.7 10.7 1.5 1.5 3.2-3.2" fill="none" stroke="url(#${gradientId})" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></>}
         {name === "cheque_clearing" && <><path d="M4 2.5h11l5 5v14H4z" /><path d="M15 2.5v5h5M7 11h10M7 14.5h10M7 18h6" fill="none" stroke="var(--mg-bg-surface)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></>}
-        {name === "other" && <><path d="M12 2.3 14.7 8l6.3.9-4.5 4.4 1.1 6.3-5.6-3-5.6 3 1.1-6.3L3 8.9 9.3 8 12 2.3Z" /><circle cx="12" cy="11.3" r="2.2" fill="var(--mg-bg-surface)" /></>}
+        {name === "other" && <><path d="M5 2.5h9.8L19 6.7v14.8H5c-1 0-1.8-.8-1.8-1.8V4.3c0-1 .8-1.8 1.8-1.8Z" /><path d="M14.8 2.5v4.2H19M8 10.5h8M8 13.5h4" fill="none" stroke="var(--mg-bg-surface)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /><path d="M16.5 15.3v5m-2.5-2.5h5" fill="none" stroke="var(--mg-bg-surface)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></>}
       </g>
     </svg>
   );
