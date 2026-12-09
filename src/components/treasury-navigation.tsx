@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import styles from "./treasury-navigation.module.css";
 
 type Section =
@@ -185,7 +186,7 @@ export function TreasuryNavigation({
         </div>
       </div>
 
-      {isSectionOpen && (
+      {isSectionOpen && typeof document !== "undefined" && createPortal(
         <div className={styles.modalBackdrop} onMouseDown={(event) => {
           if (event.target === event.currentTarget) setActive("dashboard");
         }}>
@@ -207,7 +208,8 @@ export function TreasuryNavigation({
               {panels[active]}
             </div>
           </section>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
