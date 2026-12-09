@@ -220,12 +220,16 @@ try {
       const activeTitle = (await button.locator('[class*="navTitle"]').textContent())?.trim() ?? "";
       assert(activeTitle === expectedTitle,
         `Le bouton actif ne correspond pas à ${expectedTitle} à ${width}px (reçu: ${activeTitle})`);
-      await page.locator('[class*="panel"]').waitFor({ state: "visible", timeout: 5000 });
+      // Le panneau est le frère direct du <nav> et expose aria-live.
+      // Ne pas rechercher "[class*=panel]" : cela capture aussi l'icône
+      // lucide-panel-left-close du bouton de réduction de navigation.
+      const activePanel = nav.locator("xpath=following-sibling::div[@aria-live='polite']");
+      await activePanel.waitFor({ state: "visible", timeout: 5000 });
       assert(await nav.isVisible(),
         `La navigation doit rester visible après sélection de ${expectedTitle} à ${width}x${height}`);
       assert(await button.getAttribute("aria-current") === "page",
         `La carte ${expectedTitle} n'est pas marquée comme sélectionnée`);
-      assert(await page.locator('[class*="panel"]').count() === 1,
+      assert(await activePanel.count() === 1,
         `Le panneau de ${expectedTitle} est absent ou dupliqué`);
     }
 
