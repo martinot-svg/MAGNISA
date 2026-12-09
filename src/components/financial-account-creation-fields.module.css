@@ -9,7 +9,7 @@
   height: 5px;
   border-radius: 999px;
 }
-.progressActive { background: var(--mg-action-primary); }
+.progressActive { background: var(--mg-action-primary-bg); }
 .progressIdle { background: var(--mg-border-default); }
 .fieldset {
   min-width: 0;
