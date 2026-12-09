@@ -54,7 +54,7 @@ async function createAccount(fd: FormData) {
     if (institutionId && !manual) {
       const { data: institution, error: institutionError } = await ctx.supabase.from("financial_institutions")
         .select("id,display_name,category").eq("id", institutionId).eq("country_code", "MG").eq("is_active", true)
-        .or(\`organization_id.is.null,organization_id.eq.\${ctx.organizationId}\`).maybeSingle();
+        .or(`organization_id.is.null,organization_id.eq.${ctx.organizationId}`).maybeSingle();
       if (institutionError || !institution) throw new Error("Établissement financier invalide ou indisponible.");
       if (institution.category !== accountKind) throw new Error("La catégorie de l'établissement ne correspond pas au type de compte sélectionné.");
       institutionName = institution.display_name;
@@ -63,7 +63,7 @@ async function createAccount(fd: FormData) {
       if (locationId) {
         const { data: location, error: locationError } = await ctx.supabase.from("financial_institution_locations")
           .select("id,branch_name,city,region,address").eq("id", locationId).eq("institution_id", institution.id).eq("is_active", true)
-          .or(\`organization_id.is.null,organization_id.eq.\${ctx.organizationId}\`).maybeSingle();
+          .or(`organization_id.is.null,organization_id.eq.${ctx.organizationId}`).maybeSingle();
         if (locationError || !location) throw new Error("Agence ou point de service invalide pour cet établissement.");
         institutionLocation = location;
       }
