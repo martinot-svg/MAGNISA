@@ -392,11 +392,9 @@
   border-bottom: 1px solid var(--mg-border-default);
   text-align: left;
   vertical-align: top;
-  white-space: normal;
+  white-space: nowrap;
   overflow: visible;
   text-overflow: clip;
-  overflow-wrap: anywhere;
-  word-break: normal;
 }
 
 .activityTable th {
@@ -407,7 +405,7 @@
 .activityTable th:first-child,
 .activityTable td:first-child {
   width: 68px;
-  white-space: normal;
+  white-space: nowrap;
 }
 
 .activityTable th:last-child,
@@ -421,9 +419,8 @@
 .operationName {
   display: block;
   overflow: visible;
-  white-space: normal;
+  white-space: nowrap;
   text-overflow: clip;
-  overflow-wrap: anywhere;
   color: var(--mg-text-primary);
   font-weight: 550;
 }
@@ -431,9 +428,8 @@
 .activityTable small {
   display: block;
   overflow: visible;
-  white-space: normal;
+  white-space: nowrap;
   text-overflow: clip;
-  overflow-wrap: anywhere;
   margin-top: 2px;
   color: var(--mg-text-muted);
   font-size: inherit;
@@ -484,6 +480,14 @@
     padding: 6px 4px;
     white-space: normal;
     overflow-wrap: anywhere;
+    word-break: normal;
+  }
+
+  .operationName,
+  .activityTable small {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: normal;
   }
 
   .activityTable th:first-child,
