@@ -147,7 +147,20 @@ export function TreasuryNavigation({
           </button>
         ))}
       </nav>
-      <div className={styles.panel} aria-live="polite">{panels[active]}</div>
+      <div className={styles.panel} aria-live="polite">
+        {active === "dashboard" ? (
+          <div className={styles.overviewGrid}>
+            <section className={styles.overviewPanel} aria-labelledby="treasury-dashboard-title">
+              <h2 id="treasury-dashboard-title">Tableau de bord</h2>
+              {dashboard}
+            </section>
+            <section className={styles.overviewPanel} aria-labelledby="treasury-activities-title">
+              <h2 id="treasury-activities-title">Activités récentes</h2>
+              {activities}
+            </section>
+          </div>
+        ) : panels[active]}
+      </div>
     </div>
   );
 }
