@@ -8,9 +8,9 @@ const password = process.env.TEST_PASSWORD;
 if (!email || !password) throw new Error("L'audit Trésorerie nécessite le compte de recette local et isolé.");
 
 const screens = [
-  [360,800],[390,844],[430,932],
-  [768,1024],[1024,768],
-  [1280,720],[1440,900],
+  [320,740],[340,740],[360,800],[390,844],[430,932],[480,900],
+  [768,1024],[820,1180],[1023,768],[1024,768],
+  [1280,720],[1440,900],[1920,1080],
 ];
 const errors = [];
 const assert = (condition, message) => { if (!condition) throw new Error(message); };
@@ -138,6 +138,7 @@ try {
         documentWidth:root.scrollWidth,
         viewportWidth:root.clientWidth,
         navColumns:navStyle ? navStyle.gridTemplateColumns.split(" ").length : 0,
+        navRows:[...new Set(cards.map(card => Math.round(card.getBoundingClientRect().top)))].length,
         navWidth:navRect?.width ?? 0,
         navBottom:navRect?.bottom ?? 0,
         sectionViewExists:!!sectionView,
@@ -163,9 +164,12 @@ try {
       `Débordement horizontal Trésorerie à ${width}x${height}: ${state.documentWidth} > ${state.viewportWidth}`);
     assert(state.cardData.length === 9,
       `Les neuf cartes ne sont pas toutes présentes à ${width}x${height}: ${state.cardData.length}`);
-    const expectedColumns = width < 340 ? 2 : width < 1024 ? 3 : 9;
+    const expectedColumns = width < 1024 ? 3 : 9;
+    const expectedRows = width < 1024 ? 3 : 1;
     assert(state.navColumns === expectedColumns,
       `Grille incorrecte à ${width}x${height}: ${state.navColumns} colonnes au lieu de ${expectedColumns}`);
+    assert(state.navRows === expectedRows,
+      `Répartition incorrecte à ${width}x${height}: ${state.navRows} lignes au lieu de ${expectedRows}`);
     assert(state.navWidth <= state.viewportWidth + 2,
       `Navigation plus large que le viewport à ${width}x${height}`);
     if (state.sectionViewExists) {
