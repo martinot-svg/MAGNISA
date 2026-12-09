@@ -389,127 +389,20 @@
     transition: none;
   }
 }
-/* ============================================================
-   Typographie mobile — toute la Trésorerie
-   Réduction proportionnée sans masquer ni tronquer le contenu.
-   Le bureau conserve strictement son échelle actuelle.
-   ============================================================ */
+/* Typographie mobile de la navigation et des panneaux de synthèse.
+   Les composants enfants conservent leurs styles CSS Modules dédiés. */
 @media (max-width: 767px) {
-  .workspace {
-    gap: 12px;
-    overflow-x: clip;
-  }
-
-  .workspace,
-  .workspace :global(p),
-  .workspace :global(li),
-  .workspace :global(label),
-  .workspace :global(th),
-  .workspace :global(td),
-  .workspace :global(input),
-  .workspace :global(select),
-  .workspace :global(textarea),
-  .workspace :global(button) {
-    font-size: 12px;
-    line-height: 1.35;
-  }
-
-  .workspace :global(h1) {
-    font-size: 17px;
-    line-height: 1.25;
-  }
-
-  .workspace :global(h2) {
-    font-size: 15px;
-    line-height: 1.3;
-  }
-
-  .workspace :global(h3),
-  .workspace :global(h4) {
-    font-size: 13px;
-    line-height: 1.3;
-  }
-
-  .workspace :global(small),
-  .workspace :global(time),
-  .workspace :global(.text-xs),
-  .workspace :global(.text-sm) {
-    font-size: 10px;
-    line-height: 1.3;
-  }
-
-  .workspace :global(table) {
-    font-size: 11px;
-    max-width: 100%;
-  }
-
-  .workspace :global(th),
-  .workspace :global(td) {
-    padding: 6px 5px;
-    overflow-wrap: anywhere;
-    word-break: normal;
-  }
-
-  .workspace :global(p),
-  .workspace :global(span),
-  .workspace :global(strong),
-  .workspace :global(a),
-  .workspace :global(label),
-  .workspace :global(td),
-  .workspace :global(th) {
-    min-width: 0;
-    overflow-wrap: anywhere;
-    text-overflow: clip;
-  }
-
-  .overviewPanel {
-    padding: 10px;
-  }
-
-  .overviewPanel > h2 {
-    font-size: 15px;
-    line-height: 1.3;
-  }
-
-  .sectionTitle {
-    font-size: 13px;
-  }
-
-  .sectionDescription {
-    font-size: 11px;
-    line-height: 1.3;
-  }
-
-  .navTitle {
-    font-size: 10px;
-    line-height: 1.2;
-  }
-
+  .workspace { gap: 12px; }
+  .overviewPanel { padding: 10px; }
+  .overviewPanel > h2 { font-size: 16px; line-height: 1.3; }
+  .sectionTitle { font-size: 14px; }
+  .sectionDescription { font-size: 12px; line-height: 1.35; }
+  .navTitle { font-size: 12px; line-height: 1.25; }
   .navSubtitle,
-  .navDescription {
-    font-size: 8.5px;
-    line-height: 1.2;
-  }
-
+  .navDescription { font-size: 12px; line-height: 1.3; }
   .sectionsGridContainer,
-  .desktopNav {
-    gap: 7px;
-    padding: 5px;
-  }
-
+  .desktopNav { gap: 7px; padding: 5px; }
   .sectionNavItem,
-  .navItem {
-    gap: 4px;
-    padding: 7px 3px;
-  }
-
-  .icon {
-    width: 18px;
-    height: 18px;
-    flex-basis: 18px;
-  }
-
-  .workspace :global(svg) {
-    max-width: 100%;
-  }
+  .navItem { gap: 4px; padding: 7px 3px; }
+  .icon { width: 18px; height: 18px; flex-basis: 18px; }
 }
