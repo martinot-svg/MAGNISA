@@ -209,12 +209,18 @@ try {
       const button = buttons.nth(index);
       const expectedTitle = (await button.locator('[class*="navTitle"]').textContent())?.trim() ?? "";
       await button.click();
-      await page.waitForFunction(title => {
-        const active = document.querySelector('nav[aria-label="Navigation Trésorerie"] button[aria-current="page"]');
-        const panel = document.querySelector('[class*="panel"]');
-        return active?.querySelector('[class*="navTitle"]')?.textContent?.trim() === title
-          && !!panel && panel.getBoundingClientRect().height > 0;
-      }, expectedTitle);
+      // Vérifie directement l'état accessible du bouton cliqué. L'ancien contrôle
+      // recherchait le texte dans le bouton actif et attendait aussi une hauteur
+      // de panneau, ce qui pouvait expirer sans distinguer un retard d'hydratation
+      // d'une vraie régression de navigation.
+      await page.waitForFunction(index => {
+        const buttons = document.querySelectorAll('nav[aria-label="Navigation Trésorerie"] button');
+        return buttons[index]?.getAttribute("aria-current") === "page";
+      }, index, { timeout: 5000 });
+      const activeTitle = (await button.locator('[class*="navTitle"]').textContent())?.trim() ?? "";
+      assert(activeTitle === expectedTitle,
+        `Le bouton actif ne correspond pas à ${expectedTitle} à ${width}px (reçu: ${activeTitle})`);
+      await page.locator('[class*="panel"]').waitFor({ state: "visible", timeout: 5000 });
       assert(await nav.isVisible(),
         `La navigation doit rester visible après sélection de ${expectedTitle} à ${width}x${height}`);
       assert(await button.getAttribute("aria-current") === "page",
