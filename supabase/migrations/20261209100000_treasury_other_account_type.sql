@@ -69,7 +69,7 @@ BEGIN
   IF v_currency !~ '^[A-Z]{3}$' THEN
     RAISE EXCEPTION 'Code devise invalide : trois lettres ISO 4217 sont requises';
   END IF;
-  IF p_type='mobile_money' AND v_currency <> 'MGA' THEN
+  IF p_type='mobile_money' AND v_currency<>'MGA' THEN
     RAISE EXCEPTION 'Les comptes Mobile Money malgaches doivent être libellés en MGA';
   END IF;
   p_details := jsonb_set(p_details,'{currency}',to_jsonb(v_currency),true);
