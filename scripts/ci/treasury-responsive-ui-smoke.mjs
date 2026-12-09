@@ -203,34 +203,37 @@ try {
       }
     }
 
-    // Les neuf cartes restent visibles ; chaque clic active son panneau sans masquer la navigation.
+    // La Vue générale reste dans la page ; les huit autres sections s’ouvrent en dialogue.
     const buttons = nav.locator("button");
     for (let index = 0; index < 9; index++) {
       const button = buttons.nth(index);
       const expectedTitle = (await button.locator('[class*="navTitle"]').textContent())?.trim() ?? "";
       await button.click();
-      // Vérifie directement l'état accessible du bouton cliqué. L'ancien contrôle
-      // recherchait le texte dans le bouton actif et attendait aussi une hauteur
-      // de panneau, ce qui pouvait expirer sans distinguer un retard d'hydratation
-      // d'une vraie régression de navigation.
       await page.waitForFunction(index => {
         const buttons = document.querySelectorAll('nav[aria-label="Navigation Trésorerie"] button');
         return buttons[index]?.getAttribute("aria-current") === "page";
       }, index, { timeout: 5000 });
-      const activeTitle = (await button.locator('[class*="navTitle"]').textContent())?.trim() ?? "";
-      assert(activeTitle === expectedTitle,
-        `Le bouton actif ne correspond pas à ${expectedTitle} à ${width}px (reçu: ${activeTitle})`);
-      // Le panneau est le frère direct du <nav> et expose aria-live.
-      // Ne pas rechercher "[class*=panel]" : cela capture aussi l'icône
-      // lucide-panel-left-close du bouton de réduction de navigation.
-      const activePanel = nav.locator("xpath=following-sibling::div[@aria-live='polite']");
-      await activePanel.waitFor({ state: "visible", timeout: 5000 });
       assert(await nav.isVisible(),
         `La navigation doit rester visible après sélection de ${expectedTitle} à ${width}x${height}`);
       assert(await button.getAttribute("aria-current") === "page",
-        `La carte ${expectedTitle} n'est pas marquée comme sélectionnée`);
-      assert(await activePanel.count() === 1,
-        `Le panneau de ${expectedTitle} est absent ou dupliqué`);
+        `La carte ${expectedTitle} n’est pas marquée comme sélectionnée`);
+      if (index === 0) {
+        assert(await page.getByRole("dialog").count() === 0,
+          "La Vue générale ne doit pas s’ouvrir dans une fenêtre modale");
+        assert(await page.locator("#treasury-dashboard-title").isVisible(),
+          "Le tableau de bord doit rester visible dans la Vue générale");
+        assert(await page.locator("#treasury-activities-title").isVisible(),
+          "Les activités récentes doivent rester visibles dans la Vue générale");
+      } else {
+        const dialog = page.getByRole("dialog");
+        await dialog.waitFor({ state: "visible", timeout: 5000 });
+        assert((await dialog.locator("h2").textContent())?.trim() === expectedTitle,
+          `La fenêtre ouverte ne correspond pas à la section ${expectedTitle}`);
+        await dialog.getByRole("button", { name: "Fermer la section" }).click();
+        await dialog.waitFor({ state: "detached", timeout: 5000 });
+        assert(await nav.isVisible(),
+          `La navigation doit rester accessible après fermeture de ${expectedTitle}`);
+      }
     }
 
     await page.screenshot({ path: resolve(`test-results/treasury-responsive/treasury-${width}x${height}.png`), fullPage: true });
