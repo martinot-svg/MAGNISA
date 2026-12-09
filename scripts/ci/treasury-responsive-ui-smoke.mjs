@@ -139,6 +139,9 @@ try {
         viewportWidth:root.clientWidth,
         navColumns:navStyle ? navStyle.gridTemplateColumns.split(" ").length : 0,
         navRows:[...new Set(cards.map(card => Math.round(card.getBoundingClientRect().top)))].length,
+        navRowTops:cards.map(card => Math.round(card.getBoundingClientRect().top)),
+        navGridRows:cards.map(card => getComputedStyle(card).gridRowStart),
+        navGridColumns:cards.map(card => getComputedStyle(card).gridColumnStart),
         navWidth:navRect?.width ?? 0,
         navBottom:navRect?.bottom ?? 0,
         sectionViewExists:!!sectionView,
@@ -169,7 +172,7 @@ try {
     assert(state.navColumns === expectedColumns,
       `Grille incorrecte à ${width}x${height}: ${state.navColumns} colonnes au lieu de ${expectedColumns}`);
     assert(state.navRows === expectedRows,
-      `Répartition incorrecte à ${width}x${height}: ${state.navRows} lignes au lieu de ${expectedRows}`);
+      `Répartition incorrecte à ${width}x${height}: ${state.navRows} lignes au lieu de ${expectedRows}; tops=${JSON.stringify(state.navRowTops)}; gridRows=${JSON.stringify(state.navGridRows)}; gridColumns=${JSON.stringify(state.navGridColumns)}`);
     assert(state.navWidth <= state.viewportWidth + 2,
       `Navigation plus large que le viewport à ${width}x${height}`);
     if (state.sectionViewExists) {
