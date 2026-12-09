@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import styles from "./treasury-dashboard-chart.module.css";
 
 type ChartType = "line" | "bars" | "donut";
@@ -117,6 +117,8 @@ export function TreasuryDashboardChart({ active, total, balance, inflows, outflo
   const [chartType, setChartType] = useState<ChartType>("line");
   const [showActivity, setShowActivity] = useState(true);
   const [optionsOpen, setOptionsOpen] = useState(false);
+  const [activityFontSize, setActivityFontSize] = useState(10);
+  const activityTableRef = useRef<HTMLTableElement | null>(null);
   const inactive = Math.max(0, total - active);
   const cards = [
     { label: "Comptes actifs", value: `${active} / ${total}`, detail: `${inactive} inactif(s)`, kind: "accounts" },
@@ -144,6 +146,58 @@ export function TreasuryDashboardChart({ active, total, balance, inflows, outflo
       // Storage can be unavailable in private or restricted browsing contexts.
     }
   }, [chartType, showActivity]);
+
+
+  useEffect(() => {
+    const table = activityTableRef.current;
+    const wrapper = table?.parentElement;
+    if (!table || !wrapper || !activity.length) return;
+
+    let frame = 0;
+    const measureAndFit = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const context = document.createElement("canvas").getContext("2d");
+        if (!context) return;
+
+        const baseSize = 10;
+        let scale = 1;
+        const cells = Array.from(table.querySelectorAll<HTMLElement>("th, td"));
+
+        for (const cell of cells) {
+          const style = window.getComputedStyle(cell);
+          const available = cell.clientWidth
+            - Number.parseFloat(style.paddingLeft || "0")
+            - Number.parseFloat(style.paddingRight || "0");
+          if (available <= 0) continue;
+
+          const textElements = cell.children.length
+            ? Array.from(cell.children).filter((element) => element.textContent?.trim())
+            : [cell];
+          for (const element of textElements) {
+            const elementStyle = window.getComputedStyle(element);
+            const text = (element.textContent || "").trim();
+            if (!text) continue;
+            context.font = `${elementStyle.fontWeight} ${baseSize}px ${elementStyle.fontFamily}`;
+            const measured = context.measureText(text).width;
+            if (measured > available) scale = Math.min(scale, available / measured);
+          }
+        }
+
+        const nextSize = Math.max(2, Math.min(baseSize, baseSize * scale));
+        setActivityFontSize((current) => Math.abs(current - nextSize) > 0.05 ? nextSize : current);
+      });
+    };
+
+    measureAndFit();
+    const observer = new ResizeObserver(measureAndFit);
+    observer.observe(wrapper);
+    observer.observe(table);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
+  }, [activity, showActivity]);
 
   const hasActivity = activity.length > 0;
   const chartDescription = useMemo(() => ({
@@ -207,7 +261,11 @@ export function TreasuryDashboardChart({ active, total, balance, inflows, outflo
             </div>
             {!hasActivity ? <p className={styles.empty}>Aucun mouvement réel enregistré.</p> : (
               <div className={styles.activityTableWrap}>
-                <table className={styles.activityTable}>
+                <table
+                  ref={activityTableRef}
+                  className={styles.activityTable}
+                  style={{ "--activity-table-font-size": `${activityFontSize}px` } as React.CSSProperties}
+                >
                   <thead><tr><th>Date</th><th>Opération</th><th>Montant</th></tr></thead>
                   <tbody>{activity.map((item) => (
                     <tr key={item.id}>

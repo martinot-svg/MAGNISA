@@ -1,4 +1,5 @@
 .dashboard {
+  position: relative;
   display: grid;
   gap: 8px;
   min-width: 0;
@@ -6,7 +7,7 @@
 
 .dashboardToolbar {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
   gap: 8px;
   min-width: 0;
@@ -55,7 +56,10 @@
 }
 
 .optionsWrap {
-  position: relative;
+  position: absolute;
+  z-index: 21;
+  top: -74px;
+  right: 0;
   display: flex;
   justify-content: flex-end;
   min-width: 64px;
@@ -93,7 +97,9 @@
   right: 0;
   display: grid;
   gap: 10px;
-  width: min(260px, calc(100vw - 32px));
+  width: min(300px, calc(100vw - 40px));
+  max-width: calc(100vw - 40px);
+  box-sizing: border-box;
   padding: 12px;
   border: 1px solid var(--mg-border-default);
   border-radius: var(--mg-radius-lg);
@@ -105,11 +111,20 @@
 
 .activityToggle,
 .chartChoices label {
-  display: flex;
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
   align-items: center;
-  gap: 7px;
+  gap: 9px;
+  width: 100%;
   min-width: 0;
   line-height: 1.35;
+  text-align: left;
+}
+
+.activityToggle input,
+.chartChoices label input {
+  justify-self: center;
+  margin: 0;
 }
 
 .optionsPanel input {
@@ -118,6 +133,9 @@
 
 .chartChoices {
   display: grid;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   gap: 7px;
   margin: 0;
   padding: 8px 0 0;
@@ -365,7 +383,7 @@
   width: 100%;
   border-collapse: collapse;
   table-layout: fixed;
-  font-size: 10px;
+  font-size: var(--activity-table-font-size, 10px);
 }
 
 .activityTable th,
@@ -374,7 +392,9 @@
   border-bottom: 1px solid var(--mg-border-default);
   text-align: left;
   vertical-align: top;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow: visible;
+  text-overflow: clip;
 }
 
 .activityTable th {
@@ -397,16 +417,22 @@
 
 .operationName {
   display: block;
+  overflow: visible;
+  white-space: nowrap;
+  text-overflow: clip;
   color: var(--mg-text-primary);
   font-weight: 550;
 }
 
 .activityTable small {
   display: block;
+  overflow: visible;
+  white-space: nowrap;
+  text-overflow: clip;
   margin-top: 2px;
   color: var(--mg-text-muted);
-  font-size: 9px;
-  overflow-wrap: anywhere;
+  font-size: inherit;
+  overflow-wrap: normal;
 }
 
  .amount {
@@ -423,7 +449,11 @@
 
 @media (max-width: 767px) {
   .dashboardToolbar {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .optionsWrap {
+    top: -68px;
   }
 
   .metrics {
@@ -456,7 +486,9 @@
   }
 
   .optionsWrap {
-    position: static;
+    position: absolute;
+    top: -68px;
+    right: 0;
     justify-content: flex-end;
   }
 
