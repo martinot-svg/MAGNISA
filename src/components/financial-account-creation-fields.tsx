@@ -156,7 +156,7 @@ export function FinancialAccountCreationFields({ institutions = [], locations = 
         <div className="field"><label>Catégorie de suivi *</label><select name="cheque_category" required><option value="clients">Chèques reçus des clients</option><option value="other">Autres chèques reçus</option><option value="all">Tous les chèques à encaisser</option></select></div>
         <div className="field"><label>Responsable du suivi</label><input name="responsible" /></div>
       </> : <>
-        <div className="field"><label>Nom du compte *</label><input name="name" value={name} onChange={event => setName(event.target.value)} required /></div>
+        <div className="field"><label>Nom du compte *</label><input name="name" value={name} onChange={event => setName(event.target.value)} minLength={2} required /></div>
         <div className="field"><label>Description (facultatif)</label><textarea name="description" rows={2} /></div>
       </>}
       {type === "mobile_money"
