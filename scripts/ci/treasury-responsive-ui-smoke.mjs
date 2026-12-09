@@ -75,13 +75,15 @@ try {
       const root = document.documentElement;
       const nav = document.querySelector('nav[aria-label="Navigation Trésorerie"]');
       const cards = [...(nav?.querySelectorAll("button") ?? [])];
-      const panel = nav?.parentElement?.querySelector(':scope > [class*="panel"]');
+      const sectionView = document.querySelector('[class*="sectionView"]');
+      const overviewGrid = document.querySelector('[class*="overviewGrid"]');
       const navRect = nav?.getBoundingClientRect();
-      const panelRect = panel?.getBoundingClientRect();
+      const sectionViewRect = sectionView?.getBoundingClientRect();
+      const overviewRect = overviewGrid?.getBoundingClientRect();
       const navStyle = nav ? getComputedStyle(nav) : null;
       const cardData = cards.map(card => {
         const title = card.querySelector('[class*="navTitle"]');
-        const description = card.querySelector('[class*="navDescription"]');
+        const description = card.querySelector('[class*="navSubtitle"]');
         const icon = card.querySelector("svg");
         const cardRect = card.getBoundingClientRect();
         const titleRect = title?.getBoundingClientRect();
@@ -138,12 +140,15 @@ try {
         navColumns:navStyle ? navStyle.gridTemplateColumns.split(" ").length : 0,
         navWidth:navRect?.width ?? 0,
         navBottom:navRect?.bottom ?? 0,
-        panelTop:panelRect?.top ?? -1,
-        panelHeight:panelRect?.height ?? 0,
-        panelText:panel?.innerText?.trim() ?? "",
-        panelDisplay:panel ? getComputedStyle(panel).display : "missing",
+        sectionViewExists:!!sectionView,
+        panelTop:sectionViewRect?.top ?? -1,
+        panelHeight:sectionViewRect?.height ?? 0,
+        panelText:sectionView?.innerText?.trim() ?? "",
+        panelDisplay:sectionView ? getComputedStyle(sectionView).display : "missing",
+        overviewBottom:overviewRect?.bottom ?? -1,
+        navTop:navRect?.top ?? -1,
         dashboardBounds: (() => {
-          const dashboard = panel?.querySelector('[class*="dashboard"]');
+          const dashboard = document.querySelector('[class*="overviewGrid"] [class*="dashboard"]');
           if (!dashboard) return null;
           const rect = dashboard.getBoundingClientRect();
           return {top:rect.top,bottom:rect.bottom,height:rect.height};
@@ -163,10 +168,15 @@ try {
       `Grille incorrecte à ${width}x${height}: ${state.navColumns} colonnes au lieu de ${expectedColumns}`);
     assert(state.navWidth <= state.viewportWidth + 2,
       `Navigation plus large que le viewport à ${width}x${height}`);
-    assert(state.panelTop >= state.navBottom - 1,
-      `Le contenu doit être placé sous la navigation à ${width}x${height} (nav bas=${state.navBottom}, contenu haut=${state.panelTop})`);
-    assert(state.panelHeight > 0 && state.panelDisplay !== "none" && state.panelText.length > 0,
-      `Le contenu de la rubrique sélectionnée n'est pas visible sous les icônes à ${width}x${height}`);
+    if (state.sectionViewExists) {
+      assert(state.panelTop >= state.navBottom - 1,
+        `Le contenu de la rubrique doit être placé sous la navigation à ${width}x${height} (nav bas=${state.navBottom}, contenu haut=${state.panelTop})`);
+      assert(state.panelHeight > 0 && state.panelDisplay !== "none" && state.panelText.length > 0,
+        `Le contenu de la rubrique sélectionnée n'est pas visible sous les icônes à ${width}x${height}`);
+    } else {
+      assert(state.overviewBottom > 0 && state.overviewBottom <= state.navTop + 1,
+        `Le tableau de bord doit précéder la navigation à ${width}x${height} (tableau bas=${state.overviewBottom}, navigation haut=${state.navTop})`);
+    }
     // The dashboard is rendered below the global app shell and treasury navigation.
     // Its viewport-relative top/bottom include unrelated page chrome; only its own
     // rendered height determines whether the dashboard content can fit.
