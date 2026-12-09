@@ -76,7 +76,7 @@ export function FinancialAccountCreationFields({ institutions = [], locations = 
         ? !!name.trim() && !!cashType && !!responsible.trim()
         : type === "cheque_clearing"
           ? !!name.trim()
-          : !!name.trim();
+          : name.trim().length >= 2;
 
   return <div className="form">
     <p className="muted">Étape {page} sur 2 : {page === 1 ? "Choisir le type de compte" : "Informations du compte"}</p>
