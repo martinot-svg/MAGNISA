@@ -67,7 +67,7 @@ export function FinancialAccountCreationFields({ institutions = [], locations = 
   const selectedInstitution = institutions.find(item => item.id === institutionId);
   const selectedLocation = locations.find(item => item.id === locationId && item.institution_id === institutionId);
   const institutionLocations = locations.filter(item => item.institution_id === institutionId);
-  const valid = type === "mobile_money"
+  const valid = type==="mobile_money"
     ? /^\+261\d{9}$/.test(phone.replace(/[ .-]/g, "")) && !!category
     : isInstitutionAccount
       ? !!institutionId && (institutionId !== "manual" || !!otherBank.trim()) && !!bankType && !!holder.trim() && !!accountNumber.trim()
@@ -128,14 +128,12 @@ export function FinancialAccountCreationFields({ institutions = [], locations = 
           <label htmlFor="bank-name">{type === "microfinance" ? "Institution de microfinance *" : "Banque *"}</label>
           <select id="bank-name" name="institution_id" value={institutionId} onChange={event => { setInstitutionId(event.target.value); setLocationId(""); setBranch(""); }} required>
             <option value="">Sélectionner</option>
-            {institutions.map(item => item.category === accountKind
-              ? <option key={item.id} value={item.id}>{item.display_name}</option>
-              : null)}
+            {institutions.map(item => item.category==="microfinance" ? (type === "microfinance" ? <option key={item.id} value={item.id}>{item.display_name}</option> : null) : item.category==="bank" && type === "bank" ? <option key={item.id} value={item.id}>{item.display_name}</option> : null)}
             <option value="manual">Autre établissement (saisie manuelle)</option>
           </select>
           <small>Référentiel Madagascar. Les fiches marquées « référence » restent à confirmer auprès de l'établissement.</small>
         </div>
-        {institutionId === "manual" && <div className="field"><label>Nom de l'établissement *</label><input name="other_bank" value={otherBank} onChange={event => setOtherBank(event.target.value)} required /></div>}
+        {institutionId==="manual" && <div className="field"><label>Nom de l'établissement *</label><input name="other_bank" value={otherBank} onChange={event => setOtherBank(event.target.value)} required /></div>}
         {institutionId !== "manual" && selectedInstitution && <><input type="hidden" name="institution_category" value={selectedInstitution.category} /><input type="hidden" name="institution_name" value={selectedInstitution.display_name} /></>}
         {institutionId && institutionId !== "manual" && institutionLocations.length > 0 ? <div className="field"><label htmlFor="bank-location">Agence / point de service</label><select id="bank-location" name="location_id" value={locationId} onChange={event => setLocationId(event.target.value)}><option value="">Agence non précisée</option>{institutionLocations.map(item => <option key={item.id} value={item.id}>{item.branch_name} — {item.city}{item.region ? ", " + item.region : ""}</option>)}</select>{selectedLocation?.address && <small>{selectedLocation.address}</small>}</div> : null}
         <div className="field"><label>Type de compte bancaire *</label><select name="bank_type" value={bankType} onChange={event => setBankType(event.target.value)} required><option value="">Sélectionner</option><option value="current">Courant / à vue</option><option value="savings">Épargne</option><option value="term">Dépôt à terme</option><option value="other">Autre</option></select></div>
