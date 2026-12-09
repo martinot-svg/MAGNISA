@@ -442,7 +442,7 @@
    même quand la feuille globale impose flex sur .appShell nav.
    ============================================================ */
 @media (max-width: 1023px) {
-  html body nav[aria-label="Navigation Trésorerie"] {
+  .desktopNav[aria-label="Navigation Trésorerie"] {
     display: grid !important;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     grid-template-rows: repeat(3, minmax(48px, auto));
@@ -455,7 +455,7 @@
 }
 
 @media (max-width: 560px) {
-  html body nav[aria-label="Navigation Trésorerie"] {
+  .desktopNav[aria-label="Navigation Trésorerie"] {
     grid-template-columns: minmax(0, 1fr) !important;
     grid-template-rows: auto !important;
     grid-auto-rows: minmax(64px, auto);
@@ -465,7 +465,7 @@
 }
 
 @media (max-width: 900px) and (min-width: 561px) {
-  html body nav[aria-label="Navigation Trésorerie"] {
+  .desktopNav[aria-label="Navigation Trésorerie"] {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     grid-template-rows: auto !important;
     grid-auto-rows: minmax(48px, auto);
@@ -474,7 +474,7 @@
 }
 
 @media (min-width: 1024px) {
-  html body nav[aria-label="Navigation Trésorerie"] {
+  .desktopNav[aria-label="Navigation Trésorerie"] {
     display: grid !important;
     grid-template-columns: repeat(9, minmax(0, 1fr)) !important;
     grid-template-rows: minmax(0, auto) !important;
