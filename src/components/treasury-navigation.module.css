@@ -417,7 +417,8 @@
 .modalBackdrop {
   position: fixed;
   inset: 0;
-  z-index: 1000;
+  /* Au-dessus de la topbar globale et de ses contrôles interactifs. */
+  z-index: 2147483000;
   display: grid;
   place-items: center;
   padding: clamp(10px, 3vw, 28px);
