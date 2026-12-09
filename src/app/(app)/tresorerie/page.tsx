@@ -457,7 +457,7 @@ export default async function Treasury(){const ctx=await requireOrganization();a
             
             <TreasuryAccountDialog createAccount={createAccount} institutions={institutionsData??[]} locations={locationsData??[]} />
           </div>
-          {!accounts.length?<EmptyState title="Aucun compte financier" description="Crée ton premier compte bancaire, de microfinance, de caisse ou Mobile Money pour commencer."/>:
+          {!accounts.length?<EmptyState title="Aucun compte financier" description="Crée ton premier compte bancaire, de microfinance, de caisse, Mobile Money, de chèques ou autre compte pour commencer."/>:
           <div className="grid2">{accounts.map((a:any)=><div className="card" key={a.id}>
             <div className="muted">{a.type==="bank"?(a.details?.institution_category==="microfinance"?"Microfinance":"Banque"):a.type==="cash"?"Caisse":a.type==="mobile_money"?"Mobile Money":a.type==="cheque_clearing"?"Chèques à encaisser":a.type==="other"?"Autre compte":a.details?.institution_category==="microfinance"?"Microfinance":"Banque"}</div>
             <h3>{a.name}</h3><p className="muted"><code>{a.magnisa_reference || "-"}</code></p><div className="metric">{money(a.balance,accountCurrency(a))}</div>
