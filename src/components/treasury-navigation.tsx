@@ -196,7 +196,7 @@ export function TreasuryNavigation({
                 <h2 id="treasury-modal-title">{activeItem.title}</h2>
                 <p id="treasury-modal-description">{activeItem.description}</p>
               </div>
-              <button type="button" className={styles.modalClose} aria-label="Fermer la section"
+              <button type="button" className={styles.modalClose} aria-label="Fermer la section" autoFocus
                 onClick={() => setActive("dashboard")}>
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                   <path d="m6 6 12 12M18 6 6 18" />
@@ -210,4 +210,5 @@ export function TreasuryNavigation({
         </div>
       )}
     </div>
-  );}
+  );
+}
