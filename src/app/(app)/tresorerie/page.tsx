@@ -30,7 +30,7 @@ async function createAccount(fd: FormData) {
   const field = (key: string) => String(fd.get(key) || "").trim();
   const currency = field("currency").toUpperCase();
   if (!/^[A-Z]{3}$/.test(currency)) throw new Error("Code devise invalide : trois lettres ISO 4217 sont requises.");
-  if (type === "mobile_money" && currency !== "MGA") throw new Error("Les comptes Mobile Money malgaches doivent être libellés en MGA.");
+  if(type==="mobile_money" && currency!=="MGA") throw new Error("Les comptes Mobile Money malgaches doivent être libellés en MGA.");
   let name = field("name");
   const details: Record<string, string> = { currency };
   if (type === "mobile_money") {
@@ -53,16 +53,16 @@ async function createAccount(fd: FormData) {
     let institutionLocation: { id: string; branch_name: string; city: string; region: string | null; address: string | null } | null = null;
     if (institutionId && !manual) {
       const { data: institution, error: institutionError } = await ctx.supabase.from("financial_institutions")
-        .select("id,display_name,category").eq("id", institutionId).eq("country_code", "MG").eq("is_active", true)
+        .select("id,display_name,category").eq("id",institutionId).eq("country_code","MG").eq("is_active",true)
         .or(`organization_id.is.null,organization_id.eq.${ctx.organizationId}`).maybeSingle();
       if (institutionError || !institution) throw new Error("Établissement financier invalide ou indisponible.");
-      if (institution.category !== accountKind) throw new Error("La catégorie de l'établissement ne correspond pas au type de compte sélectionné.");
+      if(!["bank","microfinance"].includes(institution.category)||institution.category!==accountKind) throw new Error("La catégorie de l'établissement ne correspond pas au type de compte sélectionné.");
       institutionName = institution.display_name;
       institutionCategory = institution.category;
       const locationId = field("location_id");
       if (locationId) {
         const { data: location, error: locationError } = await ctx.supabase.from("financial_institution_locations")
-          .select("id,branch_name,city,region,address").eq("id", locationId).eq("institution_id", institution.id).eq("is_active", true)
+          .select("id,branch_name,city,region,address").eq("id",locationId).eq("institution_id",institution.id).eq("is_active",true)
           .or(`organization_id.is.null,organization_id.eq.${ctx.organizationId}`).maybeSingle();
         if (locationError || !location) throw new Error("Agence ou point de service invalide pour cet établissement.");
         institutionLocation = location;
