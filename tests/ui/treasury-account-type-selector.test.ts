@@ -40,7 +40,7 @@ describe("Sélecteur des types de comptes de trésorerie MAGNISA", () => {
 
   it("maintient les contrôles de devise MGA pour Mobile Money", () => {
     expect(fields).toContain('name="currency" value="MGA"');
-    expect(page).toContain('type === "mobile_money" && currency !== "MGA"');
+    expect(page).toContain('type==="mobile_money" && currency!=="MGA"');
     expect(migration).toContain("p_type='mobile_money' AND v_currency<>'MGA'");
   });
 });
