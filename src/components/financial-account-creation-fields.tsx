@@ -21,7 +21,7 @@ type Institution = { id: string; display_name: string; category: string; verific
 type InstitutionLocation = { id: string; institution_id: string; branch_name: string; city: string; region: string | null; address: string | null; verification_status: string };
 
 function AccountTypeIcon({ name }: { name: IconName }) {
-  const gradientId = \`treasury-account-gradient-\${name}\`;
+  const gradientId = `treasury-account-gradient-${name}`;
   return (
     <svg className={styles.icon} viewBox="0 0 24 24" role="img" aria-hidden="true" focusable="false">
       <defs>
@@ -33,11 +33,11 @@ function AccountTypeIcon({ name }: { name: IconName }) {
           <stop offset="100%" stopColor="var(--mg-logo-magenta)" />
         </linearGradient>
       </defs>
-      <g fill={\`url(#\${gradientId})\`}>
+      <g fill={`url(#${gradientId})`}>
         {name === "bank" && <path d="M2.5 8.2 12 3l9.5 5.2v1.7h-19V8.2ZM4 11h3v7H4zm6.5 0h3v7h-3zM17 11h3v7h-3zM2.5 19.5h19v2h-19z" />}
         {name === "microfinance" && <><path d="M12 2.4 21 6v5.1c0 5.1-3.4 8.9-9 10.8-5.6-1.9-9-5.7-9-10.8V6l9-3.6Z" /><path d="M12 6.2v10.9m-4.1-6.8H16m-7.2 4.1h6.4" fill="none" stroke="var(--mg-bg-surface)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></>}
-        {name === "cash" && <><path d="M3.2 5.1h17.6c.9 0 1.7.8 1.7 1.7v11.4c0 .9-.8 1.7-1.7 1.7H3.2c-.9 0-1.7-.8-1.7-1.7V6.8c0-.9.8-1.7 1.7-1.7Z" /><path d="M2 8.2h20v7.6H2z" opacity=".55" /><circle cx="12" cy="12" r="3.2" fill="var(--mg-bg-surface)" /><path d="M12 10.1v3.8m1.2-2.9c-.3-.5-.7-.7-1.2-.7-.7 0-1.2.4-1.2.9 0 1.3 2.4.6 2.4 1.8 0 .5-.5.9-1.2.9-.5 0-1-.2-1.3-.7" fill="none" stroke="url(#\${gradientId})" strokeWidth="1" strokeLinecap="round" /></>}
-        {name === "mobile_money" && <><rect x="6.1" y="1.8" width="11.8" height="20.4" rx="2.3" /><rect x="8.1" y="4.2" width="7.8" height="13.2" rx="1" fill="var(--mg-bg-surface)" /><circle cx="12" cy="19.3" r=".9" fill="var(--mg-bg-surface)" /><path d="m9.7 10.7 1.5 1.5 3.2-3.2" fill="none" stroke="url(#\${gradientId})" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></>}
+        {name === "cash" && <><path d="M3.2 5.1h17.6c.9 0 1.7.8 1.7 1.7v11.4c0 .9-.8 1.7-1.7 1.7H3.2c-.9 0-1.7-.8-1.7-1.7V6.8c0-.9.8-1.7 1.7-1.7Z" /><path d="M2 8.2h20v7.6H2z" opacity=".55" /><circle cx="12" cy="12" r="3.2" fill="var(--mg-bg-surface)" /><path d="M12 10.1v3.8m1.2-2.9c-.3-.5-.7-.7-1.2-.7-.7 0-1.2.4-1.2.9 0 1.3 2.4.6 2.4 1.8 0 .5-.5.9-1.2.9-.5 0-1-.2-1.3-.7" fill="none" stroke="url(#${gradientId})" strokeWidth="1" strokeLinecap="round" /></>}
+        {name === "mobile_money" && <><rect x="6.1" y="1.8" width="11.8" height="20.4" rx="2.3" /><rect x="8.1" y="4.2" width="7.8" height="13.2" rx="1" fill="var(--mg-bg-surface)" /><circle cx="12" cy="19.3" r=".9" fill="var(--mg-bg-surface)" /><path d="m9.7 10.7 1.5 1.5 3.2-3.2" fill="none" stroke="url(#${gradientId})" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></>}
         {name === "cheque_clearing" && <><path d="M4 2.5h11l5 5v14H4z" /><path d="M15 2.5v5h5M7 11h10M7 14.5h10M7 18h6" fill="none" stroke="var(--mg-bg-surface)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></>}
         {name === "other" && <><path d="M12 2.3 14.7 8l6.3.9-4.5 4.4 1.1 6.3-5.6-3-5.6 3 1.1-6.3L3 8.9 9.3 8 12 2.3Z" /><circle cx="12" cy="11.3" r="2.2" fill="var(--mg-bg-surface)" /></>}
       </g>
@@ -68,7 +68,7 @@ export function FinancialAccountCreationFields({ institutions = [], locations = 
   const selectedLocation = locations.find(item => item.id === locationId && item.institution_id === institutionId);
   const institutionLocations = locations.filter(item => item.institution_id === institutionId);
   const valid = type === "mobile_money"
-    ? /^\\+261\\d{9}$/.test(phone.replace(/[ .-]/g, "")) && !!category
+    ? /^\+261\d{9}$/.test(phone.replace(/[ .-]/g, "")) && !!category
     : isInstitutionAccount
       ? !!institutionId && (institutionId !== "manual" || !!otherBank.trim()) && !!bankType && !!holder.trim() && !!accountNumber.trim()
         && (institutionId === "manual" || selectedInstitution?.category === accountKind)
