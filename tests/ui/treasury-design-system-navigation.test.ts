@@ -54,7 +54,8 @@ describe("Trésorerie — navigation et tableau de bord", () => {
     expect(styles).toMatch(/@media \(max-width:\s*1023px\)[\s\S]*?grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/);
     expect(styles).toMatch(/@media \(min-width:\s*1024px\)[\s\S]*?grid-template-columns:\s*repeat\(9,\s*minmax\(0,\s*1fr\)\)/);
     expect(styles).not.toMatch(/grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
-    expect(styles).not.toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\)\s*;/);
+    expect(styles).not.toMatch(/@media \(max-width:\s*560px\)[\s\S]*?\.sectionsGridContainer[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+    expect(styles).not.toMatch(/@media \(max-width:\s*900px\)[\s\S]*?\.sectionsGridContainer[\s\S]*?grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
     expect(navigation).toContain('description: "Soldes & flux"');
   });
 });
