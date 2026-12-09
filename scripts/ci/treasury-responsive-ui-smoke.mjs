@@ -8,7 +8,7 @@ const password = process.env.TEST_PASSWORD;
 if (!email || !password) throw new Error("L'audit Trésorerie nécessite le compte de recette local et isolé.");
 
 const screens = [
-  [320, 740], [340, 740], [360, 800], [390, 844], [430, 932], [480, 900],
+  [320, 740], [340, 740], [360, 800], [375, 812], [390, 844], [430, 932], [480, 900],
   [768, 1024], [820, 1180], [1023, 768], [1024, 768],
   [1280, 720], [1440, 900], [1920, 1080],
 ];
@@ -115,6 +115,18 @@ try {
         };
       });
       const tableWraps = [...document.querySelectorAll('[class*="tableWrap"]')];
+      const activityTables = [...document.querySelectorAll('table[class*="activityTable"]')].map(table => ({
+        fontSize: Number.parseFloat(getComputedStyle(table).fontSize),
+        cells: [...table.querySelectorAll("th, td")].map(cell => ({
+          text: cell.textContent?.trim() ?? "",
+          width: cell.clientWidth,
+          scrollWidth: cell.scrollWidth,
+          height: cell.clientHeight,
+          scrollHeight: cell.scrollHeight,
+          whiteSpace: getComputedStyle(cell).whiteSpace,
+          rect: (() => { const r = cell.getBoundingClientRect(); return { left: r.left, right: r.right }; })(),
+        })),
+      }));
       return {
         documentWidth: root.scrollWidth,
         viewportWidth: root.clientWidth,
@@ -129,6 +141,7 @@ try {
         ancestors: (() => { const result = []; let el = nav; for (let i = 0; el && i < 7; i++, el = el.parentElement) { const rect = el.getBoundingClientRect(); const style = getComputedStyle(el); result.push({ tag: el.tagName, className: typeof el.className === "string" ? el.className : "", width: rect.width, left: rect.left, display: style.display, gridTemplateColumns: style.gridTemplateColumns, flex: style.flex, minWidth: style.minWidth, overflowX: style.overflowX }); } return result; })(),
         cardData,
         tableWraps: tableWraps.map(el => ({ width: el.clientWidth, scrollWidth: el.scrollWidth, overflowX: getComputedStyle(el).overflowX })),
+        activityTables,
       };
     });
 
@@ -176,6 +189,18 @@ try {
     for (const table of state.tableWraps) {
       assert(table.scrollWidth <= table.width + 2,
         `Débordement horizontal dans un tableau à ${width}x${height}`);
+    }
+    for (const table of state.activityTables) {
+      if (width <= 767) {
+        assert(table.fontSize >= 12,
+          `Police des activités récentes inférieure à 12px à ${width}x${height}: ${table.fontSize}px`);
+      }
+      for (const cell of table.cells) {
+        assert(cell.scrollWidth <= cell.width + 1,
+          `Texte horizontalement coupé dans les activités récentes à ${width}x${height}: ${cell.text}`);
+        assert(cell.scrollHeight <= cell.height + 1,
+          `Texte verticalement coupé dans les activités récentes à ${width}x${height}: ${cell.text}`);
+      }
     }
 
     // Les neuf cartes restent visibles ; chaque clic active son panneau sans masquer la navigation.
