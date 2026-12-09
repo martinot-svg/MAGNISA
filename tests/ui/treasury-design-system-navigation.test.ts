@@ -18,15 +18,15 @@ describe("Trésorerie — navigation et tableau de bord", () => {
   });
 
   it("préserve les libellés sur plusieurs lignes sans troncature", () => {
-    expect(styles).toMatch(/white-space:\\s*normal/);
-    expect(styles).toMatch(/overflow-wrap:\\s*anywhere/);
-    expect(styles).toMatch(/overflow:\\s*visible/);
-    expect(styles).toMatch(/text-overflow:\\s*clip/);
-    expect(styles).not.toMatch(/text-overflow:\\s*ellipsis/);
-    expect(styles).toMatch(/grid-template-columns:\\s*repeat\\(9,\\s*minmax\\(0,\\s*1fr\\)\\)/);
-    expect(styles).toMatch(/grid-template-columns:\\s*repeat\\(3,\\s*minmax\\(0,\\s*1fr\\)\\)/);
-    expect(styles).toMatch(/grid-template-columns:\\s*repeat\\(2,\\s*minmax\\(0,\\s*1fr\\)\\)/);
-    expect(styles).toMatch(/grid-template-columns:\\s*minmax\\(0,\\s*1fr\\)/);
+    expect(styles).toMatch(/white-space:\s*normal/);
+    expect(styles).toMatch(/overflow-wrap:\s*anywhere/);
+    expect(styles).toMatch(/overflow:\s*visible/);
+    expect(styles).toMatch(/text-overflow:\s*clip/);
+    expect(styles).not.toMatch(/text-overflow:\s*ellipsis/);
+    expect(styles).toMatch(/grid-template-columns:\s*repeat\(9,\s*minmax\(0,\s*1fr\)\)/);
+    expect(styles).toMatch(/grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/);
+    expect(styles).toMatch(/grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
+    expect(styles).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\)/);
     for (const description of [
       'description: "Banque, chèque, caisse & Mobile Money"',
       'description: "Entrées de fonds"',
@@ -49,13 +49,13 @@ describe("Trésorerie — navigation et tableau de bord", () => {
     expect(navigation).toContain("<h2 id=\"treasury-activities-title\">Activités récentes</h2>");
     expect(navigation).toContain("{dashboard}");
     expect(navigation).toContain("{activities}");
-    expect(styles).toMatch(/\\.overviewGrid\\s*\\{[\\s\\S]*?grid-template-columns:\\s*minmax\\(0,\\s*1fr\\)\\s+minmax\\(0,\\s*1fr\\)/);
+    expect(styles).toMatch(/\.overviewGrid\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)\s+minmax\(0,\s*1fr\)/);
   });
 
   it("maintient la grille responsive sans réduire les neuf destinations", () => {
-    expect(styles).toMatch(/@media \\(max-width:\\s*560px\\)[\\s\\S]*?grid-template-columns:\\s*minmax\\(0,\\s*1fr\\)/);
-    expect(styles).toMatch(/@media \\(max-width:\\s*900px\\)[\\s\\S]*?grid-template-columns:\\s*repeat\\(2,\\s*minmax\\(0,\\s*1fr\\)\\)/);
-    expect(styles).toMatch(/@media \\(min-width:\\s*1024px\\)[\\s\\S]*?grid-template-columns:\\s*repeat\\(9,\\s*minmax\\(0,\\s*1fr\\)\\)/);
+    expect(styles).toMatch(/@media \(max-width:\s*560px\)[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+    expect(styles).toMatch(/@media \(max-width:\s*900px\)[\s\S]*?grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
+    expect(styles).toMatch(/@media \(min-width:\s*1024px\)[\s\S]*?grid-template-columns:\s*repeat\(9,\s*minmax\(0,\s*1fr\)\)/);
     expect(navigation).toContain('description: "Soldes & flux"');
   });
 });
