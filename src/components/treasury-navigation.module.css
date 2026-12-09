@@ -57,7 +57,7 @@
 /* La feuille globale magnisa-ds.css impose display:flex à tout nav dans
    .appShell sur mobile. Cette navigation métier doit rester une grille 3x3. */
 @media (max-width:1023px) {
-  html body .appShell nav.sectionsGridContainer {
+  html body nav[aria-label="Navigation Trésorerie"].sectionsGridContainer {
     display:grid;
     grid-template-columns:repeat(3,minmax(0,1fr));
     grid-template-rows:repeat(3,minmax(48px,auto));
@@ -69,7 +69,7 @@
   }
 }
 @media (max-width:480px) {
-  html body .appShell nav.sectionsGridContainer {
+  html body nav[aria-label="Navigation Trésorerie"].sectionsGridContainer {
     gap:8px;
     padding:8px 2px;
   }
