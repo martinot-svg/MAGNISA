@@ -30,8 +30,8 @@ describe("Sélecteur des types de comptes de trésorerie MAGNISA", () => {
     expect(fields).toContain('type === "microfinance" ? "bank" : type');
     expect(page).toContain('"cheque_clearing", "other"');
     expect(page).toContain('rpc("create_financial_account_detailed"');
-    expect(page).toContain('type === "other"');
-    expect(migration).toContain("'cheque_clearing','other'");
+    expect(page).toContain('type === "other"');\n    const dashboard = readFileSync(resolve(process.cwd(), "src/app/(app)/dashboard/page.tsx"), "utf8");\n    expect(dashboard).toContain('"cheque_clearing","other"');
+    expect(migration).toContain("'cheque_clearing','other'");\n    expect(migration).toContain("financial_accounts_type_check");
     expect(migration).toContain("CREATE OR REPLACE FUNCTION public.create_financial_account_detailed");
   });
 
