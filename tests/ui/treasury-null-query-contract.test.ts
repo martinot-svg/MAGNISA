@@ -86,9 +86,9 @@ describe("Trésorerie: navigation complète et prévisions sécurisées", () => 
     for (const id of ["dashboard","accounts","receipts","disbursements","transfers","reconciliation","forecasts","cashJournal","reports"]) {
       expect(navigation).toContain(`id: "${id}"`);
     }
-    expect(navigation).toContain("var(--mg-logo-cyan)");
-    expect(navigation).toContain("var(--mg-logo-blue)");
-    expect(navigation).toContain("var(--mg-logo-violet)");
+    expect(navigation).toContain('fill="var(--mg-accent-soft-fg)"');
+    expect(navigation).not.toContain("linearGradient");
+    expect(navigation).not.toContain("var(--mg-logo-cyan)");
   });
 
   it("sépare encaissements, décaissements, journal et rapports sans compter les transferts comme flux externes", () => {
