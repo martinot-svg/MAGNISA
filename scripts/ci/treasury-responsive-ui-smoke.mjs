@@ -234,11 +234,11 @@ try {
         // dialogue imbriqué dans le contenu de la section.
         await page.waitForFunction(() =>
           !document.querySelector('[class*="modalBackdrop"]')
-        , { timeout: 10000 });
+        , undefined, { timeout: 10000 });
         await page.waitForFunction(() => {
           const dashboard = document.querySelector('nav[aria-label="Navigation Trésorerie"] button');
           return dashboard?.getAttribute("aria-current") === "page";
-        }, { timeout: 5000 });
+        }, undefined, { timeout: 5000 });
         assert(await nav.isVisible(),
           `La navigation doit rester accessible après fermeture de ${expectedTitle}`);
       }
