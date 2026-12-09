@@ -237,9 +237,8 @@
 
 .axisLabels span {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .barChart {
@@ -253,7 +252,7 @@
 
 .barGroup {
   display: grid;
-  grid-template-rows: minmax(0, 1fr) 12px;
+  grid-template-rows: minmax(0, 1fr) auto;
   gap: 3px;
   min-width: 0;
   height: 100%;
@@ -281,12 +280,13 @@
 .outflowBar { background: var(--mg-chart-2); }
 
 .axisLabel {
-  overflow: hidden;
+  min-width: 0;
   color: var(--mg-text-muted);
-  font-size: 9px;
-  line-height: 1;
+  font-size: 12px;
+  line-height: 1.2;
   text-align: center;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .donutLayout {
@@ -392,9 +392,11 @@
   border-bottom: 1px solid var(--mg-border-default);
   text-align: left;
   vertical-align: top;
-  white-space: nowrap;
+  white-space: normal;
   overflow: visible;
   text-overflow: clip;
+  overflow-wrap: anywhere;
+  word-break: normal;
 }
 
 .activityTable th {
@@ -405,21 +407,23 @@
 .activityTable th:first-child,
 .activityTable td:first-child {
   width: 68px;
-  white-space: nowrap;
+  white-space: normal;
 }
 
 .activityTable th:last-child,
 .activityTable td:last-child {
   width: 108px;
   text-align: right;
+  overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
 
 .operationName {
   display: block;
   overflow: visible;
-  white-space: nowrap;
+  white-space: normal;
   text-overflow: clip;
+  overflow-wrap: anywhere;
   color: var(--mg-text-primary);
   font-weight: 550;
 }
@@ -427,8 +431,9 @@
 .activityTable small {
   display: block;
   overflow: visible;
-  white-space: nowrap;
+  white-space: normal;
   text-overflow: clip;
+  overflow-wrap: anywhere;
   margin-top: 2px;
   color: var(--mg-text-muted);
   font-size: inherit;
@@ -469,14 +474,38 @@
     height: 82px;
   }
 
+  .activityTable {
+    table-layout: fixed;
+    font-size: 12px;
+  }
+
+  .activityTable th,
+  .activityTable td {
+    padding: 6px 4px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
   .activityTable th:first-child,
   .activityTable td:first-child {
-    width: 62px;
+    width: 20%;
   }
 
   .activityTable th:last-child,
   .activityTable td:last-child {
-    width: 92px;
+    width: 30%;
+  }
+
+  .operationName,
+  .activityTable small {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .axisLabels,
+  .axisLabel {
+    font-size: 12px;
+    line-height: 1.25;
   }
 }
 
