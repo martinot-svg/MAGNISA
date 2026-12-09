@@ -464,4 +464,114 @@ export default async function Treasury(){const ctx=await requireOrganization();a
           
           <p className="muted">Entrées enregistrées dans les comptes de trésorerie, hors transferts entre comptes. Vue limitée aux 100 derniers mouvements chargés.</p>
           <div className="grid2">{totalsByCurrency(receiptTransactions).map(([currency,total])=><div className="card" key={currency}><div className="muted">Total {currency}</div><div className="metric">{money(total,currency)}</div></div>)}</div>
-          {renderTransactionTable(receiptTransactions,"Aucun encaissement","Les paiements
+          {renderTransactionTable(receiptTransactions,"Aucun encaissement","Les paiements clients et autres entrées validées apparaîtront ici.")}
+        </section>}
+        disbursements={<section className="section">
+          
+          <p className="muted">Sorties enregistrées, frais et règlements, hors transferts entre comptes. Vue limitée aux 100 derniers mouvements chargés.</p>
+          <div className="grid2">{totalsByCurrency(disbursementTransactions).map(([currency,total])=><div className="card" key={currency}><div className="muted">Total {currency}</div><div className="metric">{money(Math.abs(total),currency)}</div></div>)}</div>
+          {renderTransactionTable(disbursementTransactions,"Aucun décaissement","Les dépenses, règlements fournisseurs, salaires et remboursements apparaîtront ici.")}
+        </section>}
+        cashJournal={<section className="section">
+          
+          <p className="muted">Journal chronologique de tous les mouvements des comptes, transferts compris. Affichage des 100 dernières opérations.</p>
+          {renderTransactionTable(transactions,"Aucun mouvement","Les opérations réelles enregistrées apparaîtront ici.")}
+        </section>}
+        transfers={<section className="section">
+          
+          <p className="muted">Enregistre uniquement un débit déjà constaté sur le compte source. Le destinataire n'est crédité dans MAGNISA qu'après confirmation de son crédit réel.</p>
+          <div>
+            {internalTransfersError
+              ? <p role="alert" className="error">Le suivi des transferts internes est temporairement indisponible. Aucun nouveau virement ne peut être confirmé depuis cet écran tant que les données ne sont pas accessibles.</p>
+              : <FormDialog title="Enregistrer un virement interne" buttonLabel="+ Enregistrer un virement"><InternalTransferForm action={recordInternalTransferDebit} accounts={accounts.filter((a:any)=>a.is_active)} requestKey={randomUUID()}/></FormDialog>}
+
+          </div>
+          <h3>Suivi et confirmation des crédits</h3>
+          {internalTransfersError
+            ? <p className="muted" role="status">Le registre des transferts ne peut pas être consulté pour le moment.</p>
+            : !internalTransfers.length?<EmptyState title="Aucun transfert suivi" description="Le premier transfert réel enregistré apparaîtra ici."/>:
+          <div className={`card ${treasuryStyles.tableWrap}`}><table className={treasuryStyles.table}><thead><tr><th>Date / référence</th><th>Trajet</th><th>Débit source</th><th>Frais</th><th>Crédit attendu</th><th>État / confirmation</th></tr></thead><tbody>
+          {internalTransfers.map((t:any)=><tr key={t.id}>
+            <td data-label="Date / référence">{t.transfer_date}<div><code>{t.magnisa_reference||"-"}</code></div><div className="muted">Source : {t.source_reference}</div></td>
+            <td data-label="Trajet">{accounts.find((a:any)=>a.id===t.source_account_id)?.name||"Source"} → {accounts.find((a:any)=>a.id===t.destination_account_id)?.name||"Destination"}</td>
+            <td data-label="Débit source">{money(t.source_debit,accountCurrency(accounts.find((a:any)=>a.id===t.source_account_id)))}</td><td data-label="Frais">{money(t.operator_fee,accountCurrency(accounts.find((a:any)=>a.id===t.source_account_id)))}</td><td data-label="Crédit attendu">{money(t.destination_credit,accountCurrency(accounts.find((a:any)=>a.id===t.destination_account_id)))}</td>
+            <td data-label="État / confirmation">{t.status==="completed"?<><strong>Crédit confirmé</strong><div className="muted">{t.received_date} · {t.destination_reference}</div></>:
+              <FormDialog title="Confirmer la réception du virement interne" buttonLabel="Confirmer le crédit reçu"><form action={confirmInternalTransferCredit} className="form">
+                <strong>En transit</strong><input type="hidden" name="transfer_id" value={t.id}/>
+                <label>Date de réception<input type="date" name="date" min={t.transfer_date} required/></label>
+                <label>Référence du crédit<input name="reference" required minLength={2} placeholder="Relevé destinataire"/></label>
+                <button className="button" type="submit">Confirmer le crédit reçu</button>
+              </form></FormDialog>}
+            </td></tr>)}
+          </tbody></table></div>}
+          <h3>Historique des transferts antérieurs</h3>
+          <p className="muted">Les anciens transferts déjà comptabilisés restent visibles dans Mouvements. Ils ne sont pas recréés dans le nouveau suivi.</p>
+        </section>}
+        reconciliation={<section className="section">
+          <p className="muted">Importe les relevés externes puis rapproche chaque ligne avec un mouvement déjà enregistré dans MAGNISA. L'import ne crée jamais de mouvement financier.</p>
+          <TreasuryBankStatementImport accounts={accounts.filter((account:any)=>account.is_active&&["bank","mobile_money"].includes(account.type))} statements={bankStatementsData??[]} canImport={canReconcile} importStatement={importBankStatement} loadStatementDetails={loadBankStatementDetails} matchLine={matchBankStatementLine} ignoreLine={ignoreBankStatementLine} finalizeStatement={finalizeBankStatement}/>
+          <h3>Contrôle des soldes internes</h3>
+          {reconciliationsError
+            ? <p className="error" role="alert">Les données de contrôle interne sont actuellement indisponibles.</p>
+            : !reconciliations.length?<EmptyState title="Aucun rapprochement disponible" description="Aucune donnée de contrôle à afficher."/>:
+          <div className={`card ${treasuryStyles.tableWrap}`}><table className={treasuryStyles.table}><thead><tr><th>Compte</th><th>Solde</th><th>Somme des mouvements</th><th>Écart</th><th>État</th></tr></thead><tbody>
+          {reconciliations.map((a:any)=><tr key={a.financial_account_id}><td data-label="Compte">{a.name}</td><td data-label="Solde">{money(a.balance,accountCurrency(accounts.find((account:any)=>account.id===a.financial_account_id)))}</td><td data-label="Somme des mouvements">{money(a.movements_sum,accountCurrency(accounts.find((account:any)=>account.id===a.financial_account_id)))}</td><td data-label="Écart">{money(a.balance_difference,accountCurrency(accounts.find((account:any)=>account.id===a.financial_account_id)))}</td><td data-label="État">{a.reconciliation_status||"À contrôler"}</td></tr>)}
+          </tbody></table></div>}
+        </section>}
+        forecasts={<section className="section">
+          
+          <p className="muted">Échéances des 90 prochains jours et retards connus, calculés à partir des factures et échéanciers enregistrés. Montants dans la devise de référence de l'organisation, sans conversion de devises.</p>
+          {forecastError
+            ? <p className="error" role="alert">Les prévisions ne sont pas disponibles pour le moment. Les autres espaces de trésorerie restent consultables.</p>
+            : <>
+              <div className="grid2">
+                <div className="card"><div className="muted">Créances clients ouvertes</div><div className="metric">{money(forecastInflows,forecastCurrency)}</div></div>
+                <div className="card"><div className="muted">Sorties fournisseurs et emprunts</div><div className="metric">{money(forecastOutflows,forecastCurrency)}</div></div>
+              </div>
+              {Object.values(forecastSources).some((allowed:any)=>allowed===false)&&<p className="muted">Certaines sources sont masquées selon les autorisations de votre rôle dans l'organisation.</p>}
+              {forecastProjection && <section className="section" aria-label="Projection indicative du solde de trésorerie">
+                <h3>Projection indicative du solde — {forecastProjection.currency}</h3>
+                <p className="muted">Solde initial : {money(forecastProjection.openingBalance,forecastProjection.currency)} · Solde projeté à la dernière échéance datée : {money(forecastProjection.closingBalance,forecastProjection.currency)}. Cette projection additionne les soldes des comptes actifs dans la devise de référence et les échéances autorisées ; elle n'est ni une garantie de paiement ni une conversion de devises.</p>
+                {forecastProjection.overdueCount>0&&<p className="muted" role="status">{forecastProjection.overdueCount} échéance(s) en retard sont reportées à la date de référence pour rendre le risque visible.</p>}
+                {forecastProjection.days.length>0?<div className={`card ${treasuryStyles.tableWrap}`}><table className={treasuryStyles.table}><thead><tr><th>Date projetée</th><th>Entrées</th><th>Sorties</th><th>Solde prévisionnel</th><th>Échéances en retard</th></tr></thead><tbody>
+                  {forecastProjection.days.map((day:any)=><tr key={day.date}><td data-label="Date projetée">{day.date}</td><td data-label="Entrées">{money(day.inflows,forecastCurrency)}</td><td data-label="Sorties">{money(day.outflows,forecastCurrency)}</td><td data-label="Solde prévisionnel"><strong>{money(day.closingBalance,forecastCurrency)}</strong></td><td data-label="Échéances en retard">{day.overdueItems||"—"}</td></tr>)}
+                </tbody></table></div>:<EmptyState title="Aucune échéance datée" description="Les soldes actuels restent visibles ; les montants sans date ne sont pas projetés arbitrairement."/>}
+                {forecastProjection.unscheduledCount>0&&<p className="muted">{forecastProjection.unscheduledCount} montant(s), soit {money(forecastProjection.unscheduledAmount,forecastCurrency)}, restent hors de la courbe faute de date fiable. Les paies non planifiées sont notamment conservées séparément.</p>}
+              </section>}
+              <h3>Factures clients ouvertes</h3>
+              {forecastSources.customer_invoices
+                ? renderForecastTable(forecastReceivables,"Aucune facture client ouverte dans l'horizon sélectionné.")
+                : <p className="muted">Source non accessible : permission de consultation des factures requise.</p>}
+              <h3>Factures fournisseurs ouvertes</h3>
+              {forecastSources.supplier_invoices
+                ? renderForecastTable(forecastSupplierPayables,"Aucune facture fournisseur ouverte dans l'horizon sélectionné.")
+                : <p className="muted">Source non accessible : permission de consultation des fournisseurs requise.</p>}
+              <h3>Échéances d'emprunts</h3>
+              {forecastSources.loans
+                ? renderForecastTable(forecastLoanInstallments,"Aucune échéance d'emprunt ouverte dans l'horizon sélectionné.")
+                : <p className="muted">Source non accessible : permission de consultation financière requise.</p>}
+              <h3>Paie validée à planifier</h3>
+              {forecastSources.payroll
+                ? <><p className="muted">Montants nets restant à régler, présentés séparément car le module paie ne fournit pas de date de décaissement prévisionnelle.</p><div className="metric">{money(forecastPayrollTotal,forecastCurrency)}</div>{renderForecastTable(forecastPayroll,"Aucun bulletin validé restant à payer.")}</>
+                : <p className="muted">Source non accessible : permission de consultation de la paie requise.</p>}
+            </>}
+        </section>}
+        reports={<section className="section">
+          
+          <p className="muted">Situation des soldes par devise et contrôle des rapprochements disponibles. Les flux ci-dessous restent limités aux 100 derniers mouvements chargés ; les états réglementaires complets sont accessibles dans les rapports et états financiers généraux.</p>
+          <h3>Soldes des comptes actifs par devise</h3>
+          <div className="grid2">{accountBalancesByCurrency.map(([currency,balance])=><div className="card" key={currency}><div className="muted">Solde total {currency}</div><div className="metric">{money(balance,currency)}</div></div>)}</div>
+          <h3>Contrôle des rapprochements de comptes</h3>
+          {reconciliationsError?<p className="error" role="alert">Les données de rapprochement sont indisponibles ; aucun rapport de contrôle ne peut être certifié.</p>:!reconciliations.length?<EmptyState title="Aucun contrôle disponible" description="Aucune donnée de rapprochement de compte n'est retournée."/>:
+            <div className={`card ${treasuryStyles.tableWrap}`}><table className={treasuryStyles.table}><thead><tr><th>Compte</th><th>Solde</th><th>Mouvements</th><th>Écart</th><th>État</th></tr></thead><tbody>{reconciliations.map((item:any)=><tr key={item.financial_account_id}><td data-label="Compte">{item.name}</td><td data-label="Solde">{money(item.balance,accountCurrency(accounts.find((account:any)=>account.id===item.financial_account_id)))}</td><td data-label="Mouvements">{money(item.movements_sum,accountCurrency(accounts.find((account:any)=>account.id===item.financial_account_id)))}</td><td data-label="Écart">{money(item.balance_difference,accountCurrency(accounts.find((account:any)=>account.id===item.financial_account_id)))}</td><td>{item.reconciliation_status||"À contrôler"}</td></tr>)}</tbody></table></div>}
+          <h3>Activité récente</h3>
+          {renderTransactionTable(transactions.slice(0,100),"Aucun mouvement récent","Les mouvements validés apparaîtront ici.")}
+          <div className="grid2">
+            <div className="card"><h3>Rapports de gestion</h3><p className="muted">Synthèses et analyses générales de l'entreprise.</p><Link className="button" href="/rapports">Ouvrir les rapports</Link></div>
+            <div className="card"><h3>États financiers</h3><p className="muted">Bilan, compte de résultat et états comptables.</p><Link className="button" href="/etats-financiers">Ouvrir les états financiers</Link></div>
+          </div>
+        </section>}
+      />
+    </>
+  );
+}
