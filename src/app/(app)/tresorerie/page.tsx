@@ -433,7 +433,7 @@ export default async function Treasury(){const ctx=await requireOrganization();a
 
       <TreasuryNavigation
         activities={<div className={treasuryStyles.activitySummary}>
-          {!dashboardActivity.length ? <p className="muted">Aucun mouvement réel enregistré.</p> : <table className={treasuryStyles.activityTable}><thead><tr><th>Date</th><th>Opération</th><th>Montant</th></tr></thead><tbody>{dashboardActivity.map((item:any)=><tr key={item.id}><td>{item.date}</td><td><span>{item.description}</span>{item.reference&&<small>{item.reference}</small>}</td><td>{money(item.amount,item.currency)}</td></tr>)}</tbody></table>}
+          {!dashboardActivity.length ? <p className="muted">Aucun mouvement réel enregistré.</p> : <table className={treasuryStyles.activityTable}><thead><tr><th>Date</th><th>Opération</th><th>Montant</th></tr></thead><tbody>{dashboardActivity.map((item:any)=><tr key={item.id}><td data-label="Date">{item.date}</td><td data-label="Opération"><span>{item.description}</span>{item.reference&&<small>{item.reference}</small>}</td><td data-label="Montant">{money(item.amount,item.currency)}</td></tr>)}</tbody></table>}
         </div>}
         dashboard={<section className="section">
           <TreasuryDashboardChart
