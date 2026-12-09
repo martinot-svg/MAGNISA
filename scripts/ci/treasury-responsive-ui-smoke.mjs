@@ -137,10 +137,11 @@ try {
     assert(state.cardData.length === 9,
       `Les neuf cartes ne sont pas toutes présentes à ${width}x${height}: ${state.cardData.length}`);
 
-    // --- Résolution du conflit de merge (fix/treasury-navigation-mobile-labeled-cards vs main) ---
-    // Fusion : paliers progressifs pour les colonnes + calcul cohérent du nombre de lignes.
-    const expectedColumns = width <= 560 ? 1 : width <= 900 ? 2 : width <= 1023 ? 3 : 9;
-    const expectedRows = Math.ceil(9 / expectedColumns);
+    // --- Contrat responsive Trésorerie ---
+    // Mobile/tablette : 3 colonnes × 3 lignes, sans exception de largeur.
+    // Desktop : 9 colonnes sur une seule ligne.
+    const expectedColumns = width <= 1023 ? 3 : 9;
+    const expectedRows = width <= 1023 ? 3 : 1;
     assert(state.navDisplay === "grid",
       `La navigation Trésorerie doit utiliser CSS Grid à ${width}x${height}: display=${state.navDisplay}`);
     // -------------------------------------------------------------------------------------------
