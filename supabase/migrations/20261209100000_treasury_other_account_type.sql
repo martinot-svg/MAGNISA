@@ -1,3 +1,12 @@
+-- The original table CHECK constraint must accept the new generic account type.
+ALTER TABLE public.financial_accounts
+  DROP CONSTRAINT IF EXISTS financial_accounts_type_check;
+ALTER TABLE public.financial_accounts
+  ADD CONSTRAINT financial_accounts_type_check
+  CHECK (type IN ('bank','cash','mobile_money','cheque_clearing','other')) NOT VALID;
+ALTER TABLE public.financial_accounts
+  VALIDATE CONSTRAINT financial_accounts_type_check;
+
 -- Add the generic "other" treasury account without changing the accounting
 -- classification of existing account types. Unknown PCG mapping remains NULL.
 CREATE OR REPLACE FUNCTION public.lot1_create_financial_account(p_org uuid,p_name text,p_type text)
