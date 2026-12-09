@@ -230,7 +230,15 @@ try {
         assert((await dialog.locator("h2").textContent())?.trim() === expectedTitle,
           `La fenêtre ouverte ne correspond pas à la section ${expectedTitle}`);
         await dialog.getByRole("button", { name: "Fermer la section" }).click();
-        await dialog.waitFor({ state: "detached", timeout: 5000 });
+        // Vérifier la disparition du portail complet, pas seulement celle d'un éventuel
+        // dialogue imbriqué dans le contenu de la section.
+        await page.waitForFunction(() =>
+          !document.querySelector('[class*="modalBackdrop"]')
+        , undefined, { timeout: 10000 });
+        await page.waitForFunction(() => {
+          const dashboard = document.querySelector('nav[aria-label="Navigation Trésorerie"] button');
+          return dashboard?.getAttribute("aria-current") === "page";
+        }, undefined, { timeout: 5000 });
         assert(await nav.isVisible(),
           `La navigation doit rester accessible après fermeture de ${expectedTitle}`);
       }
