@@ -137,6 +137,7 @@ try {
       return {
         documentWidth:root.scrollWidth,
         viewportWidth:root.clientWidth,
+        navDisplay:navStyle?.display ?? "missing",
         navColumns:navStyle ? navStyle.gridTemplateColumns.split(" ").length : 0,
         navRows:[...new Set(cards.map(card => Math.round(card.getBoundingClientRect().top)))].length,
         navRowTops:cards.map(card => Math.round(card.getBoundingClientRect().top)),
@@ -169,6 +170,8 @@ try {
       `Les neuf cartes ne sont pas toutes présentes à ${width}x${height}: ${state.cardData.length}`);
     const expectedColumns = width < 1024 ? 3 : 9;
     const expectedRows = width < 1024 ? 3 : 1;
+    assert(state.navDisplay === "grid",
+      `La navigation Trésorerie doit utiliser CSS Grid à ${width}x${height}: display=${state.navDisplay}`);
     assert(state.navColumns === expectedColumns,
       `Grille incorrecte à ${width}x${height}: ${state.navColumns} colonnes au lieu de ${expectedColumns}`);
     assert(state.navRows === expectedRows,
