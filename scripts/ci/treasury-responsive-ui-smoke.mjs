@@ -121,19 +121,6 @@ try {
         navColumns:navStyle ? navStyle.gridTemplateColumns.split(" ").length : 0,
         navWidth:navRect?.width ?? 0,
         navBottom:navRect?.bottom ?? 0,
-        sectionViewExists:!!sectionView,
-        panelTop:sectionViewRect?.top ?? -1,
-        panelHeight:sectionViewRect?.height ?? 0,
-        panelText:sectionView?.innerText?.trim() ?? "",
-        panelDisplay:sectionView ? getComputedStyle(sectionView).display : "missing",
-        overviewBottom:overviewRect?.bottom ?? -1,
-        navTop:navRect?.top ?? -1,
-        dashboardBounds: (() => {
-          const dashboard = document.querySelector('[class*="overviewGrid"] [class*="dashboard"]');
-          if (!dashboard) return null;
-          const rect = dashboard.getBoundingClientRect();
-          return {top:rect.top,bottom:rect.bottom,height:rect.height};
-        })(),
         ancestors: (() => { const result=[]; let el=nav; for(let i=0;el && i<7;i++,el=el.parentElement){const rect=el.getBoundingClientRect();const style=getComputedStyle(el);result.push({tag:el.tagName,className:typeof el.className==="string"?el.className:"",width:rect.width,left:rect.left,display:style.display,gridTemplateColumns:style.gridTemplateColumns,flex:style.flex,minWidth:style.minWidth,overflowX:style.overflowX});} return result; })(),
         cardData,
         tableWraps:tableWraps.map(el=>({width:el.clientWidth,scrollWidth:el.scrollWidth,overflowX:getComputedStyle(el).overflowX})),
@@ -147,8 +134,6 @@ try {
     const expectedColumns = width <= 560 ? 1 : width <= 900 ? 2 : 3;
     assert(state.navColumns === expectedColumns,
       `Grille incorrecte à ${width}x${height}: ${state.navColumns} colonnes au lieu de ${expectedColumns}`);
-    assert(state.navWidth <= state.viewportWidth + 2,
-      `Navigation plus large que le viewport à ${width}x${height}`);
     assert(state.navWidth <= state.viewportWidth + 2,
       `Navigation plus large que le viewport à ${width}x${height}`);
 
