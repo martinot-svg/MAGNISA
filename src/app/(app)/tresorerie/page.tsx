@@ -25,62 +25,67 @@ async function createAccount(fd: FormData) {
   const ctx = await requireOrganization();
   await assertPermission(ctx, "treasury.transfer");
 
-  const type=String(fd.get("type")||"");
-  if(!["bank","cash","mobile_money","cheque_clearing"].includes(type)) throw new Error("Type de compte invalide.");
-  const field=(key:string)=>String(fd.get(key)||"").trim();
-  const currency=field("currency").toUpperCase();
-  if(!/^[A-Z]{3}$/.test(currency)) throw new Error("Code devise invalide : trois lettres ISO 4217 sont requises.");
+  const type = String(fd.get("type") || "");
+  if (!["bank", "cash", "mobile_money", "cheque_clearing", "other"].includes(type)) throw new Error("Type de compte invalide.");
+  const field = (key: string) => String(fd.get(key) || "").trim();
+  const currency = field("currency").toUpperCase();
+  if (!/^[A-Z]{3}$/.test(currency)) throw new Error("Code devise invalide : trois lettres ISO 4217 sont requises.");
   if(type==="mobile_money" && currency!=="MGA") throw new Error("Les comptes Mobile Money malgaches doivent être libellés en MGA.");
-  let name=field("name");
-  const details:Record<string,string>={currency};
-  if(type==="mobile_money"){
-    const service=field("service");
-    if(!["MVola","Orange Money","Airtel Money"].includes(service)) throw new Error("Service Mobile Money invalide.");
-    const operator=service==="MVola"?"Yas":service==="Orange Money"?"Orange":"Airtel";
-    const phone=field("phone").replace(/[ .-]/g,"");
-    if(!/^\+261\d{9}$/.test(phone)) throw new Error("Numéro Mobile Money invalide (format +261XXXXXXXXX).");
-    const accountType=field("account_category");
-    if(!["personal","business","merchant"].includes(accountType)) throw new Error("Type de compte Mobile Money invalide.");
-    name=service;
-    Object.assign(details,{service,operator,phone,account_type:accountType});
-  }else if(type==="bank"){
-    const institutionId=field("institution_id");
-    const manual=institutionId==="manual";
-    let institutionName=manual?field("other_bank"):"";
-    let institutionCategory="other";
-    let institutionLocation: {id:string;branch_name:string;city:string;region:string|null;address:string|null}|null=null;
-    if(institutionId&&!manual){
-      const {data:institution,error:institutionError}=await ctx.supabase.from("financial_institutions")
+  let name = field("name");
+  const details: Record<string, string> = { currency };
+  if (type === "mobile_money") {
+    const service = field("service");
+    if (!["MVola", "Orange Money", "Airtel Money"].includes(service)) throw new Error("Service Mobile Money invalide.");
+    const operator = service === "MVola" ? "Yas" : service === "Orange Money" ? "Orange" : "Airtel";
+    const phone = field("phone").replace(/[ .-]/g, "");
+    if (!/^\+261\d{9}$/.test(phone)) throw new Error("Numéro Mobile Money invalide (format +261XXXXXXXXX).");
+    const accountType = field("account_category");
+    if (!["personal", "business", "merchant"].includes(accountType)) throw new Error("Type de compte Mobile Money invalide.");
+    name = service;
+    Object.assign(details, { service, operator, phone, account_type: accountType });
+  } else if (type === "bank") {
+    const accountKind = field("account_kind");
+    if (!["bank", "microfinance"].includes(accountKind)) throw new Error("Catégorie d'établissement invalide.");
+    const institutionId = field("institution_id");
+    const manual = institutionId === "manual";
+    let institutionName = manual ? field("other_bank") : "";
+    let institutionCategory = manual ? accountKind : "";
+    let institutionLocation: { id: string; branch_name: string; city: string; region: string | null; address: string | null } | null = null;
+    if (institutionId && !manual) {
+      const { data: institution, error: institutionError } = await ctx.supabase.from("financial_institutions")
         .select("id,display_name,category").eq("id",institutionId).eq("country_code","MG").eq("is_active",true)
         .or(`organization_id.is.null,organization_id.eq.${ctx.organizationId}`).maybeSingle();
-      if(institutionError||!institution)throw new Error("Établissement financier invalide ou indisponible.");
-      if(!["bank","microfinance"].includes(institution.category))throw new Error("Catégorie d'établissement non autorisée pour ce compte.");
-      institutionName=institution.display_name;
-      institutionCategory=institution.category;
-      const locationId=field("location_id");
-      if(locationId){
-        const {data:location,error:locationError}=await ctx.supabase.from("financial_institution_locations")
+      if (institutionError || !institution) throw new Error("Établissement financier invalide ou indisponible.");
+      if(!["bank","microfinance"].includes(institution.category)||institution.category!==accountKind) throw new Error("La catégorie de l'établissement ne correspond pas au type de compte sélectionné.");
+      institutionName = institution.display_name;
+      institutionCategory = institution.category;
+      const locationId = field("location_id");
+      if (locationId) {
+        const { data: location, error: locationError } = await ctx.supabase.from("financial_institution_locations")
           .select("id,branch_name,city,region,address").eq("id",locationId).eq("institution_id",institution.id).eq("is_active",true)
           .or(`organization_id.is.null,organization_id.eq.${ctx.organizationId}`).maybeSingle();
-        if(locationError||!location)throw new Error("Agence ou point de service invalide pour cet établissement.");
-        institutionLocation=location;
+        if (locationError || !location) throw new Error("Agence ou point de service invalide pour cet établissement.");
+        institutionLocation = location;
       }
     }
-    const bank=institutionName.trim();
-    const bankType=field("bank_type"),holder=field("holder"),accountNumber=field("account_number");
-    if(!bank||!holder||!accountNumber||!["current","savings","term","other"].includes(bankType)) throw new Error("Informations bancaires incomplètes.");
-    if(!manual&&!institutionId)throw new Error("Sélectionne une banque ou une institution de microfinance.");
-    name=bank;
-    Object.assign(details,{bank,institution_id:manual?"":institutionId,institution_category:institutionCategory,institution_name:bank,location_id:institutionLocation?.id??"",location_label:institutionLocation?[institutionLocation.branch_name,institutionLocation.city,institutionLocation.region,institutionLocation.address].filter(Boolean).join(" · "):"",bank_type:bankType,holder,account_number:accountNumber,branch:institutionLocation?.branch_name||field("branch"),address:field("bank_address"),rib:field("rib"),description:field("description")});
-  }else if(type==="cash"){
-    if(!name||!field("responsible")||!["main","secondary","petty","sales","other"].includes(field("cash_type"))) throw new Error("Informations de caisse incomplètes.");
-    Object.assign(details,{cash_type:field("cash_type"),responsible:field("responsible"),location:field("location"),description:field("description")});
-  }else{
-    if(!name||!["clients","other","all"].includes(field("cheque_category"))) throw new Error("Informations de chèques incomplètes.");
-    Object.assign(details,{category:field("cheque_category"),responsible:field("responsible"),description:field("description")});
+    const bank = institutionName.trim();
+    const bankType = field("bank_type"), holder = field("holder"), accountNumber = field("account_number");
+    if (!bank || !holder || !accountNumber || !["current", "savings", "term", "other"].includes(bankType)) throw new Error("Informations bancaires incomplètes.");
+    if (!manual && !institutionId) throw new Error("Sélectionne une banque ou une institution de microfinance.");
+    name = bank;
+    Object.assign(details, { bank, institution_id: manual ? "" : institutionId, institution_category: institutionCategory, institution_name: bank, location_id: institutionLocation?.id ?? "", location_label: institutionLocation ? [institutionLocation.branch_name, institutionLocation.city, institutionLocation.region, institutionLocation.address].filter(Boolean).join(" · ") : "", bank_type: bankType, holder, account_number: accountNumber, branch: institutionLocation?.branch_name || field("branch"), address:field("bank_address"), rib: field("rib"), description: field("description") });
+  } else if (type === "cash") {
+    if (!name || !field("responsible") || !["main", "secondary", "petty", "sales", "other"].includes(field("cash_type"))) throw new Error("Informations de caisse incomplètes.");
+    Object.assign(details, { cash_type: field("cash_type"), responsible: field("responsible"), location: field("location"), description: field("description") });
+  } else if (type === "cheque_clearing") {
+    if (!name || !["clients", "other", "all"].includes(field("cheque_category"))) throw new Error("Informations de chèques incomplètes.");
+    Object.assign(details, { category: field("cheque_category"), responsible: field("responsible"), description: field("description") });
+  } else {
+    if (!name) throw new Error("Le nom de l'autre compte est obligatoire.");
+    Object.assign(details, { description: field("description") });
   }
-  const {error}=await ctx.supabase.rpc("create_financial_account_detailed",{p_org:ctx.organizationId,p_type:type,p_name:name,p_details:details});
-  if(error) throw new Error(error.message);
+  const { error } = await ctx.supabase.rpc("create_financial_account_detailed", { p_org: ctx.organizationId, p_type: type, p_name: name, p_details: details });
+  if (error) throw new Error(error.message);
   revalidatePath("/tresorerie");
   revalidatePath("/dashboard");
 }
@@ -452,9 +457,9 @@ export default async function Treasury(){const ctx=await requireOrganization();a
             
             <TreasuryAccountDialog createAccount={createAccount} institutions={institutionsData??[]} locations={locationsData??[]} />
           </div>
-          {!accounts.length?<EmptyState title="Aucun compte financier" description="Crée ton premier compte bancaire, de caisse ou Mobile Money pour commencer."/>:
+          {!accounts.length?<EmptyState title="Aucun compte financier" description="Crée ton premier compte bancaire, de microfinance, de caisse, Mobile Money, de chèques ou autre compte pour commencer."/>:
           <div className="grid2">{accounts.map((a:any)=><div className="card" key={a.id}>
-            <div className="muted">{a.type==="bank"?"Banque":a.type==="cash"?"Caisse":a.type==="mobile_money"?"Mobile Money":"Chèques à encaisser"}</div>
+            <div className="muted">{a.type==="bank"?(a.details?.institution_category==="microfinance"?"Microfinance":"Banque"):a.type==="cash"?"Caisse":a.type==="mobile_money"?"Mobile Money":a.type==="cheque_clearing"?"Chèques à encaisser":a.type==="other"?"Autre compte":a.details?.institution_category==="microfinance"?"Microfinance":"Banque"}</div>
             <h3>{a.name}</h3><p className="muted"><code>{a.magnisa_reference || "-"}</code></p><div className="metric">{money(a.balance,accountCurrency(a))}</div>
             {!a.is_active&&<p className="muted">Compte inactif</p>}
             <Link className="button" href={`/tresorerie/comptes/${a.id}`}>Voir les mouvements</Link>
