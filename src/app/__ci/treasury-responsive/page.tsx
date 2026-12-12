@@ -1,9 +1,10 @@
+import { notFound } from "next/navigation";
 import { TreasuryNavigation } from "@/components/treasury-navigation";
 import { TreasuryResponsiveCiControls } from "@/components/treasury-responsive-ci-controls";
 
 export default function TreasuryResponsiveCiPage() {
   if (process.env.TREASURY_CI_UI_FIXTURE !== "true") {
-    return <main><h1>404 — Not Found</h1></main>;
+    notFound();
   }
 
   const panel = (title: string) => (
@@ -18,7 +19,7 @@ export default function TreasuryResponsiveCiPage() {
       <h1>Audit responsive Trésorerie — fixture CI</h1>
       <TreasuryNavigation
         dashboard={<TreasuryResponsiveCiControls />}
-        activities={<div className="activityCard"><div className="tableWrap"><table className="activityTable"><thead><tr><th>Activité</th><th>Statut</th></tr></thead><tbody><tr><td>Opération fictive A</td><td>Simulée</td></tr><tr><td>Opération fictive B</td><td>Simulée</td></tr></tbody></table></div></div>}
+        activities={<div className="activityList"><div className="tableWrap"><table className="activityTable"><thead><tr><th>Activité</th><th>Statut</th></tr></thead><tbody><tr><td>Opération fictive A</td><td>Simulée</td></tr><tr><td>Opération fictive B</td><td>Simulée</td></tr></tbody></table></div></div>}
         accounts={panel("Comptes")}
         receipts={panel("Encaissements")}
         disbursements={panel("Décaissements")}
