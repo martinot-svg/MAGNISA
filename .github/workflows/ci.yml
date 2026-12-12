@@ -277,7 +277,7 @@ jobs:
           playwright_cli="$(readlink -f "$playwright_bin")"
           playwright_modules="$(dirname "$(dirname "$playwright_cli")")"
           test -f "$playwright_modules/playwright/package.json"
-          echo "PLAYWRIGHT_NODE_MODULES=$playwright_modules" >> "$GITHUB_ENV"
+          echo "NODE_PATH=$playwright_modules" >> "$GITHUB_ENV"
           echo "Playwright CLI and browser installed in isolated npm cache."
 
       - name: Start isolated Next.js UI fixture
