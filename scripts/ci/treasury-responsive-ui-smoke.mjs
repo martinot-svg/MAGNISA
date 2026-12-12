@@ -1,4 +1,7 @@
-import { chromium } from "playwright";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const { chromium } = require("playwright");
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 
