@@ -22,7 +22,7 @@ try {
   page.setDefaultTimeout(25000);
   page.on("pageerror", error => errors.push(error.message));
 
-  const response = await page.goto(base + "/__ci/treasury-responsive", { waitUntil: "domcontentloaded" });
+  const response = await page.goto(base + "/ci/treasury-responsive", { waitUntil: "domcontentloaded" });
   assert(response?.ok(), "Le fixture Trésorerie est inaccessible : HTTP " + response?.status());
   const nav = page.locator('nav[aria-label="Navigation Trésorerie"]');
   await nav.waitFor({ state: "visible" });
