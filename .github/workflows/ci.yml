@@ -5,12 +5,6 @@ on:
     branches: [main, 'fix/**']
   pull_request:
   workflow_dispatch:
-    inputs:
-      run_treasury_responsive_audit:
-        description: 'Exécuter le contrôle visuel authentifié de la Trésorerie en production'
-        required: false
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -253,14 +247,14 @@ jobs:
             test-results/previews/*.png
             test-results/logos/*.pdf
 
-  treasury-production-responsive:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_treasury_responsive_audit }}
+  treasury-responsive-ui:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     env:
-      NEXT_PUBLIC_APP_URL: https://magnisa.vercel.app
-      TEST_EMAIL: ${{ secrets.TEST_EMAIL }}
-      TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
+      TREASURY_CI_UI_FIXTURE: "true"
+      NEXT_PUBLIC_APP_URL: http://127.0.0.1:3000
+      NEXT_PUBLIC_SUPABASE_URL: https://pmlzirobpdlzsrvtkvir.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_pL2Aw_tHI8kletdh9PquVg__JDKmDw9
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -271,29 +265,59 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Verify isolated production test account is configured
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -n "$TEST_EMAIL" || { echo "Secret TEST_EMAIL manquant." >&2; exit 1; }
-          test -n "$TEST_PASSWORD" || { echo "Secret TEST_PASSWORD manquant." >&2; exit 1; }
-
       - name: Install project dependencies
         run: npm ci --no-audit --no-fund
 
-      - name: Install Playwright Chromium without changing the lockfile
+      - name: Install Playwright without changing the lockfile
         run: |
           npm install --no-save --package-lock=false playwright@1.58.2
           npx playwright install --with-deps chromium
 
-      - name: Audit production Treasury at 14 viewport sizes
+      - name: Start isolated Next.js UI fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run dev -- --hostname 127.0.0.1 > /tmp/magnisa-next.log 2>&1 &
+          echo $! > /tmp/magnisa-next.pid
+          ready=0
+          for attempt in $(seq 1 90); do
+            if curl --fail --silent http://127.0.0.1:3000/__ci/treasury-responsive >/dev/null; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ready" -ne 1 ]; then
+            cat /tmp/magnisa-next.log
+            echo "Le fixture UI Trésorerie ne démarre pas." >&2
+            exit 1
+          fi
+
+      - name: Audit responsive Trésorerie sur 14 tailles et neuf destinations
         run: node scripts/ci/treasury-responsive-ui-smoke.mjs
 
-      - name: Publish screenshots and responsive audit evidence
+      - name: Publish responsive screenshots and audit evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: treasury-production-responsive-audit
+          name: treasury-responsive-ui-audit
           path: test-results/treasury-responsive/
           if-no-files-found: warn
           retention-days: 14
+
+  treasury-production-security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      NEXT_PUBLIC_APP_URL: https://magnisa.vercel.app
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Verify production availability and protected-route redirects
+        run: node scripts/ci/treasury-production-security-smoke.mjs

@@ -3,9 +3,6 @@ import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 
 const base = process.env.NEXT_PUBLIC_APP_URL || "http://127.0.0.1:3000";
-const email = process.env.TEST_EMAIL;
-const password = process.env.TEST_PASSWORD;
-if (!email || !password) throw new Error("L'audit Trésorerie nécessite le compte de recette local et isolé.");
 
 const screens = [
   [320, 740], [340, 740], [360, 800], [375, 812], [390, 844], [430, 932], [480, 900],
@@ -22,20 +19,8 @@ try {
   page.setDefaultTimeout(25000);
   page.on("pageerror", error => errors.push(error.message));
 
-  await page.goto(base + "/login", { waitUntil: "domcontentloaded" });
-  await page.locator('input[name="email"]').fill(email);
-  await page.locator('input[name="password"]').fill(password);
-  await page.getByRole("button", { name: "Se connecter" }).click();
-  await page.waitForURL(url => url.pathname === "/espace-personnel", { timeout: 30000 });
-  await page.goto(base + "/espace-personnel/entreprises", { waitUntil: "domcontentloaded" });
-  const openCompanyButton = page.getByRole("button", { name: "Ouvrir cette entreprise" }).first();
-  const openCompanyForm = openCompanyButton.locator("xpath=ancestor::form");
-  await openCompanyForm.locator('input[name="password"]').fill(password);
-  await openCompanyButton.click();
-  await page.waitForURL(url => url.pathname === "/dashboard" || url.pathname === "/", { timeout: 30000 });
-
-  const response = await page.goto(base + "/tresorerie", { waitUntil: "domcontentloaded" });
-  assert(response?.ok(), "La page Trésorerie est inaccessible : HTTP " + response?.status());
+  const response = await page.goto(base + "/__ci/treasury-responsive", { waitUntil: "domcontentloaded" });
+  assert(response?.ok(), "Le fixture Trésorerie est inaccessible : HTTP " + response?.status());
   const nav = page.locator('nav[aria-label="Navigation Trésorerie"]');
   await nav.waitFor({ state: "visible" });
 
