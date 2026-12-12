@@ -248,7 +248,7 @@ jobs:
             test-results/logos/*.pdf
 
   treasury-responsive-ui:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
       TREASURY_CI_UI_FIXTURE: "true"
