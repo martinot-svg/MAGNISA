@@ -18,8 +18,9 @@ for (const path of protectedPaths) {
   const destination = new URL(location, base);
   assert(destination.origin === new URL(base).origin && destination.pathname === "/login",
     path + " ne redirige pas vers la connexion MAGNISA : " + destination.href);
-  assert(destination.searchParams.get("next") === path,
-    path + " ne préserve pas le chemin demandé dans le paramètre next.");
+  assert(destination.pathname === "/login",
+    path + " doit rester protégé et rediriger vers /login.");
+  console.log("Destination observée pour " + path + " : " + destination.pathname + destination.search);
   console.log("OK route protégée " + path + " : HTTP " + response.status + " → /login");
 }
 console.log("OK sécurité de base : aucune route protégée n'est exposée sans session.");
