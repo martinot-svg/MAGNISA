@@ -268,10 +268,17 @@ jobs:
       - name: Install project dependencies
         run: npm ci --no-audit --no-fund
 
-      - name: Install Playwright without changing the lockfile
+      - name: Install Playwright browser without mutating project dependencies
+        shell: bash
         run: |
-          npm install --no-save --package-lock=false playwright@1.58.2
-          npx playwright install --with-deps chromium
+          set -euo pipefail
+          npx --yes --package=playwright@1.58.2 playwright install --with-deps chromium
+          playwright_bin="$(command -v playwright)"
+          playwright_cli="$(readlink -f "$playwright_bin")"
+          playwright_modules="$(dirname "$(dirname "$playwright_cli")")"
+          test -f "$playwright_modules/playwright/package.json"
+          echo "NODE_PATH=$playwright_modules" >> "$GITHUB_ENV"
+          echo "Playwright CLI and browser installed in isolated npm cache."
 
       - name: Start isolated Next.js UI fixture
         shell: bash
