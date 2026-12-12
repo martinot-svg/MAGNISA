@@ -102,7 +102,7 @@ try {
           descriptionLineCount: textMetrics(description).lineCount,
         };
       });
-      const tableWraps = [...document.querySelectorAll('[class*="tableWrap"]')];
+      const tableWraps = [...document.querySelectorAll('[class*="tableWrap"], [class*="activitySummary"]')];
       const activityTables = [...document.querySelectorAll('table[class*="activityTable"]')].map(table => ({
         fontSize: Number.parseFloat(getComputedStyle(table).fontSize),
         cells: [...table.querySelectorAll("th, td")].map(cell => ({
