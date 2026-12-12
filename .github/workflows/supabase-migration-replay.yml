@@ -508,6 +508,8 @@ jobs:
           echo "MAGNIBOX_EXTERNAL_MAIL_ENABLED=$MAGNIBOX_EXTERNAL_MAIL_ENABLED" >> "$GITHUB_ENV"
           echo "MAGNIBOX_INBOUND_WEBHOOK_SECRET=$MAGNIBOX_INBOUND_WEBHOOK_SECRET" >> "$GITHUB_ENV"
           echo "MAGNIBOX_INBOUND_TEST_DOMAIN=$MAGNIBOX_INBOUND_TEST_DOMAIN" >> "$GITHUB_ENV"
+          export TREASURY_CI_UI_FIXTURE=true
+          echo "TREASURY_CI_UI_FIXTURE=$TREASURY_CI_UI_FIXTURE" >> "$GITHUB_ENV"
           # Docker Mailserver reaches the ephemeral runner through host-gateway; SMTP remains loopback-bound.
           npm run dev -- --hostname 0.0.0.0 > /tmp/magnisa-next.log 2>&1 &
           echo $! > /tmp/magnisa-next.pid

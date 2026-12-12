@@ -22,7 +22,7 @@ try {
   page.setDefaultTimeout(25000);
   page.on("pageerror", error => errors.push(error.message));
 
-  const response = await page.goto(base + "/__ci/treasury-responsive", { waitUntil: "domcontentloaded" });
+  const response = await page.goto(base + "/ci/treasury-responsive", { waitUntil: "domcontentloaded" });
   assert(response?.ok(), "Le fixture Trésorerie est inaccessible : HTTP " + response?.status());
   const nav = page.locator('nav[aria-label="Navigation Trésorerie"]');
   await nav.waitFor({ state: "visible" });
@@ -102,7 +102,7 @@ try {
           descriptionLineCount: textMetrics(description).lineCount,
         };
       });
-      const tableWraps = [...document.querySelectorAll('[class*="tableWrap"]')];
+      const tableWraps = [...document.querySelectorAll('[class*="tableWrap"], [class*="activitySummary"]')];
       const activityTables = [...document.querySelectorAll('table[class*="activityTable"]')].map(table => ({
         fontSize: Number.parseFloat(getComputedStyle(table).fontSize),
         cells: [...table.querySelectorAll("th, td")].map(cell => ({
