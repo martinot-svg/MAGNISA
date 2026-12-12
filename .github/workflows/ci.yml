@@ -253,6 +253,7 @@ jobs:
             test-results/previews/*.png
             test-results/logos/*.pdf
 
+  # [treasury-responsive-audit] déclenchement ponctuel et ciblé
   treasury-production-responsive:
     if: ${{ (github.event_name == 'workflow_dispatch' && inputs.run_treasury_responsive_audit) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[treasury-responsive-audit]')) }}
     runs-on: ubuntu-latest
