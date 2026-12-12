@@ -5,6 +5,12 @@ on:
     branches: [main, 'fix/**']
   pull_request:
   workflow_dispatch:
+    inputs:
+      run_treasury_responsive_audit:
+        description: 'Exécuter le contrôle visuel authentifié de la Trésorerie en production'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -246,3 +252,48 @@ jobs:
             test-results/pdf/*.pdf
             test-results/previews/*.png
             test-results/logos/*.pdf
+
+  treasury-production-responsive:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_treasury_responsive_audit }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NEXT_PUBLIC_APP_URL: https://magnisa.vercel.app
+      TEST_EMAIL: ${{ secrets.TEST_EMAIL }}
+      TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Verify isolated production test account is configured
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$TEST_EMAIL" || { echo "Secret TEST_EMAIL manquant." >&2; exit 1; }
+          test -n "$TEST_PASSWORD" || { echo "Secret TEST_PASSWORD manquant." >&2; exit 1; }
+
+      - name: Install project dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Install Playwright Chromium without changing the lockfile
+        run: |
+          npm install --no-save --package-lock=false playwright@1.58.2
+          npx playwright install --with-deps chromium
+
+      - name: Audit production Treasury at 14 viewport sizes
+        run: node scripts/ci/treasury-responsive-ui-smoke.mjs
+
+      - name: Publish screenshots and responsive audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: treasury-production-responsive-audit
+          path: test-results/treasury-responsive/
+          if-no-files-found: warn
+          retention-days: 14
