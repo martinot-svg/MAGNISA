@@ -273,8 +273,7 @@ jobs:
         run: |
           set -euo pipefail
           npx --yes --package=playwright@1.58.2 playwright install --with-deps chromium
-          playwright_bin="$(command -v playwright)"
-          playwright_cli="$(readlink -f "$playwright_bin")"
+          playwright_cli="$(npm exec --yes --package=playwright@1.58.2 -- sh -c 'readlink -f "$(command -v playwright)"')"
           playwright_modules="$(dirname "$(dirname "$playwright_cli")")"
           test -f "$playwright_modules/playwright/package.json"
           echo "NODE_PATH=$playwright_modules" >> "$GITHUB_ENV"
