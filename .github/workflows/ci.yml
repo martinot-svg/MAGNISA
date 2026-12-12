@@ -255,6 +255,7 @@ jobs:
 
   treasury-production-responsive:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_treasury_responsive_audit }}
+    environment: Production
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
