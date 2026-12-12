@@ -79,3 +79,7 @@
 20261206190000
 # Reviewed additive audited correction provenance and optimistic-concurrency RPC for bank statement lines.
 20261206193000
+# Reviewed Treasury document-format extension: private statement evidence accepts server-validated CSV/XLSX/PDF/PNG/JPEG formats.
+20261207130000
+# Reviewed additive Treasury account type 'other'; existing account categories and balances remain unchanged.
+20261209100000

@@ -256,7 +256,7 @@ BEGIN
   VALUES (
     p_org, p_account, btrim(p_reference),
     p_period_start, p_period_end, p_currency, p_opening_balance, p_closing_balance,
-    p_file_path, p_file_sha256, auth.uid()
+    p_file_path, p_file_sha256, p_actor_id
   )
   ON CONFLICT (organization_id,financial_account_id,file_sha256) DO NOTHING
   RETURNING id INTO v_statement_id;
