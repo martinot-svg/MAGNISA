@@ -77,6 +77,30 @@ describe("MAGNISA Design System", () => {
     expect(tokens).toContain("color-scheme: light;");
   });
 
+  it("keeps semantic text, navigation and statuses accessible in the dark theme", () => {
+    const scope = '[data-theme="dark"]';
+    const surface = scopedToken(scope, "--mg-bg-surface");
+    for (const token of ["--mg-text-primary", "--mg-text-secondary", "--mg-text-muted", "--mg-text-link"]) {
+      expect(contrast(scopedToken(scope, token), surface)).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(contrast(
+      scopedToken(scope, "--mg-nav-item-fg"),
+      scopedToken(scope, "--mg-nav-bg"),
+    )).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(
+      scopedToken(scope, "--mg-nav-item-active-fg"),
+      scopedToken(scope, "--mg-nav-item-active-bg"),
+    )).toBeGreaterThanOrEqual(4.5);
+    for (const status of ["success", "warning", "danger"]) {
+      expect(contrast(
+        scopedToken(scope, `--mg-status-${status}-fg`),
+        scopedToken(scope, `--mg-status-${status}-bg`),
+      )).toBeGreaterThanOrEqual(4.5);
+    }
+    const themeCss = read("src/app/magnisa-theme.css");
+    expect(themeCss).toContain("--mg-text-placeholder: var(--mg-text-muted);");
+  });
+
   it("keeps semantic text and primary-action contrast at WCAG AA in the light theme", () => {
     for (const scope of [":root {"]) {
       expect(contrast(
@@ -138,6 +162,9 @@ describe("MAGNISA Design System", () => {
     expect(themeToggle).toContain("prefers-color-scheme: dark");
     expect(themeToggle).toContain("localStorage");
     expect(themeToggle).toContain('"system"');
+    expect(themeToggle).toContain('modeRef.current === "system"');
+    expect(layout).toContain('id="magnisa-theme-bootstrap"');
+    expect(layout).toContain('strategy="beforeInteractive"');
     expect(themeCss).toContain(':root[data-theme="dark"]');
     expect(themeCss).toContain(":root:not([data-theme])");
     expect(themeCss).toContain("prefers-color-scheme: dark");
