@@ -83,7 +83,9 @@ describe("MAGNISA personal workspace entry", () => {
     expect(leaveRoute).toContain("response.cookies.delete(PERSONAL_BUDGET_ACCESS_COOKIE)");
     expect(organizationAction).toContain("signInWithPassword");
     expect(organizationAction).toContain("cookieStore.delete(PERSONAL_BUDGET_ACCESS_COOKIE)");
-    expect(workspace).toContain('href="/choisir-organisation">Changer d’entreprise</Link>');
+    expect(workspace).not.toContain('Changer d’entreprise</Link>');
+    expect(workspace).toContain('<div className="mg-mobile-nav-footer">{leaveSpace}{signOut}</div>');
+    expect(appShell).not.toContain('href: "/choisir-organisation"');
   });
 
   it("provides a separate owner-scoped personal budget", () => {
