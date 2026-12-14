@@ -256,31 +256,6 @@
   .overviewPanel {
     overflow: visible;
   }
-  /* Entre 1024 et 1180 px, conserver les neuf destinations sur une rangée
-     tout en empilant icône et libellés pour leur réserver toute la largeur. */
-  @media (max-width: 1180px) {
-    .sectionNavItem,
-    .navItem {
-      flex-direction: column;
-      align-items: center;
-      justify-content: flex-start;
-      gap: 6px;
-      padding: 8px 6px;
-      text-align: center;
-    }
-    .navTextGroup,
-    .navCopy {
-      flex: 0 1 auto;
-      width: 100%;
-      align-items: center;
-    }
-    .navTitle,
-    .navSubtitle,
-    .navDescription {
-      text-align: center;
-    }
-  }
-
   .sectionsGridContainer,
   .desktopNav {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -575,5 +550,48 @@
     overflow-wrap: normal;
     word-break: normal;
     hyphens: auto;
+  }
+}
+
+/* À 1024–1180 px, garder les neuf destinations sur une rangée.
+   La disposition verticale libère la largeur nécessaire aux libellés. */
+@media (min-width: 1024px) and (max-width: 1180px) {
+  .desktopNav > .navItem,
+  .sectionsGridContainer > .sectionNavItem,
+  .sectionsGridContainer > .navItem {
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 6px;
+    min-height: 68px;
+    padding: 8px 6px;
+    text-align: center;
+  }
+
+  .navCopy,
+  .navTextGroup {
+    flex: 0 1 auto;
+    width: 100%;
+    align-items: center;
+  }
+
+  .navTitle,
+  .navDescription,
+  .navSubtitle {
+    width: 100%;
+    text-align: center;
+    overflow-wrap: anywhere;
+    word-break: normal;
+  }
+
+  .navTitle {
+    font-size: 10px;
+    line-height: 1.25;
+  }
+
+  .navDescription,
+  .navSubtitle {
+    font-size: 8.5px;
+    line-height: 1.25;
   }
 }
