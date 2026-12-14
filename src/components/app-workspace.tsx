@@ -58,6 +58,7 @@ export function AppWorkspace({ links, categories, notifications, signOut, leaveS
   children: ReactNode;
 }) {
   const pathname = usePathname();
+  const isTreasuryWorkspace = pathname === "/tresorerie" || pathname.startsWith("/tresorerie/");
   const router = useRouter();
   const reducedMotion = useReducedMotion();
   const [collapsed, setCollapsed] = useState(false);
@@ -186,7 +187,7 @@ export function AppWorkspace({ links, categories, notifications, signOut, leaveS
             <div className="mg-topbar-left">
               <button type="button" className="mg-icon-button mg-menu-trigger" ref={menuButton} aria-label="Ouvrir le menu des catégories"
                 aria-controls="mg-nav" aria-expanded={open} onClick={() => setOpen(true)}><Menu size={21} /></button>
-              <div className="mg-topbar-title"><small>MAGNISA</small><strong>Espace de travail</strong></div>
+              {isTreasuryWorkspace ? <div className="mg-topbar-title mg-topbar-title-treasury"><strong>TRÉSORERIE</strong></div> : <div className="mg-topbar-title"><small>MAGNISA</small><strong>Espace de travail</strong></div>}
             </div>
             <div className="mg-topbar-right"><Link className="mg-topbar-link" href="/choisir-organisation">Changer d’entreprise</Link>{notifications}</div>
           </header>
