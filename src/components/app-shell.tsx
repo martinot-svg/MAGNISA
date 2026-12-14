@@ -200,6 +200,7 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
     <AppWorkspace
       links={links}
       categories={groupOrder}
+      notificationCount={unreadCount ?? 0}
       notifications={<NotificationBell
         userId={user.id} organizationId={organizationId} initialUnread={unreadCount ?? 0}
       />}
