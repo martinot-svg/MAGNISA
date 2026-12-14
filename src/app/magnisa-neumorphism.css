@@ -261,3 +261,23 @@ html body .mg-app .mg-sidebar nav .mg-nav-sublink[aria-current="page"]{
     padding: 16px;
   }
 }
+
+
+/* En-tête global : affiche le nom du module actif, sans le préfixe MAGNISA. */
+.mg-app .mg-topbar-title-module {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.mg-app .mg-topbar-title-module strong {
+  display: block;
+  max-width: min(52vw, 560px);
+  overflow: hidden;
+  color: var(--mg-heading);
+  font-size: clamp(17px, 1.55vw, 23px);
+  font-weight: 850;
+  line-height: 1.15;
+  letter-spacing: -.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
