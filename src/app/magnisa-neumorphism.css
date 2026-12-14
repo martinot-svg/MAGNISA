@@ -227,3 +227,57 @@ html body .mg-app .mg-sidebar nav .mg-nav-sublink[aria-current="page"]{
 
 /* Le nouveau parcours mobile remplace le tiroir historique : un seul panneau plein écran. */
 @media(max-width:1023px){html body .mg-app>.mg-sidebar{display:none!important}}
+
+
+/* En-tête Trésorerie : titre métier unique et contrôles stables à zoom 100 %. */
+.mg-app .mg-topbar-title-treasury {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.mg-app .mg-topbar-title-treasury strong {
+  color: var(--mg-heading);
+  font-size: clamp(19px, 1.8vw, 25px);
+  font-weight: 850;
+  line-height: 1.1;
+  letter-spacing: -.025em;
+  white-space: nowrap;
+}
+@media (min-width: 1024px) and (max-width: 1280px) {
+  .mg-app .mg-topbar {
+    gap: 10px;
+    padding-inline: 16px;
+  }
+  .mg-app .mg-topbar-left {
+    flex: 1 1 auto;
+  }
+  .mg-app .mg-topbar-right {
+    flex: 0 0 auto;
+  }
+  .mg-app .mg-topbar-link {
+    white-space: nowrap;
+  }
+  .mg-app .mg-content {
+    padding: 16px;
+  }
+}
+
+
+/* En-tête global : affiche le nom du module actif, sans le préfixe MAGNISA. */
+.mg-app .mg-topbar-title-module {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.mg-app .mg-topbar-title-module strong {
+  display: block;
+  max-width: min(52vw, 560px);
+  overflow: hidden;
+  color: var(--mg-heading);
+  font-size: clamp(17px, 1.55vw, 23px);
+  font-weight: 850;
+  line-height: 1.15;
+  letter-spacing: -.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

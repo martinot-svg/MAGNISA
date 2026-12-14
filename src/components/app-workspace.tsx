@@ -48,6 +48,20 @@ function pathContains(pathname: string, href: string) {
   return pathname === href || (href !== "/dashboard" && pathname.startsWith(href + "/"));
 }
 
+/** Retourne le libellé du lien le plus spécifique correspondant à la route active. */
+function activeModuleLabel(pathname: string, links: WorkspaceLink[]) {
+  const matches: Array<{ label: string; length: number }> = [];
+  const visit = (nodes: Array<WorkspaceLink | WorkspaceSubLink>) => {
+    for (const node of nodes) {
+      if (pathContains(pathname, node.href)) matches.push({ label: node.label, length: node.href.length });
+      if (node.children?.length) visit(node.children);
+    }
+  };
+  visit(links);
+  matches.sort((a, b) => b.length - a.length);
+  return matches[0]?.label ?? "Vue générale";
+}
+
 /** Navigation hiérarchique : données et autorisations fournies par le serveur. */
 export function AppWorkspace({ links, categories, notifications, signOut, leaveSpace, children }: {
   links: WorkspaceLink[];
@@ -58,6 +72,7 @@ export function AppWorkspace({ links, categories, notifications, signOut, leaveS
   children: ReactNode;
 }) {
   const pathname = usePathname();
+  const currentModuleTitle = useMemo(() => activeModuleLabel(pathname, links), [pathname, links]);
   const router = useRouter();
   const reducedMotion = useReducedMotion();
   const [collapsed, setCollapsed] = useState(false);
@@ -186,7 +201,7 @@ export function AppWorkspace({ links, categories, notifications, signOut, leaveS
             <div className="mg-topbar-left">
               <button type="button" className="mg-icon-button mg-menu-trigger" ref={menuButton} aria-label="Ouvrir le menu des catégories"
                 aria-controls="mg-nav" aria-expanded={open} onClick={() => setOpen(true)}><Menu size={21} /></button>
-              <div className="mg-topbar-title"><small>MAGNISA</small><strong>Espace de travail</strong></div>
+              <div className="mg-topbar-title mg-topbar-title-module" aria-label={currentModuleTitle}><strong>{currentModuleTitle}</strong></div>
             </div>
             <div className="mg-topbar-right"><Link className="mg-topbar-link" href="/choisir-organisation">Changer d’entreprise</Link>{notifications}</div>
           </header>
