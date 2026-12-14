@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
-import { Bell, BarChart3, Briefcase, Building2, Calculator, CircleDollarSign, ChevronLeft, ChevronRight, FileText, FolderKanban, Gauge, LayoutDashboard, Menu, MessagesSquare, Package, PanelLeftClose, PanelLeftOpen, Orbit, Scale, Settings2, ShoppingCart, Users, Wallet, WalletCards, X, Search, type LucideIcon } from "lucide-react";
+import { Bell, BarChart3, Briefcase, Calculator, CircleDollarSign, ChevronLeft, ChevronRight, FileText, FolderKanban, Gauge, LayoutDashboard, Menu, MessagesSquare, Package, PanelLeftClose, PanelLeftOpen, Orbit, Scale, Settings2, ShoppingCart, Users, Wallet, WalletCards, X, Search, type LucideIcon } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { motionTiming, motionVariants } from "@/lib/motion-config";
@@ -29,7 +29,6 @@ const CATEGORY_ICONS: Record<string, LucideIcon> = {
 function iconFor(key: string) {
   if (key === "dashboard") return LayoutDashboard;
   if (key === "orbit" || key === "magnibox") return Orbit;
-  if (key === "change-organization") return Building2;
   if (["clients","prospects","users","payroll","commissions","profile"].includes(key)) return Users;
   if (["invoices","quotes","reports","financial_statements","document_templates"].includes(key)) return FileText;
   if (["suppliers","orders","procurement","customer_mandates"].includes(key)) return ShoppingCart;
