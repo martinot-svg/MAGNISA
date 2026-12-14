@@ -590,10 +590,10 @@
     white-space: normal;
   }
 
-  /* Les descriptions sont secondaires à cette largeur : on conserve
-     les neuf intitulés lisibles plutôt que de réduire la typographie. */
   .navDescription,
   .navSubtitle {
-    display: none;
+    display: block;
+    font-size: 12px;
+    line-height: 1.25;
   }
 }
