@@ -256,6 +256,30 @@
   .overviewPanel {
     overflow: visible;
   }
+  /* Entre 1024 et 1180 px, conserver les neuf destinations sur une rangée
+     tout en empilant icône et libellés pour leur réserver toute la largeur. */
+  @media (max-width: 1180px) {
+    .sectionNavItem,
+    .navItem {
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 6px;
+      padding: 8px 6px;
+      text-align: center;
+    }
+    .navTextGroup,
+    .navCopy {
+      flex: 0 1 auto;
+      width: 100%;
+      align-items: center;
+    }
+    .navTitle,
+    .navSubtitle,
+    .navDescription {
+      text-align: center;
+    }
+  }
 
   .sectionsGridContainer,
   .desktopNav {
