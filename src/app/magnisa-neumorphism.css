@@ -203,8 +203,8 @@ html body .mg-app .mg-sidebar nav .mg-nav-sublink[aria-current="page"]{
 .mg-app .mg-category-count{display:grid;place-items:center;min-width:22px;height:22px;padding:0 5px;border-radius:99px;background:var(--mg-bg-surface-subtle);color:var(--mg-text-secondary);font-size:11px}
 .mg-app .mg-nav-card-open{font-size:11px;color:var(--mg-text-secondary);font-weight:700}
 .mg-app .mg-cascade-shell{position:relative;z-index:50}
-.mg-app .mg-cascade-desktop{position:fixed;z-index:100;top:72px;bottom:0;left:264px;display:flex;align-items:stretch;gap:0;max-width:calc(100vw - 264px);overflow-x:auto;overscroll-behavior-x:contain;pointer-events:none}
-.mg-app.mg-collapsed .mg-cascade-desktop{left:80px;max-width:calc(100vw - 80px)}
+.mg-app .mg-cascade-desktop{position:fixed;z-index:100;top:64px;bottom:0;left:240px;display:flex;align-items:stretch;gap:0;max-width:calc(100vw - 240px);overflow-x:auto;overscroll-behavior-x:contain;pointer-events:none}
+.mg-app.mg-collapsed .mg-cascade-desktop{left:72px;max-width:calc(100vw - 72px)}
 .mg-app .mg-cascade-panel{display:flex;flex-direction:column;gap:12px;width:310px;min-width:270px;max-width: min(310px,32vw);padding:18px 14px;background:var(--mg-bg-surface-subtle);border-right:1px solid var(--mg-border-default);box-shadow:12px 0 28px color-mix(in srgb, var(--mg-nav-bg) 9%, transparent);overflow:auto;pointer-events:auto;animation:mg-cascade-in .18s ease-out}
 .mg-app .mg-cascade-categories{display:none}
 .mg-app .mg-cascade-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 4px 12px;border-bottom:1px solid var(--mg-border-default);color:var(--mg-text-primary);font-size:14px;font-weight:850}
