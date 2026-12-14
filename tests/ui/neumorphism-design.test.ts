@@ -123,8 +123,9 @@ describe("MAGNISA Design System", () => {
     expect(appCss).toContain("max-width:620px");
   });
 
-  it("keeps the authenticated workspace on the single light theme", () => {
+  it("supports the official automatic, light and dark workspace themes", () => {
     const themeCss = read("src/app/magnisa-theme.css");
+    const themeToggle = read("src/components/theme-toggle.tsx");
     const designCss = read("src/app/magnisa-ds.css");
     const shellCss = read("src/app/magnisa-neumorphism.css");
     const globalCss = read("src/app/globals.css");
@@ -133,9 +134,15 @@ describe("MAGNISA Design System", () => {
     const modalFrame = read("src/components/modal-frame.tsx");
     const magniboxCss = read("src/app/(app)/orbit/magnibox/magnibox.css");
     const landingCss = read("src/app/premium-v2.css") + read("src/app/signature.css") + read("src/app/landing-motion.css");
-    expect(shell).not.toContain("ThemeToggle");
-    expect(themeCss).not.toMatch(/data-theme|prefers-color-scheme|color-scheme:\s*dark/);
-    expect(tokens).not.toMatch(/data-theme|prefers-color-scheme|color-scheme:\s*dark/);
+    expect(shell).toContain("ThemeToggle");
+    expect(themeToggle).toContain("prefers-color-scheme: dark");
+    expect(themeToggle).toContain("localStorage");
+    expect(themeToggle).toContain('"system"');
+    expect(themeCss).toContain(':root[data-theme="dark"]');
+    expect(themeCss).toContain(":root:not([data-theme])");
+    expect(themeCss).toContain("prefers-color-scheme: dark");
+    expect(tokens).toContain('[data-theme="dark"] {');
+    expect(tokens).toContain("@media (prefers-color-scheme: dark)");
     expect(tokens).toContain("color-scheme: light;");
     expect(themeCss).toContain("var(--mg-text-primary)");
     expect(notifications).toContain("var(--mg-status-danger-solid)");
