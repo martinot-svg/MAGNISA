@@ -201,6 +201,7 @@ export function AppWorkspace({ links, categories, notifications, signOut, leaveS
             <div className="mg-topbar-left">
               <button type="button" className="mg-icon-button mg-menu-trigger" ref={menuButton} aria-label="Ouvrir le menu des catégories"
                 aria-controls="mg-nav" aria-expanded={open} onClick={() => setOpen(true)}><Menu size={21} /></button>
+              <span className="mg-topbar-brand"><BrandMark href="/dashboard" compact /></span>
               <div className="mg-topbar-title mg-topbar-title-module" aria-label={currentModuleTitle}><strong>{currentModuleTitle}</strong></div>
             </div>
             <div className="mg-topbar-right"><ThemeToggle />{notifications}</div>
