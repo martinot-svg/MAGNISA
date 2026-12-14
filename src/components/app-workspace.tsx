@@ -139,7 +139,15 @@ export function AppWorkspace({ links, categories, notifications, notificationCou
     if (!searchOpen) return;
     quickSearchInput.current?.focus();
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") { setSearchOpen(false); setQuickSearch(""); }
+      if (event.key === "Escape") { setSearchOpen(false); setQuickSearch(""); return; }
+      if (event.key === "Tab") {
+        const panel = document.querySelector<HTMLElement>(".mg-quick-search-panel");
+        const nodes = panel ? Array.from(panel.querySelectorAll<HTMLElement>('button:not(:disabled),input:not(:disabled),a[href]')) : [];
+        if (!nodes.length) return;
+        const first = nodes[0], last = nodes[nodes.length - 1];
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+      }
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -193,6 +201,12 @@ export function AppWorkspace({ links, categories, notifications, notificationCou
     const term = quickSearch.trim().toLocaleLowerCase();
     return flatten(links).filter(item => term && (item.label.toLocaleLowerCase().includes(term) || item.href.toLocaleLowerCase().includes(term))).slice(0, 12);
   }, [links, quickSearch, currentRootModule?.label]);
+  useEffect(() => {
+    if (!createOpen) return;
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setCreateOpen(false); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [createOpen]);
   const openQuickSearch = () => { setCreateOpen(false); setSearchOpen(true); };
   const openCreateMenu = () => { setSearchOpen(false); setCreateOpen(value => !value); };
   const selectNode = (node: NavNode, depth = selectedPath.length) => {
