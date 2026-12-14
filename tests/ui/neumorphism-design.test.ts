@@ -72,9 +72,11 @@ describe("MAGNISA Design System", () => {
     for (const name of semantic) {
       expect(tokens).toContain(`${name}:`);
     }
-    expect(tokens).not.toContain('[data-theme="dark"]');
-    expect(tokens).not.toContain("@media (prefers-color-scheme: dark)");
+    expect(tokens).toContain(":root {");
+    expect(tokens).toContain('[data-theme="dark"] {');
+    expect(tokens).toContain("@media (prefers-color-scheme: dark)");
     expect(tokens).toContain("color-scheme: light;");
+    expect(tokens).toContain("color-scheme: dark;");
   });
 
   it("keeps semantic text, navigation and statuses accessible in the dark theme", () => {
