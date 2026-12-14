@@ -50,17 +50,16 @@ function pathContains(pathname: string, href: string) {
 
 /** Retourne le libellé du lien le plus spécifique correspondant à la route active. */
 function activeModuleLabel(pathname: string, links: WorkspaceLink[]) {
-  let match: { label: string; length: number } | null = null;
+  const matches: Array<{ label: string; length: number }> = [];
   const visit = (nodes: Array<WorkspaceLink | WorkspaceSubLink>) => {
     for (const node of nodes) {
-      if (pathContains(pathname, node.href) && (!match || node.href.length > match.length)) {
-        match = { label: node.label, length: node.href.length };
-      }
+      if (pathContains(pathname, node.href)) matches.push({ label: node.label, length: node.href.length });
       if (node.children?.length) visit(node.children);
     }
   };
   visit(links);
-  return match?.label ?? "Vue générale";
+  matches.sort((a, b) => b.length - a.length);
+  return matches[0]?.label ?? "Vue générale";
 }
 
 /** Navigation hiérarchique : données et autorisations fournies par le serveur. */
