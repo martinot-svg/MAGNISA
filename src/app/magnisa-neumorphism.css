@@ -3,7 +3,7 @@
  --mg-cyan:var(--mg-logo-cyan);--mg-blue:var(--mg-action-primary-bg);--mg-navy:var(--mg-text-link);--mg-indigo:var(--mg-action-primary-hover);
  --mg-violet:var(--mg-action-accent-bg);--mg-magenta:var(--mg-logo-magenta);--mg-shadow-deep:var(--mg-nav-bg);--mg-heading:var(--mg-text-primary);
  --mg-gradient:var(--mg-gradient-brand);
- --mg-active:var(--mg-gradient-brand-deep);
+ --mg-active:var(--mg-action-primary-bg);
  --mg-background:var(--mg-bg-canvas);--mg-surface:var(--mg-bg-surface);--mg-text:var(--mg-text-primary);--mg-muted:var(--mg-text-secondary);
  --mg-outset:var(--mg-shadow-md);
  --mg-soft:var(--mg-shadow-sm);
