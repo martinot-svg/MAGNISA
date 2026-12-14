@@ -142,6 +142,8 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
     "magnibox-extensions": "users.manage",
     "magnibox-admin": "users.manage",
     "magnibox-config": "users.manage",
+    "quote-create": "quotes.create",
+    "invoice-create": "invoices.create",
     "prospect-settings": "commissions.policy.manage",
     "document-identity": "settings.manage",
   };
