@@ -157,7 +157,8 @@ describe("MAGNISA categorized module navigation", () => {
     expect(appShell).toContain("filterVisibleSubmodules(submodules[feature.key] ?? [])");
     expect(workspace).toContain("mg-cascade-desktop");
     expect(workspace).toContain("mg-mobile-nav");
-    expect(appShell).toContain('categories={groupOrder.filter(group => group !== "Compte personnel")}');
+    expect(appShell).toContain("categories={groupOrder}");
+    expect(appShell).not.toContain('"Compte personnel"');
     expect(workspace).toContain("selectedPath");
     expect(workspace).toContain("aria-current");
   });
@@ -171,6 +172,12 @@ describe("MAGNISA categorized module navigation", () => {
     expect(styles).toContain(".mg-nav-subitems");
     expect(styles).toContain(".mg-nav-sublink");
     expect(styles).toContain(".mg-nav-nested");
+    expect(workspace).toContain('id="mg-mobile-nav"');
+    expect(workspace).toContain('initial={reducedMotion ? false : { x: "-100%" }}');
+    expect(workspace).toContain('aria-controls={narrow ? "mg-mobile-nav" : "mg-nav"}');
+    expect(workspace).toContain('aria-label="Rechercher un module"');
+    expect(styles).toContain("width:min(360px,calc(100vw - 48px))");
+    expect(styles).toContain("env(safe-area-inset-top)");
     expect(shell).toContain('key: "magnibox", label: "MAGNIBOX"');
   });
 

@@ -72,9 +72,35 @@ describe("MAGNISA Design System", () => {
     for (const name of semantic) {
       expect(tokens).toContain(`${name}:`);
     }
-    expect(tokens).not.toContain('[data-theme="dark"]');
-    expect(tokens).not.toContain("@media (prefers-color-scheme: dark)");
+    expect(tokens).toContain(":root {");
+    expect(tokens).toContain('[data-theme="dark"] {');
+    expect(tokens).toContain("@media (prefers-color-scheme: dark)");
     expect(tokens).toContain("color-scheme: light;");
+    expect(tokens).toContain("color-scheme: dark;");
+  });
+
+  it("keeps semantic text, navigation and statuses accessible in the dark theme", () => {
+    const scope = '[data-theme="dark"]';
+    const surface = scopedToken(scope, "--mg-bg-surface");
+    for (const token of ["--mg-text-primary", "--mg-text-secondary", "--mg-text-muted", "--mg-text-link"]) {
+      expect(contrast(scopedToken(scope, token), surface)).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(contrast(
+      scopedToken(scope, "--mg-nav-item-fg"),
+      scopedToken(scope, "--mg-nav-bg"),
+    )).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(
+      scopedToken(scope, "--mg-nav-item-active-fg"),
+      scopedToken(scope, "--mg-nav-item-active-bg"),
+    )).toBeGreaterThanOrEqual(4.5);
+    for (const status of ["success", "warning", "danger"]) {
+      expect(contrast(
+        scopedToken(scope, `--mg-status-${status}-fg`),
+        scopedToken(scope, `--mg-status-${status}-bg`),
+      )).toBeGreaterThanOrEqual(4.5);
+    }
+    const themeCss = read("src/app/magnisa-theme.css");
+    expect(themeCss).toContain("--mg-text-placeholder: var(--mg-text-muted);");
   });
 
   it("keeps semantic text and primary-action contrast at WCAG AA in the light theme", () => {
@@ -123,8 +149,9 @@ describe("MAGNISA Design System", () => {
     expect(appCss).toContain("max-width:620px");
   });
 
-  it("keeps the authenticated workspace on the single light theme", () => {
+  it("supports the official automatic, light and dark workspace themes", () => {
     const themeCss = read("src/app/magnisa-theme.css");
+    const themeToggle = read("src/components/theme-toggle.tsx");
     const designCss = read("src/app/magnisa-ds.css");
     const shellCss = read("src/app/magnisa-neumorphism.css");
     const globalCss = read("src/app/globals.css");
@@ -133,9 +160,26 @@ describe("MAGNISA Design System", () => {
     const modalFrame = read("src/components/modal-frame.tsx");
     const magniboxCss = read("src/app/(app)/orbit/magnibox/magnibox.css");
     const landingCss = read("src/app/premium-v2.css") + read("src/app/signature.css") + read("src/app/landing-motion.css");
-    expect(shell).not.toContain("ThemeToggle");
-    expect(themeCss).not.toMatch(/data-theme|prefers-color-scheme|color-scheme:\s*dark/);
-    expect(tokens).not.toMatch(/data-theme|prefers-color-scheme|color-scheme:\s*dark/);
+    expect(shell).toContain("ThemeToggle");
+    expect(shell).toContain('className="mg-topbar-brand"');
+    expect(shellCss).toContain("grid-template-columns:240px minmax(0,1fr)");
+    expect(shellCss).toContain("grid-template-columns:72px minmax(0,1fr)");
+    expect(shellCss).toContain("min-height:64px");
+    expect(shellCss).toContain("top:64px;bottom:0;left:240px;");
+    expect(shellCss).toContain("{left:72px;max-width:calc(100vw - 72px)}");
+    expect(shellCss).toContain("--mg-active:var(--mg-action-primary-bg);");
+    expect(shellCss).not.toContain("--mg-active:var(--mg-gradient-brand-deep);");
+    expect(themeToggle).toContain("prefers-color-scheme: dark");
+    expect(themeToggle).toContain("localStorage");
+    expect(themeToggle).toContain('"system"');
+    expect(themeToggle).toContain('modeRef.current === "system"');
+    expect(layout).toContain('id="magnisa-theme-bootstrap"');
+    expect(layout).toContain('strategy="beforeInteractive"');
+    expect(themeCss).toContain(':root[data-theme="dark"]');
+    expect(themeCss).toContain(":root:not([data-theme])");
+    expect(themeCss).toContain("prefers-color-scheme: dark");
+    expect(tokens).toContain('[data-theme="dark"] {');
+    expect(tokens).toContain("@media (prefers-color-scheme: dark)");
     expect(tokens).toContain("color-scheme: light;");
     expect(themeCss).toContain("var(--mg-text-primary)");
     expect(notifications).toContain("var(--mg-status-danger-solid)");

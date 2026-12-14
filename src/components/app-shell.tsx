@@ -179,7 +179,6 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
       : undefined,
   });
   links.push({ key: "profile", label: "Mon profil", href: "/mon-profil", group: "Administration & paramètres" });
-  links.push({ key: "change-organization", label: "Changer d’entreprise", href: "/choisir-organisation", group: "Compte personnel" });
   const groupOrder = [
     "Vue générale",
     "Gestion commerciale",
@@ -193,13 +192,12 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
     "Documents & identité",
     "Communication & collaboration",
     "Administration & paramètres",
-    "Compte personnel",
   ];
   links.sort((a, b) => groupOrder.indexOf(a.group) - groupOrder.indexOf(b.group));
   return (
     <AppWorkspace
       links={links}
-      categories={groupOrder.filter(group => group !== "Compte personnel")}
+      categories={groupOrder}
       notifications={<NotificationBell
         userId={user.id} organizationId={organizationId} initialUnread={unreadCount ?? 0}
       />}
