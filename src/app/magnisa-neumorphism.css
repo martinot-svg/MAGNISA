@@ -35,7 +35,7 @@ html body .mg-app>.mg-main{min-width:0;width:100%;max-width:none;padding:0}
 .mg-app .mg-topbar-title small{font-size:10px;color:var(--mg-text-link);letter-spacing:.15em;font-weight:800}
 .mg-app .mg-topbar-title strong{color:var(--mg-heading);font-size:15px}
 .mg-app .mg-topbar-link{font-size:13px;font-weight:700;color:var(--mg-text-link);border:1px solid var(--mg-border-default);border-radius:11px;background:var(--mg-bg-surface);padding:10px 13px}
-.mg-app .mg-content{min-width:0;max-width:1920px;margin:0 auto;padding:clamp(16px,2.5vw,32px)}
+.mg-app .mg-content{min-width:0;max-width:1920px;margin:0 auto;padding:24px}
 .mg-app .mg-content>.pageHead{padding-top:3px}
 .mg-app .pageHead h1,.mg-app .section h2,.mg-app .card h2,.mg-app .card h3{color:var(--mg-heading)}
 .mg-app .pageHead h1{font-size:clamp(26px,2.5vw,36px);letter-spacing:-.03em}
@@ -83,7 +83,7 @@ html body .mg-app.mg-collapsed .mg-nav-link{justify-content:center;padding:10px}
  .mg-app .mg-topbar-left,.mg-app .mg-topbar-right{gap:8px}
  .mg-app .mg-topbar-link{display:none}
  .mg-app .mg-topbar-title strong{font-size:13px}
- .mg-app .mg-content{padding:16px 12px 28px}
+ .mg-app .mg-content{padding:16px 16px 28px}
  .mg-app .grid4,.mg-app .grid3,.mg-app .grid2{grid-template-columns:minmax(0,1fr)}
  html body .mg-app .tableWrap{margin-inline:0;overflow-x:auto;border-radius:13px}
  html body .mg-app table :is(td,th){font-size:14px;padding:9px 8px}
