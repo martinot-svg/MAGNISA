@@ -1,8 +1,9 @@
 "use client";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import Link from "next/link";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
-import { Bell, BarChart3, Briefcase, Calculator, CircleDollarSign, ChevronLeft, ChevronRight, FileText, FolderKanban, Gauge, LayoutDashboard, Menu, MessagesSquare, Package, PanelLeftClose, PanelLeftOpen, Orbit, Scale, Settings2, ShoppingCart, Users, Wallet, WalletCards, X, Search, type LucideIcon } from "lucide-react";
+import { Bell, BarChart3, Briefcase, Calculator, CircleDollarSign, ChevronLeft, ChevronRight, FileText, FolderKanban, Gauge, LayoutDashboard, Menu, MessagesSquare, Package, PanelLeftClose, PanelLeftOpen, Orbit, Scale, Settings2, ShoppingCart, Users, Wallet, WalletCards, X, Search, Home, Plus, UserRound, type LucideIcon } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { motionTiming, motionVariants } from "@/lib/motion-config";
@@ -81,6 +82,12 @@ export function AppWorkspace({ links, categories, notifications, signOut, leaveS
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
   const [selectedPath, setSelectedPath] = useState<WorkspaceSubLink[]>([]);
   const [search, setSearch] = useState("");
+  const [quickSearch, setQuickSearch] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [barCompact, setBarCompact] = useState(false);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
+  const quickSearchInput = useRef<HTMLInputElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const navigation = useRef<HTMLDivElement>(null);
@@ -93,7 +100,49 @@ export function AppWorkspace({ links, categories, notifications, signOut, leaveS
     media.addEventListener("change", refresh);
     return () => media.removeEventListener("change", refresh);
   }, []);
-  useEffect(() => { setOpen(false); setActiveCategory(null); setSelectedPath([]); }, [pathname]);
+  useEffect(() => { setOpen(false); setActiveCategory(null); setSelectedPath([]); setSearchOpen(false); setCreateOpen(false); }, [pathname]);
+  useEffect(() => {
+    if (!narrow) return;
+    let previousY = window.scrollY;
+    let frame = 0;
+    const onScroll = () => {
+      if (frame) cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const currentY = window.scrollY;
+        if (currentY > previousY + 5 && currentY > 96) setBarCompact(true);
+        else if (currentY < previousY - 5) setBarCompact(false);
+        previousY = currentY;
+        frame = 0;
+      });
+    };
+    const viewport = window.visualViewport;
+    const refreshKeyboard = () => {
+      const viewportReduced = Boolean(viewport && window.innerHeight - viewport.height > 140);
+      const focusedField = document.activeElement instanceof HTMLElement && Boolean(document.activeElement.closest("input,textarea,select,[contenteditable=true]"));
+      setKeyboardOpen(viewportReduced || focusedField);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    viewport?.addEventListener("resize", refreshKeyboard);
+    document.addEventListener("focusin", refreshKeyboard);
+    document.addEventListener("focusout", refreshKeyboard);
+    refreshKeyboard();
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      viewport?.removeEventListener("resize", refreshKeyboard);
+      document.removeEventListener("focusin", refreshKeyboard);
+      document.removeEventListener("focusout", refreshKeyboard);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [narrow]);
+  useEffect(() => {
+    if (!searchOpen) return;
+    quickSearchInput.current?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { setSearchOpen(false); setQuickSearch(""); }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [searchOpen]);
   useEffect(() => {
     if (!narrow || !open) return;
     const previousOverflow = document.body.style.overflow;
@@ -128,6 +177,23 @@ export function AppWorkspace({ links, categories, notifications, signOut, leaveS
     : (categoryLinks.get(activeCategory ?? "") ?? []);
   const currentTitle = selectedPath.length ? selectedPath[selectedPath.length - 1].label : activeCategory;
   const filteredItems = currentItems.filter(item => item.label.toLocaleLowerCase().includes(search.toLocaleLowerCase()));
+  const currentRootModule = useMemo(() => links.filter(link => pathContains(pathname, link.href)).sort((a, b) => b.href.length - a.href.length)[0], [links, pathname]);
+  const collectCreateActions = (nodes: WorkspaceSubLink[] = []): WorkspaceSubLink[] => nodes.flatMap(node => [
+    ...(node.key.includes("create") ? [node] : []),
+    ...collectCreateActions(node.children ?? []),
+  ]);
+  const createActions = collectCreateActions(currentRootModule?.children ?? []);
+  const quickSearchItems = useMemo(() => {
+    const flatten = (nodes: Array<WorkspaceLink | WorkspaceSubLink>): Array<{ key: string; label: string; href: string; group: string }> =>
+      nodes.flatMap(node => [
+        { key: node.key, label: node.label, href: node.href, group: "group" in node ? node.group : currentRootModule?.label ?? "Module" },
+        ...flatten(node.children ?? []),
+      ]);
+    const term = quickSearch.trim().toLocaleLowerCase();
+    return flatten(links).filter(item => term && (item.label.toLocaleLowerCase().includes(term) || item.href.toLocaleLowerCase().includes(term))).slice(0, 12);
+  }, [links, quickSearch, currentRootModule?.label]);
+  const openQuickSearch = () => { setCreateOpen(false); setSearchOpen(true); };
+  const openCreateMenu = () => { setSearchOpen(false); setCreateOpen(value => !value); };
   const selectNode = (node: NavNode, depth = selectedPath.length) => {
     if (hasChildren(node)) setSelectedPath(path => [...path.slice(0, depth), node]);
     else { setOpen(false); router.push(node.href); }
@@ -253,6 +319,36 @@ export function AppWorkspace({ links, categories, notifications, signOut, leaveS
           </motion.div>
           ) : null}
         </AnimatePresence>
+
+        {narrow && !open && !keyboardOpen ? (
+          <>
+            {searchOpen ? (
+              <div className="mg-quick-search-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) { setSearchOpen(false); setQuickSearch(""); } }}>
+                <section className="mg-quick-search-panel" role="dialog" aria-modal="true" aria-label="Recherche dans la navigation MAGNISA">
+                  <div className="mg-quick-search-heading"><strong>Recherche MAGNISA</strong><button type="button" className="mg-icon-button" aria-label="Fermer la recherche" onClick={() => { setSearchOpen(false); setQuickSearch(""); }}><X size={19}/></button></div>
+                  <label className="mg-quick-search-field"><Search size={18}/><input ref={quickSearchInput} value={quickSearch} onChange={event => setQuickSearch(event.target.value)} placeholder="Rechercher un module ou une page" aria-label="Rechercher un module ou une page" /></label>
+                  <div className="mg-quick-search-results">
+                    {quickSearch ? quickSearchItems.map(item => <button type="button" key={item.key} onClick={() => { setSearchOpen(false); setQuickSearch(""); router.push(item.href); }}><span><strong>{item.label}</strong><small>{item.group}</small></span><ChevronRight size={17}/></button>) : <p>Saisis un nom de module ou de page accessible.</p>}
+                    {quickSearch && quickSearchItems.length === 0 ? <p>Aucun résultat accessible.</p> : null}
+                  </div>
+                </section>
+              </div>
+            ) : null}
+            {createOpen ? (
+              <div className="mg-create-menu" role="dialog" aria-label={`Créer dans ${currentRootModule?.label ?? currentModuleTitle}`}>
+                <div className="mg-create-menu-heading">Créer · {currentRootModule?.label ?? currentModuleTitle}</div>
+                {createActions.length ? createActions.map(action => <button type="button" key={action.key} onClick={() => { setCreateOpen(false); router.push(action.href); }}><Plus size={17}/><span>{action.label}</span></button>) : <p>Aucune action de création rapide n’est disponible pour ce module avec tes autorisations actuelles.</p>}
+              </div>
+            ) : null}
+            <nav className={"mg-mobile-floating-nav" + (barCompact ? " is-compact" : "")} aria-label="Navigation rapide">
+              <Link href="/dashboard" className={pathContains(pathname, "/dashboard") ? "is-active" : ""} aria-current={pathContains(pathname, "/dashboard") ? "page" : undefined}><Home size={21} fill="currentColor"/><span>Accueil</span></Link>
+              <button type="button" onClick={openQuickSearch} aria-expanded={searchOpen}><Search size={21}/><span>Recherche</span></button>
+              <button type="button" className="mg-mobile-create" onClick={openCreateMenu} aria-expanded={createOpen} aria-label="Créer dans le module actuel"><span><Plus size={27} strokeWidth={2.4}/></span><small>Créer</small></button>
+              <Link href="/notifications" className={pathContains(pathname, "/notifications") ? "is-active" : ""} aria-current={pathContains(pathname, "/notifications") ? "page" : undefined}><Bell size={21} fill="currentColor"/><span>Alertes</span></Link>
+              <Link href="/mon-profil" className={pathContains(pathname, "/mon-profil") ? "is-active" : ""} aria-current={pathContains(pathname, "/mon-profil") ? "page" : undefined}><UserRound size={21} fill="currentColor"/><span>Profil</span></Link>
+            </nav>
+          </>
+        ) : null}
       </div>
     </MotionConfig>
   );
