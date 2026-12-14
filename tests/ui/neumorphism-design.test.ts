@@ -165,6 +165,10 @@ describe("MAGNISA Design System", () => {
     expect(shellCss).toContain("grid-template-columns:240px minmax(0,1fr)");
     expect(shellCss).toContain("grid-template-columns:72px minmax(0,1fr)");
     expect(shellCss).toContain("min-height:64px");
+    expect(shellCss).toContain("top:64px;bottom:0;left:240px;");
+    expect(shellCss).toContain("{left:72px;max-width:calc(100vw - 72px)}");
+    expect(shellCss).toContain("--mg-active:var(--mg-action-primary-bg);");
+    expect(shellCss).not.toContain("--mg-active:var(--mg-gradient-brand-deep);");
     expect(themeToggle).toContain("prefers-color-scheme: dark");
     expect(themeToggle).toContain("localStorage");
     expect(themeToggle).toContain('"system"');
