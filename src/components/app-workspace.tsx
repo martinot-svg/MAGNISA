@@ -176,7 +176,7 @@ export function AppWorkspace({ links, categories, notifications, signOut, leaveS
       <div data-mg-hydrated={hydrated ? "true" : "false"} className={"appShell mg-app" + (collapsed ? " mg-collapsed" : "") + (open ? " mg-drawer-open" : "")}>
         <AnimatePresence>
           {narrow && open ? <motion.button key="backdrop" className="mg-backdrop" type="button" aria-label="Fermer la navigation"
-            onClick={() => setOpen(false)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            onClick={() => { setOpen(false); menuButton.current?.focus(); }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             transition={{ duration: reducedMotion ? 0 : motionTiming.fast.duration }} /> : null}
         </AnimatePresence>
         <aside className="mg-sidebar" id="mg-nav" aria-label="Navigation des modules" inert={!open && (narrow || !hydrated)}>
@@ -199,7 +199,7 @@ export function AppWorkspace({ links, categories, notifications, signOut, leaveS
           <header className="mg-topbar">
             <div className="mg-topbar-left">
               <button type="button" className="mg-icon-button mg-menu-trigger" ref={menuButton} aria-label="Ouvrir le menu des catégories"
-                aria-controls="mg-nav" aria-expanded={open} onClick={() => setOpen(true)}><Menu size={21} /></button>
+                aria-controls={narrow ? "mg-mobile-nav" : "mg-nav"} aria-expanded={open} onClick={() => setOpen(true)}><Menu size={21} /></button>
               <span className="mg-topbar-brand"><BrandMark href="/dashboard" compact /></span>
               <div className="mg-topbar-title mg-topbar-title-module" aria-label={currentModuleTitle}><strong>{currentModuleTitle}</strong></div>
             </div>
@@ -225,25 +225,34 @@ export function AppWorkspace({ links, categories, notifications, signOut, leaveS
           </AnimatePresence>
         </main>
 
-        {narrow && open ? (
-          <div className="mg-mobile-nav" ref={navigation} role="dialog" aria-modal="true" aria-label="Navigation MAGNISA">
+        <AnimatePresence>
+          {narrow && open ? (
+          <motion.div key="mobile-nav" id="mg-mobile-nav" className="mg-mobile-nav" ref={navigation}
+            role="dialog" aria-modal="true" aria-label="Navigation MAGNISA"
+            initial={reducedMotion ? false : { x: "-100%" }}
+            animate={{ x: 0 }}
+            exit={reducedMotion ? undefined : { x: "-100%" }}
+            transition={reducedMotion ? motionTiming.none : motionTiming.fast}>
             <div className="mg-mobile-nav-header">
               <BrandMark href="/dashboard" compact />
-              <button type="button" className="mg-icon-button" ref={closeButton} aria-label="Fermer la navigation" onClick={() => setOpen(false)}><X size={20}/></button>
+              <button type="button" className="mg-icon-button" ref={closeButton} aria-label="Fermer la navigation"
+                onClick={() => { setOpen(false); menuButton.current?.focus(); }}><X size={20}/></button>
             </div>
             {activeCategory || selectedPath.length ? (
               <button type="button" className="mg-mobile-back" onClick={goBack}><ChevronLeft size={18}/><span>{selectedPath.length ? (selectedPath.length > 1 ? selectedPath[selectedPath.length - 2].label : activeCategory) : "Toutes les catégories"}</span></button>
             ) : null}
             <div className="mg-mobile-nav-title">{currentTitle ?? "Catégories MAGNISA"}</div>
-            <label className="mg-mobile-search"><Search size={17}/><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Rechercher..." /></label>
+            <label className="mg-mobile-search"><Search size={17}/><input aria-label="Rechercher un module"
+              value={search} onChange={event => setSearch(event.target.value)} placeholder="Rechercher..." /></label>
             <div className="mg-mobile-nav-list">
               {!activeCategory ? categories.filter(item => item.toLocaleLowerCase().includes(search.toLocaleLowerCase())).map(renderCategory)
                 : filteredItems.map(item => renderNode(item))}
               {activeCategory && filteredItems.length === 0 ? <p className="mg-nav-empty">Aucun élément accessible dans cette catégorie.</p> : null}
             </div>
             <div className="mg-mobile-nav-footer">{leaveSpace}{signOut}</div>
-          </div>
-        ) : null}
+          </motion.div>
+          ) : null}
+        </AnimatePresence>
       </div>
     </MotionConfig>
   );
