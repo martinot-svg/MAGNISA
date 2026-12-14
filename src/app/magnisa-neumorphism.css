@@ -321,7 +321,7 @@ html body .mg-app .mg-sidebar nav .mg-nav-sublink[aria-current="page"]{
   .mg-app .mg-mobile-alert-icon i{
     position:absolute;top:-7px;right:-11px;min-width:16px;height:16px;padding:0 4px;display:grid;place-items:center;
     border:1px solid var(--mg-bg-surface);border-radius:99px;background:var(--mg-status-danger-solid);
-    color:var(--mg-bg-surface);font-size:9px;font-style:normal;font-weight:800;line-height:1;
+    color:var(--mg-text-inverse);font-size:9px;font-style:normal;font-weight:800;line-height:1;
   }
   .mg-app .mg-mobile-floating-nav.is-compact{
     min-height:68px;padding-top:5px;padding-bottom:max(4px,env(safe-area-inset-bottom,0px));transform:translateX(-50%) scale(.96);
