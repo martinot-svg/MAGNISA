@@ -63,10 +63,11 @@ function activeModuleLabel(pathname: string, links: WorkspaceLink[]) {
 }
 
 /** Navigation hiérarchique : données et autorisations fournies par le serveur. */
-export function AppWorkspace({ links, categories, notifications, signOut, leaveSpace, children }: {
+export function AppWorkspace({ links, categories, notifications, notificationCount = 0, signOut, leaveSpace, children }: {
   links: WorkspaceLink[];
   categories: string[];
   notifications: ReactNode;
+  notificationCount?: number;
   signOut: ReactNode;
   leaveSpace: ReactNode;
   children: ReactNode;
@@ -344,7 +345,7 @@ export function AppWorkspace({ links, categories, notifications, signOut, leaveS
               <Link href="/dashboard" className={pathContains(pathname, "/dashboard") ? "is-active" : ""} aria-current={pathContains(pathname, "/dashboard") ? "page" : undefined}><Home size={21} fill="currentColor"/><span>Accueil</span></Link>
               <button type="button" onClick={openQuickSearch} aria-expanded={searchOpen}><Search size={21}/><span>Recherche</span></button>
               <button type="button" className="mg-mobile-create" onClick={openCreateMenu} aria-expanded={createOpen} aria-label="Créer dans le module actuel"><span><Plus size={27} strokeWidth={2.4}/></span><small>Créer</small></button>
-              <Link href="/notifications" className={pathContains(pathname, "/notifications") ? "is-active" : ""} aria-current={pathContains(pathname, "/notifications") ? "page" : undefined}><Bell size={21} fill="currentColor"/><span>Alertes</span></Link>
+              <Link href="/notifications" className={pathContains(pathname, "/notifications") ? "is-active" : ""} aria-current={pathContains(pathname, "/notifications") ? "page" : undefined}><span className="mg-mobile-alert-icon"><Bell size={21} fill="currentColor"/>{notificationCount > 0 ? <i>{notificationCount > 99 ? "99+" : notificationCount}</i> : null}</span><span>Alertes</span></Link>
               <Link href="/mon-profil" className={pathContains(pathname, "/mon-profil") ? "is-active" : ""} aria-current={pathContains(pathname, "/mon-profil") ? "page" : undefined}><UserRound size={21} fill="currentColor"/><span>Profil</span></Link>
             </nav>
           </>
