@@ -284,3 +284,194 @@ html body .mg-app .mg-sidebar nav .mg-nav-sublink[aria-current="page"]{
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+/* Navigation flottante mobile MAGNISA — cinq accès permanents, surface officielle et zone sûre. */
+.mg-app .mg-mobile-floating-nav{display:none}
+@media(max-width:1023px){
+  .mg-app .mg-mobile-floating-nav{
+    position:fixed;z-index:108;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));
+    width:min(480px,calc(100vw - 24px));min-height:76px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
+    align-items:center;gap:2px;padding:8px 9px 7px;border:1px solid var(--mg-border-default);border-radius:24px;
+    background:color-mix(in srgb,var(--mg-bg-surface) 94%,transparent);
+    box-shadow:0 12px 34px color-mix(in srgb,var(--mg-nav-bg) 17%,transparent),0 2px 7px color-mix(in srgb,var(--mg-nav-bg) 7%,transparent);
+    backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);transform:translateX(-50%);
+    transition:transform .2s ease,min-height .2s ease,padding .2s ease;
+    padding-bottom:max(7px,env(safe-area-inset-bottom,0px));
+  }
+  .mg-app .mg-mobile-floating-nav>a,.mg-app .mg-mobile-floating-nav>button{
+    position:relative;display:flex;min-width:0;min-height:52px;flex-direction:column;align-items:center;justify-content:center;
+    gap:4px;padding:3px 1px;border:0;border-radius:14px;background:transparent;color:var(--mg-text-secondary);
+    font:inherit;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent;
+  }
+  .mg-app .mg-mobile-floating-nav>a>svg,.mg-app .mg-mobile-floating-nav>button>svg,.mg-app .mg-mobile-alert-icon>svg{flex:0 0 auto;stroke-width:2.2}
+  .mg-app .mg-mobile-floating-nav>a>span:last-child,.mg-app .mg-mobile-floating-nav>button>span:last-child{
+    display:block;max-width:100%;overflow:visible;color:inherit;font-size:11px;font-weight:700;line-height:1.15;white-space:nowrap;
+  }
+  .mg-app .mg-mobile-floating-nav>a.is-active,.mg-app .mg-mobile-floating-nav>button[aria-expanded="true"]:not(.mg-mobile-create){
+    color:var(--mg-action-primary-bg);background:var(--mg-nav-item-active-bg);
+  }
+  .mg-app .mg-mobile-floating-nav .mg-mobile-create{min-height:68px;margin-top:-27px;gap:3px;color:var(--mg-action-primary-bg);background:transparent}
+  .mg-app .mg-mobile-floating-nav .mg-mobile-create>span{
+    display:grid;place-items:center;width:58px;height:58px;border:4px solid var(--mg-bg-surface);border-radius:50%;
+    color:var(--mg-bg-surface);background:var(--mg-action-primary-bg);
+    box-shadow:0 7px 18px color-mix(in srgb,var(--mg-action-primary-bg) 30%,transparent);
+  }
+  .mg-app .mg-mobile-floating-nav .mg-mobile-create small{color:var(--mg-text-primary);font-size:10px;font-weight:800;line-height:1.1}
+  .mg-app .mg-mobile-alert-icon{position:relative;display:grid;place-items:center}
+  .mg-app .mg-mobile-alert-icon i{
+    position:absolute;top:-7px;right:-11px;min-width:16px;height:16px;padding:0 4px;display:grid;place-items:center;
+    border:1px solid var(--mg-bg-surface);border-radius:99px;background:var(--mg-status-danger-solid);
+    color:var(--mg-text-inverse);font-size:9px;font-style:normal;font-weight:800;line-height:1;
+  }
+  .mg-app .mg-mobile-floating-nav.is-compact{
+    min-height:68px;padding-top:5px;padding-bottom:max(4px,env(safe-area-inset-bottom,0px));transform:translateX(-50%) scale(.96);
+  }
+  .mg-app .mg-mobile-floating-nav.is-compact .mg-mobile-create>span{width:52px;height:52px}
+  .mg-app .mg-content{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}
+  .mg-app .mg-create-menu{
+    position:fixed;z-index:109;left:50%;bottom:calc(100px + env(safe-area-inset-bottom,0px));
+    width:min(360px,calc(100vw - 32px));max-height:min(52dvh,420px);overflow:auto;padding:12px;
+    border:1px solid var(--mg-border-default);border-radius:18px;background:var(--mg-bg-surface);
+    box-shadow:0 18px 48px color-mix(in srgb,var(--mg-nav-bg) 20%,transparent);transform:translateX(-50%);
+  }
+  .mg-app .mg-create-menu-heading{padding:7px 9px 11px;color:var(--mg-text-secondary);font-size:11px;font-weight:850;letter-spacing:.06em;text-transform:uppercase}
+  .mg-app .mg-create-menu>button{
+    display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:10px;border:0;border-radius:11px;
+    background:transparent;color:var(--mg-text-primary);text-align:left;font:inherit;font-weight:700;
+  }
+  .mg-app .mg-create-menu>button:hover{background:var(--mg-bg-surface-subtle)}
+  .mg-app .mg-create-menu>button svg{color:var(--mg-action-primary-bg)}
+  .mg-app .mg-create-menu>p{margin:5px 9px 10px;color:var(--mg-text-secondary);font-size:13px;line-height:1.5}
+  .mg-app .mg-quick-search-backdrop{
+    position:fixed;z-index:130;inset:0;display:flex;align-items:flex-end;justify-content:center;
+    padding:16px 12px calc(16px + env(safe-area-inset-bottom,0px));
+    background:color-mix(in srgb,var(--mg-nav-bg) 44%,transparent);backdrop-filter:blur(5px);
+  }
+  .mg-app .mg-quick-search-panel{
+    width:min(560px,100%);max-height:min(76dvh,640px);display:flex;flex-direction:column;gap:14px;padding:16px;
+    border:1px solid var(--mg-border-default);border-radius:22px;background:var(--mg-bg-surface);
+    box-shadow:0 22px 60px color-mix(in srgb,var(--mg-nav-bg) 24%,transparent);
+  }
+  .mg-app .mg-quick-search-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--mg-text-primary)}
+  .mg-app .mg-quick-search-field{
+    display:flex;align-items:center;gap:10px;min-height:48px;padding:0 12px;border:1px solid var(--mg-border-strong);
+    border-radius:13px;background:var(--mg-bg-surface-subtle);color:var(--mg-text-secondary)
+  }
+  .mg-app .mg-quick-search-field input{min-width:0;min-height:44px;padding:8px 0;border:0;background:transparent;box-shadow:none;color:var(--mg-text-primary);outline:none}
+  .mg-app .mg-quick-search-results{min-height:48px;overflow:auto}
+  .mg-app .mg-quick-search-results>button{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:52px;padding:8px 10px;
+    border:0;border-bottom:1px solid var(--mg-border-default);background:transparent;color:var(--mg-text-primary);text-align:left
+  }
+  .mg-app .mg-quick-search-results>button>span{display:grid;gap:3px;min-width:0}
+  .mg-app .mg-quick-search-results>button strong{font-size:13px}
+  .mg-app .mg-quick-search-results>button small,.mg-app .mg-quick-search-results>p{color:var(--mg-text-secondary);font-size:11px}
+  .mg-app .mg-quick-search-results>p{padding:8px 2px}
+}
+@media(max-width:380px){
+  .mg-app .mg-mobile-floating-nav{width:calc(100vw - 12px);padding-inline:5px;gap:0;border-radius:20px}
+  .mg-app .mg-mobile-floating-nav>a>span:last-child,.mg-app .mg-mobile-floating-nav>button>span:last-child{font-size:11px}
+  .mg-app .mg-mobile-floating-nav .mg-mobile-create>span{width:54px;height:54px}
+}
+@media(prefers-reduced-motion:reduce){.mg-app .mg-mobile-floating-nav{transition:none}}
+
+
+/* Menu de compte MAGNISA — identité vérifiée, accès rapides et actions de session. */
+.mg-app .mg-profile-menu{position:relative;display:flex;align-items:center;flex:0 0 auto}
+.mg-app .mg-profile-trigger{
+  display:flex;align-items:center;gap:9px;min-width:0;min-height:44px;max-width:260px;padding:4px 10px 4px 5px;
+  border:1px solid var(--mg-border-default);border-radius:15px;background:var(--mg-bg-surface);
+  color:var(--mg-text-primary);font:inherit;text-align:left;cursor:pointer;
+  transition:border-color .16s ease,background .16s ease;
+}
+.mg-app .mg-profile-trigger:hover,.mg-app .mg-profile-trigger[aria-expanded="true"]{
+  border-color:var(--mg-action-primary-bg);background:var(--mg-bg-surface-subtle)
+}
+.mg-app .mg-profile-avatar{
+  display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:12px;
+  background:var(--mg-nav-item-active-bg);color:var(--mg-action-primary-bg);
+  font-size:12px;font-weight:850;letter-spacing:.02em
+}
+.mg-app .mg-profile-trigger-copy{display:grid;gap:2px;min-width:0}
+.mg-app .mg-profile-trigger-copy strong{overflow:hidden;color:var(--mg-text-primary);font-size:12px;font-weight:800;text-overflow:ellipsis;white-space:nowrap}
+.mg-app .mg-profile-trigger-copy small{overflow:hidden;color:var(--mg-text-secondary);font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+.mg-app .mg-profile-trigger>svg{flex:0 0 auto;color:var(--mg-text-secondary)}
+.mg-app .mg-profile-dropdown{
+  position:absolute;z-index:150;top:calc(100% + 10px);right:0;width:min(340px,calc(100vw - 24px));
+  max-height:min(75dvh,620px);overflow:auto;padding:12px;border:1px solid var(--mg-border-default);
+  border-radius:20px;background:var(--mg-bg-surface);
+  box-shadow:0 18px 54px color-mix(in srgb,var(--mg-nav-bg) 20%,transparent)
+}
+.mg-app .mg-profile-summary{display:flex;align-items:center;gap:12px;padding:8px 8px 14px;border-bottom:1px solid var(--mg-border-default)}
+.mg-app .mg-profile-avatar-large{flex-basis:46px;width:46px;height:46px;border-radius:15px;font-size:15px}
+.mg-app .mg-profile-summary>span:last-child{display:grid;gap:3px;min-width:0}
+.mg-app .mg-profile-summary strong{overflow-wrap:anywhere;color:var(--mg-text-primary);font-size:14px;font-weight:850}
+.mg-app .mg-profile-summary small{overflow-wrap:anywhere;color:var(--mg-text-secondary);font-size:11px}
+.mg-app .mg-profile-dropdown-links{display:grid;gap:4px;padding:10px 0;border-bottom:1px solid var(--mg-border-default)}
+.mg-app .mg-profile-dropdown-links>a{
+  display:flex;align-items:center;gap:10px;min-height:44px;padding:9px 10px;border-radius:11px;
+  color:var(--mg-text-primary);font-size:13px;font-weight:700;text-decoration:none
+}
+.mg-app .mg-profile-dropdown-links>a:hover{background:var(--mg-bg-surface-subtle);color:var(--mg-action-primary-bg)}
+.mg-app .mg-profile-dropdown-links>a svg{color:var(--mg-action-primary-bg)}
+.mg-app .mg-profile-dropdown-actions{display:grid;gap:8px;padding-top:10px}
+.mg-app .mg-profile-dropdown-actions>form,.mg-app .mg-profile-dropdown-actions .form-dialog{width:100%}
+.mg-app .mg-profile-dropdown-actions .mg-topbar-link{
+  display:flex;align-items:center;justify-content:flex-start;width:100%;min-height:44px;padding:10px;border-radius:11px;
+  background:transparent;border-color:var(--mg-border-default);color:var(--mg-text-primary);text-align:left
+}
+.mg-app .mg-profile-dropdown-actions .button{display:flex;align-items:center;justify-content:flex-start;width:100%;min-height:44px}
+@media(max-width:640px){
+  .mg-app .mg-profile-trigger{gap:6px;min-height:42px;padding:3px 7px 3px 4px;border-radius:13px}
+  .mg-app .mg-profile-trigger-copy{display:none}
+  .mg-app .mg-profile-trigger>svg{width:14px}
+  .mg-app .mg-profile-avatar{width:32px;height:32px;flex-basis:32px}
+  .mg-app .mg-profile-dropdown{top:calc(100% + 8px);right:0}
+}
+@media(prefers-reduced-motion:reduce){
+  .mg-app .mg-profile-trigger{transition:none}
+}
+
+/* Correctif responsive partagé : l'en-tête ne doit jamais élargir le viewport mobile.
+   Le titre absorbe l'espace disponible ; les commandes restent compactes et accessibles. */
+@media(max-width:640px){
+  .mg-app .mg-topbar-left{
+    flex:1 1 auto;
+    min-width:0;
+    overflow:hidden;
+  }
+  .mg-app .mg-topbar-title-module{
+    flex:1 1 auto;
+    min-width:0;
+    max-width:100%;
+  }
+  .mg-app .mg-topbar-title-module strong{
+    max-width:100%;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    overflow-wrap:normal;
+    white-space:nowrap;
+  }
+  .mg-app .mg-topbar-right{
+    flex:0 0 auto;
+    min-width:0;
+    gap:6px;
+  }
+  .mg-app .mg-profile-menu{
+    flex:0 0 44px;
+    width:44px;
+    min-width:44px;
+  }
+  .mg-app .mg-profile-trigger{
+    display:flex;
+    justify-content:center;
+    width:44px;
+    min-width:44px;
+    max-width:44px;
+    padding:3px;
+    gap:0;
+  }
+  .mg-app .mg-profile-trigger>svg{
+    display:none;
+  }
+}

@@ -214,4 +214,47 @@ describe("MAGNISA categorized module navigation", () => {
     expect(shell).toContain("Quitter MAGNISA");
   });
 
+
+  it("implements the agreed intelligent five-position mobile floating navigation", () => {
+    const workspace = read("src/components/app-workspace.tsx");
+    const styles = read("src/app/magnisa-neumorphism.css");
+    const shell = read("src/components/app-shell.tsx");
+    for (const label of ["Accueil", "Recherche", "Créer", "Alertes", "Profil"]) {
+      expect(workspace).toContain(label);
+    }
+    expect(workspace).toContain('aria-label="Navigation rapide"');
+    expect(workspace).toContain('aria-label="Créer dans le module actuel"');
+    expect(workspace).toContain("collectCreateActions(currentRootModule?.children ?? [])");
+    expect(workspace).toContain("quickSearchItems");
+    expect(workspace).toContain("setKeyboardOpen(viewportReduced || focusedField)");
+    expect(workspace).toContain("setBarCompact(true)");
+    expect(workspace).toContain("setBarCompact(false)");
+    expect(workspace).toContain('notificationCount > 99 ? "99+" : notificationCount');
+    expect(shell).toContain('"quote-create": "quotes.create"');
+    expect(shell).toContain('"invoice-create": "invoices.create"');
+    expect(styles).toContain("grid-template-columns:repeat(5,minmax(0,1fr))");
+    expect(styles).toContain("env(safe-area-inset-bottom");
+    expect(styles).toContain(".mg-mobile-floating-nav.is-compact");
+    expect(styles).toContain(".mg-mobile-create");
+    expect(styles).toContain("@media(prefers-reduced-motion:reduce)");
+  });
+
+
+  it("provides a verified account identity through an accessible profile dropdown", () => {
+    const workspace = read("src/components/app-workspace.tsx");
+    const shell = read("src/components/app-shell.tsx");
+    const styles = read("src/app/magnisa-neumorphism.css");
+    expect(shell).toContain('.from("profiles")');
+    expect(shell).toContain('.select("full_name,username,email")');
+    expect(shell).toContain("profileName={profileName}");
+    expect(workspace).toContain('aria-label="Ouvrir le menu du profil"');
+    expect(workspace).toContain('role="dialog" aria-label="Menu du profil"');
+    expect(workspace).toContain('href="/mon-profil"');
+    expect(workspace).toContain('href="/parametres"');
+    expect(workspace).toContain("profileButtonRef.current?.focus()");
+    expect(workspace).toContain("profileMenuRef.current?.contains(event.target)");
+    expect(styles).toContain(".mg-profile-dropdown");
+    expect(styles).toContain("@media(max-width:640px)");
+  });
+
 });
