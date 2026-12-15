@@ -422,7 +422,7 @@ html body .mg-app .mg-sidebar nav .mg-nav-sublink[aria-current="page"]{
 }
 .mg-app .mg-profile-dropdown-actions .button{display:flex;align-items:center;justify-content:flex-start;width:100%;min-height:44px}
 @media(max-width:640px){
-  .mg-app .mg-profile-trigger{gap:6px;min-height:42px;padding:3px 7px 3px 4px;border-radius:13px}
+  .mg-app .mg-profile-trigger{gap:6px;min-height:44px;padding:3px 7px 3px 4px;border-radius:13px}
   .mg-app .mg-profile-trigger-copy{display:none}
   .mg-app .mg-profile-trigger>svg{width:14px}
   .mg-app .mg-profile-avatar{width:32px;height:32px;flex-basis:32px}
