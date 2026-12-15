@@ -71,26 +71,26 @@ BEGIN
       'expenses.record','treasury.transfer','treasury.reconcile','suppliers.manage','payroll.manage','payroll.pay',
       'accounting.manage','reports.export','settings.manage','users.manage','audit.view',
       'treasury.view','finance.view','accounting.view','payroll.view','suppliers.view','inventory.view',
-      'inventory.manage','reports.view','sales.view','billing.view','projects.manage','budget.manage','projects.manage','budget.manage'
+      'inventory.manage','reports.view','sales.view','billing.view','projects.manage','budget.manage'
     ])
     WHEN 'director' THEN p_permission = ANY(ARRAY[
       'customers.create','services.create','quotes.create','quotes.edit','quotes.accept',
       'orders.manage','invoices.create','invoices.issue','payments.record','expenses.record',
       'treasury.transfer','treasury.reconcile','suppliers.manage','reports.export','audit.view',
       'treasury.view','finance.view','accounting.view','suppliers.view','inventory.view',
-      'inventory.manage','reports.view','sales.view','billing.view'
+      'inventory.manage','reports.view','sales.view','billing.view','projects.manage','budget.manage'
     ])
     WHEN 'finance_manager' THEN p_permission = ANY(ARRAY[
       'invoices.issue','invoices.cancel','payments.record','expenses.record','treasury.transfer','treasury.reconcile',
       'suppliers.manage','payroll.pay','accounting.manage','reports.export','audit.view',
       'treasury.view','finance.view','accounting.view','payroll.view','suppliers.view','inventory.view',
-      'inventory.manage','reports.view','billing.view','budget.manage','budget.manage'
+      'inventory.manage','reports.view','billing.view','budget.manage'
     ])
     WHEN 'accountant' THEN p_permission = ANY(ARRAY[
       'invoices.issue','payments.record','expenses.record','suppliers.manage','payroll.manage','treasury.reconcile',
       'accounting.manage','reports.export','audit.view',
       'treasury.view','finance.view','accounting.view','payroll.view','suppliers.view','inventory.view',
-      'inventory.manage','reports.view','billing.view'
+      'inventory.manage','reports.view','billing.view','budget.manage'
     ])
     WHEN 'sales' THEN p_permission = ANY(ARRAY[
       'customers.create','services.create','quotes.create','quotes.edit','orders.manage',
