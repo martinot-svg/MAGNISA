@@ -39,7 +39,7 @@ const defaults: Record<string, Set<Permission>> = {
     "customers.create","services.create","quotes.create","quotes.edit","quotes.accept","orders.manage",
     "invoices.create","invoices.issue","payments.record","expenses.record","treasury.transfer",
     "suppliers.manage","reports.export","audit.view","treasury.view","treasury.reconcile","finance.view","accounting.view",
-    "suppliers.view","inventory.view","inventory.manage","reports.view","sales.view","billing.view",
+    "suppliers.view","inventory.view","inventory.manage","reports.view","sales.view","billing.view","projects.manage","budget.manage",
     ...contributorPermissions, ...salesWorkflowPermissions, ...teamCommissionPermissions
   ]),
   finance_manager: new Set<Permission>([
