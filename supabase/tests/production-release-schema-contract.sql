@@ -219,3 +219,53 @@ BEGIN
   END IF;
 END;
 $$;
+
+
+-- P0 security and accounting guard contract.
+DO $$
+DECLARE
+  v_definition text;
+BEGIN
+  IF to_regclass('public.nexus_user_permissions') IS NULL THEN
+    RAISE EXCEPTION 'NEXUS individual permission table is missing';
+  END IF;
+  IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid='public.nexus_user_permissions'::regclass) THEN
+    RAISE EXCEPTION 'NEXUS individual permission table must have RLS enabled';
+  END IF;
+  IF has_table_privilege('anon','public.nexus_user_permissions','SELECT')
+     OR NOT has_table_privilege('authenticated','public.nexus_user_permissions','SELECT') THEN
+    RAISE EXCEPTION 'NEXUS individual permission table grants are incorrect';
+  END IF;
+  IF has_function_privilege('anon','public.nexus_set_user_permission(uuid,uuid,text,boolean)','EXECUTE')
+     OR NOT has_function_privilege('authenticated','public.nexus_set_user_permission(uuid,uuid,text,boolean)','EXECUTE')
+     OR has_function_privilege('anon','public.nexus_set_member_job_title(uuid,uuid,text)','EXECUTE')
+     OR NOT has_function_privilege('authenticated','public.nexus_set_member_job_title(uuid,uuid,text)','EXECUTE') THEN
+    RAISE EXCEPTION 'NEXUS permission-management RPC grants are incorrect';
+  END IF;
+
+  SELECT pg_get_functiondef('public.has_org_permission(uuid,text)'::regprocedure) INTO v_definition;
+  IF position('nexus_user_permissions' in v_definition)=0 THEN
+    RAISE EXCEPTION 'Effective SQL permissions do not include individual NEXUS overrides';
+  END IF;
+
+  SELECT pg_get_functiondef('private.post_goods_receipt(uuid)'::regprocedure) INTO v_definition;
+  IF position('assert_org_permission' in v_definition)=0
+     OR position('inventory.manage' in v_definition)=0 THEN
+    RAISE EXCEPTION 'Goods receipt posting does not enforce inventory.manage';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgrelid='public.journal_entries'::regclass
+      AND tgname='journal_entries_open_period_guard'
+      AND NOT tgisinternal
+  ) THEN
+    RAISE EXCEPTION 'Posted journal entries are missing the accounting-period guard';
+  END IF;
+  SELECT pg_get_functiondef('private.enforce_open_accounting_period_for_posted_journal()'::regprocedure)
+    INTO v_definition;
+  IF position('magnisa_assert_accounting_period_open' in v_definition)=0 THEN
+    RAISE EXCEPTION 'Journal-entry guard does not call the accounting-period validator';
+  END IF;
+END;
+$$;
