@@ -86,3 +86,36 @@ export async function parseComposeForm(form: FormData): Promise<ComposePayload> 
 export function recipientEmails(value: string) {
   return addresses(value).map((item) => item.toLowerCase());
 }
+/**
+ * Validate every optional business link before contacting Gmail.
+ * UUID foreign keys alone prove existence, not tenant ownership.
+ */
+export async function validateComposeReferences(
+  supabase: any,
+  organizationId: string,
+  compose: ComposePayload,
+): Promise<void> {
+  const references = [
+    { table: "customers", id: compose.customerId },
+    { table: "quotes", id: compose.quoteId },
+    { table: "invoices", id: compose.invoiceId },
+    { table: "projects", id: compose.projectId },
+    { table: "credit_notes", id: compose.creditNoteId },
+    { table: "payments", id: compose.paymentId },
+  ] as const;
+
+  const valid = await Promise.all(references.map(async ({ table, id }) => {
+    if (!id) return true;
+    const { data, error } = await supabase
+      .from(table)
+      .select("id")
+      .eq("organization_id", organizationId)
+      .eq("id", id)
+      .maybeSingle();
+    return !error && !!data;
+  }));
+
+  if (valid.some((value) => !value)) {
+    throw new Error("Une référence métier est invalide ou n'appartient pas à cette entreprise.");
+  }
+}
