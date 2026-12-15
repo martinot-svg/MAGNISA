@@ -238,8 +238,12 @@ export function FormDialog({
           const target = event.target;
           if (!(target instanceof HTMLElement)) return;
           const control = target.closest("button,[role='button']");
-          if (control && control.getAttribute("type") !== "submit"
-            && control.getAttribute("data-form-dialog-ignore-dirty") !== "true") markDirty();
+          if (!control || control.getAttribute("data-form-dialog-ignore-dirty") === "true") return;
+          const implicitSubmit = control.tagName === "BUTTON"
+            && !control.hasAttribute("type")
+            && !!control.closest("form");
+          const isSubmit = control.getAttribute("type") === "submit" || implicitSubmit;
+          if (!isSubmit) markDirty();
         }}
       >{content}</div></FormDialogContext.Provider></ModalFrame> : null}
     </>
