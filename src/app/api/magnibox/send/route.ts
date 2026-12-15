@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireOrganization } from "@/lib/current-org";
+import { assertPermission } from "@/lib/permissions";
 import {
   buildMimeMessage,
   getGmailAccess,
@@ -14,6 +15,7 @@ import { MagniboxComposeBodyTooLargeError, readBoundedComposeForm } from "@/lib/
 export async function POST(request: NextRequest) {
   try {
     const ctx = await requireOrganization();
+    await assertPermission(ctx, "email.send");
     const { organizationId, user, supabase } = ctx;
     const form = await readBoundedComposeForm(request);
     const compose = await parseComposeForm(form);
