@@ -87,3 +87,5 @@
 # P0 forward-only security and accounting-period guard; the historical NEXUS
 # migration remains local-replay-only and is not replayed out of order.
 20261215130000
+# Phase 2: tenant-safe references in Gmail/MAGNIBOX history.
+20261215140000
