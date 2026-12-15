@@ -81,6 +81,10 @@ BEGIN
   LIMIT 1;
   IF FOUND THEN RETURN coalesce(v_override, false); END IF;
 
+  IF p_permission IN ('commissions.approve', 'commissions.pay') THEN
+    RETURN v_role IN ('finance_manager', 'accountant');
+  END IF;
+
   IF p_permission = 'prospects.convert' THEN
     RETURN v_role IN ('admin', 'director', 'finance_manager', 'accountant', 'sales');
   END IF;
@@ -126,7 +130,8 @@ BEGIN
       'inventory.manage','reports.view','billing.view'
     ])
     WHEN 'sales' THEN p_permission = ANY(ARRAY[
-      'customers.create','services.create','quotes.create','quotes.edit','sales.view','billing.view'
+      'customers.create','services.create','quotes.create','quotes.edit','orders.manage',
+      'inventory.view','sales.view','billing.view'
     ])
     WHEN 'cashier' THEN p_permission = ANY(ARRAY[
       'payments.record','expenses.record','treasury.view','billing.view'
