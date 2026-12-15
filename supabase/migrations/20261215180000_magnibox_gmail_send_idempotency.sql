@@ -107,7 +107,52 @@ BEGIN
   PERFORM public.assert_org_access(p_org);
   PERFORM public.assert_org_permission(p_org, 'email.send');
 
-  IF p_request_key IS NULL OR p_request_digest !~ '^[0-9a-f]{64}$'
+  IF p_request_key IS NULL OR p_request_digest IS NULL
+     OR p_request_digest !~ '^[0-9a-f]{64}
+     OR nullif(trim(p_provider_thread_id), '') IS NULL THEN
+    RAISE EXCEPTION 'Résultat Gmail invalide.';
+  END IF;
+
+  SELECT * INTO STRICT v_request
+  FROM private.magnibox_gmail_send_requests
+  WHERE organization_id = p_org
+    AND user_id = auth.uid()
+    AND request_key = p_request_key
+  FOR UPDATE;
+
+  IF v_request.request_digest <> p_request_digest THEN
+    RAISE EXCEPTION 'Empreinte de demande différente.';
+  END IF;
+
+  IF v_request.status = 'sent' THEN
+    IF v_request.provider_message_id <> p_provider_message_id
+       OR v_request.provider_thread_id <> p_provider_thread_id THEN
+      RAISE EXCEPTION 'Le résultat Gmail enregistré ne peut pas être remplacé.';
+    END IF;
+    RETURN;
+  END IF;
+
+  UPDATE private.magnibox_gmail_send_requests
+  SET status = 'sent',
+      provider_message_id = p_provider_message_id,
+      provider_thread_id = p_provider_thread_id,
+      updated_at = now()
+  WHERE organization_id = p_org
+    AND user_id = auth.uid()
+    AND request_key = p_request_key
+    AND request_digest = p_request_digest
+    AND status = 'pending';
+END;
+$$;
+
+ALTER FUNCTION public.magnibox_reserve_gmail_send(uuid,uuid,uuid,text) OWNER TO postgres;
+ALTER FUNCTION public.magnibox_complete_gmail_send(uuid,uuid,text,text,text) OWNER TO postgres;
+
+REVOKE ALL ON FUNCTION public.magnibox_reserve_gmail_send(uuid,uuid,uuid,text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.magnibox_complete_gmail_send(uuid,uuid,text,text,text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.magnibox_reserve_gmail_send(uuid,uuid,uuid,text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.magnibox_complete_gmail_send(uuid,uuid,text,text,text) TO authenticated;
+
      OR nullif(trim(p_provider_message_id), '') IS NULL
      OR nullif(trim(p_provider_thread_id), '') IS NULL THEN
     RAISE EXCEPTION 'Résultat Gmail invalide.';
