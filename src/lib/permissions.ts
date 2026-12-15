@@ -23,7 +23,7 @@ const defaults: Record<string, Set<Permission>> = {
     "treasury.transfer","suppliers.manage","payroll.manage","payroll.pay","accounting.manage",
     "reports.export","settings.manage","users.manage","audit.view",
     "treasury.view","treasury.reconcile","finance.view","accounting.view","payroll.view","suppliers.view","inventory.view",
-    "inventory.manage","reports.view","sales.view","billing.view","projects.manage","budget.manage","projects.manage","budget.manage","projects.manage","budget.manage",
+    "inventory.manage","reports.view","sales.view","billing.view","projects.manage","budget.manage",
     ...contributorPermissions, ...salesWorkflowPermissions, ...teamCommissionPermissions, "commissions.policy.manage"
   ]),
   admin: new Set<Permission>([
@@ -32,7 +32,7 @@ const defaults: Record<string, Set<Permission>> = {
     "treasury.transfer","suppliers.manage","payroll.manage","payroll.pay","accounting.manage",
     "reports.export","settings.manage","users.manage","audit.view",
     "treasury.view","treasury.reconcile","finance.view","accounting.view","payroll.view","suppliers.view","inventory.view",
-    "inventory.manage","reports.view","sales.view","billing.view",
+    "inventory.manage","reports.view","sales.view","billing.view","projects.manage","budget.manage",
     ...contributorPermissions, ...salesWorkflowPermissions, ...teamCommissionPermissions, "commissions.policy.manage"
   ]),
   director: new Set<Permission>([
@@ -46,7 +46,7 @@ const defaults: Record<string, Set<Permission>> = {
     "invoices.issue","invoices.cancel","payments.record","expenses.record","treasury.transfer",
     "suppliers.manage","payroll.pay","accounting.manage","reports.export","audit.view","treasury.view","treasury.reconcile",
     "finance.view","accounting.view","payroll.view","suppliers.view","inventory.view","inventory.manage",
-    "reports.view","billing.view", ...contributorPermissions, ...salesWorkflowPermissions,
+    "reports.view","billing.view","budget.manage", ...contributorPermissions, ...salesWorkflowPermissions,
     ...teamCommissionPermissions, ...financeCommissionPermissions, "commissions.policy.manage"
   ]),
   accountant: new Set<Permission>([
