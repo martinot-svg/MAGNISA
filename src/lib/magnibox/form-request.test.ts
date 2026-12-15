@@ -42,4 +42,13 @@ describe("readBoundedComposeForm", () => {
     expect(parsed.get("to")).toBe("client@example.com");
     expect(parsed.get("subject")).toBe("Document");
   });
+  it("returns a controlled validation error for malformed multipart payloads", async () => {
+    const request = new Request("https://magnisa.test/api/magnibox/send", {
+      method: "POST",
+      headers: { "content-type": "multipart/form-data; boundary=missing" },
+      body: "not-a-multipart-body",
+    });
+    await expect(readBoundedComposeForm(request)).rejects.toThrow("Formulaire multipart invalide");
+  });
+
 });
