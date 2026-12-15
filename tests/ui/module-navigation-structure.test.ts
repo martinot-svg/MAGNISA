@@ -239,4 +239,22 @@ describe("MAGNISA categorized module navigation", () => {
     expect(styles).toContain("@media(prefers-reduced-motion:reduce)");
   });
 
+
+  it("provides a verified account identity through an accessible profile dropdown", () => {
+    const workspace = read("src/components/app-workspace.tsx");
+    const shell = read("src/components/app-shell.tsx");
+    const styles = read("src/app/magnisa-neumorphism.css");
+    expect(shell).toContain('.from("profiles")');
+    expect(shell).toContain('.select("full_name,username,email")');
+    expect(shell).toContain("profileName={profileName}");
+    expect(workspace).toContain('aria-label="Ouvrir le menu du profil"');
+    expect(workspace).toContain('role="dialog" aria-label="Menu du profil"');
+    expect(workspace).toContain('href="/mon-profil"');
+    expect(workspace).toContain('href="/parametres"');
+    expect(workspace).toContain("profileButtonRef.current?.focus()");
+    expect(workspace).toContain("profileMenuRef.current?.contains(event.target)");
+    expect(styles).toContain(".mg-profile-dropdown");
+    expect(styles).toContain("@media(max-width:640px)");
+  });
+
 });
