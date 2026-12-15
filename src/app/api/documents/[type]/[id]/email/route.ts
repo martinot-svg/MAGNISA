@@ -1,7 +1,7 @@
 import {canDocumentAction} from "@/lib/document-permissions";
 import { NextRequest, NextResponse } from "next/server";
 import { requireOrganization } from "@/lib/current-org";
-import { assertPermission, requirePermission } from "@/lib/permissions";
+import { assertPermission } from "@/lib/permissions";
 import { renderPdf } from "@/lib/pdf/document";
 import { buildMimeMessage, getGmailAccess, sendGmailRaw } from "@/lib/google/gmail";
 import { recordMailHistory } from "@/lib/magnibox/history";
@@ -22,7 +22,7 @@ export async function POST(
     }
 
     const ctx = await requireOrganization();
-    await requirePermission(ctx, type === "quote" ? "sales.view" : "billing.view");
+    await assertPermission(ctx, type === "quote" ? "sales.view" : "billing.view");
     await assertPermission(ctx, "email.send");
     if(!(await canDocumentAction(ctx,"documents.export",type as "quote"|"invoice")))return NextResponse.json({error:"Export non autorisé."},{status:403});
     const { supabase, organizationId, user } = ctx;
@@ -174,7 +174,7 @@ export async function POST(
   } catch (error) {
     console.error("Document Gmail send failed", error);
     const message = error instanceof Error ? error.message : "Envoi impossible.";
-    const status = message.includes("Aucun compte Gmail") || message.includes("connexion Gmail") ? 409 : 500;
+    const status = message.includes("non autorisée") || message.includes("permission") ? 403 : message.includes("Aucun compte Gmail") || message.includes("connexion Gmail") ? 409 : 500;
     return NextResponse.json({ error: message }, { status });
   }
 }
