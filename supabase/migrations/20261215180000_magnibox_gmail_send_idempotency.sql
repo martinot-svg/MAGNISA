@@ -5,7 +5,7 @@
 CREATE TABLE IF NOT EXISTS private.magnibox_gmail_send_requests (
   organization_id uuid NOT NULL REFERENCES public.organizations(id) ON DELETE CASCADE,
   user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  connection_id uuid NOT NULL REFERENCES public.email_connections(id) ON DELETE RESTRICT,
+  connection_id uuid NOT NULL,
   request_key uuid NOT NULL,
   request_digest text NOT NULL CHECK (request_digest ~ '^[0-9a-f]{64}$'),
   status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','sent')),
@@ -49,6 +49,25 @@ BEGIN
   IF p_request_key IS NULL OR p_request_digest IS NULL
      OR p_request_digest !~ '^[0-9a-f]{64}$' THEN
     RAISE EXCEPTION 'Référence ou empreinte de demande invalide.';
+  END IF;
+
+  -- Allow a confirmed retry to repair email_history even if the user has
+  -- since disconnected Gmail. This branch never contacts the provider.
+  SELECT * INTO v_request
+  FROM private.magnibox_gmail_send_requests
+  WHERE organization_id = p_org
+    AND user_id = auth.uid()
+    AND request_key = p_request_key
+  FOR UPDATE;
+
+  IF FOUND THEN
+    IF v_request.connection_id <> p_connection
+       OR v_request.request_digest <> p_request_digest THEN
+      RAISE EXCEPTION 'Cette référence de demande est déjà associée à un autre message.';
+    END IF;
+    RETURN QUERY SELECT false, v_request.status,
+      v_request.provider_message_id, v_request.provider_thread_id;
+    RETURN;
   END IF;
 
   IF NOT EXISTS (
