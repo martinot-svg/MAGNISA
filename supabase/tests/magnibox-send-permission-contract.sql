@@ -9,7 +9,7 @@ BEGIN
   IF v_definition IS NULL THEN
     RAISE EXCEPTION 'has_org_permission(uuid,text) is missing';
   END IF;
-  v_normalized := regexp_replace(v_definition, '\\s+', '', 'g');
+  v_normalized := regexp_replace(v_definition, E'\\s+', '', 'g');
 
   IF position('''email.send''' in v_definition) = 0 THEN
     RAISE EXCEPTION 'NEXUS SQL permission map is missing email.send';
