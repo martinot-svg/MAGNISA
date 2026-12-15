@@ -7,8 +7,8 @@ DECLARE
   v_update_normalized text;
   v_relation text;
   v_relations text[] := ARRAY[
-    'public.customersc', 'public.quotesq', 'public.invoicesi',
-    'public.projectsp', 'public.credit_notescn', 'public.paymentspay'
+    'customersc', 'quotesq', 'invoicesi',
+    'projectsp', 'credit_notescn', 'paymentspay'
   ];
   v_tenant_predicate text;
   v_predicates text[] := ARRAY[
