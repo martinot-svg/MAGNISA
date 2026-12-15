@@ -32,7 +32,7 @@ const defaults: Record<string, Set<Permission>> = {
     "treasury.transfer","suppliers.manage","payroll.manage","payroll.pay","accounting.manage",
     "reports.export","settings.manage","users.manage","audit.view",
     "treasury.view","treasury.reconcile","finance.view","accounting.view","payroll.view","suppliers.view","inventory.view",
-    "inventory.manage","reports.view","sales.view","billing.view",
+    "inventory.manage","reports.view","sales.view","billing.view","email.send",
     ...contributorPermissions, ...salesWorkflowPermissions, ...teamCommissionPermissions, "commissions.policy.manage"
   ]),
   director: new Set<Permission>([
