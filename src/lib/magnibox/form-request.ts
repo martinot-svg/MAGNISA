@@ -48,5 +48,9 @@ export async function readBoundedComposeForm(request: Request): Promise<FormData
     headers,
     body: Buffer.concat(chunks, total),
   });
-  return boundedRequest.formData();
+  try {
+    return await boundedRequest.formData();
+  } catch {
+    throw new Error("Formulaire multipart invalide.");
+  }
 }
