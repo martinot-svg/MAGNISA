@@ -89,3 +89,5 @@
 20261215130000
 # Phase 2: NEXUS individual overrides for project and budget write permissions.
 20261215190000
+# Phase 2: complete idempotency fingerprint for customer Mobile Money fee posting.
+20261215200000

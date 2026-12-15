@@ -70,6 +70,8 @@ export function FormDialog({
   // Do not expose a validation error before React has restored uncontrolled inputs.
   const [errorReady, setErrorReady] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const dirtyRef = useRef(false);
   const pendingRef = useRef(false);
   const formSnapshotRef = useRef<FormControlSnapshot[] | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -82,17 +84,31 @@ export function FormDialog({
     setHydrated(true);
   }, []);
 
+  const resetDirty = useCallback(() => {
+    dirtyRef.current = false;
+    setDirty(false);
+  }, []);
+
+  const markDirty = useCallback(() => {
+    if (dirtyRef.current) return;
+    dirtyRef.current = true;
+    setDirty(true);
+  }, []);
+
   const close = useCallback(() => {
     if (isBusy || pendingRef.current) return;
+    if (dirtyRef.current && !window.confirm("Des modifications ne sont pas enregistrées. Fermer sans enregistrer ?")) return;
+    resetDirty();
     setOpen(false);
     requestAnimationFrame(() => openerRef.current?.focus());
-  }, [isBusy]);
+  }, [isBusy, resetDirty]);
 
   const openDialog = useCallback(() => {
+    resetDirty();
     setError(null);
     setSuccess(false);
     setOpen(true);
-  }, []);
+  }, [resetDirty]);
 
   // Bind the opener directly to its DOM node. This keeps the shared dialog
   // trigger reliable across hard App Router navigations and Motion presence
@@ -111,13 +127,24 @@ export function FormDialog({
       setPending,
       setError,
       onSuccess: () => {
+        resetDirty();
         setSuccess(true);
         setOpen(false);
         startRefresh(() => router.refresh());
       },
     }, propagateErrors);
-  }, [router, startRefresh]);
+  }, [router, startRefresh, resetDirty]);
   const dialogContextValue = useMemo(() => ({ wrapAction }), [wrapAction]);
+
+  useEffect(() => {
+    if (!open || !dirty) return;
+    const protectUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", protectUnload);
+    return () => window.removeEventListener("beforeunload", protectUnload);
+  }, [open, dirty]);
   const wrappedChildren = replaceServerActions(children, wrapAction);
   const content = <>
     {wrappedChildren.found ? (
@@ -202,7 +229,23 @@ export function FormDialog({
         {buttonLabel}
       </button>
       {success && !open ? <p className="success" role="status">Opération enregistrée.</p> : null}
-      {open ? <ModalFrame title={title} onClose={close} isBusy={isBusy || pending}><FormDialogContext.Provider value={dialogContextValue}><div ref={contentRef}>{content}</div></FormDialogContext.Provider></ModalFrame> : null}
+      {open ? <ModalFrame title={title} onClose={close} isBusy={isBusy || pending}><FormDialogContext.Provider value={dialogContextValue}><div
+        ref={contentRef}
+        data-form-dialog-dirty={dirty ? "true" : "false"}
+        onInputCapture={markDirty}
+        onChangeCapture={markDirty}
+        onClickCapture={(event) => {
+          const target = event.target;
+          if (!(target instanceof HTMLElement)) return;
+          const control = target.closest("button,[role='button']");
+          if (!control || control.getAttribute("data-form-dialog-ignore-dirty") === "true") return;
+          const implicitSubmit = control.tagName === "BUTTON"
+            && !control.hasAttribute("type")
+            && !!control.closest("form");
+          const isSubmit = control.getAttribute("type") === "submit" || implicitSubmit;
+          if (!isSubmit) markDirty();
+        }}
+      >{content}</div></FormDialogContext.Provider></ModalFrame> : null}
     </>
   );
 }
