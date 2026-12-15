@@ -9,7 +9,7 @@ export type Permission =
   | "reports.view" | "sales.view" | "billing.view" | "prospects.convert"
   | "commissions.contribute" | "commissions.view_own" | "commissions.view_team"
   | "commissions.policy.manage" | "commissions.calculate" | "commissions.approve"
-  | "commissions.pay" | "commissions.audit";
+  | "commissions.pay" | "commissions.audit" | "projects.manage" | "budget.manage";
 
 const contributorPermissions: Permission[] = ["commissions.contribute", "commissions.view_own"];
 const salesWorkflowPermissions: Permission[] = ["prospects.convert", "commissions.calculate"];
@@ -23,7 +23,7 @@ const defaults: Record<string, Set<Permission>> = {
     "treasury.transfer","suppliers.manage","payroll.manage","payroll.pay","accounting.manage",
     "reports.export","settings.manage","users.manage","audit.view",
     "treasury.view","treasury.reconcile","finance.view","accounting.view","payroll.view","suppliers.view","inventory.view",
-    "inventory.manage","reports.view","sales.view","billing.view",
+    "inventory.manage","reports.view","sales.view","billing.view","projects.manage","budget.manage","projects.manage","budget.manage","projects.manage","budget.manage",
     ...contributorPermissions, ...salesWorkflowPermissions, ...teamCommissionPermissions, "commissions.policy.manage"
   ]),
   admin: new Set<Permission>([
@@ -52,12 +52,12 @@ const defaults: Record<string, Set<Permission>> = {
   accountant: new Set<Permission>([
     "invoices.issue","payments.record","expenses.record","suppliers.manage","payroll.manage",
     "accounting.manage","reports.export","audit.view","treasury.view","treasury.reconcile","finance.view","accounting.view",
-    "payroll.view","suppliers.view","inventory.view","inventory.manage","reports.view","billing.view",
+    "payroll.view","suppliers.view","inventory.view","inventory.manage","reports.view","billing.view","budget.manage",
     ...contributorPermissions, ...salesWorkflowPermissions, ...teamCommissionPermissions, ...financeCommissionPermissions
   ]),
   sales: new Set<Permission>([
     "customers.create","services.create","quotes.create","quotes.edit","orders.manage","sales.view",
-    "inventory.view","billing.view", ...contributorPermissions, ...salesWorkflowPermissions
+    "inventory.view","billing.view","projects.manage", ...contributorPermissions, ...salesWorkflowPermissions
   ]),
   cashier: new Set<Permission>(["payments.record","expenses.record","treasury.view","billing.view", ...contributorPermissions]),
   hr: new Set<Permission>(["payroll.manage","payroll.view", ...contributorPermissions]),
