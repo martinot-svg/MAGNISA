@@ -217,6 +217,13 @@ describe("MAGNISA Design System", () => {
   });
 
 
+  it("keeps mobile navigation and profile controls above the 44px touch-target minimum", () => {
+    const mobileProfileRule = appCss.match(/@media\(max-width:640px\)\s*\{[\s\S]*?\.mg-profile-trigger\s*\{([^}]*)\}/);
+    expect(mobileProfileRule?.[1]).toMatch(/min-height:\s*44px/);
+    expect(appCss).toMatch(/\.mg-mobile-floating-nav>a,\.mg-app \.mg-mobile-floating-nav>button\s*\{[^}]*min-height:\s*52px/s);
+    expect(appCss).toContain("env(safe-area-inset-bottom");
+  });
+
   it("uses reduced-motion-aware transitions", () => {
     expect(shell).toContain('from "motion/react"');
     expect(shell).toContain('reducedMotion="user"');
