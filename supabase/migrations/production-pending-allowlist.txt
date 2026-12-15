@@ -99,3 +99,5 @@
 20261215200000
 # Phase 2 forward correction: restore MAGNIBOX email.send defaults without reverting project/budget permissions.
 20261215210000
+# Phase 2: durable Gmail draft creation/update idempotency.
+20261215220000
