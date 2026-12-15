@@ -153,6 +153,11 @@ jobs:
           DB_URL=$(supabase status -o env | sed -n 's/^DB_URL=//p' | tr -d '"')
           psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/magnibox-gmail-draft-idempotency-contract.sql
 
+      - name: Verify atomic MAGNIBOX Gmail rate limits
+        run: |
+          DB_URL=$(supabase status -o env | sed -n 's/^DB_URL=//p' | tr -d '"')
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/magnibox-gmail-rate-limit-contract.sql
+
       - name: Verify MAGNIBOX Gmail send permission defaults
         run: |
           DB_URL=$(supabase status -o env | sed -n 's/^DB_URL=//p' | tr -d '"')
