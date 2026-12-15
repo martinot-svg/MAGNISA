@@ -10,7 +10,7 @@ const base = process.env.NEXT_PUBLIC_APP_URL || "http://127.0.0.1:3000";
 const screens = [
   [320, 740], [340, 740], [360, 800], [375, 812], [390, 844], [430, 932], [480, 900],
   [768, 1024], [820, 1180], [1023, 768], [1024, 768],
-  [1280, 720], [1440, 900], [1920, 1080],
+  [1180, 768], [1181, 768], [1280, 720], [1440, 900], [1920, 1080],
 ];
 const errors = [];
 const assert = (condition, message) => { if (!condition) throw new Error(message); };

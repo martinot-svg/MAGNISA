@@ -256,7 +256,6 @@
   .overviewPanel {
     overflow: visible;
   }
-
   .sectionsGridContainer,
   .desktopNav {
     grid-template-columns: repeat(3, minmax(0, 1fr));
