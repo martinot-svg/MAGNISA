@@ -127,7 +127,8 @@ BEGIN
   PERFORM public.assert_org_permission(p_org, 'email.send');
 
   IF p_request_key IS NULL OR p_request_digest IS NULL
-     OR p_request_digest !~ '^[0-9a-f]{64}
+     OR p_request_digest !~ '^[0-9a-f]{64}$'
+     OR nullif(trim(p_provider_message_id), '') IS NULL
      OR nullif(trim(p_provider_thread_id), '') IS NULL THEN
     RAISE EXCEPTION 'Résultat Gmail invalide.';
   END IF;
