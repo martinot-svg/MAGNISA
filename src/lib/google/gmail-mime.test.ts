@@ -15,7 +15,7 @@ describe("buildMimeMessage attachment headers", () => {
       attachments: [{
         data: Buffer.from("payload"),
         filename: "document.txt",
-        mimeType: "text/plain\\r\\nBcc: attacker@example.com",
+        mimeType: "text/plain\r\nBcc: attacker@example.com",
       }],
     }));
     expect(raw).toContain('Content-Type: application/octet-stream; name="document.txt"');
