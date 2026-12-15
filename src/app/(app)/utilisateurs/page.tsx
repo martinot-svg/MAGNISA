@@ -14,7 +14,7 @@ const PERMISSIONS = [
   "users.manage","audit.view","treasury.view","finance.view","accounting.view","payroll.view",
   "suppliers.view","reports.view","sales.view","billing.view","prospects.convert",
   "commissions.contribute","commissions.view_own","commissions.view_team","commissions.policy.manage",
-  "commissions.calculate","commissions.approve","commissions.pay","commissions.audit",
+  "commissions.calculate","commissions.approve","commissions.pay","commissions.audit","email.send",
 ] as const;
 const EDITABLE_ROLES = [
   "admin","director","finance_manager","accountant","sales","cashier","hr","auditor","employee","viewer",
