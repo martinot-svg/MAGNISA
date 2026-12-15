@@ -48,7 +48,7 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
   const ctx = await requireOrganization();
   const { supabase, organizationId, user } = ctx;
 
-  const [{ data: rowsData, error: featuresError }, permissions, { count: unreadCount = 0 }] =
+  const [{ data: rowsData, error: featuresError }, permissions, { count: unreadCount = 0 }, { data: profileData }] =
     await Promise.all([
       supabase
         .from("organization_features")
@@ -62,7 +62,15 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
         .eq("recipient_user_id", user.id)
         .is("read_at", null)
         .is("archived_at", null),
+      supabase
+        .from("profiles")
+        .select("full_name,username,email")
+        .eq("id", user.id)
+        .maybeSingle(),
     ]);
+  const profileName = profileData?.full_name?.trim() || String(user.user_metadata?.full_name ?? "").trim() || "Mon compte";
+  const profileEmail = profileData?.email || user.email || "";
+  const profileUsername = profileData?.username || undefined;
 
   if (featuresError) {
     throw new Error("Impossible de charger les fonctionnalités de l’organisation : " + featuresError.message);
@@ -201,6 +209,9 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
       links={links}
       categories={groupOrder}
       notificationCount={unreadCount ?? 0}
+      profileName={profileName}
+      profileEmail={profileEmail}
+      profileUsername={profileUsername}
       notifications={<NotificationBell
         userId={user.id} organizationId={organizationId} initialUnread={unreadCount ?? 0}
       />}
