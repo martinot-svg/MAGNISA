@@ -9,12 +9,13 @@ import {
 } from "@/lib/google/gmail";
 import { matchCustomerByEmails, recordMailHistory } from "@/lib/magnibox/history";
 import { parseComposeForm, recipientEmails, validateComposeReferences } from "@/lib/magnibox/compose";
+import { MagniboxComposeBodyTooLargeError, readBoundedComposeForm } from "@/lib/magnibox/form-request";
 
 export async function POST(request: NextRequest) {
   try {
     const ctx = await requireOrganization();
     const { organizationId, user, supabase } = ctx;
-    const form = await request.formData();
+    const form = await readBoundedComposeForm(request);
     const compose = await parseComposeForm(form);
     await validateComposeReferences(supabase, organizationId, compose);
     const { connection, accessToken } = await getGmailAccess(organizationId, user.id);
@@ -81,7 +82,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("MAGNIBOX send failed", error);
     const message = error instanceof Error ? error.message : "Envoi impossible.";
-    const status = message.includes("invalide") || message.includes("limite") ? 400 : 500;
+    const status = error instanceof MagniboxComposeBodyTooLargeError ? 413 : message.includes("invalide") || message.includes("limite") || message.includes("destinataire") ? 400 : 500;
     return NextResponse.json({ error: message }, { status });
   }
 }
