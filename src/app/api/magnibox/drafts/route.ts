@@ -8,11 +8,12 @@ import {
 } from "@/lib/google/gmail";
 import { matchCustomerByEmails, recordMailHistory } from "@/lib/magnibox/history";
 import { parseComposeForm, recipientEmails, validateComposeReferences } from "@/lib/magnibox/compose";
+import { MagniboxComposeBodyTooLargeError, readBoundedComposeForm } from "@/lib/magnibox/form-request";
 
 export async function POST(request: NextRequest) {
   try {
     const { organizationId, user, supabase } = await requireOrganization();
-    const compose = await parseComposeForm(await request.formData());
+    const compose = await parseComposeForm(await readBoundedComposeForm(request));
     await validateComposeReferences(supabase, organizationId, compose);
     const { connection, accessToken } = await getGmailAccess(organizationId, user.id);
 
@@ -72,7 +73,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("MAGNIBOX draft failed", error);
     const message = error instanceof Error ? error.message : "Impossible d'enregistrer le brouillon.";
-    const status = message.includes("invalide") || message.includes("limite") ? 400 : 500;
+    const status = error instanceof MagniboxComposeBodyTooLargeError ? 413 : message.includes("invalide") || message.includes("limite") || message.includes("destinataire") ? 400 : 500;
     return NextResponse.json({ error: message }, { status });
   }
 }
