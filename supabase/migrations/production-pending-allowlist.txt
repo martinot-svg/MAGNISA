@@ -91,3 +91,5 @@
 20261215140000
 # Phase 2: NEXUS authorization for Gmail send and draft routes.
 20261215170000
+# Phase 2: durable Gmail send idempotency ledger and guarded RPCs.
+20261215180000
