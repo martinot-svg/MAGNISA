@@ -203,7 +203,7 @@ grep -q 'github.event.workflow_run.head_sha' "$DEPLOY_WORKFLOW" || fail "workflo
 grep -q 'Aucune sauvegarde vérifiée pour le commit exact' "$DEPLOY_WORKFLOW" || fail "manual apply must require an encrypted backup for the exact commit"
 grep -q "github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push'" "$BACKUP_WORKFLOW" || fail "production backup is not restricted to weekly schedule, manual or migration-release push"
 grep -q '^  schedule:' "$BACKUP_WORKFLOW" || fail "weekly production backup schedule is missing"
-grep -q '17 2 \\* \\* 0' "$BACKUP_WORKFLOW" || fail "weekly production backup cron expression is missing"
+grep -q '17 2 \* \* 0' "$BACKUP_WORKFLOW" || fail "weekly production backup cron expression is missing"
 grep -qx '20261215130000' "$ROOT/supabase/migrations/production-pending-allowlist.txt" || fail "P0 forward migration is not approved in the production allowlist"
 test -f "$ROOT/supabase/migrations/20261215130000_p0_security_and_accounting_guards.sql" || fail "P0 forward migration file is missing"
 grep -q 'magnisa-supabase-production-encrypted-backup' "$BACKUP_WORKFLOW" || fail "encrypted production backup artifact is missing"
