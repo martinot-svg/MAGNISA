@@ -8,6 +8,7 @@ export type ComposePayload = {
   inReplyTo?: string;
   references?: string;
   draftId?: string;
+  requestId: string;
   customerId?: string;
   quoteId?: string;
   invoiceId?: string;
@@ -69,6 +70,10 @@ export async function parseComposeForm(form: FormData): Promise<ComposePayload> 
   if (!addresses(to).length || allRecipients.some((email) => !validEmail(email))) {
     throw new Error("Adresse e-mail destinataire invalide.");
   }
+  const requestId = optional("requestId");
+  if (!requestId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
+    throw new Error("Référence de demande invalide.");
+  }
   if (!subject || subject.length > 180) throw new Error("Objet e-mail invalide.");
   if (!body || body.length > 50_000) throw new Error("Message e-mail invalide.");
 
@@ -103,6 +108,7 @@ export async function parseComposeForm(form: FormData): Promise<ComposePayload> 
     inReplyTo: optional("inReplyTo"),
     references: optional("references"),
     draftId: optional("draftId"),
+    requestId,
     customerId: optional("customerId"),
     quoteId: optional("quoteId"),
     invoiceId: optional("invoiceId"),
