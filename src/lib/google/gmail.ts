@@ -268,14 +268,13 @@ export function buildMimeMessage(args: {
   for (const attachment of attachments) {
     const safeFilename = sanitizeHeader(attachment.filename).replace(/"/g, "");
     const candidateMimeType = attachment.mimeType || "application/octet-stream";
-    const safeMimeType = /^[a-z0-9!#$&^_.+-]+\/[a-z0-9!#$&^_.+-]+$/i.test(candidateMimeType)
+    const safeMimeType = /^[a-z0-9!#$&^_.+-]+\\/[a-z0-9!#$&^_.+-]+$/i.test(candidateMimeType)
       ? candidateMimeType.toLowerCase()
       : "application/octet-stream";
     headers.push(
-      \`--\${boundary}\`,
-      \`Content-Type: \${safeMimeType}; name="\${safeFilename}"\`,
-      \`Content-Transfer-Encoding: base64\`,
-
+      `--${boundary}`,
+      `Content-Type: ${safeMimeType}; name="${safeFilename}"`,
+      "Content-Transfer-Encoding: base64",
       `Content-Disposition: attachment; filename="${safeFilename}"`,
       "",
       base64Lines(attachment.data),
