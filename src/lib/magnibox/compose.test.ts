@@ -8,6 +8,7 @@ function compose(overrides: Partial<ComposePayload> = {}): ComposePayload {
     bcc: "",
     subject: "Document",
     body: "Bonjour",
+    requestId: "123e4567-e89b-42d3-a456-426614174000",
     attachments: [],
     ...overrides,
   };
