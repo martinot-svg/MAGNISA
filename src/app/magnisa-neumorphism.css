@@ -431,3 +431,47 @@ html body .mg-app .mg-sidebar nav .mg-nav-sublink[aria-current="page"]{
 @media(prefers-reduced-motion:reduce){
   .mg-app .mg-profile-trigger{transition:none}
 }
+
+/* Correctif responsive partagé : l'en-tête ne doit jamais élargir le viewport mobile.
+   Le titre absorbe l'espace disponible ; les commandes restent compactes et accessibles. */
+@media(max-width:640px){
+  .mg-app .mg-topbar-left{
+    flex:1 1 auto;
+    min-width:0;
+    overflow:hidden;
+  }
+  .mg-app .mg-topbar-title-module{
+    flex:1 1 auto;
+    min-width:0;
+    max-width:100%;
+  }
+  .mg-app .mg-topbar-title-module strong{
+    max-width:100%;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    overflow-wrap:normal;
+    white-space:nowrap;
+  }
+  .mg-app .mg-topbar-right{
+    flex:0 0 auto;
+    min-width:0;
+    gap:6px;
+  }
+  .mg-app .mg-profile-menu{
+    flex:0 0 42px;
+    width:42px;
+    min-width:42px;
+  }
+  .mg-app .mg-profile-trigger{
+    display:flex;
+    justify-content:center;
+    width:42px;
+    min-width:42px;
+    max-width:42px;
+    padding:3px;
+    gap:0;
+  }
+  .mg-app .mg-profile-trigger>svg{
+    display:none;
+  }
+}
