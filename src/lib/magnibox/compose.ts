@@ -21,11 +21,36 @@ function validEmail(email: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
+export const MAGNIBOX_COMPOSE_MAX_RECIPIENTS = 20;
+export const MAGNIBOX_COMPOSE_MAX_ATTACHMENTS = 5;
+
 function addresses(value: string) {
   return value
     .split(/[;,]/)
     .map((item) => item.trim())
     .filter(Boolean);
+}
+
+export function validateComposeLimits(
+  to: string,
+  cc: string,
+  bcc: string,
+  attachmentCount: number,
+): void {
+  const recipientLists = [addresses(to), addresses(cc), addresses(bcc)];
+  const allRecipients = recipientLists.flat();
+  if (allRecipients.length > MAGNIBOX_COMPOSE_MAX_RECIPIENTS
+    || allRecipients.some((email) => email.length > 254)) {
+    throw new Error("Le nombre ou la longueur des destinataires dépasse la limite MAGNIBOX.");
+  }
+  const normalized = allRecipients.map((email) => email.toLowerCase());
+  if (new Set(normalized).size !== normalized.length) {
+    throw new Error("Un destinataire apparaît plusieurs fois dans le message.");
+  }
+  if (!Number.isInteger(attachmentCount) || attachmentCount < 0
+    || attachmentCount > MAGNIBOX_COMPOSE_MAX_ATTACHMENTS) {
+    throw new Error("Le message dépasse la limite de 5 pièces jointes.");
+  }
 }
 
 export async function parseComposeForm(form: FormData): Promise<ComposePayload> {
@@ -34,6 +59,11 @@ export async function parseComposeForm(form: FormData): Promise<ComposePayload> 
   const bcc = String(form.get("bcc") || "").trim();
   const subject = String(form.get("subject") || "").trim();
   const body = String(form.get("body") || "").trim();
+
+  const attachmentEntries = form.getAll("attachments").filter(
+    (entry): entry is File => entry instanceof File && entry.size > 0,
+  );
+  validateComposeLimits(to, cc, bcc, attachmentEntries.length);
 
   const allRecipients = [...addresses(to), ...addresses(cc), ...addresses(bcc)];
   if (!addresses(to).length || allRecipients.some((email) => !validEmail(email))) {
@@ -44,7 +74,7 @@ export async function parseComposeForm(form: FormData): Promise<ComposePayload> 
 
   const attachments: ComposePayload["attachments"] = [];
   let total = 0;
-  for (const entry of form.getAll("attachments")) {
+  for (const entry of attachmentEntries) {
     if (!(entry instanceof File) || entry.size === 0) continue;
     total += entry.size;
     if (entry.size > 12 * 1024 * 1024 || total > 20 * 1024 * 1024) {
