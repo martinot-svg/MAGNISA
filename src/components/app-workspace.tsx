@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
-import { Bell, BarChart3, Briefcase, Calculator, CircleDollarSign, ChevronLeft, ChevronRight, FileText, FolderKanban, Gauge, LayoutDashboard, Menu, MessagesSquare, Package, PanelLeftClose, PanelLeftOpen, Orbit, Scale, Settings2, ShoppingCart, Users, Wallet, WalletCards, X, Search, Home, Plus, UserRound, type LucideIcon } from "lucide-react";
+import { Bell, BarChart3, Briefcase, Calculator, CircleDollarSign, ChevronLeft, ChevronRight, FileText, FolderKanban, Gauge, LayoutDashboard, Menu, MessagesSquare, Package, PanelLeftClose, PanelLeftOpen, Orbit, Scale, Settings2, ShoppingCart, Users, Wallet, WalletCards, X, Search, Home, Plus, UserRound, ChevronDown, type LucideIcon } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { motionTiming, motionVariants } from "@/lib/motion-config";
@@ -63,11 +63,14 @@ function activeModuleLabel(pathname: string, links: WorkspaceLink[]) {
 }
 
 /** Navigation hiérarchique : données et autorisations fournies par le serveur. */
-export function AppWorkspace({ links, categories, notifications, notificationCount = 0, signOut, leaveSpace, children }: {
+export function AppWorkspace({ links, categories, notifications, notificationCount = 0, profileName, profileEmail, profileUsername, signOut, leaveSpace, children }: {
   links: WorkspaceLink[];
   categories: string[];
   notifications: ReactNode;
   notificationCount?: number;
+  profileName: string;
+  profileEmail: string;
+  profileUsername?: string;
   signOut: ReactNode;
   leaveSpace: ReactNode;
   children: ReactNode;
@@ -88,6 +91,9 @@ export function AppWorkspace({ links, categories, notifications, notificationCou
   const [createOpen, setCreateOpen] = useState(false);
   const [barCompact, setBarCompact] = useState(false);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
+  const profileButtonRef = useRef<HTMLButtonElement>(null);
   const quickSearchInput = useRef<HTMLInputElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -101,7 +107,19 @@ export function AppWorkspace({ links, categories, notifications, notificationCou
     media.addEventListener("change", refresh);
     return () => media.removeEventListener("change", refresh);
   }, []);
-  useEffect(() => { setOpen(false); setActiveCategory(null); setSelectedPath([]); setSearchOpen(false); setCreateOpen(false); }, [pathname]);
+  useEffect(() => { setOpen(false); setActiveCategory(null); setSelectedPath([]); setSearchOpen(false); setCreateOpen(false); setProfileOpen(false); }, [pathname]);
+  useEffect(() => {
+    if (!profileOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Node && !profileMenuRef.current?.contains(event.target)) setProfileOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { setProfileOpen(false); profileButtonRef.current?.focus(); }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => { document.removeEventListener("pointerdown", onPointerDown); document.removeEventListener("keydown", onKeyDown); };
+  }, [profileOpen]);
   useEffect(() => {
     if (!narrow) return;
     let previousY = window.scrollY;
@@ -274,7 +292,7 @@ export function AppWorkspace({ links, categories, notifications, notificationCou
           <nav className="mg-category-list" aria-label="Catégories MAGNISA">
             {categories.map(renderCategory)}
           </nav>
-          <div className="mg-sidebar-footer">{leaveSpace}{signOut}</div>
+
         </aside>
         <main className="mg-main" id="contenu-principal">
           <header className="mg-topbar">
@@ -284,7 +302,30 @@ export function AppWorkspace({ links, categories, notifications, notificationCou
               <span className="mg-topbar-brand"><BrandMark href="/dashboard" compact /></span>
               <div className="mg-topbar-title mg-topbar-title-module" aria-label={currentModuleTitle}><strong>{currentModuleTitle}</strong></div>
             </div>
-            <div className="mg-topbar-right"><ThemeToggle />{notifications}</div>
+            <div className="mg-topbar-right">
+              <ThemeToggle />
+              {notifications}
+              <div className="mg-profile-menu" ref={profileMenuRef}>
+                <button type="button" ref={profileButtonRef} className="mg-profile-trigger" aria-label="Ouvrir le menu du profil" aria-haspopup="dialog" aria-expanded={profileOpen} onClick={() => setProfileOpen(value => !value)}>
+                  <span className="mg-profile-avatar" aria-hidden="true">{profileName.trim().split(/\s+/).filter(Boolean).slice(0,2).map(part => part[0]?.toLocaleUpperCase()).join("") || "M"}</span>
+                  <span className="mg-profile-trigger-copy"><strong>{profileName}</strong><small>{profileUsername ? "@" + profileUsername : profileEmail}</small></span>
+                  <ChevronDown size={16} aria-hidden="true" />
+                </button>
+                {profileOpen ? (
+                  <section className="mg-profile-dropdown" role="dialog" aria-label="Menu du profil">
+                    <div className="mg-profile-summary">
+                      <span className="mg-profile-avatar mg-profile-avatar-large" aria-hidden="true">{profileName.trim().split(/\s+/).filter(Boolean).slice(0,2).map(part => part[0]?.toLocaleUpperCase()).join("") || "M"}</span>
+                      <span><strong>{profileName}</strong><small>{profileEmail}</small>{profileUsername ? <small>@{profileUsername}</small> : null}</span>
+                    </div>
+                    <div className="mg-profile-dropdown-links">
+                      <Link href="/mon-profil" onClick={() => setProfileOpen(false)}><UserRound size={17}/>Mon profil</Link>
+                      <Link href="/parametres" onClick={() => setProfileOpen(false)}><Settings2 size={17}/>Paramètres</Link>
+                    </div>
+                    <div className="mg-profile-dropdown-actions">{leaveSpace}{signOut}</div>
+                  </section>
+                ) : null}
+              </div>
+            </div>
           </header>
           <div className="mg-cascade-shell">
             {!narrow ? (
