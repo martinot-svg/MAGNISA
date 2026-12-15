@@ -3,20 +3,20 @@ DO $$
 DECLARE
   v_insert text;
   v_update text;
-  v_column text;
-  v_columns text[] := ARRAY[
-    'customer_id', 'quote_id', 'invoice_id',
-    'project_id', 'credit_note_id', 'payment_id'
+  v_relation text;
+  v_relations text[] := ARRAY[
+    'public.customers', 'public.quotes', 'public.invoices',
+    'public.projects', 'public.credit_notes', 'public.payments'
   ];
 BEGIN
-  SELECT with_check INTO v_insert
+  SELECT lower(with_check) INTO v_insert
   FROM pg_policies
   WHERE schemaname = 'public'
     AND tablename = 'email_history'
     AND policyname = 'email_history_insert_own_connection'
     AND cmd = 'INSERT';
 
-  SELECT with_check INTO v_update
+  SELECT lower(with_check) INTO v_update
   FROM pg_policies
   WHERE schemaname = 'public'
     AND tablename = 'email_history'
@@ -27,15 +27,15 @@ BEGIN
     RAISE EXCEPTION 'Tenant-scoped email_history INSERT/UPDATE policies are missing';
   END IF;
 
-  FOREACH v_column IN ARRAY v_columns LOOP
-    IF position(v_column IN lower(v_insert)) = 0
-      OR position(v_column IN lower(v_update)) = 0 THEN
-      RAISE EXCEPTION 'email_history tenant policy is missing ownership validation for %', v_column;
+  FOREACH v_relation IN ARRAY v_relations LOOP
+    IF position(v_relation IN v_insert) = 0
+      OR position(v_relation IN v_update) = 0 THEN
+      RAISE EXCEPTION 'email_history tenant policy is missing the ownership lookup for %', v_relation;
     END IF;
   END LOOP;
 
-  IF position('organization_id' IN lower(v_insert)) = 0
-    OR position('organization_id' IN lower(v_update)) = 0 THEN
+  IF position('email_history.organization_id' IN v_insert) = 0
+    OR position('email_history.organization_id' IN v_update) = 0 THEN
     RAISE EXCEPTION 'email_history tenant policies must compare referenced organization_id';
   END IF;
 END;
