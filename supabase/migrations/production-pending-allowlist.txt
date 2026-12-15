@@ -83,3 +83,7 @@
 20261207130000
 # Reviewed additive Treasury account type 'other'; existing account categories and balances remain unchanged.
 20261209100000
+
+# P0 forward-only security and accounting-period guard; the historical NEXUS
+# migration remains local-replay-only and is not replayed out of order.
+20261215130000
