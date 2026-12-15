@@ -42,6 +42,8 @@ export async function POST(request: NextRequest) {
       subject: compose.subject,
       body: compose.body,
       threadId: compose.threadId || null,
+      inReplyTo: compose.inReplyTo || null,
+      references: compose.references || null,
       draftId: compose.draftId || null,
       customerId: compose.customerId || null,
       quoteId: compose.quoteId || null,
