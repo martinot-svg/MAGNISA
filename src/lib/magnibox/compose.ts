@@ -61,6 +61,11 @@ export async function parseComposeForm(form: FormData): Promise<ComposePayload> 
   const subject = String(form.get("subject") || "").trim();
   const body = String(form.get("body") || "").trim();
 
+  const optional = (key: string) => {
+    const value = String(form.get(key) || "").trim();
+    return value || undefined;
+  };
+
   const attachmentEntries = form.getAll("attachments").filter(
     (entry): entry is File => entry instanceof File && entry.size > 0,
   );
@@ -92,11 +97,6 @@ export async function parseComposeForm(form: FormData): Promise<ComposePayload> 
       mimeType: entry.type || "application/octet-stream",
     });
   }
-
-  const optional = (key: string) => {
-    const value = String(form.get(key) || "").trim();
-    return value || undefined;
-  };
 
   return {
     to,
