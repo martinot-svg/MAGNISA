@@ -87,7 +87,19 @@
 # P0 forward-only security and accounting-period guard; the historical NEXUS
 # migration remains local-replay-only and is not replayed out of order.
 20261215130000
+# Phase 2: tenant-safe references in Gmail/MAGNIBOX history.
+20261215140000
+# Phase 2: NEXUS authorization for Gmail send and draft routes.
+20261215170000
+# Phase 2: durable Gmail send idempotency ledger and guarded RPCs.
+20261215180000
 # Phase 2: NEXUS individual overrides for project and budget write permissions.
 20261215190000
 # Phase 2: complete idempotency fingerprint for customer Mobile Money fee posting.
 20261215200000
+# Phase 2 forward correction: restore MAGNIBOX email.send defaults without reverting project/budget permissions.
+20261215210000
+# Phase 2: durable Gmail draft creation/update idempotency.
+20261215220000
+# Phase 2: atomic per-user Gmail send and draft burst protection.
+20261215230000

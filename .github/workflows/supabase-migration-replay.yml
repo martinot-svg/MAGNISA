@@ -143,10 +143,31 @@ jobs:
           DB_URL=$(supabase status -o env | sed -n 's/^DB_URL=//p' | tr -d '"')
           psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/duplicate-index-cleanup-contract.sql
 
+      - name: Verify durable MAGNIBOX Gmail send idempotency
+        run: |
+          DB_URL=$(supabase status -o env | sed -n 's/^DB_URL=//p' | tr -d '"')
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/magnibox-gmail-send-idempotency-contract.sql
+
+      - name: Verify durable MAGNIBOX Gmail draft idempotency
+        run: |
+          DB_URL=$(supabase status -o env | sed -n 's/^DB_URL=//p' | tr -d '"')
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/magnibox-gmail-draft-idempotency-contract.sql
+
+      - name: Verify atomic MAGNIBOX Gmail rate limits
+        run: |
+          DB_URL=$(supabase status -o env | sed -n 's/^DB_URL=//p' | tr -d '"')
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/magnibox-gmail-rate-limit-contract.sql
+
+      - name: Verify MAGNIBOX Gmail send permission defaults
+        run: |
+          DB_URL=$(supabase status -o env | sed -n 's/^DB_URL=//p' | tr -d '"')
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/magnibox-send-permission-contract.sql
+
       - name: Verify MAGNIBOX internal draft recipient tenant isolation
         run: |
           DB_URL=$(supabase status -o env | sed -n 's/^DB_URL=//p' | tr -d '"')
           psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/magnibox-internal-drafts-tenant-policy-contract.sql
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/magnibox-email-history-tenant-contract.sql
 
       - name: Verify btree_gist extension is outside public schema
         run: |
