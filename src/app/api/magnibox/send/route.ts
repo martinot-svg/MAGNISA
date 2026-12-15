@@ -84,7 +84,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("MAGNIBOX send failed", error);
     const message = error instanceof Error ? error.message : "Envoi impossible.";
-    const status = error instanceof MagniboxComposeBodyTooLargeError ? 413 : message.includes("invalide") || message.includes("limite") || message.includes("destinataire") ? 400 : 500;
+    const status = error instanceof MagniboxComposeBodyTooLargeError ? 413 : message.includes("non autorisée") || message.includes("permission") ? 403 : message.includes("invalide") || message.includes("limite") || message.includes("destinataire") || message.includes("apparaît plusieurs fois") ? 400 : 500;
     return NextResponse.json({ error: message }, { status });
   }
 }
