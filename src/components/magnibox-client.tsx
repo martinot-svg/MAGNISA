@@ -152,6 +152,7 @@ export function MAGNIBOXClient({
     paymentId: initialPaymentId,
   });
   const [files, setFiles] = useState<File[]>([]);
+  const [sendRequestId, setSendRequestId] = useState(() => crypto.randomUUID());
   const [sending, setSending] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [templates, setTemplates] = useState<Template[]>([]);
@@ -235,6 +236,7 @@ export function MAGNIBOXClient({
   };
 
   const startCompose = (partial?: Partial<typeof emptyCompose>) => {
+    setSendRequestId(crypto.randomUUID());
     setCompose({ ...emptyCompose, ...(partial || {}) });
     setFiles([]);
     setFeedback("");
@@ -280,6 +282,7 @@ export function MAGNIBOXClient({
 
   const composeFormData = () => {
     const form = new FormData();
+    form.set("requestId", sendRequestId);
     Object.entries(compose).forEach(([key, value]) => {
       if (value) form.set(key, value);
     });
@@ -300,6 +303,7 @@ export function MAGNIBOXClient({
       const data = await response.json();
       if (!response.ok) throw new Error(data?.error || "Envoi impossible.");
       setFeedback("E-mail envoyé depuis Magnibox.");
+      setSendRequestId(crypto.randomUUID());
       setTimeout(() => {
         setComposeOpen(false);
         setFeedback("");
