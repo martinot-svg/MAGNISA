@@ -77,7 +77,7 @@ BEGIN
   IF p_fee_bearer = 'none' AND p_fee_amount <> 0 THEN
     RAISE EXCEPTION 'Aucun frais ne peut avoir un montant non nul';
   END IF;
-  IF p_method = 'mobile_money' AND p_mobile_operator NOT IN ('mvola','orange_money','airtel_money') THEN
+  IF p_method = 'mobile_money' AND (p_mobile_operator IS NULL OR p_mobile_operator NOT IN ('mvola','orange_money','airtel_money')) THEN
     RAISE EXCEPTION 'Opérateur Mobile Money invalide';
   END IF;
   IF p_method <> 'mobile_money'
