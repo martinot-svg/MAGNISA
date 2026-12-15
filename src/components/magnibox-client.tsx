@@ -330,6 +330,9 @@ export function MAGNIBOXClient({
       const data = await response.json();
       if (!response.ok) throw new Error(data?.error || "Enregistrement impossible.");
       setCompose((current) => ({ ...current, draftId: data.draftId || current.draftId }));
+      // Keep the current key for network retries; rotate only after the save
+      // has been confirmed so the next edit/save is a distinct operation.
+      setSendRequestId(crypto.randomUUID());
       setFeedback("Brouillon enregistré.");
       if (folder === "drafts") void loadMailbox();
     } catch (e) {
