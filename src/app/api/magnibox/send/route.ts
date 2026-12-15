@@ -8,7 +8,7 @@ import {
   updateGmailDraft,
 } from "@/lib/google/gmail";
 import { matchCustomerByEmails, recordMailHistory } from "@/lib/magnibox/history";
-import { parseComposeForm, recipientEmails } from "@/lib/magnibox/compose";
+import { parseComposeForm, recipientEmails, validateComposeReferences } from "@/lib/magnibox/compose";
 
 export async function POST(request: NextRequest) {
   try {
@@ -16,6 +16,7 @@ export async function POST(request: NextRequest) {
     const { organizationId, user, supabase } = ctx;
     const form = await request.formData();
     const compose = await parseComposeForm(form);
+    await validateComposeReferences(supabase, organizationId, compose);
     const { connection, accessToken } = await getGmailAccess(organizationId, user.id);
 
     const raw = buildMimeMessage({
