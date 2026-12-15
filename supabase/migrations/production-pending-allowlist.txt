@@ -101,3 +101,5 @@
 20261215210000
 # Phase 2: durable Gmail draft creation/update idempotency.
 20261215220000
+# Phase 2: atomic per-user Gmail send and draft burst protection.
+20261215230000
