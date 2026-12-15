@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { validateComposeReferences, type ComposePayload } from "./compose";
+import { validateComposeLimits, validateComposeReferences, type ComposePayload } from "./compose";
 
 function compose(overrides: Partial<ComposePayload> = {}): ComposePayload {
   return {
@@ -77,5 +77,35 @@ describe("validateComposeReferences", () => {
     const from = vi.fn();
     await expect(validateComposeReferences({ from }, "org-a", compose())).resolves.toBeUndefined();
     expect(from).not.toHaveBeenCalled();
+  });
+});
+
+
+describe("validateComposeLimits", () => {
+  it("allows up to twenty distinct recipients across To, Cc and Bcc", () => {
+    const to = Array.from({ length: 10 }, (_, i) => `to${i}@example.com`).join(",");
+    const cc = Array.from({ length: 5 }, (_, i) => `cc${i}@example.com`).join(",");
+    const bcc = Array.from({ length: 5 }, (_, i) => `bcc${i}@example.com`).join(",");
+    expect(() => validateComposeLimits(to, cc, bcc, 5)).not.toThrow();
+  });
+
+  it("rejects more than twenty recipients", () => {
+    const to = Array.from({ length: 21 }, (_, i) => `to${i}@example.com`).join(",");
+    expect(() => validateComposeLimits(to, "", "", 0)).toThrow("nombre ou la longueur");
+  });
+
+  it("rejects duplicate recipients across recipient fields", () => {
+    expect(() => validateComposeLimits("same@example.com", "SAME@example.com", "", 0))
+      .toThrow("apparaît plusieurs fois");
+  });
+
+  it("rejects recipient addresses longer than the email transport limit", () => {
+    const longLocalPart = "a".repeat(245) + "@example.com";
+    expect(() => validateComposeLimits(longLocalPart, "", "", 0)).toThrow("nombre ou la longueur");
+  });
+
+  it("rejects more than five non-empty attachments", () => {
+    expect(() => validateComposeLimits("client@example.com", "", "", 6))
+      .toThrow("limite de 5 pièces jointes");
   });
 });
