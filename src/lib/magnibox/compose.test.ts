@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { validateComposeLimits, validateComposeReferences, type ComposePayload } from "./compose";
+import { parseComposeForm, validateComposeLimits, validateComposeReferences, type ComposePayload } from "./compose";
 
 function compose(overrides: Partial<ComposePayload> = {}): ComposePayload {
   return {
@@ -108,5 +108,28 @@ describe("validateComposeLimits", () => {
   it("rejects more than five non-empty attachments", () => {
     expect(() => validateComposeLimits("client@example.com", "", "", 6))
       .toThrow("limite de 5 pièces jointes");
+  });
+});
+
+
+describe("parseComposeForm idempotency key", () => {
+  it("requires a valid UUID request key before Gmail can be called", async () => {
+    const form = new FormData();
+    form.set("to", "client@example.com");
+    form.set("subject", "Document");
+    form.set("body", "Bonjour");
+    form.set("requestId", "not-a-uuid");
+    await expect(parseComposeForm(form)).rejects.toThrow("Référence de demande invalide");
+  });
+
+  it("retains the client request key in the validated compose payload", async () => {
+    const form = new FormData();
+    form.set("to", "client@example.com");
+    form.set("subject", "Document");
+    form.set("body", "Bonjour");
+    form.set("requestId", "123e4567-e89b-42d3-a456-426614174000");
+    await expect(parseComposeForm(form)).resolves.toMatchObject({
+      requestId: "123e4567-e89b-42d3-a456-426614174000",
+    });
   });
 });
