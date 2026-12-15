@@ -109,6 +109,21 @@ export async function processStockAccountingEventAction(formData: FormData) {
     p_organization_id:ctx.organizationId,p_event_id:eventId,
   });
   if(error) throw new Error("Événement comptable non traité : "+error.message);
+
+  // The SQL worker deliberately records business failures in the outbox and
+  // returns NULL so the physical stock transaction can remain committed.
+  // A successful RPC transport therefore does not prove accounting succeeded.
+  const {data:event,error:eventError}=await ctx.supabase
+    .from("accounting_event_outbox")
+    .select("status,last_error,journal_entry_id")
+    .eq("organization_id",ctx.organizationId)
+    .eq("id",eventId)
+    .maybeSingle();
+  if(eventError) throw new Error("Impossible de vérifier le résultat comptable : "+eventError.message);
+  if(!event) throw new Error("Événement comptable introuvable après traitement.");
+  if(event.status!=="posted") {
+    throw new Error("Comptabilisation non terminée : "+(event.last_error||"l'événement reste en attente."));
+  }
   revalidatePath("/mouvements-stock");revalidatePath("/comptabilite/journaux");
 }
 
