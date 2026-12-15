@@ -268,7 +268,7 @@ export function buildMimeMessage(args: {
   for (const attachment of attachments) {
     const safeFilename = sanitizeHeader(attachment.filename).replace(/"/g, "");
     const candidateMimeType = attachment.mimeType || "application/octet-stream";
-    const safeMimeType = /^[a-z0-9!#$&^_.+-]+\\/[a-z0-9!#$&^_.+-]+$/i.test(candidateMimeType)
+    const safeMimeType = /^[a-z0-9!#    const safeMimeType = /^[a-z0-9!#$&^_.+-]+\\/[a-z0-9!#$&^_.+-]+$/i.test(candidateMimeType)^_.+-]+\/[a-z0-9!#    const safeMimeType = /^[a-z0-9!#$&^_.+-]+\\/[a-z0-9!#$&^_.+-]+$/i.test(candidateMimeType)^_.+-]+$/i.test(candidateMimeType)
       ? candidateMimeType.toLowerCase()
       : "application/octet-stream";
     headers.push(
