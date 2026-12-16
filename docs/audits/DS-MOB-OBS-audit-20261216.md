@@ -29,7 +29,7 @@ Nature : audit statique du dépôt et vérification des tests/workflows existant
 
 ### Couverture automatisée repérée
 - Le smoke test général `scripts/ci/responsive-ui-smoke.mjs` couvre 13 tailles de 360 px à 2560 px, la navigation, des KPI et les débordements horizontaux.
-- Le smoke test Trésorerie couvre 13 largeurs/hauteurs définies dans le script et contrôle plusieurs destinations, menus, navigation et débordements.
+- Le smoke test Trésorerie couvre 16 largeurs/hauteurs définies dans le script et contrôle plusieurs destinations, menus, navigation et débordements.
 - Le workflow CI contient aussi un audit responsive par modules ERP.
 - Le CSS du shell prend en charge les safe areas, les contrôles tactiles de 44 px et les règles `prefers-reduced-motion`.
 - La navigation mobile met en œuvre un dialogue, la gestion Escape et un état `inert` pour la navigation masquée.
