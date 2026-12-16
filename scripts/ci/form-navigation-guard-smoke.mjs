@@ -14,6 +14,8 @@ try {
 
   await page.goto(baseUrl + "/ci/form-navigation", { waitUntil: "domcontentloaded" });
   await page.getByRole("heading", { name: "Fixture CI — protection des formulaires" }).waitFor();
+  // The server-rendered heading can appear before React effects attach global guards.
+  await page.waitForFunction(() => document.documentElement.dataset.formNavigationGuard === "ready");
 
   // Cancel must preserve both URL and the user's entered value.
   await page.getByRole("textbox", { name: "Nom de test" }).fill("saisie à conserver");
@@ -38,6 +40,7 @@ try {
   // Browser back: cancelling the popstate prompt must restore the current route.
   await page.goBack();
   await page.waitForURL(url => url.pathname === "/ci/form-navigation");
+  await page.waitForFunction(() => document.documentElement.dataset.formNavigationGuard === "ready");
   await page.getByRole("textbox", { name: "Nom de test" }).fill("historique à protéger");
   let backDialogCount = 0;
   const cancelBack = dialog => { backDialogCount++; void dialog.dismiss(); };
