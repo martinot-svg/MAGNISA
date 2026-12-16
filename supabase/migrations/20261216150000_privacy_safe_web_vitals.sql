@@ -92,3 +92,20 @@ $$;
 
 revoke all on function public.performance_metrics_summary(uuid, integer) from public, anon;
 grant execute on function public.performance_metrics_summary(uuid, integer) to authenticated;
+
+
+-- Keep only a bounded 90-day operational window for raw Web Vitals samples.
+create extension if not exists pg_cron with schema pg_catalog;
+do $$
+begin
+  if not exists (
+    select 1 from cron.job where jobname = 'magnisa-performance-metrics-retention'
+  ) then
+    perform cron.schedule(
+      'magnisa-performance-metrics-retention',
+      '17 3 * * *',
+      $job$delete from public.performance_metrics where created_at < now() - interval '90 days'$job$
+    );
+  end if;
+end;
+$$;
