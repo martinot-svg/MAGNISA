@@ -59,6 +59,27 @@ Nature : audit statique du dépôt et vérification des tests/workflows existant
 4. Séparer les mesures laboratoire (Playwright) des mesures terrain (RUM).
 5. Publier p50/p75/p95 et taux d'erreur, avec seuils d'alerte et comparaison avant/après.
 
+
+## OBS-01 — Implémentation engagée sur la branche de travail
+
+La collecte terrain est maintenant implémentée dans la branche `audit/ds-mobile-observability-20261216` (PR #600), sous réserve de validation CI et du rejeu final :
+
+- `src/components/web-vitals.tsx` observe LCP, CLS et les événements d'interaction permettant d'estimer INP. La collecte est montée uniquement dans le layout applicatif authentifié.
+- Les mesures sont transmises à `POST /api/performance/rum`, qui exige une organisation active, valide les champs et limite chaque envoi à trois métriques.
+- La table `public.performance_metrics` conserve uniquement l'organisation, une famille de route allowlistée, une classe d'appareil, le nom/valeur/notation de la métrique, le type de navigation et la date. Aucun identifiant utilisateur, IP, URL complète, query string ou payload métier n'est stocké.
+- RLS autorise uniquement l'insertion par un membre actif de l'organisation ; aucune lecture directe de la table n'est accordée aux rôles client.
+- Une rétention planifiée supprime les échantillons de plus de 90 jours.
+- La RPC `performance_metrics_summary` fournit les percentiles p50/p75/p95, agrégés par métrique, famille de route et classe d'appareil, sur une fenêtre limitée à 90 jours.
+- La page applicative `/performance` affiche les agrégats sur 28 jours.
+
+### Limites de validation
+
+- Les nouvelles migrations et le build sont encore soumis aux workflows GitHub de la PR #600 ; aucune validation finale ne doit être déclarée avant leur réussite.
+- Les mesures terrain ne seront disponibles qu'après mise en production autorisée et collecte de visites réelles.
+- L'INP est calculé à partir des événements PerformanceObserver et des interactionId ; les navigateurs ne prenant pas en charge ces entrées ne fournissent pas cette métrique.
+- Les mesures sont envoyées lors de la sortie de page ou d'un changement de route ; les sessions longues ne sont pas enregistrées en continu.
+- Les appareils physiques ne sont pas couverts par l'émulation Playwright et restent à tester sur matériel réel.
+
 ## Priorités de remédiation
 
 | Priorité | Action | Dépendance |
