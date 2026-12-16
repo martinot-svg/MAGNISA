@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { Bell, ExternalLink } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { ensureRealtimeAuth } from "@/lib/notifications/realtime-auth";
+import { confirmUnsavedChangesBeforeNavigation } from "@/components/form-validity-guard";
 
 type NotificationRow = {
   id: string;
@@ -143,6 +144,7 @@ export function NotificationBell({ userId, organizationId, initialUnread = 0 }: 
   }
 
   async function openNotification(item: NotificationRow) {
+    if (!confirmUnsavedChangesBeforeNavigation()) return;
     if (!item.read_at) await markRead(item.id);
     setOpen(false);
     if (item.action_url?.startsWith("/")) router.push(item.action_url);
