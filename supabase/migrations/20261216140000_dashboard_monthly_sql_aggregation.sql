@@ -10,7 +10,7 @@ declare
   v_billing boolean;
   v_sales boolean;
   v_treasury boolean;
-  v_month_start date := (date_trunc('month', current_date)::date - interval '11 months')::date;
+  v_month_start date := (date_trunc('month', public.magnisa_business_date())::date - interval '11 months')::date;
   v_months jsonb;
 begin
   perform public.assert_org_access(p_org);
@@ -31,7 +31,7 @@ begin
     '[]'::jsonb
   )
   into v_months
-  from generate_series(v_month_start, date_trunc('month', current_date)::date, interval '1 month')
+  from generate_series(v_month_start, date_trunc('month', public.magnisa_business_date())::date, interval '1 month')
     as m(month_start)
   left join lateral (
     select sum(subtotal) as total
@@ -67,7 +67,7 @@ begin
     'invoice_count', case when v_billing then (select count(*) from public.invoices where organization_id=p_org) else 0 end,
     'payment_count', case when v_treasury then (select count(*) from public.payments where organization_id=p_org) else 0 end,
     'expense_count', case when v_treasury then (select count(*) from public.expenses where organization_id=p_org) else 0 end,
-    'overdue_invoice_count', case when v_billing then (select count(*) from public.invoices where organization_id=p_org and status not in ('draft','cancelled','paid') and balance_due>0 and due_date<current_date) else 0 end,
+    'overdue_invoice_count', case when v_billing then (select count(*) from public.invoices where organization_id=p_org and status not in ('draft','cancelled','paid') and balance_due>0 and due_date<public.magnisa_business_date()) else 0 end,
     'accepted_quote_count', case when v_sales then (select count(*) from public.quotes where organization_id=p_org and status in ('accepted','converted')) else 0 end,
     'months', v_months
   );
