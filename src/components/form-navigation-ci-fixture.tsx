@@ -8,7 +8,7 @@ export function FormNavigationCiFixture() {
   return (
     <main style={{ maxWidth: 720, margin: "40px auto", padding: 24 }}>
       <h1>Fixture CI — protection des formulaires</h1>
-      <form aria-label="Formulaire de test">
+      <form aria-label="Formulaire de test" onSubmit={event => event.preventDefault()}>
         <label>
           Nom de test
           <input name="name" aria-label="Nom de test" defaultValue="" />
