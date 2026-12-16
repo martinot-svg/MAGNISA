@@ -22,6 +22,23 @@ const payloadSchema = z.object({ metrics: z.array(metricSchema).min(1).max(3) })
     }
   });
 
+export async function GET() {
+  try {
+    const { supabase, organizationId } = await requireOrganization();
+    const { data, error } = await supabase.rpc("performance_metrics_summary", {
+      p_org: organizationId,
+      p_days: 28,
+    });
+    if (error) return NextResponse.json({ ok: false }, { status: 503 });
+    return NextResponse.json(data ?? { days: 28, groups: [] }, {
+      status: 200,
+      headers: { "Cache-Control": "private, no-store" },
+    });
+  } catch {
+    return NextResponse.json({ ok: false }, { status: 401 });
+  }
+}
+
 export async function POST(request: NextRequest) {
   try {
     const { supabase, organizationId } = await requireOrganization();
