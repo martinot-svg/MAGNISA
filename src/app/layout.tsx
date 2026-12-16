@@ -9,6 +9,7 @@ import "./magnisa-neumorphism.css";
 import "./magnisa-theme.css";
 import { FormValidityGuard } from "@/components/form-validity-guard";
 import { MotionReveal } from "@/components/motion-reveal";
+import { WebVitals } from "@/components/web-vitals";
 
 const inter=Inter({subsets:["latin","latin-ext"],display:"swap",variable:"--font-inter"});
 const themeBootstrap = `(()=>{try{const root=document.documentElement;const mode=localStorage.getItem("magnisa-theme");if(mode==="light"||mode==="dark"){root.dataset.theme=mode;root.style.colorScheme=mode;}else{root.removeAttribute("data-theme");root.style.colorScheme=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}}catch{}})();`;
@@ -22,7 +23,7 @@ export default function RootLayout({children}:{children:React.ReactNode}){
       <head>
         <Script id="magnisa-theme-bootstrap" strategy="beforeInteractive" dangerouslySetInnerHTML={{__html:themeBootstrap}} />
       </head>
-      <body><FormValidityGuard /><MotionReveal />{children}</body>
+      <body><FormValidityGuard /><MotionReveal /><WebVitals />{children}</body>
     </html>
   );
 }
