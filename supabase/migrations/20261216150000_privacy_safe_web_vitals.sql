@@ -37,3 +37,58 @@ create policy performance_metrics_member_insert
 
 comment on table public.performance_metrics is
   'Privacy-minimized Web Vitals telemetry; no user id, IP, URL, query string, session id or business payload is stored.';
+
+
+-- Aggregated observability endpoint: no raw event or user identifiers are returned.
+create or replace function public.performance_metrics_summary(
+  p_org uuid,
+  p_days integer default 28
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_days integer := greatest(1, least(coalesce(p_days, 28), 90));
+  v_result jsonb;
+begin
+  perform public.assert_org_access(p_org);
+
+  select coalesce(
+    jsonb_agg(
+      jsonb_build_object(
+        'metric_name', metric_name,
+        'route_group', route_group,
+        'device_class', device_class,
+        'samples', sample_count,
+        'p50', p50,
+        'p75', p75,
+        'p95', p95
+      )
+      order by metric_name, route_group, device_class
+    ),
+    '[]'::jsonb
+  )
+  into v_result
+  from (
+    select
+      metric_name,
+      route_group,
+      device_class,
+      count(*) as sample_count,
+      round((percentile_cont(0.50) within group (order by metric_value))::numeric, 2) as p50,
+      round((percentile_cont(0.75) within group (order by metric_value))::numeric, 2) as p75,
+      round((percentile_cont(0.95) within group (order by metric_value))::numeric, 2) as p95
+    from public.performance_metrics
+    where organization_id = p_org
+      and created_at >= now() - make_interval(days => v_days)
+    group by metric_name, route_group, device_class
+  ) grouped;
+
+  return jsonb_build_object('days', v_days, 'groups', v_result);
+end;
+$$;
+
+revoke all on function public.performance_metrics_summary(uuid, integer) from public, anon;
+grant execute on function public.performance_metrics_summary(uuid, integer) to authenticated;
