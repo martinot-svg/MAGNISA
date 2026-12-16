@@ -3,7 +3,6 @@ import {money} from "@/lib/money";
 import {EmptyState} from "@/components/empty-state";
 import {DashboardView} from "@/components/dashboard-view";
 import {sumOverdueBalance} from "@/lib/magnisa-next/analytics";
-import {PerformanceVitalsPanel} from "@/components/performance-vitals-panel";
 
 function labelMonth(d:Date){return new Intl.DateTimeFormat("fr-FR",{month:"short"}).format(d).replace(".","")}
 export default async function Dashboard(){
