@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 
 /**
  * Compare live form controls with their initial DOM values. This is a navigation
@@ -35,6 +36,8 @@ export function confirmUnsavedChangesBeforeNavigation(): boolean {
 
 /** Global validation feedback and unsaved-change navigation protection. */
 export function FormValidityGuard(): null {
+  const pathname = usePathname();
+
   useEffect(() => {
     let lastKnownUrl = window.location.href;
 
@@ -123,7 +126,7 @@ export function FormValidityGuard(): null {
       window.removeEventListener("beforeunload", onBeforeUnload);
       window.removeEventListener("popstate", onPopState, true);
     };
-  }, []);
+  }, [pathname]);
 
   return null;
 }
