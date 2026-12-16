@@ -40,6 +40,7 @@ export function FormValidityGuard(): null {
 
   useEffect(() => {
     let lastKnownUrl = window.location.href;
+    document.documentElement.dataset.formNavigationGuard = "ready";
 
     const syncForm = (form: HTMLFormElement) => {
       const submitters = form.querySelectorAll<HTMLButtonElement | HTMLInputElement>(
@@ -125,6 +126,7 @@ export function FormValidityGuard(): null {
       document.removeEventListener("click", onDocumentClick, true);
       window.removeEventListener("beforeunload", onBeforeUnload);
       window.removeEventListener("popstate", onPopState, true);
+      delete document.documentElement.dataset.formNavigationGuard;
     };
   }, [pathname]);
 
