@@ -44,6 +44,27 @@ type NavNode = WorkspaceLink | WorkspaceSubLink;
 function hasChildren(node: NavNode): node is NavNode & { children: WorkspaceSubLink[] } {
   return Boolean(node.children?.length);
 }
+
+/**
+ * Prépare uniquement les destinations terminales déjà autorisées par le serveur.
+ * La limite évite de déclencher une rafale de préchargements sur les grandes catégories.
+ */
+export function collectCategoryPrefetchHrefs(nodes: NavNode[], limit = 8): string[] {
+  const hrefs: string[] = [];
+  const seen = new Set<string>();
+  const visit = (items: NavNode[]) => {
+    for (const node of items) {
+      if (hrefs.length >= limit) return;
+      if (hasChildren(node)) visit(node.children);
+      else if (!seen.has(node.href)) {
+        seen.add(node.href);
+        hrefs.push(node.href);
+      }
+    }
+  };
+  visit(nodes);
+  return hrefs;
+}
 function pathContains(pathname: string, href: string) {
   return pathname === href || (href !== "/dashboard" && pathname.startsWith(href + "/"));
 }
@@ -199,6 +220,14 @@ export function AppWorkspace({ links, categories, notifications, notificationCou
     for (const category of categories) grouped.set(category, links.filter(link => link.group === category));
     return grouped;
   }, [categories, links]);
+  const prefetchedCategories = useRef(new Set<string>());
+  const prefetchCategory = (category: string) => {
+    if (prefetchedCategories.current.has(category)) return;
+    prefetchedCategories.current.add(category);
+    for (const href of collectCategoryPrefetchHrefs(categoryLinks.get(category) ?? [])) {
+      router.prefetch(href);
+    }
+  };
   const currentItems: NavNode[] = selectedPath.length
     ? (selectedPath[selectedPath.length - 1].children ?? [])
     : (categoryLinks.get(activeCategory ?? "") ?? []);
@@ -257,7 +286,9 @@ export function AppWorkspace({ links, categories, notifications, notificationCou
     const CategoryIcon = CATEGORY_ICONS[category] ?? FolderKanban;
     return (
       <button key={category} type="button" className={"mg-category-card" + (activeCategory === category ? " is-active" : "")}
-        onClick={() => { setActiveCategory(category); setSelectedPath([]); setSearch(""); }}>
+        onMouseEnter={() => prefetchCategory(category)}
+        onFocus={() => prefetchCategory(category)}
+        onClick={() => { prefetchCategory(category); setActiveCategory(category); setSelectedPath([]); setSearch(""); }}>
         <span className="mg-category-icon"><CategoryIcon size={19} strokeWidth={1.9} aria-hidden="true" /></span>
         <span className="mg-category-label">{category}</span>
         <span className="mg-category-count">{count}</span>
