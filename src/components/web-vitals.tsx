@@ -87,7 +87,7 @@ export function WebVitals() {
       }
       const ordered = [...interactions.values()].sort((a, b) => b - a);
       if (ordered.length) values.set("INP", ordered[Math.min(ordered.length - 1, Math.floor(ordered.length / 50))]);
-    }, { durationThreshold: 40 } as PerformanceObserverInit);
+    }, { durationThreshold: 40 } as PerformanceObserverInit & { durationThreshold: number });
 
     const flush = () => {
       if (flushed) return;
