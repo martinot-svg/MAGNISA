@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import type { CSSProperties } from "react";
 
 const MODULE_LABELS: Record<string, string> = {
   tresorerie: "Trésorerie",
@@ -22,7 +23,7 @@ function moduleTitle(pathname: string) {
   return MODULE_LABELS[segment] ?? segment.replaceAll("-", " ").replace(/^./, value => value.toLocaleUpperCase());
 }
 
-function Skeleton({ className, style }: { className: string; style?: React.CSSProperties }) {
+function Skeleton({ className, style }: { className: string; style?: CSSProperties }) {
   return <div aria-hidden="true" className={"mg-skeleton " + className} style={style} />;
 }
 
@@ -37,7 +38,7 @@ export default function AppModuleLoading() {
 
   return (
     <section className="module-loading" aria-busy="true" aria-labelledby="module-loading-title">
-      <p role="status" className="sr-only">Chargement du module {title}…</p>
+      <p role="status" className="module-loading-status">Chargement du module {title}…</p>
       <header className="pageHead">
         <div>
           <p className="eyebrow">Espace de travail</p>
