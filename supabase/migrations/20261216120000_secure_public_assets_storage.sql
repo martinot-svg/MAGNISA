@@ -24,7 +24,7 @@ WHERE id = 'public-assets';
 
 DO $$
 BEGIN
-  IF NOT FOUND THEN
+  IF NOT EXISTS (SELECT 1 FROM storage.buckets WHERE id = 'public-assets') THEN
     RAISE EXCEPTION 'Required Storage bucket public-assets does not exist';
   END IF;
 END;
