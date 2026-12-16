@@ -1,4 +1,4 @@
-import {requirePermission, hasPermission} from "@/lib/permissions";
+import {requirePermission} from "@/lib/permissions";
 import Link from "next/link";
 import {requireOrganization} from "@/lib/current-org";
 import {EmptyState} from "@/components/empty-state";
@@ -10,10 +10,6 @@ import {createInvoiceDraft} from "@/server/actions/commercial";
 export default async function Invoices({searchParams}:{searchParams:Promise<{filtre?:string}>}){
  const ctx=await requireOrganization();await requirePermission(ctx,"billing.view");
  const {supabase,organizationId}=ctx;
- if (await hasPermission(ctx,"invoices.create")) {
-  const {error: recurringError}=await supabase.rpc("generate_due_recurring_invoice_drafts",{p_org:organizationId});
-  if (recurringError) throw new Error("Impossible de préparer les factures récurrentes dues. "+recurringError.message);
- }
  const [{data:invoiceData},{data:org},{data:customerData},{data:serviceData},{data:settings}]=await Promise.all([
   supabase.from("invoices").select("id,number,status,issue_date,due_date,total,paid_amount,balance_due,customers(name)").eq("organization_id",organizationId).order("created_at",{ascending:false}),
   supabase.from("organizations").select("currency").eq("id",organizationId).single(),
