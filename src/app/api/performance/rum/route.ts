@@ -14,7 +14,11 @@ const metricSchema = z.object({
   navigation_type: z.enum(["navigate", "reload", "back_forward", "prerender"]),
 });
 
-const payloadSchema = z.object({ metrics: z.array(metricSchema).min(1).max(3) })
+const payloadSchema = z.object({ metrics: z.array(metricSchema.superRefine((metric, ctx) => {
+  if (metric.metric_name === "CLS" && metric.metric_value > 10) {
+    ctx.addIssue({ code: "custom", message: "CLS value is outside the accepted range." });
+  }
+})).min(1).max(3) })
   .superRefine(({ metrics }, ctx) => {
     const names = metrics.map((metric) => metric.metric_name);
     if (new Set(names).size !== names.length) {
