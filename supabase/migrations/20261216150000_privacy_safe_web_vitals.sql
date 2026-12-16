@@ -95,7 +95,6 @@ grant execute on function public.performance_metrics_summary(uuid, integer) to a
 
 
 -- Keep only a bounded 90-day operational window for raw Web Vitals samples.
-create extension if not exists pg_cron with schema pg_catalog;
 do $$
 begin
   if not exists (
