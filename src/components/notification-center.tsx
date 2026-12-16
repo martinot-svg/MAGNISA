@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Bell, Check, CheckCheck, Archive, ArrowUpRight, Filter } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { confirmUnsavedChangesBeforeNavigation } from "@/components/form-validity-guard";
 
 type NotificationRow = {
   id: string; title: string; body: string; priority: string; category: string;
@@ -88,6 +89,7 @@ export function NotificationCenter({ userId, organizationId }: { userId: string;
   }
 
   async function openItem(item: NotificationRow) {
+    if (!confirmUnsavedChangesBeforeNavigation()) return;
     if (!item.read_at) await updateOne(item.id, { read_at: new Date().toISOString() });
     if (item.action_url?.startsWith("/")) router.push(item.action_url);
   }

@@ -7,6 +7,7 @@ import { Bell, BarChart3, Briefcase, Calculator, CircleDollarSign, ChevronLeft, 
 import { BrandMark } from "@/components/brand-mark";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { motionTiming, motionVariants } from "@/lib/motion-config";
+import { confirmUnsavedChangesBeforeNavigation } from "@/components/form-validity-guard";
 
 export type WorkspaceSubLink = { key: string; label: string; href: string; children?: WorkspaceSubLink[] };
 export type WorkspaceLink = { key: string; label: string; href: string; group: string; children?: WorkspaceSubLink[] };
@@ -258,7 +259,7 @@ export function AppWorkspace({ links, categories, notifications, notificationCou
   const openCreateMenu = () => { setSearchOpen(false); setCreateOpen(value => !value); };
   const selectNode = (node: NavNode, depth = selectedPath.length) => {
     if (hasChildren(node)) setSelectedPath(path => [...path.slice(0, depth), node]);
-    else { setOpen(false); router.push(node.href); }
+    else { if (!confirmUnsavedChangesBeforeNavigation()) return; setOpen(false); router.push(node.href); }
   };
   const goBack = () => {
     if (selectedPath.length) setSelectedPath(path => path.slice(0, -1));
@@ -417,7 +418,7 @@ export function AppWorkspace({ links, categories, notifications, notificationCou
                   <div className="mg-quick-search-heading"><strong>Recherche MAGNISA</strong><button type="button" className="mg-icon-button" aria-label="Fermer la recherche" onClick={() => { setSearchOpen(false); setQuickSearch(""); }}><X size={19}/></button></div>
                   <label className="mg-quick-search-field"><Search size={18}/><input ref={quickSearchInput} value={quickSearch} onChange={event => setQuickSearch(event.target.value)} placeholder="Rechercher un module ou une page" aria-label="Rechercher un module ou une page" /></label>
                   <div className="mg-quick-search-results">
-                    {quickSearch ? quickSearchItems.map(item => <button type="button" key={item.key} onClick={() => { setSearchOpen(false); setQuickSearch(""); router.push(item.href); }}><span><strong>{item.label}</strong><small>{item.group}</small></span><ChevronRight size={17}/></button>) : <p>Saisis un nom de module ou de page accessible.</p>}
+                    {quickSearch ? quickSearchItems.map(item => <button type="button" key={item.key} onClick={() => { if (!confirmUnsavedChangesBeforeNavigation()) return; setSearchOpen(false); setQuickSearch(""); router.push(item.href); }}><span><strong>{item.label}</strong><small>{item.group}</small></span><ChevronRight size={17}/></button>) : <p>Saisis un nom de module ou de page accessible.</p>}
                     {quickSearch && quickSearchItems.length === 0 ? <p>Aucun résultat accessible.</p> : null}
                   </div>
                 </section>
@@ -426,7 +427,7 @@ export function AppWorkspace({ links, categories, notifications, notificationCou
             {createOpen ? (
               <div className="mg-create-menu" role="dialog" aria-label={`Créer dans ${currentRootModule?.label ?? currentModuleTitle}`}>
                 <div className="mg-create-menu-heading">Créer · {currentRootModule?.label ?? currentModuleTitle}</div>
-                {createActions.length ? createActions.map(action => <button type="button" key={action.key} onClick={() => { setCreateOpen(false); router.push(action.href); }}><Plus size={17}/><span>{action.label}</span></button>) : <p>Aucune action de création rapide n’est disponible pour ce module avec tes autorisations actuelles.</p>}
+                {createActions.length ? createActions.map(action => <button type="button" key={action.key} onClick={() => { if (!confirmUnsavedChangesBeforeNavigation()) return; setCreateOpen(false); router.push(action.href); }}><Plus size={17}/><span>{action.label}</span></button>) : <p>Aucune action de création rapide n’est disponible pour ce module avec tes autorisations actuelles.</p>}
               </div>
             ) : null}
             {!keyboardOpen ? (
