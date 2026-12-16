@@ -11,6 +11,7 @@ describe("UX-01 — chargement immédiat des modules", () => {
     expect(loading).toContain('role="status"');
     expect(loading).toContain("usePathname");
     expect(loading).toContain("module-loading-title");
+    expect(loading).toContain('className="module-loading-status"');
     expect(loading).toContain("mg-skeleton");
   });
 
