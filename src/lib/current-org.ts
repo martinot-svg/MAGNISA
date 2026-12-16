@@ -1,8 +1,9 @@
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
-export async function requireUser() {
+export const requireUser = cache(async function requireUser() {
   const supabase = await createClient();
   const {
     data: { user },
@@ -34,9 +35,9 @@ export async function requireUser() {
   if (majorityChecked !== true) redirect("/verify-majority");
 
   return { supabase, user };
-}
+});
 
-export async function requireOrganization() {
+export const requireOrganization = cache(async function requireOrganization() {
   const { supabase, user } = await requireUser();
 
   const { data: memberships, error } = await supabase
@@ -74,4 +75,4 @@ export async function requireOrganization() {
   // L’accès à une entreprise doit toujours résulter d’un choix explicite.
   // Même avec une seule adhésion, l’espace personnel reste la destination par défaut.
   redirect("/espace-personnel");
-}
+});
