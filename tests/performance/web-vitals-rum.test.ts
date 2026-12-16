@@ -35,6 +35,8 @@ describe("OBS-01 privacy-safe Web Vitals", () => {
     expect(migration).toContain("enable row level security");
     expect(migration).toContain("revoke all on public.performance_metrics from public, anon, authenticated");
     expect(migration).toContain("m.status = 'active'");
+    expect(migration).toContain("interval '90 days'");
+    expect(migration).toContain("magnisa-performance-metrics-retention");
     expect(migration).not.toContain("grant select on public.performance_metrics");
   });
 });
