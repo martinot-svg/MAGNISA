@@ -17,3 +17,11 @@ describe("invoice page read-path contract", () => {
     expect(scheduler).toContain("cron.schedule(");
   });
 });
+
+describe("progressive navigation contract", () => {
+  it("prefetches leaf destinations on pointer hover and keyboard focus", () => {
+    const workspace = readFileSync("src/components/app-workspace.tsx", "utf8");
+    expect(workspace).toContain("onMouseEnter={() => { if (!expandable) router.prefetch(node.href); }}");
+    expect(workspace).toContain("onFocus={() => { if (!expandable) router.prefetch(node.href); }}");
+  });
+});
