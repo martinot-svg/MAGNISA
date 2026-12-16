@@ -40,7 +40,6 @@ export function FormValidityGuard(): null {
 
   useEffect(() => {
     let lastKnownUrl = window.location.href;
-    document.documentElement.dataset.formNavigationGuard = "ready";
 
     const syncForm = (form: HTMLFormElement) => {
       const submitters = form.querySelectorAll<HTMLButtonElement | HTMLInputElement>(
@@ -118,6 +117,9 @@ export function FormValidityGuard(): null {
     document.addEventListener("click", onDocumentClick, true);
     window.addEventListener("beforeunload", onBeforeUnload);
     window.addEventListener("popstate", onPopState, true);
+    // Publish readiness only after every guard listener is attached. The CI
+    // browser waits for this marker before attempting the first navigation.
+    document.documentElement.dataset.formNavigationGuard = "ready";
 
     return () => {
       document.removeEventListener("input", syncFromEvent, true);
