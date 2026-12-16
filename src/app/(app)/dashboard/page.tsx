@@ -3,8 +3,8 @@ import {money} from "@/lib/money";
 import {EmptyState} from "@/components/empty-state";
 import {DashboardView} from "@/components/dashboard-view";
 import {sumOverdueBalance} from "@/lib/magnisa-next/analytics";
+import {PerformanceVitalsPanel} from "@/components/performance-vitals-panel";
 
-function monthKey(d:Date){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`}
 function labelMonth(d:Date){return new Intl.DateTimeFormat("fr-FR",{month:"short"}).format(d).replace(".","")}
 export default async function Dashboard(){
   const {supabase,organizationId}=await requireOrganization();const [{data:org},{data:metrics}]=await Promise.all([supabase.from("organizations").select("currency").eq("id",organizationId).single(),supabase.rpc("dashboard_metrics",{p_org:organizationId})]);const currency=org?.currency||"MGA";const m=(metrics??{}) as any;
