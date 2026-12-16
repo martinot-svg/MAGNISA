@@ -7,7 +7,7 @@ import {sumOverdueBalance} from "@/lib/magnisa-next/analytics";
 function monthKey(d:Date){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`}
 function labelMonth(d:Date){return new Intl.DateTimeFormat("fr-FR",{month:"short"}).format(d).replace(".","")}
 export default async function Dashboard(){
-  const {supabase,organizationId}=await requireOrganization();const {data:org}=await supabase.from("organizations").select("currency").eq("id",organizationId).single();const currency=org?.currency||"MGA";const {data:metrics}=await supabase.rpc("dashboard_metrics",{p_org:organizationId});const m=(metrics??{}) as any;
+  const {supabase,organizationId}=await requireOrganization();const [{data:org},{data:metrics}]=await Promise.all([supabase.from("organizations").select("currency").eq("id",organizationId).single(),supabase.rpc("dashboard_metrics",{p_org:organizationId})]);const currency=org?.currency||"MGA";const m=(metrics??{}) as any;
   const from=new Date();from.setDate(1);from.setMonth(from.getMonth()-11);const fromIso=from.toISOString().slice(0,10);
   const [{data:invoicesData},{data:paymentsData},{data:expensesData},{data:openInvoicesData},{data:accountsData,error:accountsError},{data:suppliersData},{data:taxData},{data:socialData},{data:loansData},{data:partnersData}]=await Promise.all([
     supabase.from("invoices").select("issue_date,subtotal,status").eq("organization_id",organizationId).gte("issue_date",fromIso).not("status","in",'("draft","cancelled")'),
