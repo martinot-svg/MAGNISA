@@ -1,4 +1,6 @@
-import { chromium } from "playwright";
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+const { chromium } = require("playwright");
 
 const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://127.0.0.1:3000";
 const browser = await chromium.launch({ headless: true, args: ["--no-sandbox"] });
