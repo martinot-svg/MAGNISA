@@ -301,6 +301,8 @@ jobs:
 
       - name: Audit responsive Trésorerie sur 14 tailles et neuf destinations
         run: node scripts/ci/treasury-responsive-ui-smoke.mjs
+      - name: Test réel de protection des formulaires et navigations dans Chromium
+        run: node scripts/ci/form-navigation-guard-smoke.mjs
 
       - name: Publish responsive screenshots and audit evidence
         if: always()
