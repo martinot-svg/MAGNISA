@@ -182,3 +182,22 @@ export async function TreasuryAccountCatalogPanel({ createAccount }: { createAcc
   }
   return <TreasuryAccountDialog createAccount={createAccount} institutions={institutionsResult.data ?? []} locations={locationsResult.data ?? []} />;
 }
+
+
+export function TreasuryWorkspaceSkeleton() {
+  return (
+    <section className="module-loading" aria-busy="true" aria-labelledby="treasury-loading-title">
+      <p className="module-loading-status" role="status">Préparation de l'espace Trésorerie…</p>
+      <header className="pageHead"><div><p className="eyebrow">Finance & trésorerie</p><h1 id="treasury-loading-title">TRÉSORERIE</h1><p className="muted">Chargement progressif des comptes et des mouvements…</p></div></header>
+      <nav className="module-loading-nav" aria-hidden="true">
+        {["Vue générale", "Comptes", "Encaissements", "Décaissements", "Transferts", "Rapprochements", "Prévisions"].map((label, index) => <div key={label} className="mg-skeleton module-loading-nav-item" style={{ height: 42, width: index === 0 ? 142 : 112 }} />)}
+      </nav>
+      <div className="module-loading-metrics" aria-hidden="true">
+        {Array.from({ length: 4 }, (_, index) => <div className="card module-loading-card" key={index}><div className="mg-skeleton" style={{ height: 12, width: "48%" }} /><div className="mg-skeleton" style={{ height: 30, width: "68%" }} /><div className="mg-skeleton" style={{ height: 10, width: "36%" }} /></div>)}
+      </div>
+      <div className="card" aria-hidden="true" style={{ display: "grid", gap: 18 }}>
+        {Array.from({ length: 5 }, (_, index) => <div key={index} className="mg-skeleton" style={{ height: 16, width: `${92 - index * 10}%` }} />)}
+      </div>
+    </section>
+  );
+}
