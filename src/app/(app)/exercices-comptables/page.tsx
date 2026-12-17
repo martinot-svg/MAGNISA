@@ -1,4 +1,5 @@
 import { formatDateDisplay } from "@/lib/date-format";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { revalidatePath } from "next/cache";
 import { requireOrganization } from "@/lib/current-org";
 import { assertPermission, requirePermission } from "@/lib/permissions";
@@ -47,7 +48,7 @@ async function closeFiscalYear(formData: FormData) {
   revalidatePath("/etats-financiers");
 }
 
-export default async function FiscalYears({ searchParams }: { searchParams: Promise<{ year?: string }> }) {
+async function FiscalYearsWorkspace({ searchParams }: { searchParams: Promise<{ year?: string }> }) {
   const params = await searchParams;
   const ctx = await requireOrganization();
   await requirePermission(ctx, "accounting.view");
@@ -166,3 +167,6 @@ export default async function FiscalYears({ searchParams }: { searchParams: Prom
     </>}
   </>;
 }
+
+
+export default function FiscalYearsPage(props: any) { return <ProgressiveModuleBoundary title="Exercices Comptables" description="Chargement progressif de l’espace Exercices Comptables."><FiscalYearsWorkspace {...props} /></ProgressiveModuleBoundary>; }
