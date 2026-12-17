@@ -1,4 +1,5 @@
 import { FormDialog } from "@/components/form-dialog";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import Link from "next/link";
 import { requirePermission } from "@/lib/permissions";
 import { revalidatePath } from "next/cache";
@@ -82,7 +83,7 @@ function formatDate(value?: string | null) {
   return formatDateDisplay(value);
 }
 
-export default async function TaxSocial({
+async function TaxSocialWorkspace({
   searchParams,
 }: {
   searchParams?: Promise<{ preview?: string; period_start?: string; period_end?: string }>;
@@ -261,3 +262,6 @@ export default async function TaxSocial({
     </>
   );
 }
+
+
+export default function TaxSocialPage(props: any) { return <ProgressiveModuleBoundary title="Fiscalite Social" description="Chargement progressif de l’espace Fiscalite Social."><TaxSocialWorkspace {...props} /></ProgressiveModuleBoundary>; }
