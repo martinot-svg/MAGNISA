@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { requireOrganization } from "@/lib/current-org";
 import { requirePermission, hasPermission } from "@/lib/permissions";
@@ -21,6 +22,24 @@ const KIND_LABELS: Record<string,string> = {
   other: "Autre article",
 };
 
+async function StockLocationsPanel({ ctx, canManage }: { ctx: Awaited<ReturnType<typeof requireOrganization>>; canManage: boolean }) {
+  const { data, error } = await ctx.supabase.from("stock_locations")
+    .select("id,code,name,location_kind,is_active")
+    .eq("organization_id", ctx.organizationId).order("name");
+  if (error) throw new Error("Impossible de charger les emplacements de stock : " + error.message);
+  const locations = data ?? [];
+  return (
+    <section className="section">
+      <div className="pageHead"><div><h2>Emplacements de stock</h2><p>Les mouvements futurs seront rattachés à un emplacement précis.</p></div></div>
+      {!locations.length ? <EmptyState title="Aucun emplacement" description="Crée un entrepôt ou un point de stockage avant d'enregistrer une réception suivie en quantité."/> : (
+        <div className="tableWrap"><table><thead><tr><th>Code</th><th>Nom</th><th>Type</th><th>Statut</th>{canManage && <th>Action</th>}</tr></thead><tbody>
+          {locations.map((location: any)=><tr key={location.id}><td><code>{location.code}</code></td><td>{location.name}</td><td>{location.location_kind}</td><td>{location.is_active ? "Actif" : "Archivé"}</td>{canManage && <td><FormDialog title="Archiver ou réactiver l'emplacement" buttonLabel={location.is_active ? "Archiver" : "Réactiver"}><form action={setStockLocationActive}><input type="hidden" name="id" value={location.id}/><input type="hidden" name="is_active" value={location.is_active ? "false" : "true"}/><button className="button small" type="submit">{location.is_active ? "Archiver" : "Réactiver"}</button></form></FormDialog></td>}</tr>)}
+        </tbody></table></div>
+      )}
+    </section>
+  );
+}
+
 async function ArticlesWorkspace({
   searchParams,
 }: {
@@ -33,11 +52,9 @@ async function ArticlesWorkspace({
   const canManage = await hasPermission(ctx, "inventory.manage");
   const { supabase, organizationId } = ctx;
 
-  const [{ data: items = [] }, { data: locations = [] }, { data: balances = [] }, { data: org }, {data:expenseAccounts=[]}] = await Promise.all([
+  const [{ data: items = [] }, { data: balances = [] }, { data: org }, {data:expenseAccounts=[]}] = await Promise.all([
     supabase.from("catalog_items").select("*").eq("organization_id", organizationId)
       .eq("is_active", !archived).order("name"),
-    supabase.from("stock_locations").select("id,code,name,location_kind,is_active")
-      .eq("organization_id", organizationId).order("name"),
     supabase.from("stock_on_hand").select("item_id,stock_location_id,quantity_on_hand")
       .eq("organization_id", organizationId),
     supabase.from("organizations").select("currency").eq("id", organizationId).single(),
@@ -46,7 +63,6 @@ async function ArticlesWorkspace({
 
   const currency = org?.currency || "MGA";
   const itemRows = items ?? [];
-  const locationRows = locations ?? [];
   const balanceRows = balances ?? [];
   const expenseAccountRows = expenseAccounts ?? [];
   const stockByItem = new Map<string, number>();
@@ -124,14 +140,9 @@ async function ArticlesWorkspace({
         )}
       </section>
 
-      <section className="section">
-        <div className="pageHead"><div><h2>Emplacements de stock</h2><p>Les mouvements futurs seront rattachés à un emplacement précis.</p></div></div>
-        {!locationRows.length ? <EmptyState title="Aucun emplacement" description="Crée un entrepôt ou un point de stockage avant d'enregistrer une réception suivie en quantité."/> : (
-          <div className="tableWrap"><table><thead><tr><th>Code</th><th>Nom</th><th>Type</th><th>Statut</th>{canManage && <th>Action</th>}</tr></thead><tbody>
-            {locationRows.map((location:any)=><tr key={location.id}><td><code>{location.code}</code></td><td>{location.name}</td><td>{location.location_kind}</td><td>{location.is_active ? "Actif" : "Archivé"}</td>{canManage && <td><FormDialog title="Archiver ou réactiver l'emplacement" buttonLabel={location.is_active ? "Archiver" : "Réactiver"}><form action={setStockLocationActive}><input type="hidden" name="id" value={location.id}/><input type="hidden" name="is_active" value={location.is_active ? "false" : "true"}/><button className="button small" type="submit">{location.is_active ? "Archiver" : "Réactiver"}</button></form></FormDialog></td>}</tr>)}
-          </tbody></table></div>
-        )}
-      </section>
+      <Suspense fallback={<section className="section card" aria-busy="true"><p role="status" className="muted">Chargement des emplacements de stock…</p><div className="mg-skeleton" style={{height:48}} /></section>}>
+        <StockLocationsPanel ctx={ctx} canManage={canManage} />
+      </Suspense>
     </>
   );
 }

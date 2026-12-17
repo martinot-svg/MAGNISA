@@ -190,7 +190,7 @@ const scopeLabels: Record<magniboxAgendaScope, string> = {
   company: "Entreprise",
 };
 
-async function magniboxAgendaWorkspace({
+async function MagniboxAgendaWorkspace({
   searchParams,
 }: {
   searchParams: Promise<{ month?: string }>;
@@ -353,4 +353,4 @@ async function magniboxAgendaWorkspace({
 }
 
 
-export default function magniboxAgendaPage(props: any) { return <ProgressiveModuleBoundary title="Orbit Magnibox Agenda" description="Chargement progressif de cette vue."><magniboxAgendaWorkspace {...props} /></ProgressiveModuleBoundary>; }
+export default function magniboxAgendaPage(props: any) { return <ProgressiveModuleBoundary title="Orbit Magnibox Agenda" description="Chargement progressif de cette vue."><MagniboxAgendaWorkspace {...props} /></ProgressiveModuleBoundary>; }

@@ -70,4 +70,12 @@ describe("critical independent panels", () => {
     expect(panels).toContain('from("financial_accounts")');
     expect(panels).toContain('from("invoices")');
   });
+
+  it("streams stock locations independently from the article catalogue", () => {
+    const source = readFileSync("src/app/(app)/articles/page.tsx", "utf8");
+    expect(source).toContain("<StockLocationsPanel ctx={ctx}");
+    expect(source).toContain("<Suspense");
+    expect(source).toContain('from("stock_locations")');
+    expect(source).toMatch(/from\("stock_locations"\)[\s\S]*?\.eq\("organization_id", ctx\.organizationId\)/);
+  });
 });
