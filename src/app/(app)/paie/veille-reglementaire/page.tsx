@@ -1,4 +1,5 @@
 import { formatDateTimeDisplay } from "@/lib/date-format";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -111,7 +112,7 @@ function dateTime(value?: string | null) {
   return value ? formatDateTimeDisplay(value) : "Jamais";
 }
 
-export default async function RegulatoryWatchPage({ searchParams }: { searchParams: Promise<{ updated?: string; draft?: string; source_updated?: string; reviewed?: string }> }) {
+async function RegulatoryWatchPageWorkspace({ searchParams }: { searchParams: Promise<{ updated?: string; draft?: string; source_updated?: string; reviewed?: string }> }) {
   const ctx = await requireOrganization();
   await requirePermission(ctx, "payroll.view");
   const [{ data: settings }, { data: sourceSettings, error: sourceError }, { data: events, error: eventsError },
@@ -234,3 +235,6 @@ export default async function RegulatoryWatchPage({ searchParams }: { searchPara
     </section>
   </>;
 }
+
+
+export default function RegulatoryWatchPagePage(props: any) { return <ProgressiveModuleBoundary title="Paie Veille Reglementaire" description="Chargement progressif de cette vue."><RegulatoryWatchPageWorkspace {...props} /></ProgressiveModuleBoundary>; }
