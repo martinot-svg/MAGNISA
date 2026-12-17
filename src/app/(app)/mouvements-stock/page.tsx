@@ -124,7 +124,7 @@ async function StockDeliveryReturnsPanel({supabase,organizationId,items,location
  const itemMap=new Map(items.map(item=>[item.id,item]));
  const deliveryMap=new Map(deliveries.map((row:any)=>[row.id,row]));
  const receiptMap=new Map(receipts.map((row:any)=>[row.id,row]));
- const returnMap=new Map(returns.map((row:any)=>[row.id,row]));
+ const returnMap = new Map<string, { return_type: string }>((returns as Array<{ id: string; return_type: string }>).map((row) => [row.id, row]));
  const receiptLinesWithItems=(receiptLines as any[]).map((line:any)=>({...line,item_id:Array.isArray(line.purchase_order_lines)?line.purchase_order_lines[0]?.item_id:line.purchase_order_lines?.item_id}));
  const customerReturned=(lineId:string)=>(returnLines as any[]).filter((line:any)=>line.source_line_type==="sales_delivery_line"&&line.source_line_id===lineId&&returnMap.get(line.return_id)?.return_type==="customer").reduce((sum:number,line:any)=>sum+Number(line.quantity),0);
  const supplierReturned=(lineId:string)=>(returnLines as any[]).filter((line:any)=>line.source_line_type==="goods_receipt_line"&&line.source_line_id===lineId&&returnMap.get(line.return_id)?.return_type==="supplier").reduce((sum:number,line:any)=>sum+Number(line.quantity),0);
