@@ -1,4 +1,5 @@
 import { requireOrganization } from "@/lib/current-org";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { hasPermission, requirePermission } from "@/lib/permissions";
 import { EmptyState } from "@/components/empty-state";
 import { money } from "@/lib/money";
@@ -11,7 +12,7 @@ import {
   reverseInventoryCount,
 } from "@/server/actions/inventory";
 
-export default async function InventoryCounts({searchParams}:any) {
+async function InventoryCountsWorkspace({searchParams}:any) {
   const params=await searchParams;
   const ctx=await requireOrganization();
   await requirePermission(ctx,"accounting.view");
@@ -146,4 +147,9 @@ export default async function InventoryCounts({searchParams}:any) {
       </tbody></table></div>}
     </section>
   </>;
+}
+
+
+export default function InventoryCountsPage(props: any) {
+  return <ProgressiveModuleBoundary title="Inventaires" description="Comptages, écarts et validations de stock."><InventoryCountsWorkspace {...props} /></ProgressiveModuleBoundary>;
 }

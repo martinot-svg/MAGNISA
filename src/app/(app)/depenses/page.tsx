@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { requirePermission } from "@/lib/permissions";
 import { requireOrganization } from "@/lib/current-org";
 import { createExpenseV2 as createExpense } from "@/server/actions/accounting";
@@ -6,7 +7,7 @@ import { EmptyState } from "@/components/empty-state";
 import { money } from "@/lib/money";
 import { FormDialog } from "@/components/form-dialog";
 
-export default async function Expenses() {
+async function ExpensesWorkspace() {
   const ctx = await requireOrganization();
   await requirePermission(ctx, "treasury.view");
   const { supabase, organizationId } = ctx;
@@ -45,4 +46,16 @@ export default async function Expenses() {
         </tbody></table></div>}
     </section><section><div className="card"><p className="muted">Le formulaire de saisie reste disponible depuis le bouton en haut à droite. La liste des opérations reste visible pendant la saisie.</p></div></section></div>
   </>;
+}
+
+
+export default function ExpensesPage(props: any) {
+  return (
+    <ProgressiveModuleBoundary
+      title="Dépenses"
+      description="Suivi des dépenses et justificatifs."
+    >
+      <ExpensesWorkspace {...props} />
+    </ProgressiveModuleBoundary>
+  );
 }

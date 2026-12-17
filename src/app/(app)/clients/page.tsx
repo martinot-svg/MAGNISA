@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { hasPermission, requirePermission } from "@/lib/permissions";
 import { requireOrganization } from "@/lib/current-org";
 import { createCustomer, setCustomerActive } from "@/server/actions/core";
@@ -18,7 +19,7 @@ type CustomerRow = {
   is_active: boolean;
 };
 
-export default async function Clients({
+async function ClientsWorkspace({
   searchParams,
 }: {
   searchParams: Promise<{ archive?: string; q?: string }>;
@@ -160,5 +161,17 @@ export default async function Clients({
         )}
       </div>
     </>
+  );
+}
+
+
+export default function ClientsPage({ searchParams }: { searchParams: Promise<{ archive?: string; q?: string }> }) {
+  return (
+    <ProgressiveModuleBoundary
+      title="Clients"
+      description="Répertoire clients, suivi des doublons et gestion des relations commerciales."
+    >
+      <ClientsWorkspace searchParams={searchParams} />
+    </ProgressiveModuleBoundary>
   );
 }

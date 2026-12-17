@@ -1,4 +1,5 @@
 import { FormDialog } from "@/components/form-dialog";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { assertPermission, hasPermission, requirePermission } from "@/lib/permissions";
 import { revalidatePath } from "next/cache";
 import { requireOrganization } from "@/lib/current-org";
@@ -40,7 +41,7 @@ async function assignAccountMapping(formData: FormData) {
  * La balance est issue des ecritures en partie double, jamais des seuls flux bancaires.
  * Une cle metier non mappee doit rester visible comme NON_CLASSE.
  */
-export default async function Accounting({ searchParams }: { searchParams: Promise<{ ledger_page?: string; ledger_account?: string; reversal_id?: string }> }) {
+async function AccountingWorkspace({ searchParams }: { searchParams: Promise<{ ledger_page?: string; ledger_account?: string; reversal_id?: string }> }) {
   const params = await searchParams;
   const rawPage=Number(params.ledger_page ?? "1");
   const ledgerPage=Number.isSafeInteger(rawPage) && rawPage>=1 ? rawPage : 1;
@@ -246,4 +247,16 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
       <p className="muted">La balance constitue un etat de travail. Le bilan, le compte de resultat et les autres etats PCG necessitent la justification des imputations et les operations d'inventaire et de cloture.</p>
     </>}
   </>;
+}
+
+
+export default function AccountingPage(props: any) {
+  return (
+    <ProgressiveModuleBoundary
+      title="Comptabilité"
+      description="Journal, balance et rapprochements comptables."
+    >
+      <AccountingWorkspace {...props} />
+    </ProgressiveModuleBoundary>
+  );
 }

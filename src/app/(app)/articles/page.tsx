@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { requireOrganization } from "@/lib/current-org";
 import { requirePermission, hasPermission } from "@/lib/permissions";
 import { EmptyState } from "@/components/empty-state";
@@ -20,7 +21,7 @@ const KIND_LABELS: Record<string,string> = {
   other: "Autre article",
 };
 
-export default async function Articles({
+async function ArticlesWorkspace({
   searchParams,
 }: {
   searchParams: Promise<{ archive?: string }>;
@@ -133,4 +134,9 @@ export default async function Articles({
       </section>
     </>
   );
+}
+
+
+export default function ArticlesPage(props: any) {
+  return <ProgressiveModuleBoundary title="Articles" description="Catalogue des articles et emplacements."><ArticlesWorkspace {...props} /></ProgressiveModuleBoundary>;
 }
