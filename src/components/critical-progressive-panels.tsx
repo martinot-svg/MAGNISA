@@ -135,3 +135,63 @@ export async function PaymentComposerPanel({ ctx }: { ctx: OrganizationContext }
     </FormDialog>
   );
 }
+
+export async function AccountingLedgerPanel({ ctx, ledgerPage, ledgerAccount, pageSize, currency }: {
+  ctx: OrganizationContext;
+  ledgerPage: number;
+  ledgerAccount: string;
+  pageSize: number;
+  currency: string;
+}) {
+  const { supabase, organizationId } = ctx;
+  let query = supabase.from("journal_entry_lines")
+    .select("id,account_key,account_label,debit,credit,journal_entry_id,journal_entries!inner(entry_date,reference,description,status)", { count: "exact" })
+    .eq("organization_id", organizationId);
+  if (ledgerAccount) query = query.eq("account_key", ledgerAccount);
+  const { data, error, count } = await query.order("id", { ascending: true }).range((ledgerPage - 1) * pageSize, ledgerPage * pageSize - 1);
+  if (error) throw new Error("Impossible de charger le grand livre : " + error.message);
+  const rows = data ?? [];
+  return (
+    <section className="section">
+      <h2>Grand livre - écritures détaillées</h2>
+      <p className="muted">Lignes réellement enregistrées, paginées par identifiant unique stable. La balance reste calculée séparément sur toutes les écritures.</p>
+      {rows.length === pageSize && <p role="alert">Affichage limité à {pageSize} lignes : ce tableau n'est pas un grand livre exhaustif. Prévoir une extraction paginée pour les clôtures.</p>}
+      <form method="get" className="form"><div className="field"><label>Compte interne (facultatif)</label><input name="ledger_account" defaultValue={ledgerAccount} placeholder="Tous les comptes" /></div><button className="button">Filtrer le grand livre</button></form>
+      <div className="actions">
+        {ledgerPage > 1 && <a className="button" href={`/comptabilite?ledger_page=${ledgerPage - 1}&ledger_account=${encodeURIComponent(ledgerAccount)}`}>Page précédente</a>}
+        {ledgerPage * pageSize < (count ?? 0) && <a className="button" href={`/comptabilite?ledger_page=${ledgerPage + 1}&ledger_account=${encodeURIComponent(ledgerAccount)}`}>Page suivante</a>}
+      </div>
+      {!rows.length ? <p>Aucune ligne comptable pour cette page.</p> : (
+        <div className="tableWrap"><table>
+          <thead><tr><th>Date</th><th>Pièce</th><th>Compte</th><th>Libellé</th><th className="right">Débit</th><th className="right">Crédit</th></tr></thead>
+          <tbody>{(rows as any[]).map((line) => { const entry = Array.isArray(line.journal_entries) ? line.journal_entries[0] : line.journal_entries; return <tr key={line.id}>
+            <td>{entry?.entry_date || ""}</td><td>{entry?.reference || ""}</td><td>{line.account_key}</td><td>{line.account_label || entry?.description || ""}</td><td className="right">{money(line.debit, currency)}</td><td className="right">{money(line.credit, currency)}</td>
+          </tr>; })}</tbody>
+        </table></div>
+      )}
+    </section>
+  );
+}
+
+export async function HistoricalStockPanel({ ctx, asOf, items, locations }: {
+  ctx: OrganizationContext;
+  asOf: string | null;
+  items: any[];
+  locations: any[];
+}) {
+  const itemMap = new Map(items.map((item) => [item.id, item]));
+  const locationMap = new Map(locations.map((location) => [location.id, location]));
+  const { supabase, organizationId } = ctx;
+  const { data, error } = asOf
+    ? await supabase.rpc("stock_balance_as_of", { p_org: organizationId, p_as_of: new Date(asOf + "T23:59:59+03:00").toISOString() })
+    : { data: [] as any[], error: null };
+  if (error) throw new Error("Impossible de reconstituer le stock historique : " + error.message);
+  return (
+    <section className="section card"><h2>Reconstitution historique</h2><p className="muted">Recalcule les quantités à partir des mouvements validés jusqu'à la fin de la date choisie.</p>
+      <form method="get" className="actions"><input type="date" name="asOf" defaultValue={asOf || ""} required/><button className="button">Afficher le stock à cette date</button></form>
+      {asOf && <div className="tableWrap"><table><thead><tr><th>Article</th><th>Destination</th><th>Emplacement</th><th className="right">Quantité au {asOf}</th></tr></thead><tbody>{(data ?? []).map((row: any) => <tr key={row.item_id + ":" + row.stock_location_id + ":" + row.stock_bucket}>
+        <td>{itemMap.get(row.item_id)?.name || row.item_id}</td><td>{row.stock_bucket}</td><td>{locationMap.get(row.stock_location_id)?.name || row.stock_location_id}</td><td className="right">{Number(row.quantity_on_hand).toLocaleString("fr-FR")}</td>
+      </tr>)}</tbody></table></div>}
+    </section>
+  );
+}
