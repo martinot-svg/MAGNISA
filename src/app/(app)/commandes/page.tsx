@@ -1,4 +1,5 @@
 import { requirePermission, hasPermission } from "@/lib/permissions";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { requireOrganization } from "@/lib/current-org";
 import { money } from "@/lib/money";
 import { EmptyState } from "@/components/empty-state";
@@ -8,7 +9,7 @@ import { FormDialog } from "@/components/form-dialog";
 import { randomUUID } from "node:crypto";
 import { addCatalogItemToOrderAction, reserveStockAction, postSalesDeliveryAction } from "@/server/actions/stock-operations";
 
-export default async function Orders() {
+async function OrdersWorkspace() {
   const ctx = await requireOrganization();
   await requirePermission(ctx, "sales.view");
   const canManage = await hasPermission(ctx, "orders.manage");
@@ -62,3 +63,6 @@ export default async function Orders() {
     })}</tbody></table></div>}</div>
   </>;
 }
+
+
+export default function OrdersPage(props: any) { return <ProgressiveModuleBoundary title="Commandes" description="Commandes clients et exécution commerciale."><OrdersWorkspace {...props} /></ProgressiveModuleBoundary>; }
