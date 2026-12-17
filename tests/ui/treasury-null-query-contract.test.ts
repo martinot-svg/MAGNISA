@@ -37,7 +37,7 @@ describe("Trésorerie: référentiel des banques et microfinances", () => {
     expect(source).toContain('.eq("country_code","MG").eq("is_active",true)');
     expect(source).toContain("organization_id.is.null,organization_id.eq.");
     expect(source).toContain('from("financial_institution_locations")');
-    expect(source).toContain('.eq("is_active",true).or(');
+    expect(source).toMatch(/\.eq\("is_active",\s*true\)\s*\.or\(/);
   });
 
   it("revalide côté serveur l'établissement et rattache chaque agence à celui-ci", () => {
