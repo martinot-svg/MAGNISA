@@ -53,6 +53,16 @@ describe("critical independent panels", () => {
     expect(source).toContain("<ProjectsListPanel ctx={ctx}");
   });
 
+  it("streams accounting reconciliations separately from the trial balance", () => {
+    const page = readFileSync("src/app/(app)/comptabilite/page.tsx", "utf8");
+    const panels = readFileSync("src/components/critical-progressive-panels.tsx", "utf8");
+    expect(page).toContain("<AccountingReconciliationPanel ctx={ctx}");
+    expect(page.match(/<Suspense/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(panels).toContain('from("magnisa_invoice_reconciliation")');
+    expect(panels).toContain('from("magnisa_supplier_reconciliation")');
+    expect(panels).toContain('from("magnisa_account_reconciliation")');
+  });
+
   it("keeps payment and report panel reads tenant-scoped", () => {
     const panels = readFileSync("src/components/critical-progressive-panels.tsx", "utf8");
     expect(panels.match(/\.eq\("organization_id", organizationId\)/g)?.length).toBeGreaterThanOrEqual(5);
