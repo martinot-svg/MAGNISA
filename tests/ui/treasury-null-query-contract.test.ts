@@ -3,17 +3,16 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 describe("Trésorerie: robustesse des données optionnelles", () => {
-  const source = readFileSync(resolve(process.cwd(),"src/app/(app)/tresorerie/page.tsx"),"utf8");
+  const panels = readFileSync(resolve(process.cwd(),"src/components/treasury-progressive-panels.tsx"),"utf8");
   it("sépare les erreurs PostgREST de la véritable absence de transferts", () => {
-    expect(source).toContain("const internalTransfers=internalTransfersData??[];");
-    expect(source).toContain("const reconciliations=reconciliationsData??[];");
-    expect(source).toContain("internalTransfersError");
-    expect(source).toContain("reconciliationsError");
+    expect(panels).toContain('from("magnisa_internal_transfers")');
+    expect(panels).toContain('.eq("organization_id", ctx.organizationId)');
+    expect(panels).toContain("const { data, error } = await ctx.supabase.from");
   });
   it("ne permet pas d'enregistrer un virement si le registre ne répond pas", () => {
-    expect(source).toContain("internalTransfersError\n              ?");
-    expect(source).toContain("Le suivi des transferts internes est temporairement indisponible.");
-    expect(source).toContain("role=\"alert\"");
+    expect(panels).toContain('{error ? <p role="alert" className="error">');
+    expect(panels).toContain("Le suivi des transferts internes est temporairement indisponible.");
+    expect(panels).toContain("Aucun nouveau virement ne peut être confirmé depuis cet écran");
   });
 });
 
@@ -21,7 +20,7 @@ describe("Trésorerie: robustesse des données optionnelles", () => {
 describe("Trésorerie: référentiel des banques et microfinances", () => {
   const accountFields = readFileSync(resolve(process.cwd(),"src/components/financial-account-creation-fields.tsx"),"utf8");
   const accountDialog = readFileSync(resolve(process.cwd(),"src/components/treasury-account-dialog.tsx"),"utf8");
-  const source = readFileSync(resolve(process.cwd(),"src/app/(app)/tresorerie/page.tsx"),"utf8");
+  const source = readFileSync(resolve(process.cwd(),"src/app/(app)/tresorerie/page.tsx"),"utf8") + readFileSync(resolve(process.cwd(),"src/components/treasury-progressive-panels.tsx"),"utf8");
 
   it("affiche les banques et microfinances depuis le catalogue, sans liste bancaire dupliquée", () => {
     expect(accountFields).toContain("institutions.map(item");
@@ -79,7 +78,7 @@ describe("Trésorerie: alimentation automatique depuis les modules", () => {
 
 describe("Trésorerie: navigation complète et prévisions sécurisées", () => {
   const navigation = readFileSync(resolve(process.cwd(),"src/components/treasury-navigation.tsx"),"utf8");
-  const page = readFileSync(resolve(process.cwd(),"src/app/(app)/tresorerie/page.tsx"),"utf8");
+  const page = readFileSync(resolve(process.cwd(),"src/app/(app)/tresorerie/page.tsx"),"utf8") + readFileSync(resolve(process.cwd(),"src/components/treasury-progressive-panels.tsx"),"utf8");
   const forecastMigration = readFileSync(resolve(process.cwd(),"supabase/migrations/20261206130000_treasury_forecast_read_model.sql"),"utf8");
 
   it("expose les neuf espaces avec la famille d'icônes MAGNISA", () => {
