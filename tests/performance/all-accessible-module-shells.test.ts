@@ -23,6 +23,7 @@ const modulePaths = [
   "src/app/(app)/exercices-comptables/page.tsx",
   "src/app/(app)/fournisseurs/page.tsx",
   "src/app/(app)/identite-documents/page.tsx",
+  "src/app/(app)/identite-documents/page.tsx",
   "src/app/(app)/immobilisations/page.tsx",
   "src/app/(app)/inventaires/page.tsx",
   "src/app/(app)/mandats-clients/page.tsx",
