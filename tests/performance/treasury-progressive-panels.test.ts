@@ -20,6 +20,8 @@ describe("UX-01 — streaming indépendant des panneaux Trésorerie", () => {
     expect(page).toContain("<TreasuryStatementsPanel");
     expect(page).toContain("<TreasuryReconciliationPanel");
     expect(page).toContain("<TreasuryForecastPanel");
+    expect(page).toContain("<TreasuryAccountCatalogPanel");
+    expect(page).toContain("<Suspense fallback={<TreasuryWorkspaceSkeleton />}");
   });
 
   it("conserve les contrôles d'organisation et les permissions sur chaque lecture différée", () => {
@@ -32,5 +34,6 @@ describe("UX-01 — streaming indépendant des panneaux Trésorerie", () => {
     expect(panels).toContain('aria-busy="true"');
     expect(panels).toContain('role="status"');
     expect(panels).toContain("mg-skeleton");
+    expect(panels).toContain("TreasuryWorkspaceSkeleton");
   });
 });
