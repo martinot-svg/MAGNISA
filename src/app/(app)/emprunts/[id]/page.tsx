@@ -1,4 +1,5 @@
 import { formatDateDisplay } from "@/lib/date-format";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { randomUUID } from "crypto";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
@@ -261,7 +262,7 @@ async function createLoanScheduleAmendment(fd: FormData) {
   revalidatePath("/dettes");
 }
 
-export default async function LoanDetails({ params }: { params: Promise<{ id: string }> }) {
+async function LoanDetailsWorkspace({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const ctx = await requireOrganization();
   await requirePermission(ctx, "finance.view");
@@ -515,3 +516,5 @@ export default async function LoanDetails({ params }: { params: Promise<{ id: st
     </>
   );
 }
+
+export default function LoanDetailsPage(props: any) { return <ProgressiveModuleBoundary title="Emprunts" description="Chargement progressif de cette vue."><LoanDetailsWorkspace {...props} /></ProgressiveModuleBoundary>; }
