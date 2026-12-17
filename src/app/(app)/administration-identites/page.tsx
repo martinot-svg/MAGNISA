@@ -1,5 +1,6 @@
 import { requireUser } from "@/lib/current-org";
-export default async function PlatformIdentityDirectory() {
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
+async function PlatformIdentityDirectoryWorkspace() {
   const { supabase } = await requireUser();
   // Authorization and MFA AAL2 are checked inside the PostgreSQL SECURITY DEFINER RPC.
   // Organization owners/admins are NOT platform identity owners.
@@ -22,3 +23,6 @@ export default async function PlatformIdentityDirectory() {
     </div>
   );
 }
+
+
+export default function PlatformIdentityDirectoryPage(props: any) { return <ProgressiveModuleBoundary title="Administration Identites" description="Chargement progressif de l’espace Administration Identites."><PlatformIdentityDirectoryWorkspace {...props} /></ProgressiveModuleBoundary>; }
