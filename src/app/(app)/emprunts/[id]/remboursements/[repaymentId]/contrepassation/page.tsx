@@ -1,4 +1,5 @@
 import { randomUUID } from "crypto";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -38,7 +39,7 @@ async function reverseLoanRepayment(fd: FormData) {
   revalidatePath("/comptabilite");
 }
 
-export default async function LoanRepaymentReversalPage({ params }: { params: Promise<{ id: string; repaymentId: string }> }) {
+async function LoanRepaymentReversalPageWorkspace({ params }: { params: Promise<{ id: string; repaymentId: string }> }) {
   const { id, repaymentId } = await params;
   const ctx = await requireOrganization();
   const { supabase, organizationId } = ctx;
@@ -84,3 +85,6 @@ export default async function LoanRepaymentReversalPage({ params }: { params: Pr
     </main>
   );
 }
+
+
+export default function LoanRepaymentReversalPagePage(props: any) { return <ProgressiveModuleBoundary title="Emprunts Remboursements Contrepassation" description="Chargement progressif de cette vue."><LoanRepaymentReversalPageWorkspace {...props} /></ProgressiveModuleBoundary>; }
