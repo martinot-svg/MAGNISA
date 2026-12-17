@@ -16,13 +16,13 @@ describe("CRM independent progressive panels", () => {
 
   it("renders supplier creation independently from invoice and reconciliation reads", () => {
     const source = readFileSync("src/app/(app)/fournisseurs/page.tsx", "utf8");
-    const workspace = source.slice(source.indexOf("async function SuppliersWorkspace"), source.indexOf("async function SupplierInvoicesPanel"));
-    const invoices = source.slice(source.indexOf("async function SupplierInvoicesPanel"));
-    const invoiceCreate = source.slice(source.indexOf("async function SupplierInvoiceCreatePanel"), source.indexOf("async function SupplierInvoicesPanel"));
+    const workspace = source.slice(source.indexOf("async function SuppliersWorkspace"), source.indexOf("async function SupplierInvoiceComposerPanel"));
+    const invoices = source.slice(source.indexOf("async function SupplierDebtPanel"));
+    const invoiceCreate = source.slice(source.indexOf("async function SupplierInvoiceComposerPanel"), source.indexOf("async function SupplierDebtPanel"));
     expect(workspace).toContain("action={createSupplier}");
     expect(workspace).toContain("<Suspense");
-    expect(workspace).toContain("<SupplierInvoiceCreatePanel");
-    expect(workspace).toContain("<SupplierInvoicesPanel");
+    expect(workspace).toContain("<SupplierInvoiceComposerPanel");
+    expect(workspace).toContain("<SupplierDebtPanel");
     expect(workspace).not.toContain('.from("supplier_invoices")');
     expect(invoiceCreate).toContain("action={createSupplierInvoice}");
     expect(invoiceCreate).toContain('.from("suppliers")');
