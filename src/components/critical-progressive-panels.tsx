@@ -312,11 +312,11 @@ export async function ProjectComposerPanel({ ctx, action }: {
 export async function AccountingReconciliationPanel({ ctx, currency }: { ctx: OrganizationContext; currency: string }) {
   const { supabase, organizationId } = ctx;
   const [
-    { data: invoiceReconciliation = [], error: invoiceError },
-    { data: supplierReconciliation = [], error: supplierError },
-    { data: supplierMatchReconciliation = [], error: supplierMatchError },
-    { data: accountReconciliation = [], error: accountError },
-    { data: payrollReconciliation = [], error: payrollError },
+    { data: invoiceReconciliationRaw, error: invoiceError },
+    { data: supplierReconciliationRaw, error: supplierError },
+    { data: supplierMatchReconciliationRaw, error: supplierMatchError },
+    { data: accountReconciliationRaw, error: accountError },
+    { data: payrollReconciliationRaw, error: payrollError },
   ] = await Promise.all([
     supabase.from("magnisa_invoice_reconciliation").select("invoice_id,number,reconciliation_status,payment_difference,allocation_difference").eq("organization_id", organizationId),
     supabase.from("magnisa_supplier_reconciliation").select("supplier_invoice_id,supplier_number,reconciliation_status,payment_difference,allocation_difference").eq("organization_id", organizationId),
@@ -324,6 +324,11 @@ export async function AccountingReconciliationPanel({ ctx, currency }: { ctx: Or
     supabase.from("magnisa_account_reconciliation").select("financial_account_id,name,reconciliation_status,balance_difference").eq("organization_id", organizationId),
     supabase.from("magnisa_payroll_reconciliation").select("payslip_id,reconciliation_status,payment_difference").eq("organization_id", organizationId),
   ]);
+  const invoiceReconciliation = invoiceReconciliationRaw ?? [];
+  const supplierReconciliation = supplierReconciliationRaw ?? [];
+  const supplierMatchReconciliation = supplierMatchReconciliationRaw ?? [];
+  const accountReconciliation = accountReconciliationRaw ?? [];
+  const payrollReconciliation = payrollReconciliationRaw ?? [];
   const errors = [invoiceError, supplierError, supplierMatchError, accountError, payrollError].filter(Boolean);
   if (errors.length) throw new Error("Impossible de charger les rapprochements financiers : " + errors.map((error) => error!.message).join(" ; "));
   const invoiceGaps = invoiceReconciliation.filter((row: any) => row.reconciliation_status !== "ok");
