@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import { FormDialog } from "@/components/form-dialog";
+import { AccountingLedgerPanel, CriticalPanelSkeleton } from "@/components/critical-progressive-panels";
 import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { assertPermission, hasPermission, requirePermission } from "@/lib/permissions";
 import { revalidatePath } from "next/cache";
@@ -61,7 +63,6 @@ async function AccountingWorkspace({ searchParams }: { searchParams: Promise<{ l
     { data: supplierMatchReconciliation = [], error: supplierMatchReconciliationError },
     { data: accountReconciliation = [], error: accountReconciliationError },
     { data: payrollReconciliation = [], error: payrollReconciliationError },
-    { data: ledgerLines = [], error: ledgerError, count: ledgerCount },
   ] = await Promise.all([
     supabase.from("journal_entries")
       .select("id,entry_date,reference,description,status,total_debit,total_credit")
@@ -79,12 +80,11 @@ async function AccountingWorkspace({ searchParams }: { searchParams: Promise<{ l
     supabase.from("magnisa_supplier_invoice_match_reconciliation").select("supplier_invoice_id,supplier_number,match_status,purchase_order_number,invoice_total,matched_subtotal,unmatched_subtotal,variance_reason").eq("organization_id", organizationId),
     supabase.from("magnisa_account_reconciliation").select("financial_account_id,name,reconciliation_status,balance_difference").eq("organization_id", organizationId),
     supabase.from("magnisa_payroll_reconciliation").select("payslip_id,reconciliation_status,payment_difference").eq("organization_id", organizationId),
-    (() => { let q=supabase.from("journal_entry_lines").select("id,account_key,account_label,debit,credit,journal_entry_id,journal_entries!inner(entry_date,reference,description,status)",{count:"exact"}).eq("organization_id",organizationId);if(ledgerAccount)q=q.eq("account_key",ledgerAccount);return q.order("id",{ascending:true}).range((ledgerPage-1)*pageSize,ledgerPage*pageSize-1); })(),
   ]);
 
-  if (entryError || organizationError || balanceError || integrityError || catalogError || invoiceReconciliationError || supplierReconciliationError || supplierMatchReconciliationError || accountReconciliationError || payrollReconciliationError || ledgerError) {
+  if (entryError || organizationError || balanceError || integrityError || catalogError || invoiceReconciliationError || supplierReconciliationError || supplierMatchReconciliationError || accountReconciliationError || payrollReconciliationError) {
     throw new Error("Impossible de charger la comptabilite PCG 2005 : " +
-      [entryError, organizationError, balanceError, integrityError, catalogError, invoiceReconciliationError, supplierReconciliationError, supplierMatchReconciliationError, accountReconciliationError, payrollReconciliationError, ledgerError].filter(Boolean)
+      [entryError, organizationError, balanceError, integrityError, catalogError, invoiceReconciliationError, supplierReconciliationError, supplierMatchReconciliationError, accountReconciliationError, payrollReconciliationError].filter(Boolean)
         .map(e => e!.message).join(" ; "));
   }
 
@@ -103,7 +103,6 @@ async function AccountingWorkspace({ searchParams }: { searchParams: Promise<{ l
   const currency = organization?.currency || "MGA";
   const entryRows = entries ?? [];
   const anomalyRows = anomalies ?? [];
-  const ledgerRows = ledgerLines ?? [];
   const rows = balance || [];
   const pcgLabels = new Map((chart || []).map((account: any) => [account.code, account.label]));
   const unmapped = rows.filter((r: any) => r.mapping_status === "a_mapper");
@@ -215,22 +214,9 @@ async function AccountingWorkspace({ searchParams }: { searchParams: Promise<{ l
           <p className="muted">Exécution désactivée tant que les clôtures, autorisations et procédures de restauration ne sont pas vérifiées.</p>
         </> : <p>Sélectionne une pièce du journal ci-dessous pour prévisualiser sa contrepassation.</p>}
       </section>
-      <section className="section">
-        <h2>Grand livre - écritures détaillées</h2>
-        <p className="muted">Lignes réellement enregistrées, paginées par identifiant unique stable. La balance reste calculée séparément sur toutes les écritures.</p>
-        {ledgerRows.length === 1000 && <p role="alert">Affichage limité à 1 000 lignes : ce tableau n'est pas un grand livre exhaustif. Prévoir une extraction paginée pour les clôtures.</p>}
-        <form method="get" className="form"><div className="field"><label>Compte interne (facultatif)</label><input name="ledger_account" defaultValue={ledgerAccount} placeholder="Tous les comptes" /></div><button className="button">Filtrer le grand livre</button></form>
-        <div className="actions">
-          {ledgerPage>1 && <a className="button" href={`/comptabilite?ledger_page=${ledgerPage-1}&ledger_account=${encodeURIComponent(ledgerAccount)}`}>Page précédente</a>}
-          {ledgerPage*pageSize<(ledgerCount??0) && <a className="button" href={`/comptabilite?ledger_page=${ledgerPage+1}&ledger_account=${encodeURIComponent(ledgerAccount)}`}>Page suivante</a>}
-        </div>
-        {!ledgerRows.length ? <p>Aucune ligne comptable pour cette page.</p> : <div className="tableWrap"><table>
-          <thead><tr><th>Date</th><th>Pièce</th><th>Compte</th><th>Libellé</th><th className="right">Débit</th><th className="right">Crédit</th></tr></thead>
-          <tbody>{(ledgerRows as any[]).map((line:any)=>{const entry=Array.isArray(line.journal_entries)?line.journal_entries[0]:line.journal_entries;return <tr key={line.id}>
-            <td>{entry?.entry_date || ""}</td><td>{entry?.reference || ""}</td><td>{line.account_key}</td><td>{line.account_label || entry?.description || ""}</td><td className="right">{money(line.debit,currency)}</td><td className="right">{money(line.credit,currency)}</td>
-          </tr>})}</tbody>
-        </table></div>}
-      </section>
+      <Suspense fallback={<CriticalPanelSkeleton title="Grand livre" />}>
+        <AccountingLedgerPanel ctx={ctx} ledgerPage={ledgerPage} ledgerAccount={ledgerAccount} pageSize={pageSize} currency={currency} />
+      </Suspense>
       <section className="section">
         <h2>Journal des operations</h2>
         <div className="tableWrap"><table>
