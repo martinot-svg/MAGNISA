@@ -1,11 +1,12 @@
 import {requireOrganization} from "@/lib/current-org";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import {money} from "@/lib/money";
 import {EmptyState} from "@/components/empty-state";
 import {DashboardView} from "@/components/dashboard-view";
 import {sumOverdueBalance} from "@/lib/magnisa-next/analytics";
 
 function labelMonth(d:Date){return new Intl.DateTimeFormat("fr-FR",{month:"short"}).format(d).replace(".","")}
-export default async function Dashboard(){
+async function DashboardWorkspace() {
   const {supabase,organizationId}=await requireOrganization();const [{data:org},{data:metrics}]=await Promise.all([supabase.from("organizations").select("currency").eq("id",organizationId).single(),supabase.rpc("dashboard_metrics",{p_org:organizationId})]);const currency=org?.currency||"MGA";const m=(metrics??{}) as any;
   const [{data:openInvoicesData},{data:accountsData,error:accountsError},{data:suppliersData},{data:taxData},{data:socialData},{data:loansData},{data:partnersData}]=await Promise.all([
     supabase.from("invoices").select("due_date,balance_due,status").eq("organization_id",organizationId).gt("balance_due",0).not("status","in",'("draft","cancelled","paid")'),
@@ -53,3 +54,6 @@ export default async function Dashboard(){
   ];
   return <>{accountsError&&<p role="status" className="notice">Les soldes des comptes financiers ne sont pas disponibles actuellement. Les autres indicateurs restent affichés lorsque leurs données sont accessibles.</p>}<div className="pageHead magnisa-dashboard-header"><div><p className="eyebrow">MAGNISA / PILOTAGE FINANCIER</p><h1>Vue d'ensemble</h1><p>Votre activité, vos flux et vos engagements en un seul regard.</p></div><div className="magnisa-dashboard-meta"><span>DONNÉES RÉELLES</span><strong>{currency}</strong></div></div>{!hasData?<EmptyState title="Aucune donnée financière" description="Crée d'abord un client, une prestation puis un devis ou une facture. MAGNISA n'affiche aucune statistique fictive."/>:<DashboardView organizationId={organizationId} items={items} months={months} age={age} cashByType={cashByType} debtBreakdown={debtBreakdown} currency={currency} mixedCurrencyAccounts={mixedCurrencyAccounts}/>}</>;
 }
+
+
+export default function DashboardPage(props: any) { return <ProgressiveModuleBoundary title="Tableau de bord" description="Indicateurs essentiels de votre organisation."><DashboardWorkspace {...props} /></ProgressiveModuleBoundary>; }
