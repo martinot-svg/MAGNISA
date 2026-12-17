@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { requireOrganization } from "@/lib/current-org";
 import { assertPermission } from "@/lib/permissions";
 import { money } from "@/lib/money";
@@ -89,7 +90,7 @@ export async function TreasuryForecastPanel({ accounts, organizationCurrency }: 
   );
 }
 
-export async function TreasuryReconciliationPanel({ accounts }: { accounts: any[] }) {
+export async function TreasuryReconciliationPanel({ accounts, organizationCurrency = "MGA" }: { accounts: any[]; organizationCurrency?: string }) {
   const ctx = await requireOrganization();
   await assertPermission(ctx, "treasury.view");
   const { data, error } = await ctx.supabase.from("magnisa_account_reconciliation")
@@ -99,8 +100,6 @@ export async function TreasuryReconciliationPanel({ accounts }: { accounts: any[
     console.error("[tresorerie] Reconciliation query failed", error.code);
     return <p className="error" role="alert">Les données de contrôle interne sont actuellement indisponibles.</p>;
   }
-  const { data: org } = await ctx.supabase.from("organizations").select("currency").eq("id", ctx.organizationId).single();
-  const organizationCurrency = org?.currency || "MGA";
   const accountCurrency = (account: any) => treasuryAccountCurrency(account, organizationCurrency);
   const items = data ?? [];
   if (!items.length) return <EmptyState title="Aucun rapprochement disponible" description="Aucune donnée de contrôle à afficher." />;
@@ -129,19 +128,19 @@ export async function TreasuryStatementsPanel({ accounts, canImport, importState
   />;
 }
 
-export async function TreasuryTransfersPanel({ accounts, recordDebit, confirmCredit }: {
-  accounts: any[]; recordDebit: AnyAction; confirmCredit: AnyAction;
+export async function TreasuryTransfersPanel({ accounts, organizationCurrency, recordDebit, confirmCredit }: {
+  accounts: any[]; organizationCurrency: string; recordDebit: AnyAction; confirmCredit: AnyAction;
 }) {
   const ctx = await requireOrganization();
   await assertPermission(ctx, "treasury.view");
   const { data, error } = await ctx.supabase.from("magnisa_internal_transfers")
     .select("id,magnisa_reference,source_account_id,destination_account_id,transfer_date,received_date,source_debit,destination_credit,operator_fee,source_reference,destination_reference,status")
     .eq("organization_id", ctx.organizationId).order("transfer_date", { ascending: false }).limit(100);
-  const accountCurrency = (account: any) => treasuryAccountCurrency(account, "MGA");
+  const accountCurrency = (account: any) => treasuryAccountCurrency(account, organizationCurrency);
   return (
     <section className="section">
       <p className="muted">Enregistre uniquement un débit déjà constaté sur le compte source. Le destinataire n'est crédité dans MAGNISA qu'après confirmation de son crédit réel.</p>
-      {error ? <p role="alert" className="error">Le suivi des transferts internes est temporairement indisponible. Aucun nouveau virement ne peut être confirmé depuis cet écran tant que les données ne sont pas accessibles.</p> : <FormDialog title="Enregistrer un virement interne" buttonLabel="+ Enregistrer un virement"><InternalTransferForm action={recordDebit} accounts={accounts.filter((account: any) => account.is_active)} requestKey={crypto.randomUUID()} /></FormDialog>}
+      {error ? <p role="alert" className="error">Le suivi des transferts internes est temporairement indisponible. Aucun nouveau virement ne peut être confirmé depuis cet écran tant que les données ne sont pas accessibles.</p> : <FormDialog title="Enregistrer un virement interne" buttonLabel="+ Enregistrer un virement"><InternalTransferForm action={recordDebit} accounts={accounts.filter((account: any) => account.is_active)} requestKey={randomUUID()} /></FormDialog>}
       <h3>Suivi et confirmation des crédits</h3>
       {error ? <p className="muted" role="status">Le registre des transferts ne peut pas être consulté pour le moment.</p> : !data?.length ? <EmptyState title="Aucun transfert suivi" description="Le premier transfert réel enregistré apparaîtra ici." /> :
         <div className={`card ${treasuryStyles.tableWrap}`}><table className={treasuryStyles.table}><thead><tr><th>Date / référence</th><th>Trajet</th><th>Débit source</th><th>Frais</th><th>Crédit attendu</th><th>État / confirmation</th></tr></thead><tbody>
