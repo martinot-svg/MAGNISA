@@ -46,6 +46,13 @@ describe("critical independent panels", () => {
     expect(source).toContain("<ProcurementOrdersPanel ctx={ctx}");
   });
 
+  it("streams project list separately from the project composer", () => {
+    const source = readFileSync("src/app/(app)/projets/page.tsx", "utf8");
+    expect(source.match(/<Suspense/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(source).toContain("<ProjectComposerPanel ctx={ctx}");
+    expect(source).toContain("<ProjectsListPanel ctx={ctx}");
+  });
+
   it("keeps payment and report panel reads tenant-scoped", () => {
     const panels = readFileSync("src/components/critical-progressive-panels.tsx", "utf8");
     expect(panels.match(/\.eq\("organization_id", organizationId\)/g)?.length).toBeGreaterThanOrEqual(5);
