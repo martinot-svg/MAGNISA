@@ -9,6 +9,30 @@ import { EmptyState } from "@/components/empty-state";
 import { money } from "@/lib/money";
 import { isPcgMappingAllowed, suggestPcgCode } from "@/lib/accounting/pcg-mapping";
 
+type AccountingSupabase = any;
+
+async function loadAccountingJournalSummary(supabase: AccountingSupabase, organizationId: string) {
+  return supabase.from("journal_entries")
+    .select("id,entry_date,reference,description,status,total_debit,total_credit")
+    .eq("organization_id", organizationId).order("entry_date", { ascending: false }).limit(100);
+}
+
+async function loadAccountingTrialBalance(supabase: AccountingSupabase, organizationId: string) {
+  return Promise.all([
+    supabase.from("organizations").select("currency").eq("id", organizationId).single(),
+    supabase.from("pcg2005_trial_balance")
+      .select("pcg_code,account_key,account_label,mapping_status,total_debit,total_credit,net_debit")
+      .eq("organization_id", organizationId).order("pcg_code"),
+    supabase.from("pcg2005_accounts").select("code,label").order("code"),
+  ]);
+}
+
+async function loadAccountingIntegrityControls(supabase: AccountingSupabase, organizationId: string) {
+  return supabase.from("pcg2005_journal_integrity")
+    .select("id,reference,integrity_status").eq("organization_id", organizationId)
+    .eq("integrity_status", "anomalie").limit(100);
+}
+
 async function assignAccountMapping(formData: FormData) {
   "use server";
   const ctx = await requireOrganization();
@@ -52,25 +76,18 @@ async function AccountingWorkspace({ searchParams }: { searchParams: Promise<{ l
   const ctx = await requireOrganization();
   await requirePermission(ctx, "accounting.view");
   const { supabase, organizationId } = ctx;
+  const [journalResult, trialBalanceResults, integrityResult] = await Promise.all([
+    loadAccountingJournalSummary(supabase, organizationId),
+    loadAccountingTrialBalance(supabase, organizationId),
+    loadAccountingIntegrityControls(supabase, organizationId),
+  ]);
+  const { data: entries = [], error: entryError } = journalResult;
   const [
-    { data: entries = [], error: entryError },
     { data: organization, error: organizationError },
     { data: balance = [], error: balanceError },
-    { data: anomalies = [], error: integrityError },
     { data: chart = [], error: catalogError },
-  ] = await Promise.all([
-    supabase.from("journal_entries")
-      .select("id,entry_date,reference,description,status,total_debit,total_credit")
-      .eq("organization_id", organizationId).order("entry_date", { ascending: false }).limit(100),
-    supabase.from("organizations").select("currency").eq("id", organizationId).single(),
-    supabase.from("pcg2005_trial_balance")
-      .select("pcg_code,account_key,account_label,mapping_status,total_debit,total_credit,net_debit")
-      .eq("organization_id", organizationId).order("pcg_code"),
-    supabase.from("pcg2005_journal_integrity")
-      .select("id,reference,integrity_status").eq("organization_id", organizationId)
-      .eq("integrity_status", "anomalie").limit(100),
-    supabase.from("pcg2005_accounts").select("code,label").order("code"),
-  ]);
+  ] = trialBalanceResults;
+  const { data: anomalies = [], error: integrityError } = integrityResult;
 
   if (entryError || organizationError || balanceError || integrityError || catalogError) {
     throw new Error("Impossible de charger la comptabilite PCG 2005 : " +
@@ -94,7 +111,7 @@ async function AccountingWorkspace({ searchParams }: { searchParams: Promise<{ l
   const entryRows = entries ?? [];
   const anomalyRows = anomalies ?? [];
   const rows = balance || [];
-  const pcgLabels = new Map((chart || []).map((account: any) => [account.code, account.label]));
+  const pcgLabels = new Map<string, string>((chart || []).map((account: any) => [String(account.code), String(account.label)] as [string, string]));
   const unmapped = rows.filter((r: any) => r.mapping_status === "a_mapper");
   const debit = rows.reduce((a: number, r: any) => a + Number(r.total_debit || 0), 0);
   const credit = rows.reduce((a: number, r: any) => a + Number(r.total_credit || 0), 0);
