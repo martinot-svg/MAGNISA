@@ -1,4 +1,5 @@
 import { requirePermission } from "@/lib/permissions";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { requireOrganization } from "@/lib/current-org";
 import { money } from "@/lib/money";
 
@@ -9,7 +10,7 @@ function remaining(item: Obligation) {
   return Math.max(0, (Number(item.amount) || 0) - (Number(item.paid_amount) || 0));
 }
 
-export default async function Debts() {
+async function DebtsWorkspace() {
   const ctx = await requireOrganization();
   await requirePermission(ctx, "finance.view");
   const { supabase, organizationId } = ctx;
@@ -112,3 +113,6 @@ export default async function Debts() {
     </>
   );
 }
+
+
+export default function DebtsPage(props: any) { return <ProgressiveModuleBoundary title="Dettes" description="Chargement progressif de l’espace Dettes."><DebtsWorkspace {...props} /></ProgressiveModuleBoundary>; }
