@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { TreasuryPanelSkeleton, TreasuryForecastPanel, TreasuryReconciliationPanel, TreasuryStatementsPanel, TreasuryTransfersPanel, TreasuryAccountCatalogPanel } from "@/components/treasury-progressive-panels";
+import { TreasuryWorkspaceSkeleton, TreasuryPanelSkeleton, TreasuryForecastPanel, TreasuryReconciliationPanel, TreasuryStatementsPanel, TreasuryTransfersPanel, TreasuryAccountCatalogPanel } from "@/components/treasury-progressive-panels";
 import { createHash } from "node:crypto";
 import { recordInternalTransferDebit, confirmInternalTransferCredit } from "@/server/actions/core";
 import Link from "next/link";
@@ -322,7 +322,7 @@ async function finalizeBankStatement(fd: FormData) {
   revalidatePath("/tresorerie");
 }
 
-export default async function Treasury(){const ctx=await requireOrganization();await requirePermission(ctx,"treasury.view");const canReconcile=await hasPermission(ctx,"treasury.reconcile");const {supabase,organizationId}=ctx;
+async function TreasuryContent(){const ctx=await requireOrganization();await requirePermission(ctx,"treasury.view");const canReconcile=await hasPermission(ctx,"treasury.reconcile");const {supabase,organizationId}=ctx;
   const [{ data: accountsData, error: accountsError }, { data: org }, {data:transactionsData, error:transactionsError}] = await Promise.all([
     supabase
       .from("financial_accounts")
@@ -474,5 +474,14 @@ export default async function Treasury(){const ctx=await requireOrganization();a
         </section>}
       />
     </>
+  );
+}
+
+
+export default function Treasury() {
+  return (
+    <Suspense fallback={<TreasuryWorkspaceSkeleton />}>
+      <TreasuryContent />
+    </Suspense>
   );
 }
