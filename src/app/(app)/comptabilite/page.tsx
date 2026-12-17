@@ -111,7 +111,7 @@ async function AccountingWorkspace({ searchParams }: { searchParams: Promise<{ l
   const entryRows = entries ?? [];
   const anomalyRows = anomalies ?? [];
   const rows = balance || [];
-  const pcgLabels = new Map((chart || []).map((account: any) => [account.code, account.label]));
+  const pcgLabels = new Map<string, string>((chart || []).map((account: any) => [String(account.code), String(account.label)] as [string, string]));
   const unmapped = rows.filter((r: any) => r.mapping_status === "a_mapper");
   const debit = rows.reduce((a: number, r: any) => a + Number(r.total_debit || 0), 0);
   const credit = rows.reduce((a: number, r: any) => a + Number(r.total_credit || 0), 0);
