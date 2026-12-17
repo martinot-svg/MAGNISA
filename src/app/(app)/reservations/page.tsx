@@ -1,4 +1,5 @@
 import { requireOrganization } from "@/lib/current-org";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { requirePermission } from "@/lib/permissions";
 import { FormDialog } from "@/components/form-dialog";
 import { EmptyState } from "@/components/empty-state";
@@ -20,7 +21,7 @@ function displayDate(value: string, timezone: string) {
   }).format(new Date(value));
 }
 
-export default async function Reservations() {
+async function ReservationsWorkspace() {
   const ctx = await requireOrganization();
   await requirePermission(ctx, "orders.manage");
   const { supabase, organizationId } = ctx;
@@ -116,3 +117,6 @@ export default async function Reservations() {
     </>
   );
 }
+
+
+export default function ReservationsPage(props: any) { return <ProgressiveModuleBoundary title="Réservations" description="Gestion des ressources et des réservations."><ReservationsWorkspace {...props} /></ProgressiveModuleBoundary>; }
