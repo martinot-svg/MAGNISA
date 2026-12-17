@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import Link from "next/link";
 import { PaymentEntryForm } from "@/components/payment-entry-form";
 import { FormDialog } from "@/components/form-dialog";
@@ -12,7 +13,7 @@ import {
   normalizeMobileMoneyOperator,
 } from "@/lib/mobile-money-tariffs";
 
-export default async function Payments({
+async function PaymentsWorkspace({
   searchParams,
 }: {
   searchParams: Promise<{ enregistrement?: string }>;
@@ -184,5 +185,16 @@ export default async function Payments({
         </section>
       </div>
     </>
+  );
+}
+
+export default function PaymentsPage(props: any) {
+  return (
+    <ProgressiveModuleBoundary
+      title="Paiements"
+      description="Encaissements, règlements et historique."
+    >
+      <PaymentsWorkspace {...props} />
+    </ProgressiveModuleBoundary>
   );
 }
