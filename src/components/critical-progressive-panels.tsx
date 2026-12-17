@@ -308,3 +308,50 @@ export async function ProjectComposerPanel({ ctx, action }: {
     <button className="button primary">Créer le projet</button>
   </form></FormDialog>;
 }
+
+export async function AccountingReconciliationPanel({ ctx, currency }: { ctx: OrganizationContext; currency: string }) {
+  const { supabase, organizationId } = ctx;
+  const [
+    { data: invoiceReconciliation = [], error: invoiceError },
+    { data: supplierReconciliation = [], error: supplierError },
+    { data: supplierMatchReconciliation = [], error: supplierMatchError },
+    { data: accountReconciliation = [], error: accountError },
+    { data: payrollReconciliation = [], error: payrollError },
+  ] = await Promise.all([
+    supabase.from("magnisa_invoice_reconciliation").select("invoice_id,number,reconciliation_status,payment_difference,allocation_difference").eq("organization_id", organizationId),
+    supabase.from("magnisa_supplier_reconciliation").select("supplier_invoice_id,supplier_number,reconciliation_status,payment_difference,allocation_difference").eq("organization_id", organizationId),
+    supabase.from("magnisa_supplier_invoice_match_reconciliation").select("supplier_invoice_id,supplier_number,match_status,purchase_order_number,invoice_total,matched_subtotal,unmatched_subtotal,variance_reason").eq("organization_id", organizationId),
+    supabase.from("magnisa_account_reconciliation").select("financial_account_id,name,reconciliation_status,balance_difference").eq("organization_id", organizationId),
+    supabase.from("magnisa_payroll_reconciliation").select("payslip_id,reconciliation_status,payment_difference").eq("organization_id", organizationId),
+  ]);
+  const errors = [invoiceError, supplierError, supplierMatchError, accountError, payrollError].filter(Boolean);
+  if (errors.length) throw new Error("Impossible de charger les rapprochements financiers : " + errors.map((error) => error!.message).join(" ; "));
+  const invoiceGaps = invoiceReconciliation.filter((row: any) => row.reconciliation_status !== "ok");
+  const supplierGaps = supplierReconciliation.filter((row: any) => row.reconciliation_status !== "ok");
+  const supplierMatchGaps = supplierMatchReconciliation.filter((row: any) => row.match_status !== "matched");
+  const accountGaps = accountReconciliation.filter((row: any) => row.reconciliation_status !== "ok");
+  const payrollGaps = payrollReconciliation.filter((row: any) => row.reconciliation_status !== "ok");
+  const reconciliationCount = invoiceGaps.length + supplierGaps.length + supplierMatchGaps.length + accountGaps.length + payrollGaps.length;
+  return (
+    <section className="card section" aria-label="Rapprochement financier">
+      <h2>Rapprochement des données financières</h2>
+      <p className="muted">Contrôle indépendant entre soldes stockés et opérations enregistrées. Les écarts ne sont jamais corrigés automatiquement.</p>
+      <div className="grid3">
+        <div><strong>Factures clients</strong><p>{invoiceReconciliation.length} vérifiées - {invoiceGaps.length} écart(s)</p></div>
+        <div><strong>Factures fournisseurs</strong><p>{supplierReconciliation.length} soldes vérifiés - {supplierGaps.length} écart(s)</p><p>{supplierMatchReconciliation.length} rapprochées aux réceptions - {supplierMatchGaps.length} non rapprochée(s) ou avec écart</p></div>
+        <div><strong>Comptes financiers</strong><p>{accountReconciliation.length} vérifiés - {accountGaps.length} écart(s)</p></div>
+        <div><strong>Bulletins de paie</strong><p>{payrollReconciliation.length} vérifiés - {payrollGaps.length} écart(s)</p></div>
+      </div>
+      {reconciliationCount > 0 && <div role="alert">
+        <p><strong>{reconciliationCount} anomalie(s) à investiguer avant validation comptable.</strong></p>
+        <ul>
+          {invoiceGaps.map((row: any) => <li key={row.invoice_id}>Facture {row.number} : {row.reconciliation_status} ; écart règlements {money(row.payment_difference, currency)} ; écart solde {money(row.allocation_difference, currency)}</li>)}
+          {supplierGaps.map((row: any) => <li key={"payment-" + row.supplier_invoice_id}>Fournisseur {row.supplier_number} : {row.reconciliation_status} ; écart règlements {money(row.payment_difference, currency)}</li>)}
+          {supplierMatchGaps.map((row: any) => <li key={"match-" + row.supplier_invoice_id}>Facture fournisseur {row.supplier_number} : {row.match_status} ; commande {row.purchase_order_number || "non liée"} ; reste non rapproché {money(row.unmatched_subtotal, currency)}{row.variance_reason ? " ; motif : " + row.variance_reason : ""}</li>)}
+          {accountGaps.map((row: any) => <li key={row.financial_account_id}>Compte {row.name} : {row.reconciliation_status} ; écart {money(row.balance_difference, currency)}</li>)}
+          {payrollGaps.map((row: any) => <li key={row.payslip_id}>Bulletin de paie {row.payslip_id} : {row.reconciliation_status} ; écart {money(row.payment_difference, currency)}</li>)}
+        </ul>
+      </div>}
+    </section>
+  );
+}
