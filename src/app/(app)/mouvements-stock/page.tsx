@@ -122,8 +122,10 @@ async function StockDeliveryReturnsPanel({supabase,organizationId,items,location
  if(deliveriesError||deliveryLinesError||receiptsError||receiptLinesError||returnsError||returnLinesError) throw new Error("Impossible de charger les livraisons et retours de stock.");
  const deliveries=deliveriesData??[],deliveryLines=deliveryLinesData??[],receipts=receiptsData??[],receiptLines=receiptLinesData??[],returns=returnsData??[],returnLines=returnLinesData??[];
  const itemMap=new Map(items.map(item=>[item.id,item]));
- const deliveryMap=new Map(deliveries.map((row:any)=>[row.id,row]));
- const receiptMap=new Map(receipts.map((row:any)=>[row.id,row]));
+ const deliveryMap = new Map<string, { status: string; delivery_number: string }>();
+ for (const row of deliveries as Array<{ id: string; status: string; delivery_number: string }>) deliveryMap.set(row.id, row);
+ const receiptMap = new Map<string, { status: string; receipt_number: string }>();
+ for (const row of receipts as Array<{ id: string; status: string; receipt_number: string }>) receiptMap.set(row.id, row);
  const returnMap = new Map<string, { return_type: string }>();
  for (const row of returns as Array<{ id: string; return_type: string }>) returnMap.set(row.id, row);
  const receiptLinesWithItems=(receiptLines as any[]).map((line:any)=>({...line,item_id:Array.isArray(line.purchase_order_lines)?line.purchase_order_lines[0]?.item_id:line.purchase_order_lines?.item_id}));
