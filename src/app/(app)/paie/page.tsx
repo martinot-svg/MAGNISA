@@ -1,4 +1,5 @@
 import { formatDateDisplay } from "@/lib/date-format";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { randomUUID } from "node:crypto";
@@ -378,7 +379,7 @@ async function payPayslip(fd: FormData) {
   revalidatePath("/dashboard");
 }
 
-export default async function Payroll({searchParams}:{searchParams:Promise<{draft?:string;draft_saved?:string}>}) {
+async function PayrollWorkspace({searchParams}:{searchParams:Promise<{draft?:string;draft_saved?:string}>}) {
   const ctx = await requireOrganization();
   await requirePermission(ctx, "payroll.view");
   const { supabase, organizationId } = ctx;
@@ -718,3 +719,6 @@ function MoneyInput({ name, label, defaultAmount = 0 }: { name: string; label: s
     </div>
   );
 }
+
+
+export default function PayrollPage(props: any) { return <ProgressiveModuleBoundary title="Paie" description="Chargement progressif de l’espace Paie."><PayrollWorkspace {...props} /></ProgressiveModuleBoundary>; }
