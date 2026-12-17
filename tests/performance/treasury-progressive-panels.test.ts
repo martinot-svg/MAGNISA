@@ -7,7 +7,7 @@ const panels = readFileSync(resolve(process.cwd(), "src/components/treasury-prog
 
 describe("UX-01 — streaming indépendant des panneaux Trésorerie", () => {
   it("ne bloque plus le rendu principal sur les lectures secondaires", () => {
-    const mainQueries = page.slice(page.indexOf("export default async function Treasury"));
+    const mainQueries = page.slice(page.indexOf("async function TreasuryContent"));
     expect(mainQueries).not.toContain('rpc("get_treasury_forecast"');
     expect(mainQueries).not.toContain('.from("magnisa_account_reconciliation")');
     expect(mainQueries).not.toContain('.from("magnisa_internal_transfers")');
