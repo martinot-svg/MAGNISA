@@ -86,4 +86,16 @@ describe("critical independent panels", () => {
     expect(page).toContain("Comptages de stock");
   });
 
+
+  it("loads stock transfers, adjustments and accounting events in separate panels", () => {
+    const page = readFileSync("src/app/(app)/mouvements-stock/page.tsx", "utf8");
+    expect(page).toContain("<StockTransfersPanel");
+    expect(page).toContain("<StockAdjustmentsPanel");
+    expect(page).toContain("<StockAccountingEventsPanel");
+    expect(page.match(/<Suspense/g)?.length).toBeGreaterThanOrEqual(4);
+    expect(page).toMatch(/async function StockTransfersPanel[\s\S]*?from\("stock_transfers"\)[\s\S]*?\.eq\("organization_id",organizationId\)/);
+    expect(page).toMatch(/async function StockAdjustmentsPanel[\s\S]*?from\("stock_adjustments"\)[\s\S]*?\.eq\("organization_id",organizationId\)/);
+    expect(page).toMatch(/async function StockAccountingEventsPanel[\s\S]*?from\("accounting_event_outbox"\)[\s\S]*?\.eq\("organization_id",organizationId\)/);
+  });
+
 });
