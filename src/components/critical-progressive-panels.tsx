@@ -3,6 +3,9 @@ import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
 import { FormDialog } from "@/components/form-dialog";
 import { PaymentEntryForm } from "@/components/payment-entry-form";
+import { PurchaseOrderForm } from "@/components/purchase-order-form";
+import { createExpenseV2 as createExpense } from "@/server/actions/accounting";
+import { postPurchaseReceipt } from "@/server/actions/procurement";
 import { money } from "@/lib/money";
 import { operatorLabel, normalizeMobileMoneyOperator } from "@/lib/mobile-money-tariffs";
 import { recordCustomerPaymentV2 } from "@/server/actions/accounting";
@@ -194,4 +197,81 @@ export async function HistoricalStockPanel({ ctx, asOf, items, locations }: {
       </tr>)}</tbody></table></div>}
     </section>
   );
+}
+
+export async function ExpenseHistoryPanel({ ctx }: { ctx: OrganizationContext }) {
+  const { data, error } = await ctx.supabase.from("expenses").select("*")
+    .eq("organization_id", ctx.organizationId).order("expense_date", { ascending: false });
+  const { data: org, error: orgError } = await ctx.supabase.from("organizations").select("currency")
+    .eq("id", ctx.organizationId).single();
+  if (error || orgError) throw new Error("Impossible de charger l'historique des dépenses.");
+  const rows = data ?? [];
+  const currency = org?.currency || "MGA";
+  return !rows.length ? <EmptyState title="Aucune dépense" description="Aucune opération comptable n'a encore été enregistrée." /> : (
+    <div className="tableWrap"><table><thead><tr><th>Date</th><th>Compte</th><th>Nature</th><th>Description</th><th>Frais entreprise</th><th className="right">Montant</th></tr></thead>
+      <tbody>{rows.map((expense: any) => <tr key={expense.id}><td>{expense.expense_date}</td><td>{expense.expense_account_code || expense.category}</td><td>{expense.expense_nature || "expense"}</td><td>{expense.description}</td><td>{Number(expense.fee_company_amount || 0) ? money(expense.fee_company_amount, currency) : "-"}</td><td className="right">{money(expense.amount, currency)}</td></tr>)}</tbody>
+    </table></div>
+  );
+}
+
+export async function ExpenseComposerPanel({ ctx }: { ctx: OrganizationContext }) {
+  const { supabase, organizationId } = ctx;
+  const [{ data: accounts }, { data: pcg }, { data: suppliers }] = await Promise.all([
+    supabase.from("financial_accounts").select("id,name,type").eq("organization_id", organizationId).eq("is_active", true),
+    supabase.from("pcg2005_accounts").select("code,label,kind").in("kind", ["expense", "asset"]).order("code"),
+    supabase.from("suppliers").select("id,name").eq("organization_id", organizationId).eq("is_active", true).order("name"),
+  ]);
+  const accountRows = accounts ?? [];
+  const pcgRows = pcg ?? [];
+  const supplierRows = suppliers ?? [];
+  return (
+    <FormDialog title="Nouvelle dépense" buttonLabel="+ Nouvelle dépense">
+      <form action={createExpense} className="form">
+        <input type="hidden" name="idempotency_key" value={randomUUID()} />
+        <div className="field"><label>Description</label><input name="description" required /></div>
+        <div className="field"><label>Nature de l'opération</label><select name="expense_nature" defaultValue="expense" required><option value="expense">Charge courante</option><option value="fixed_asset">Immobilisation</option><option value="advance">Avance</option><option value="tax">Impôt ou taxe</option><option value="social">Obligation sociale</option><option value="other">Autre opération</option></select></div>
+        <div className="field"><label>Compte PCG de débit</label><select name="category" required><option value="">Sélectionner</option>{pcgRows.map((account: any) => <option key={account.code} value={account.code}>{account.code} - {account.label}</option>)}</select><p className="muted">Le compte est contrôlé contre le plan PCG actif. Aucun code comptable n'est inventé par le formulaire.</p></div>
+        <div className="grid2"><div className="field"><label>Montant</label><input name="amount" type="number" min="0.01" step="0.01" required /></div><div className="field"><label>Date</label><input name="expense_date" type="date" required /></div></div>
+        <div className="field"><label>Fournisseur, si applicable</label><select name="supplier_id"><option value="">Aucun</option>{supplierRows.map((supplier: any) => <option key={supplier.id} value={supplier.id}>{supplier.name}</option>)}</select></div>
+        <div className="field"><label>Référence justificatif</label><input name="document_reference" placeholder="Facture, reçu, transaction..." /></div>
+        <div className="field"><label>Compte payé</label><select name="financial_account_id" required><option value="">Sélectionner</option>{accountRows.map((account: any) => <option key={account.id} value={account.id}>{account.name} ({account.type})</option>)}</select></div>
+        <div className="field"><label>Prise en charge des frais</label><select name="fee_bearer" defaultValue="none"><option value="none">Aucun frais</option><option value="company">Entreprise</option><option value="client">Client</option><option value="shared">Partagé</option></select></div>
+        <div className="grid2"><div className="field"><label>Frais totaux</label><input name="fee_amount" type="number" min="0" step="0.01" defaultValue="0" /></div><div className="field"><label>Part entreprise</label><input name="fee_company_amount" type="number" min="0" step="0.01" defaultValue="0" /></div><div className="field"><label>Part client</label><input name="fee_client_amount" type="number" min="0" step="0.01" defaultValue="0" /></div></div>
+        <div className="field"><label>Durée d'utilisation, si immobilisation (mois)</label><input name="useful_life_months" type="number" min="1" step="1" /></div>
+        <button className="button primary" disabled={!accountRows.length || !pcgRows.length}>Enregistrer et comptabiliser</button>
+      </form>
+    </FormDialog>
+  );
+}
+
+export async function ProcurementOrdersPanel({ ctx, canManage }: { ctx: OrganizationContext; canManage: boolean }) {
+  const { supabase, organizationId } = ctx;
+  const [{ data: orders }, { data: locations }, { data: org }] = await Promise.all([
+    supabase.from("purchase_orders").select("id,number,status,order_date,expected_date,currency,total,supplier_id,notes,suppliers(name),purchase_order_lines(id,item_id,description,purchase_purpose,quantity_ordered,quantity_received,unit,unit_price,tax_rate,mandate_confirmed,supplier_document_names_customer,company_bears_goods_risk,exact_cost_supported,mandate_supplier_document_reference,catalog_items(name,sku,tracking_mode))")
+      .eq("organization_id", organizationId).order("created_at", { ascending: false }),
+    supabase.from("stock_locations").select("id,code,name").eq("organization_id", organizationId).eq("is_active", true),
+    supabase.from("organizations").select("currency").eq("id", organizationId).single(),
+  ]);
+  const orderRows = orders ?? [];
+  const locationRows = locations ?? [];
+  const currency = org?.currency || "MGA";
+  if (!orderRows.length) return <EmptyState title="Aucune commande fournisseur" description="Crée une commande à partir du catalogue général. La commande ne modifie pas le stock physique." />;
+  return (
+    <div className="tableWrap"><table><thead><tr><th>Commande</th><th>Fournisseur</th><th>État</th><th>Date</th><th className="right">Total</th><th>Lignes / réception</th></tr></thead>
+      <tbody>{(orderRows as any[]).map((order) => <tr key={order.id}><td><strong>{order.number}</strong></td><td>{order.suppliers?.name || "—"}</td><td>{({ draft: "Brouillon", submitted: "En attente", partially_received: "Partiellement reçue", received: "Reçue", cancelled: "Annulée" } as any)[order.status] || order.status}</td><td>{order.order_date}</td><td className="right">{money(Number(order.total), order.currency || currency)}</td>
+        <td><div className="stack">{(order.purchase_order_lines || []).map((line: any) => <div key={line.id}><strong>{line.catalog_items?.name || line.description}</strong> · {Number(line.quantity_received)} / {Number(line.quantity_ordered)} {line.unit}
+          {canManage && ["submitted", "partially_received"].includes(order.status) && <FormDialog title={"Réception · " + line.description} buttonLabel="Réceptionner"><form action={postPurchaseReceipt} className="form"><input type="hidden" name="purchase_order_id" value={order.id}/><input type="hidden" name="purchase_order_line_id" value={line.id}/><input type="hidden" name="receipt_request_key" value={randomUUID()}/><div className="field"><label>Quantité reçue maintenant</label><input name="quantity_received" type="number" min="0.0001" max={Number(line.quantity_ordered)-Number(line.quantity_received)} step="0.0001" required/></div><div className="field"><label>Coût unitaire réel</label><input name="unit_cost" type="number" min="0" step="0.01" defaultValue={line.unit_price} required/></div>{line.purchase_purpose !== "customer_mandate" && line.catalog_items?.tracking_mode === "quantity" && <div className="field"><label>Emplacement</label><select name="stock_location_id" defaultValue={locationRows[0]?.id || ""} required>{locationRows.map((location: any) => <option key={location.id} value={location.id}>{location.code} · {location.name}</option>)}</select></div>}<div className="field"><label>Référence bon de livraison fournisseur</label><input name="supplier_delivery_reference" maxLength={160}/></div><button className="button primary" type="submit">Valider la réception</button></form></FormDialog>}
+        </div>)}</div></td></tr>)}</tbody>
+    </table></div>
+  );
+}
+
+export async function ProcurementComposerPanel({ ctx }: { ctx: OrganizationContext }) {
+  const { supabase, organizationId } = ctx;
+  const [{ data: suppliers }, { data: items }, { data: customers }] = await Promise.all([
+    supabase.from("suppliers").select("id,name").eq("organization_id", organizationId).order("name"),
+    supabase.from("catalog_items").select("id,sku,name,base_unit,tracking_mode,default_purchase_price,default_tax_rate").eq("organization_id", organizationId).eq("is_active", true).order("name"),
+    supabase.from("customers").select("id,name").eq("organization_id", organizationId).order("name"),
+  ]);
+  return <FormDialog title="Nouvelle commande fournisseur" buttonLabel="+ Nouvelle commande"><PurchaseOrderForm suppliers={(suppliers ?? []) as any[]} items={(items ?? []) as any[]} customers={(customers ?? []) as any[]} /></FormDialog>;
 }
