@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const memberReadFiles = [
-  "src/app/(app)/factures/page.tsx",
+  "src/components/commercial-progressive-panels.tsx",
   "src/app/(app)/factures/nouvelle/page.tsx",
   "src/lib/payroll/payslip-document.ts",
   "src/lib/accounting/fiscal-statements.ts",
@@ -22,6 +22,11 @@ describe("company settings member read model", () => {
       const source = readFileSync(path, "utf8");
       expect(source, path).toContain('from("company_settings_member_view")');
     }
+  });
+
+  it("keeps the invoice composer read tenant-scoped after progressive extraction", () => {
+    const panels = readFileSync("src/components/commercial-progressive-panels.tsx", "utf8");
+    expect(panels).toMatch(/from\("company_settings_member_view"\)[\s\S]*?\.eq\("organization_id",\s*organizationId\)/);
   });
 
   it("keeps mutations on the protected base table", () => {
