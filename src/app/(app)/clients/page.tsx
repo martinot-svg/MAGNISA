@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { hasPermission, requirePermission } from "@/lib/permissions";
 import { requireOrganization } from "@/lib/current-org";
@@ -30,7 +31,46 @@ async function ClientsWorkspace({
   const ctx = await requireOrganization();
   await requirePermission(ctx, "billing.view");
   const canManageCustomers = await hasPermission(ctx, "customers.create");
-  const { supabase, organizationId } = ctx;
+  const {   return (
+    <>
+      <div className="pageHead">
+        <div>
+          <h1>Clients</h1>
+          <p>Gère les coordonnées et le cycle de vie des clients. L'archivage conserve les liens vers les devis, factures, paiements et rapports.</p>
+        </div>
+        <div className="actions">
+          <Link className="button" href={archived ? "/clients" : "/clients?archive=1"}>
+            {archived ? "Voir les clients actifs" : "Voir les clients archivés"}
+          </Link>
+          {!archived && canManageCustomers && (
+            <FormDialog title="Nouveau client" buttonLabel="+ Nouveau client">
+              <form action={createCustomer} className="form">
+                <div className="field"><label>Nom / raison sociale</label><input name="name" required minLength={2} /></div>
+                <div className="field"><label>E-mail</label><input name="email" type="email" /></div>
+                <ResidenceCountryProvider initialCountry="MG">
+                  <InternationalPhoneInput name="phone" defaultCountry="MG" />
+                  <ScopedBusinessAddressFields addressName="address" defaultCountry="MG" />
+                </ResidenceCountryProvider>
+                <div className="field"><label>Identifiant fiscal</label><input name="tax_id" /></div>
+                <button className="button primary">Créer le client</button>
+              </form>
+            </FormDialog>
+          )}
+        </div>
+      </div>
+      <Suspense fallback={<section className="section card" aria-busy="true"><p className="muted" role="status">Chargement du répertoire clients…</p><div className="mg-skeleton" style={{height:160}} /></section>}>
+        <ClientsDirectoryPanel supabase={supabase} organizationId={organizationId} archived={archived} search={search} />
+      </Suspense>
+    </>
+  );
+}
+
+async function ClientsDirectoryPanel({ supabase, organizationId, archived, search }: {
+  supabase: any;
+  organizationId: string;
+  archived: boolean;
+  search: string;
+}) {
   const { data, error } = await supabase
     .from("customers")
     .select("id,name,email,phone,created_at,magnisa_reference,is_active")
@@ -73,34 +113,9 @@ async function ClientsWorkspace({
   indexDuplicates((customer) => (customer.email ?? "").trim().toLocaleLowerCase("fr"), "e-mail");
   indexDuplicates((customer) => (customer.phone ?? "").replace(/\D/g, ""), "téléphone");
 
+
   return (
     <>
-      <div className="pageHead">
-        <div>
-          <h1>Clients</h1>
-          <p>Gère les coordonnées et le cycle de vie des clients. L'archivage conserve les liens vers les devis, factures, paiements et rapports.</p>
-        </div>
-        <div className="actions">
-          <Link className="button" href={archived ? "/clients" : "/clients?archive=1"}>
-            {archived ? "Voir les clients actifs" : "Voir les clients archivés"}
-          </Link>
-          {!archived && canManageCustomers && (
-            <FormDialog title="Nouveau client" buttonLabel="+ Nouveau client">
-              <form action={createCustomer} className="form">
-                <div className="field"><label>Nom / raison sociale</label><input name="name" required minLength={2} /></div>
-                <div className="field"><label>E-mail</label><input name="email" type="email" /></div>
-                <ResidenceCountryProvider initialCountry="MG">
-                  <InternationalPhoneInput name="phone" defaultCountry="MG" />
-                  <ScopedBusinessAddressFields addressName="address" defaultCountry="MG" />
-                </ResidenceCountryProvider>
-                <div className="field"><label>Identifiant fiscal</label><input name="tax_id" /></div>
-                <button className="button primary">Créer le client</button>
-              </form>
-            </FormDialog>
-          )}
-        </div>
-      </div>
-
       <div className="grid grid-3 section">
         <div className="card"><div className="muted">Clients actifs</div><strong className="metric">{activeCount}</strong></div>
         <div className="card"><div className="muted">Clients archivés</div><strong className="metric">{archivedCount}</strong></div>
