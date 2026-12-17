@@ -108,4 +108,14 @@ describe("critical independent panels", () => {
     expect(page).toMatch(/async function SupplierDebtPanel[\s\S]*?from\("supplier_invoices"\)[\s\S]*?\.eq\("organization_id",organizationId\)/);
   });
 
+
+  it("streams supplier invoice creation separately from supplier debt reads", () => {
+    const page = readFileSync("src/app/(app)/fournisseurs/page.tsx", "utf8");
+    expect(page).toContain("<SupplierInvoiceComposerPanel ctx={ctx}");
+    expect(page).toContain("<SupplierDebtPanel ctx={ctx}");
+    expect(page.match(/<Suspense/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(page).toMatch(/async function SupplierInvoiceComposerPanel[\s\S]*?from\("suppliers"\)[\s\S]*?\.eq\("organization_id",ctx.organizationId\)/);
+    expect(page).toMatch(/async function SupplierDebtPanel[\s\S]*?from\("supplier_invoices"\)[\s\S]*?\.eq\("organization_id",organizationId\)/);
+  });
+
 });
