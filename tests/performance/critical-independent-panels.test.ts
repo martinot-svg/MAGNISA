@@ -32,6 +32,20 @@ describe("critical independent panels", () => {
     expect(panels).toMatch(/stock_balance_as_of"[\s\S]*?p_org:\s*organizationId/);
   });
 
+  it("streams expense history separately from its accounting form", () => {
+    const source = readFileSync("src/app/(app)/depenses/page.tsx", "utf8");
+    expect(source.match(/<Suspense/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(source).toContain("<ExpenseComposerPanel ctx={ctx}");
+    expect(source).toContain("<ExpenseHistoryPanel ctx={ctx}");
+  });
+
+  it("streams procurement orders separately from the purchase order form", () => {
+    const source = readFileSync("src/app/(app)/approvisionnements/page.tsx", "utf8");
+    expect(source.match(/<Suspense/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(source).toContain("<ProcurementComposerPanel ctx={ctx}");
+    expect(source).toContain("<ProcurementOrdersPanel ctx={ctx}");
+  });
+
   it("keeps payment and report panel reads tenant-scoped", () => {
     const panels = readFileSync("src/components/critical-progressive-panels.tsx", "utf8");
     expect(panels.match(/\.eq\("organization_id", organizationId\)/g)?.length).toBeGreaterThanOrEqual(5);
