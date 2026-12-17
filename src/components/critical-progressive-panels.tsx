@@ -275,3 +275,36 @@ export async function ProcurementComposerPanel({ ctx }: { ctx: OrganizationConte
   ]);
   return <FormDialog title="Nouvelle commande fournisseur" buttonLabel="+ Nouvelle commande"><PurchaseOrderForm suppliers={(suppliers ?? []) as any[]} items={(items ?? []) as any[]} customers={(customers ?? []) as any[]} /></FormDialog>;
 }
+
+export async function ProjectsListPanel({ ctx }: { ctx: OrganizationContext }) {
+  const { data, error } = await ctx.supabase.from("projects").select("*,customers(name)")
+    .eq("organization_id", ctx.organizationId).order("created_at", { ascending: false });
+  if (error) throw new Error("Impossible de charger les projets : " + error.message);
+  const projects = data ?? [];
+  return <div className="section">{projects.length === 0 ? <EmptyState title="Aucun projet" description="Les projets servent à rattacher ventes et coûts à une même mission." /> : (
+    <div className="tableWrap"><table><thead><tr><th>Projet</th><th>Client</th><th>Statut</th><th>Marge cible</th></tr></thead><tbody>
+      {projects.map((project: any) => <tr key={project.id}><td><b>{project.name}</b><div className="muted">{project.reference || "-"}</div></td><td>{project.customers?.name || "-"}</td><td><span className="badge">{project.status}</span></td><td>{project.target_margin_pct != null ? `${project.target_margin_pct} %` : "-"}</td></tr>)}
+    </tbody></table></div>
+  )}</div>;
+}
+
+export async function ProjectComposerPanel({ ctx, action }: {
+  ctx: OrganizationContext;
+  action: (formData: FormData) => void | Promise<void>;
+}) {
+  const { data, error } = await ctx.supabase.from("customers").select("id,name")
+    .eq("organization_id", ctx.organizationId).eq("is_active", true).order("name");
+  if (error) throw new Error("Impossible de charger les clients actifs : " + error.message);
+  const customers = data ?? [];
+  return <FormDialog title="Nouveau projet" buttonLabel="+ Nouveau projet"><form action={action} className="form">
+    <div className="field"><label>Nom du projet</label><input name="name" required/></div>
+    <div className="grid2"><div className="field"><label>Référence</label><input name="reference"/></div>
+      <div className="field"><label>Client</label><select name="customer_id"><option value="">Aucun client</option>{customers.map((customer: any)=><option key={customer.id} value={customer.id}>{customer.name}</option>)}</select></div>
+      <div className="field"><label>Date de début</label><input type="date" name="start_date"/></div>
+      <div className="field"><label>Date de fin prévue</label><input type="date" name="end_date"/></div>
+      <div className="field"><label>Marge cible (%)</label><input type="number" step="0.01" min="0" max="100" name="target_margin_pct"/></div>
+    </div>
+    <div className="field"><label>Notes</label><textarea name="notes"/></div>
+    <button className="button primary">Créer le projet</button>
+  </form></FormDialog>;
+}
