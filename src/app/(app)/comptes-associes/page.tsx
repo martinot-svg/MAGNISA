@@ -1,4 +1,5 @@
 import { requirePermission } from "@/lib/permissions";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { revalidatePath } from "next/cache";
 import { requireOrganization } from "@/lib/current-org";
 import { money } from "@/lib/money";
@@ -87,7 +88,7 @@ async function addMovement(fd: FormData) {
   revalidatePath("/dettes");
 }
 
-export default async function PartnerAccounts() {
+async function PartnerAccountsWorkspace() {
   const ctx = await requireOrganization();
   await requirePermission(ctx, "finance.view");
   const { supabase, organizationId } = ctx;
@@ -263,3 +264,5 @@ export default async function PartnerAccounts() {
     </>
   );
 }
+
+export default function PartnerAccountsPage(props: any) { return <ProgressiveModuleBoundary title="Comptes Associes" description="Chargement progressif de l’espace Comptes Associes."><PartnerAccountsWorkspace {...props} /></ProgressiveModuleBoundary>; }
