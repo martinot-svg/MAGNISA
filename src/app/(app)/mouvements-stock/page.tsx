@@ -127,8 +127,21 @@ async function StockDeliveryReturnsPanel({supabase,organizationId,items,location
  const returnMap = new Map<string, { return_type: string }>();
  for (const row of returns as Array<{ id: string; return_type: string }>) returnMap.set(row.id, row);
  const receiptLinesWithItems=(receiptLines as any[]).map((line:any)=>({...line,item_id:Array.isArray(line.purchase_order_lines)?line.purchase_order_lines[0]?.item_id:line.purchase_order_lines?.item_id}));
- const customerReturned=(lineId:string)=>(returnLines as any[]).filter((line:any)=>line.source_line_type==="sales_delivery_line"&&line.source_line_id===lineId&&returnMap.get(line.return_id)?.return_type==="customer").reduce((sum:number,line:any)=>sum+Number(line.quantity),0);
- const supplierReturned=(lineId:string)=>(returnLines as any[]).filter((line:any)=>line.source_line_type==="goods_receipt_line"&&line.source_line_id===lineId&&returnMap.get(line.return_id)?.return_type==="supplier").reduce((sum:number,line:any)=>sum+Number(line.quantity),0);
+ const returnedBySource=new Map<string,number>();
+ const returnLinesByReturn=new Map<string,any[]>();
+ for(const line of returnLines as any[]){
+  const returnType=returnMap.get(line.return_id)?.return_type;
+  const expectedType=line.source_line_type==="sales_delivery_line"?"customer":line.source_line_type==="goods_receipt_line"?"supplier":null;
+  if(returnType&&returnType===expectedType&&line.source_line_id){
+   const key=expectedType+":"+line.source_line_id;
+   returnedBySource.set(key,(returnedBySource.get(key)||0)+Number(line.quantity||0));
+  }
+  const current=returnLinesByReturn.get(line.return_id)||[];
+  current.push(line);
+  returnLinesByReturn.set(line.return_id,current);
+ }
+ const customerReturned=(lineId:string)=>returnedBySource.get("customer:"+lineId)||0;
+ const supplierReturned=(lineId:string)=>returnedBySource.get("supplier:"+lineId)||0;
  return <>
   {canManage&&<section className="section grid2">
    <div className="card"><h2>Retour client</h2><p className="muted">Le retour est relié à une ligne de livraison. Un article revendable revient dans le stock de revente; un article endommagé ou à contrôler entre en quarantaine. Cette action enregistre le retour physique, pas encore l'avoir ni le remboursement.</p>
@@ -149,7 +162,7 @@ async function StockDeliveryReturnsPanel({supabase,organizationId,items,location
   </section>}
 
   <section className="section"><div className="pageHead"><div><h2>Retours enregistrés</h2><p>Chaque retour reste rattaché à sa livraison ou à sa réception d'origine.</p></div></div>
-   {!returns.length?<EmptyState title="Aucun retour" description="Les retours clients et fournisseurs apparaîtront ici."/>:<div className="tableWrap"><table><thead><tr><th>Référence</th><th>Type</th><th>Origine</th><th>Articles</th><th>Motif</th><th>Statut</th></tr></thead><tbody>{(returns as any[]).map(r=><tr key={r.id}><td>{r.return_number}</td><td>{r.return_type==="customer"?"Client":"Fournisseur"}</td><td>{String(r.source_document_id).slice(0,8)}</td><td>{(returnLines as any[]).filter(l=>l.return_id===r.id).map(l=>(itemMap.get(l.item_id)?.name||l.item_id)+" × "+Number(l.quantity)+" · "+l.stock_bucket).join(", ")}</td><td>{r.reason}</td><td>{r.status}</td></tr>)}</tbody></table></div>}
+   {!returns.length?<EmptyState title="Aucun retour" description="Les retours clients et fournisseurs apparaîtront ici."/>:<div className="tableWrap"><table><thead><tr><th>Référence</th><th>Type</th><th>Origine</th><th>Articles</th><th>Motif</th><th>Statut</th></tr></thead><tbody>{(returns as any[]).map(r=><tr key={r.id}><td>{r.return_number}</td><td>{r.return_type==="customer"?"Client":"Fournisseur"}</td><td>{String(r.source_document_id).slice(0,8)}</td><td>{(returnLinesByReturn.get(r.id)||[]).map(l=>(itemMap.get(l.item_id)?.name||l.item_id)+" × "+Number(l.quantity)+" · "+l.stock_bucket).join(", ")}</td><td>{r.reason}</td><td>{r.status}</td></tr>)}</tbody></table></div>}
   </section>
   <section className="section"><div className="pageHead"><div><h2>Livraisons clients</h2><p>Une annulation ajoute un mouvement compensatoire. Une livraison déjà facturée doit passer par un retour et un avoir.</p></div></div>
    {!deliveries.length?<EmptyState title="Aucune livraison" description="Les livraisons validées apparaîtront ici."/>:<div className="tableWrap"><table><thead><tr><th>Référence</th><th>Commande</th><th>Articles</th><th>Date</th><th>Statut</th><th>Action</th></tr></thead><tbody>{(deliveries as any[]).map(d=><tr key={d.id}><td>{d.delivery_number}</td><td>{String(d.order_id).slice(0,8)}</td><td>{(deliveryLines as any[]).filter(l=>l.delivery_id===d.id).map(l=>(itemMap.get(l.item_id)?.name||l.item_id)+" × "+Number(l.quantity_delivered)).join(", ")}</td><td>{new Date(d.delivered_at).toLocaleString("fr-FR")}</td><td>{d.status}</td><td>{canManage&&d.status==="posted"&&<FormDialog title="Annuler une livraison" buttonLabel="Annuler" buttonClassName="button small"><form action={cancelSalesDeliveryAction}><input type="hidden" name="request_key" value={randomUUID()}/><input type="hidden" name="delivery_id" value={d.id}/><input name="reason" required minLength={3} maxLength={500} placeholder="Motif d'annulation"/><button className="button small">Annuler</button></form></FormDialog>}</td></tr>)}</tbody></table></div>}
