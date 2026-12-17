@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { requireOrganization } from "@/lib/current-org";
 import { requirePermission,hasPermission } from "@/lib/permissions";
 import { FormDialog } from "@/components/form-dialog";
@@ -7,7 +8,7 @@ import { money } from "@/lib/money";
 import { PurchaseOrderForm } from "@/components/purchase-order-form";
 import { postPurchaseReceipt } from "@/server/actions/procurement";
 
-export default async function Approvisionnements(){
+async function ApprovisionnementsWorkspace() {
   const ctx=await requireOrganization();
   await requirePermission(ctx,"inventory.view");
   const canManage=await hasPermission(ctx,"inventory.manage");
@@ -35,4 +36,16 @@ export default async function Approvisionnements(){
     </tbody></table></div>}
     <p className="muted">Une réception validée crée un mouvement de stock uniquement pour les biens appartenant à l'entreprise et suivis en quantité. Elle ne crée aucune écriture de facture fournisseur.</p>
   </>;
+}
+
+
+export default function ApprovisionnementsPage(props: any) {
+  return (
+    <ProgressiveModuleBoundary
+      title="Approvisionnements"
+      description="Commandes fournisseurs et réceptions."
+    >
+      <ApprovisionnementsWorkspace {...props} />
+    </ProgressiveModuleBoundary>
+  );
 }
