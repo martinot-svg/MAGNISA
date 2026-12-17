@@ -1,5 +1,6 @@
-import { FormDialog } from "@/components/form-dialog";
-import { createHash, randomUUID } from "node:crypto";
+import { Suspense } from "react";
+import { TreasuryWorkspaceSkeleton, TreasuryPanelSkeleton, TreasuryForecastPanel, TreasuryReconciliationPanel, TreasuryStatementsPanel, TreasuryTransfersPanel, TreasuryAccountCatalogPanel } from "@/components/treasury-progressive-panels";
+import { createHash } from "node:crypto";
 import { recordInternalTransferDebit, confirmInternalTransferCredit } from "@/server/actions/core";
 import Link from "next/link";
 import { revalidatePath } from "next/cache";
@@ -8,15 +9,11 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import {assertPermission, hasPermission, requirePermission } from "@/lib/permissions";
 import { EmptyState } from "@/components/empty-state";
 import { money } from "@/lib/money";
-import { TreasuryAccountDialog } from "@/components/treasury-account-dialog";
 import { TreasuryNavigation } from "@/components/treasury-navigation";
 import { TreasuryDashboardChart } from "@/components/treasury-dashboard-chart";
-import { InternalTransferForm } from "@/components/internal-transfer-form";
-import { TreasuryBankStatementImport } from "@/components/treasury-bank-statement-import";
 import { applyBankStatementLineCorrections, parseBankStatementCsv, parseBankStatementDate, validateBankStatementBalances } from "@/lib/treasury/bank-statement-csv";
 import { parseBankStatementXlsx } from "@/lib/treasury/bank-statement-xlsx";
 import { parseBankStatementDocumentServer } from "@/lib/treasury/bank-statement-document-server";
-import { buildTreasuryForecastProjection } from "@/lib/treasury/forecast-projection";
 import { groupActiveTreasuryBalancesByCurrency, sumActiveTreasuryBalancesForCurrency, treasuryAccountCurrency } from "@/lib/treasury/currency-aggregation";
 import treasuryStyles from "./treasury-responsive.module.css";
 
@@ -324,8 +321,8 @@ async function finalizeBankStatement(fd: FormData) {
   revalidatePath("/tresorerie");
 }
 
-export default async function Treasury(){const ctx=await requireOrganization();await requirePermission(ctx,"treasury.view");const canReconcile=await hasPermission(ctx,"treasury.reconcile");const {supabase,organizationId}=ctx;
-  const [{ data: accountsData, error: accountsError }, { data: org }, {data:transactionsData, error:transactionsError},{data:reconciliationsData, error:reconciliationsError},{data:internalTransfersData, error:internalTransfersError},{data:institutionsData,error:institutionsError},{data:locationsData,error:locationsError},{data:forecastData,error:forecastError},{data:bankStatementsData,error:bankStatementsError}] = await Promise.all([
+async function TreasuryContent(){const ctx=await requireOrganization();await requirePermission(ctx,"treasury.view");const canReconcile=await hasPermission(ctx,"treasury.reconcile");const {supabase,organizationId}=ctx;
+  const [{ data: accountsData, error: accountsError }, { data: org }, {data:transactionsData, error:transactionsError}] = await Promise.all([
     supabase
       .from("financial_accounts")
       .select("id,name,type,balance,is_active,mvola_account_category,details,magnisa_reference")
@@ -333,30 +330,15 @@ export default async function Treasury(){const ctx=await requireOrganization();a
       .order("name"),
     supabase.from("organizations").select("currency").eq("id", organizationId).single(),
     supabase.from("financial_transactions").select("id,magnisa_reference,financial_account_id,transaction_date,amount,kind,source_type,description,reference").eq("organization_id",organizationId).order("transaction_date",{ascending:false}).limit(100),
-    supabase.from("magnisa_account_reconciliation").select("financial_account_id,name,balance,movements_sum,balance_difference,reconciliation_status").eq("organization_id",organizationId),
-    supabase.from("magnisa_internal_transfers").select("id,magnisa_reference,source_account_id,destination_account_id,transfer_date,received_date,source_debit,destination_credit,operator_fee,source_reference,destination_reference,status").eq("organization_id",organizationId).order("transfer_date",{ascending:false}).limit(100),
-    supabase.from("financial_institutions").select("id,display_name,category,verification_status").eq("country_code","MG").eq("is_active",true).or(`organization_id.is.null,organization_id.eq.${organizationId}`).order("display_name"),
-    supabase.from("financial_institution_locations").select("id,institution_id,branch_name,city,region,address,verification_status").eq("is_active",true).or(`organization_id.is.null,organization_id.eq.${organizationId}`).order("city").order("branch_name"),
-    supabase.rpc("get_treasury_forecast",{p_org:organizationId,p_horizon_days:90}),
-    supabase.from("financial_bank_statements").select("id,financial_account_id,statement_reference,period_start,period_end,currency,opening_balance,closing_balance,status,imported_at").eq("organization_id",organizationId).order("imported_at",{ascending:false}).limit(100),
   ]);
-  // PostgREST returns data:null on a query error; a default value in destructuring
-  // only handles undefined. Never crash the whole treasury page on an unavailable
-  // optional transfer/reconciliation view, nor pretend the data were genuinely empty.
+  // Core account and transaction reads are required for the first populated workspace.
+  // Secondary panels are fetched independently below so they cannot block this render.
   const accounts=accountsData??[];
   const transactions=transactionsData??[];
-  const reconciliations=reconciliationsData??[];
-  const internalTransfers=internalTransfersData??[];
   if(accountsError||transactionsError) {
     console.error("[tresorerie] Required query failed", accountsError?.code, transactionsError?.code);
     throw new Error("Les comptes ou mouvements de trésorerie ne peuvent pas être chargés.");
   }
-  if(reconciliationsError) console.error("[tresorerie] Reconciliation query failed", reconciliationsError.code, reconciliationsError.message);
-  if(institutionsError) console.error("[tresorerie] Institution catalog query failed", institutionsError.code, institutionsError.message);
-  if(locationsError) console.error("[tresorerie] Institution location catalog query failed", locationsError.code, locationsError.message);
-  if(forecastError) console.error("[tresorerie] Forecast query failed", forecastError.code, forecastError.message);
-  if(bankStatementsError) console.error("[tresorerie] Bank statements query failed", bankStatementsError.code, bankStatementsError.message);
-  if(internalTransfersError) console.error("[tresorerie] Transfer query failed", internalTransfersError.code, internalTransfersError.message);
 
   const organizationCurrency = org?.currency || "MGA";
   const accountCurrency = (account:any) => treasuryAccountCurrency(account, organizationCurrency);
@@ -396,37 +378,13 @@ export default async function Treasury(){const ctx=await requireOrganization();a
   }));
   const receiptTransactions = transactions.filter((t:any) => Number(t.amount) > 0 && !isTransferMovement(t));
   const disbursementTransactions = transactions.filter((t:any) => Number(t.amount) < 0 && !isTransferMovement(t));
-  const forecast = forecastData as any;
-  const forecastSources = forecast?.sources ?? {};
-  const forecastReceivables = Array.isArray(forecast?.receivables) ? forecast.receivables : [];
-  const forecastSupplierPayables = Array.isArray(forecast?.supplier_payables) ? forecast.supplier_payables : [];
-  const forecastLoanInstallments = Array.isArray(forecast?.loan_installments) ? forecast.loan_installments : [];
-  const forecastPayroll = Array.isArray(forecast?.payroll_to_schedule) ? forecast.payroll_to_schedule : [];
-  const forecastCurrency = forecast?.currency || organizationCurrency;
-  const forecastInflows = forecastReceivables.reduce((sum:number,item:any)=>sum+Number(item.amount||0),0);
-  const forecastOutflows = [...forecastSupplierPayables,...forecastLoanInstallments].reduce((sum:number,item:any)=>sum+Number(item.amount||0),0);
-  const forecastPayrollTotal = forecastPayroll.reduce((sum:number,item:any)=>sum+Number(item.amount||0),0);
-  const forecastOpeningBalance = sumActiveTreasuryBalancesForCurrency(accounts, forecastCurrency, organizationCurrency);
-  const forecastProjection = forecast?.as_of_date ? buildTreasuryForecastProjection({
-    asOfDate: forecast.as_of_date,
-    openingBalance: forecastOpeningBalance,
-    currency: forecastCurrency,
-    receivables: forecastReceivables,
-    supplierPayables: forecastSupplierPayables,
-    loanInstallments: forecastLoanInstallments,
-    unscheduled: forecastPayroll,
-  }) : null;
   const accountBalancesByCurrency = groupActiveTreasuryBalancesByCurrency(accounts, organizationCurrency);
   const renderTransactionTable = (items:any[],emptyTitle:string,emptyDescription:string) => !items.length
     ? <EmptyState title={emptyTitle} description={emptyDescription}/>
     : <div className={`card ${treasuryStyles.tableWrap}`}><table className={treasuryStyles.table}><thead><tr><th>Date</th><th>Réf. MAGNISA</th><th>Compte</th><th>Opération</th><th>Référence source</th><th>Montant</th></tr></thead><tbody>
         {items.map((t:any)=><tr key={t.id}><td data-label="Date">{t.transaction_date}</td><td data-label="Réf. MAGNISA"><code>{t.magnisa_reference||"-"}</code></td><td data-label="Compte">{accounts.find((a:any)=>a.id===t.financial_account_id)?.name||"Compte indisponible"}</td><td data-label="Opération">{t.description||t.kind}</td><td data-label="Référence source">{t.reference||"-"}</td><td data-label="Montant">{money(t.amount,transactionCurrency(t))}</td></tr>)}
       </tbody></table></div>;
-  const renderForecastTable = (items:any[],emptyDescription:string) => !items.length
-    ? <EmptyState title="Aucune échéance" description={emptyDescription}/>
-    : <div className={`card ${treasuryStyles.tableWrap}`}><table className={treasuryStyles.table}><thead><tr><th>Échéance</th><th>Référence</th><th>État</th><th>Montant</th></tr></thead><tbody>
-        {items.map((item:any,index:number)=><tr key={`${item.source}-${item.reference}-${index}`}><td data-label="Échéance">{item.due_date||"À planifier"}</td><td data-label="Référence">{item.reference||item.source}</td><td data-label="État">{item.due_state==="overdue"?"En retard":item.due_state==="unscheduled"?"Sans date":"À venir"}</td><td data-label="Montant">{money(item.amount,forecastCurrency)}</td></tr>)}
-      </tbody></table></div>;
+
 
   return (
     <>
@@ -455,7 +413,7 @@ export default async function Treasury(){const ctx=await requireOrganization();a
         accounts={<section className="section">
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,flexWrap:"wrap",marginBottom:16}}>
             
-            <TreasuryAccountDialog createAccount={createAccount} institutions={institutionsData??[]} locations={locationsData??[]} />
+            <Suspense fallback={<TreasuryPanelSkeleton rows={3} />}><TreasuryAccountCatalogPanel createAccount={createAccount} /></Suspense>
           </div>
           {!accounts.length?<EmptyState title="Aucun compte financier" description="Crée ton premier compte bancaire, de microfinance, de caisse, Mobile Money, de chèques ou autre compte pour commencer."/>:
           <div className="grid2">{accounts.map((a:any)=><div className="card" key={a.id}>
@@ -482,93 +440,29 @@ export default async function Treasury(){const ctx=await requireOrganization();a
           <p className="muted">Journal chronologique de tous les mouvements des comptes, transferts compris. Affichage des 100 dernières opérations.</p>
           {renderTransactionTable(transactions,"Aucun mouvement","Les opérations réelles enregistrées apparaîtront ici.")}
         </section>}
-        transfers={<section className="section">
-          
-          <p className="muted">Enregistre uniquement un débit déjà constaté sur le compte source. Le destinataire n'est crédité dans MAGNISA qu'après confirmation de son crédit réel.</p>
-          <div>
-            {internalTransfersError
-              ? <p role="alert" className="error">Le suivi des transferts internes est temporairement indisponible. Aucun nouveau virement ne peut être confirmé depuis cet écran tant que les données ne sont pas accessibles.</p>
-              : <FormDialog title="Enregistrer un virement interne" buttonLabel="+ Enregistrer un virement"><InternalTransferForm action={recordInternalTransferDebit} accounts={accounts.filter((a:any)=>a.is_active)} requestKey={randomUUID()}/></FormDialog>}
-
-          </div>
-          <h3>Suivi et confirmation des crédits</h3>
-          {internalTransfersError
-            ? <p className="muted" role="status">Le registre des transferts ne peut pas être consulté pour le moment.</p>
-            : !internalTransfers.length?<EmptyState title="Aucun transfert suivi" description="Le premier transfert réel enregistré apparaîtra ici."/>:
-          <div className={`card ${treasuryStyles.tableWrap}`}><table className={treasuryStyles.table}><thead><tr><th>Date / référence</th><th>Trajet</th><th>Débit source</th><th>Frais</th><th>Crédit attendu</th><th>État / confirmation</th></tr></thead><tbody>
-          {internalTransfers.map((t:any)=><tr key={t.id}>
-            <td data-label="Date / référence">{t.transfer_date}<div><code>{t.magnisa_reference||"-"}</code></div><div className="muted">Source : {t.source_reference}</div></td>
-            <td data-label="Trajet">{accounts.find((a:any)=>a.id===t.source_account_id)?.name||"Source"} → {accounts.find((a:any)=>a.id===t.destination_account_id)?.name||"Destination"}</td>
-            <td data-label="Débit source">{money(t.source_debit,accountCurrency(accounts.find((a:any)=>a.id===t.source_account_id)))}</td><td data-label="Frais">{money(t.operator_fee,accountCurrency(accounts.find((a:any)=>a.id===t.source_account_id)))}</td><td data-label="Crédit attendu">{money(t.destination_credit,accountCurrency(accounts.find((a:any)=>a.id===t.destination_account_id)))}</td>
-            <td data-label="État / confirmation">{t.status==="completed"?<><strong>Crédit confirmé</strong><div className="muted">{t.received_date} · {t.destination_reference}</div></>:
-              <FormDialog title="Confirmer la réception du virement interne" buttonLabel="Confirmer le crédit reçu"><form action={confirmInternalTransferCredit} className="form">
-                <strong>En transit</strong><input type="hidden" name="transfer_id" value={t.id}/>
-                <label>Date de réception<input type="date" name="date" min={t.transfer_date} required/></label>
-                <label>Référence du crédit<input name="reference" required minLength={2} placeholder="Relevé destinataire"/></label>
-                <button className="button" type="submit">Confirmer le crédit reçu</button>
-              </form></FormDialog>}
-            </td></tr>)}
-          </tbody></table></div>}
-          <h3>Historique des transferts antérieurs</h3>
-          <p className="muted">Les anciens transferts déjà comptabilisés restent visibles dans Mouvements. Ils ne sont pas recréés dans le nouveau suivi.</p>
-        </section>}
+        transfers={<Suspense fallback={<TreasuryPanelSkeleton rows={4} />}><TreasuryTransfersPanel accounts={accounts} organizationCurrency={organizationCurrency} recordDebit={recordInternalTransferDebit} confirmCredit={confirmInternalTransferCredit} /></Suspense>}
         reconciliation={<section className="section">
           <p className="muted">Importe les relevés externes puis rapproche chaque ligne avec un mouvement déjà enregistré dans MAGNISA. L'import ne crée jamais de mouvement financier.</p>
-          <TreasuryBankStatementImport accounts={accounts.filter((account:any)=>account.is_active&&["bank","mobile_money"].includes(account.type))} statements={bankStatementsData??[]} canImport={canReconcile} importStatement={importBankStatement} loadStatementDetails={loadBankStatementDetails} matchLine={matchBankStatementLine} ignoreLine={ignoreBankStatementLine} finalizeStatement={finalizeBankStatement}/>
+          <Suspense fallback={<TreasuryPanelSkeleton rows={3} />}>
+            <TreasuryStatementsPanel accounts={accounts} canImport={canReconcile} importStatement={importBankStatement} loadStatementDetails={loadBankStatementDetails} matchLine={matchBankStatementLine} ignoreLine={ignoreBankStatementLine} finalizeStatement={finalizeBankStatement} />
+          </Suspense>
           <h3>Contrôle des soldes internes</h3>
-          {reconciliationsError
-            ? <p className="error" role="alert">Les données de contrôle interne sont actuellement indisponibles.</p>
-            : !reconciliations.length?<EmptyState title="Aucun rapprochement disponible" description="Aucune donnée de contrôle à afficher."/>:
-          <div className={`card ${treasuryStyles.tableWrap}`}><table className={treasuryStyles.table}><thead><tr><th>Compte</th><th>Solde</th><th>Somme des mouvements</th><th>Écart</th><th>État</th></tr></thead><tbody>
-          {reconciliations.map((a:any)=><tr key={a.financial_account_id}><td data-label="Compte">{a.name}</td><td data-label="Solde">{money(a.balance,accountCurrency(accounts.find((account:any)=>account.id===a.financial_account_id)))}</td><td data-label="Somme des mouvements">{money(a.movements_sum,accountCurrency(accounts.find((account:any)=>account.id===a.financial_account_id)))}</td><td data-label="Écart">{money(a.balance_difference,accountCurrency(accounts.find((account:any)=>account.id===a.financial_account_id)))}</td><td data-label="État">{a.reconciliation_status||"À contrôler"}</td></tr>)}
-          </tbody></table></div>}
+          <Suspense fallback={<TreasuryPanelSkeleton rows={4} />}>
+            <TreasuryReconciliationPanel accounts={accounts} organizationCurrency={organizationCurrency} />
+          </Suspense>
         </section>}
-        forecasts={<section className="section">
-          
-          <p className="muted">Échéances des 90 prochains jours et retards connus, calculés à partir des factures et échéanciers enregistrés. Montants dans la devise de référence de l'organisation, sans conversion de devises.</p>
-          {forecastError
-            ? <p className="error" role="alert">Les prévisions ne sont pas disponibles pour le moment. Les autres espaces de trésorerie restent consultables.</p>
-            : <>
-              <div className="grid2">
-                <div className="card"><div className="muted">Créances clients ouvertes</div><div className="metric">{money(forecastInflows,forecastCurrency)}</div></div>
-                <div className="card"><div className="muted">Sorties fournisseurs et emprunts</div><div className="metric">{money(forecastOutflows,forecastCurrency)}</div></div>
-              </div>
-              {Object.values(forecastSources).some((allowed:any)=>allowed===false)&&<p className="muted">Certaines sources sont masquées selon les autorisations de votre rôle dans l'organisation.</p>}
-              {forecastProjection && <section className="section" aria-label="Projection indicative du solde de trésorerie">
-                <h3>Projection indicative du solde — {forecastProjection.currency}</h3>
-                <p className="muted">Solde initial : {money(forecastProjection.openingBalance,forecastProjection.currency)} · Solde projeté à la dernière échéance datée : {money(forecastProjection.closingBalance,forecastProjection.currency)}. Cette projection additionne les soldes des comptes actifs dans la devise de référence et les échéances autorisées ; elle n'est ni une garantie de paiement ni une conversion de devises.</p>
-                {forecastProjection.overdueCount>0&&<p className="muted" role="status">{forecastProjection.overdueCount} échéance(s) en retard sont reportées à la date de référence pour rendre le risque visible.</p>}
-                {forecastProjection.days.length>0?<div className={`card ${treasuryStyles.tableWrap}`}><table className={treasuryStyles.table}><thead><tr><th>Date projetée</th><th>Entrées</th><th>Sorties</th><th>Solde prévisionnel</th><th>Échéances en retard</th></tr></thead><tbody>
-                  {forecastProjection.days.map((day:any)=><tr key={day.date}><td data-label="Date projetée">{day.date}</td><td data-label="Entrées">{money(day.inflows,forecastCurrency)}</td><td data-label="Sorties">{money(day.outflows,forecastCurrency)}</td><td data-label="Solde prévisionnel"><strong>{money(day.closingBalance,forecastCurrency)}</strong></td><td data-label="Échéances en retard">{day.overdueItems||"—"}</td></tr>)}
-                </tbody></table></div>:<EmptyState title="Aucune échéance datée" description="Les soldes actuels restent visibles ; les montants sans date ne sont pas projetés arbitrairement."/>}
-                {forecastProjection.unscheduledCount>0&&<p className="muted">{forecastProjection.unscheduledCount} montant(s), soit {money(forecastProjection.unscheduledAmount,forecastCurrency)}, restent hors de la courbe faute de date fiable. Les paies non planifiées sont notamment conservées séparément.</p>}
-              </section>}
-              <h3>Factures clients ouvertes</h3>
-              {forecastSources.customer_invoices
-                ? renderForecastTable(forecastReceivables,"Aucune facture client ouverte dans l'horizon sélectionné.")
-                : <p className="muted">Source non accessible : permission de consultation des factures requise.</p>}
-              <h3>Factures fournisseurs ouvertes</h3>
-              {forecastSources.supplier_invoices
-                ? renderForecastTable(forecastSupplierPayables,"Aucune facture fournisseur ouverte dans l'horizon sélectionné.")
-                : <p className="muted">Source non accessible : permission de consultation des fournisseurs requise.</p>}
-              <h3>Échéances d'emprunts</h3>
-              {forecastSources.loans
-                ? renderForecastTable(forecastLoanInstallments,"Aucune échéance d'emprunt ouverte dans l'horizon sélectionné.")
-                : <p className="muted">Source non accessible : permission de consultation financière requise.</p>}
-              <h3>Paie validée à planifier</h3>
-              {forecastSources.payroll
-                ? <><p className="muted">Montants nets restant à régler, présentés séparément car le module paie ne fournit pas de date de décaissement prévisionnelle.</p><div className="metric">{money(forecastPayrollTotal,forecastCurrency)}</div>{renderForecastTable(forecastPayroll,"Aucun bulletin validé restant à payer.")}</>
-                : <p className="muted">Source non accessible : permission de consultation de la paie requise.</p>}
-            </>}
-        </section>}
+        forecasts={<Suspense fallback={<TreasuryPanelSkeleton rows={5} />}>
+          <TreasuryForecastPanel accounts={accounts} organizationCurrency={organizationCurrency} />
+        </Suspense>}
         reports={<section className="section">
           
           <p className="muted">Situation des soldes par devise et contrôle des rapprochements disponibles. Les flux ci-dessous restent limités aux 100 derniers mouvements chargés ; les états réglementaires complets sont accessibles dans les rapports et états financiers généraux.</p>
           <h3>Soldes des comptes actifs par devise</h3>
           <div className="grid2">{accountBalancesByCurrency.map(([currency,balance])=><div className="card" key={currency}><div className="muted">Solde total {currency}</div><div className="metric">{money(balance,currency)}</div></div>)}</div>
           <h3>Contrôle des rapprochements de comptes</h3>
-          {reconciliationsError?<p className="error" role="alert">Les données de rapprochement sont indisponibles ; aucun rapport de contrôle ne peut être certifié.</p>:!reconciliations.length?<EmptyState title="Aucun contrôle disponible" description="Aucune donnée de rapprochement de compte n'est retournée."/>:
-            <div className={`card ${treasuryStyles.tableWrap}`}><table className={treasuryStyles.table}><thead><tr><th>Compte</th><th>Solde</th><th>Mouvements</th><th>Écart</th><th>État</th></tr></thead><tbody>{reconciliations.map((item:any)=><tr key={item.financial_account_id}><td data-label="Compte">{item.name}</td><td data-label="Solde">{money(item.balance,accountCurrency(accounts.find((account:any)=>account.id===item.financial_account_id)))}</td><td data-label="Mouvements">{money(item.movements_sum,accountCurrency(accounts.find((account:any)=>account.id===item.financial_account_id)))}</td><td data-label="Écart">{money(item.balance_difference,accountCurrency(accounts.find((account:any)=>account.id===item.financial_account_id)))}</td><td>{item.reconciliation_status||"À contrôler"}</td></tr>)}</tbody></table></div>}
+          <Suspense fallback={<TreasuryPanelSkeleton rows={4} />}>
+            <TreasuryReconciliationPanel accounts={accounts} organizationCurrency={organizationCurrency} />
+          </Suspense>
           <h3>Activité récente</h3>
           {renderTransactionTable(transactions.slice(0,100),"Aucun mouvement récent","Les mouvements validés apparaîtront ici.")}
           <div className="grid2">
@@ -578,5 +472,14 @@ export default async function Treasury(){const ctx=await requireOrganization();a
         </section>}
       />
     </>
+  );
+}
+
+
+export default function Treasury() {
+  return (
+    <Suspense fallback={<TreasuryWorkspaceSkeleton />}>
+      <TreasuryContent />
+    </Suspense>
   );
 }

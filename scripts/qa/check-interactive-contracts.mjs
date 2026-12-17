@@ -26,7 +26,7 @@ const modalRequiredFiles = new Map([
   ["src/app/(app)/parametres/page.tsx", 5],
   ["src/app/(app)/prestations-recurrentes/page.tsx", 3],
   ["src/app/(app)/prospects/page.tsx", 3],
-  ["src/app/(app)/tresorerie/page.tsx", 1],
+  ["src/components/treasury-progressive-panels.tsx", 1],
   ["src/app/(app)/prospects/[id]/page.tsx", 5],
   ["src/app/(app)/prospects/settings/page.tsx", 1],
   ["src/app/(app)/modeles-documents/historique/page.tsx", 2],
