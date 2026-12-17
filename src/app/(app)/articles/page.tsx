@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { requireOrganization } from "@/lib/current-org";
 import { requirePermission, hasPermission } from "@/lib/permissions";
@@ -33,13 +34,11 @@ async function ArticlesWorkspace({
   const canManage = await hasPermission(ctx, "inventory.manage");
   const { supabase, organizationId } = ctx;
 
-  const [{ data: items = [] }, { data: locations = [] }, { data: balances = [] }, { data: org }, {data:expenseAccounts=[]}] = await Promise.all([
+  const [{ data: items = [] }, { data: locations = [] }, { data: org }, {data:expenseAccounts=[]}] = await Promise.all([
     supabase.from("catalog_items").select("*").eq("organization_id", organizationId)
       .eq("is_active", !archived).order("name"),
     supabase.from("stock_locations").select("id,code,name,location_kind,is_active")
       .eq("organization_id", organizationId).order("name"),
-    supabase.from("stock_on_hand").select("item_id,stock_location_id,quantity_on_hand")
-      .eq("organization_id", organizationId),
     supabase.from("organizations").select("currency").eq("id", organizationId).single(),
     supabase.from("pcg2005_accounts").select("code,label").eq("kind","expense").order("code"),
   ]);
@@ -47,13 +46,7 @@ async function ArticlesWorkspace({
   const currency = org?.currency || "MGA";
   const itemRows = items ?? [];
   const locationRows = locations ?? [];
-  const balanceRows = balances ?? [];
   const expenseAccountRows = expenseAccounts ?? [];
-  const stockByItem = new Map<string, number>();
-  for (const row of balanceRows as Array<{item_id:string;quantity_on_hand:number}>) {
-    stockByItem.set(row.item_id, (stockByItem.get(row.item_id) || 0) + Number(row.quantity_on_hand));
-  }
-
   return (
     <>
       <div className="pageHead">
@@ -107,14 +100,14 @@ async function ArticlesWorkspace({
           <EmptyState title={archived ? "Aucun article archivé" : "Aucun article"} description="Les articles physiques seront enregistrés ici, indépendamment du catalogue des prestations."/>
         ) : (
           <div className="tableWrap"><table>
-            <thead><tr><th>Référence</th><th>Article</th><th>Nature</th><th>Suivi</th><th className="right">Stock total</th><th className="right">Prix d'achat indicatif</th><th className="right">Prix de vente indicatif</th><th>Compte charge interne</th>{canManage && <th>Action</th>}</tr></thead>
+            <thead><tr><th>Référence</th><th>Article</th><th>Nature</th><th>Suivi</th><th className="right">Prix d'achat indicatif</th><th className="right">Prix de vente indicatif</th><th>Compte charge interne</th>{canManage && <th>Action</th>}</tr></thead>
             <tbody>{itemRows.map((item:any) => (
               <tr key={item.id}>
                 <td><code>{item.sku}</code></td>
                 <td><strong>{item.name}</strong>{item.description ? <div className="muted">{item.description}</div> : null}</td>
                 <td>{KIND_LABELS[item.item_kind] || item.item_kind}</td>
                 <td>{item.tracking_mode === "quantity" ? "Quantité" : item.tracking_mode === "serial" ? "Série (à activer)" : "Non suivi"}</td>
-                <td className="right">{item.tracking_mode === "quantity" ? (stockByItem.get(item.id) || 0).toLocaleString("fr-FR") : "—"} {item.base_unit}</td>
+                
                 <td className="right">{money(Number(item.default_purchase_price),currency)}</td>
                 <td className="right">{money(Number(item.default_sale_price),currency)}</td><td>{item.item_kind==="equipment"?"Immobilisation":item.internal_expense_account_code||"Non défini"}{canManage&&item.item_kind!=="equipment"&&<FormDialog title="Compte de charge interne de l'article" buttonLabel="Enregistrer"><form action={setCatalogItemInternalExpenseAccountAction} className="actions"><input type="hidden" name="id" value={item.id}/><select name="internal_expense_account_code" defaultValue={item.internal_expense_account_code||""} required><option value="" disabled>Choisir</option>{(expenseAccounts as any[]).map((a:any)=><option key={a.code} value={a.code}>{a.code}</option>)}</select><button className="button small">Enregistrer</button></form></FormDialog>}</td>
                 {canManage && <td><FormDialog title="Archiver ou réactiver l'article" buttonLabel={archived ? "Réactiver" : "Archiver"}><form action={setCatalogItemActive}><input type="hidden" name="id" value={item.id}/><input type="hidden" name="is_active" value={archived ? "true" : "false"}/><button className="button small" type="submit">{archived ? "Réactiver" : "Archiver"}</button></form></FormDialog></td>}
@@ -123,6 +116,10 @@ async function ArticlesWorkspace({
           </table></div>
         )}
       </section>
+
+      <Suspense fallback={<section className="section card" aria-busy="true"><p className="muted" role="status">Chargement des comptages de stock…</p><div className="mg-skeleton" style={{height:120}} /></section>}>
+        <StockCountPanel supabase={supabase} organizationId={organizationId} items={itemRows} locations={locationRows} />
+      </Suspense>
 
       <section className="section">
         <div className="pageHead"><div><h2>Emplacements de stock</h2><p>Les mouvements futurs seront rattachés à un emplacement précis.</p></div></div>
@@ -136,6 +133,41 @@ async function ArticlesWorkspace({
   );
 }
 
+
+
+async function StockCountPanel({ supabase, organizationId, items, locations }: {
+  supabase: any;
+  organizationId: string;
+  items: any[];
+  locations: any[];
+}) {
+  const { data, error } = await supabase.from("stock_on_hand")
+    .select("item_id,stock_location_id,quantity_on_hand")
+    .eq("organization_id", organizationId);
+  if (error) throw new Error("Impossible de charger les comptages de stock.");
+  const itemById = new Map(items.map((item) => [item.id, item]));
+  const locationById = new Map(locations.map((location) => [location.id, location]));
+  const rows = data ?? [];
+  return (
+    <section className="section">
+      <div className="pageHead"><div><h2>Comptages de stock</h2><p>Lecture indépendante du catalogue : quantités physiques par article et emplacement.</p></div></div>
+      {!rows.length ? <EmptyState title="Aucun comptage disponible" description="Les quantités apparaîtront après les premières réceptions ou opérations de stock validées." /> : (
+        <div className="tableWrap"><table>
+          <thead><tr><th>Article</th><th>Emplacement</th><th className="right">Quantité physique</th></tr></thead>
+          <tbody>{rows.map((row: any) => {
+            const item = itemById.get(row.item_id);
+            const location = locationById.get(row.stock_location_id);
+            return <tr key={row.item_id + ":" + row.stock_location_id}>
+              <td>{item?.sku ? <code>{item.sku}</code> : null} {item?.name || row.item_id}</td>
+              <td>{location ? location.code + " · " + location.name : row.stock_location_id}</td>
+              <td className="right">{Number(row.quantity_on_hand).toLocaleString("fr-FR")} {item?.base_unit || ""}</td>
+            </tr>;
+          })}</tbody>
+        </table></div>
+      )}
+    </section>
+  );
+}
 
 export default function ArticlesPage(props: any) {
   return <ProgressiveModuleBoundary title="Articles" description="Catalogue des articles et emplacements."><ArticlesWorkspace {...props} /></ProgressiveModuleBoundary>;
