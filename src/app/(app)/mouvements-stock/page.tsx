@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { requireOrganization } from "@/lib/current-org";
 import { requirePermission,hasPermission } from "@/lib/permissions";
 import { EmptyState } from "@/components/empty-state";
 import { FormDialog } from "@/components/form-dialog";
 import { postStockTransferAction,releaseStockReservationAction,processStockAccountingEventAction,postCustomerStockReturnAction,postSupplierStockReturnAction,postStockAdjustmentAction,releaseStockFromQuarantineAction,cancelStockTransferAction,cancelSalesDeliveryAction,postInternalStockIssueAction } from "@/server/actions/stock-operations";
 
-export default async function StockOperationsPage({searchParams}:{searchParams:Promise<{asOf?:string}>}){
+async function StockOperationsPageWorkspace({searchParams}:{searchParams:Promise<{asOf?:string}>}) {
  const params=await searchParams;
  const ctx=await requireOrganization();
  await requirePermission(ctx,"inventory.view");
@@ -150,4 +151,9 @@ export default async function StockOperationsPage({searchParams}:{searchParams:P
    {!transfers.length?<EmptyState title="Aucun transfert" description="Les transferts validés apparaîtront ici."/>:<div className="tableWrap"><table><thead><tr><th>Référence</th><th>Articles</th><th>De</th><th>Vers</th><th>Motif</th><th>Date</th><th>Statut</th></tr></thead><tbody>{(transfers as any[]).map(t=><tr key={t.id}><td>{t.transfer_number}</td><td>{(transferLines as any[]).filter((line:any)=>line.transfer_id===t.id).map((line:any)=>{const item=itemMap.get(line.item_id);return (item?.name||line.item_id)+" × "+Number(line.quantity)+" ("+line.stock_bucket+")";}).join(", ")}</td><td>{locMap.get(t.source_location_id)?.name||"—"}</td><td>{locMap.get(t.destination_location_id)?.name||"—"}</td><td>{t.reason}</td><td>{new Date(t.transferred_at).toLocaleString("fr-FR")}</td><td>{t.status}{canManage&&t.status==="posted"&&<FormDialog title="Annuler un transfert" buttonLabel="Annuler" buttonClassName="button small"><form action={cancelStockTransferAction}><input type="hidden" name="request_key" value={randomUUID()}/><input type="hidden" name="transfer_id" value={t.id}/><input name="reason" required minLength={3} maxLength={500} placeholder="Motif d'annulation"/><button className="button small">Annuler</button></form></FormDialog>}</td></tr>)}</tbody></table></div>}
   </section>
  </>;
+}
+
+
+export default function StockOperationsPagePage(props: any) {
+  return <ProgressiveModuleBoundary title="Mouvements de stock" description="Transferts, sorties, retours et ajustements."><StockOperationsPageWorkspace {...props} /></ProgressiveModuleBoundary>;
 }
