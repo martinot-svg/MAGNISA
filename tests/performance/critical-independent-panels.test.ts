@@ -70,4 +70,20 @@ describe("critical independent panels", () => {
     expect(panels).toContain('from("financial_accounts")');
     expect(panels).toContain('from("invoices")');
   });
+
+  it("loads the client directory independently from the create-client form", () => {
+    const page = readFileSync("src/app/(app)/clients/page.tsx", "utf8");
+    expect(page).toContain("<ClientsDirectoryPanel");
+    expect(page).toContain("<Suspense");
+    expect(page).toMatch(/from\("customers"\)[\s\S]*?\.eq\("organization_id", organizationId\)/);
+  });
+
+  it("loads physical stock counts independently from the article catalog", () => {
+    const page = readFileSync("src/app/(app)/articles/page.tsx", "utf8");
+    expect(page).toContain("<StockCountPanel");
+    expect(page).toContain("<Suspense");
+    expect(page).toMatch(/async function StockCountPanel[\s\S]*?from\("stock_on_hand"\)[\s\S]*?\.eq\("organization_id", organizationId\)/);
+    expect(page).toContain("Comptages de stock");
+  });
+
 });
