@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import { randomUUID } from "node:crypto";
+import { CriticalPanelSkeleton, HistoricalStockPanel } from "@/components/critical-progressive-panels";
 import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { requireOrganization } from "@/lib/current-org";
 import { requirePermission,hasPermission } from "@/lib/permissions";
@@ -57,15 +59,12 @@ async function StockOperationsPageWorkspace({searchParams}:{searchParams:Promise
  const customerReturned=(lineId:string)=> (returnLines as any[]).filter(l=>l.source_line_type==="sales_delivery_line"&&l.source_line_id===lineId&&returnMap.get(l.return_id)?.return_type==="customer").reduce((sum,l)=>sum+Number(l.quantity),0);
  const supplierReturned=(lineId:string)=> (returnLines as any[]).filter(l=>l.source_line_type==="goods_receipt_line"&&l.source_line_id===lineId&&returnMap.get(l.return_id)?.return_type==="supplier").reduce((sum,l)=>sum+Number(l.quantity),0);
   const asOf=params.asOf&&/^\d{4}-\d{2}-\d{2}$/.test(params.asOf)?params.asOf:null;
- const {data:historicalData}=asOf?await supabase.rpc("stock_balance_as_of",{p_org:organizationId,p_as_of:new Date(asOf+"T23:59:59+03:00").toISOString()}):{data:[] as any[]};
- const historical=historicalData||[];
  const balanceRows=(balances as any[]).map(b=>({...b,item:itemMap.get(b.item_id),location:locMap.get(b.stock_location_id)}));
  return <>
   <div className="pageHead"><div><p className="eyebrow">Sous-grand livre opérationnel</p><h1>Mouvements & disponibilités</h1><p>Stock physique, réservations, livraisons et transferts enregistrés dans le registre persistant.</p></div></div>
-  <section className="section card"><h2>Reconstitution historique</h2><p className="muted">Recalcule les quantités à partir des mouvements validés jusqu'à la fin de la date choisie.</p>
-   <form method="get" className="actions"><input type="date" name="asOf" defaultValue={asOf||""} required/><button className="button">Afficher le stock à cette date</button></form>
-   {asOf&&<div className="tableWrap"><table><thead><tr><th>Article</th><th>Destination</th><th>Emplacement</th><th className="right">Quantité au {asOf}</th></tr></thead><tbody>{(historical as any[]).map(h=><tr key={h.item_id+":"+h.stock_location_id+":"+h.stock_bucket}><td>{itemMap.get(h.item_id)?.name||h.item_id}</td><td>{h.stock_bucket}</td><td>{locMap.get(h.stock_location_id)?.name||h.stock_location_id}</td><td className="right">{Number(h.quantity_on_hand).toLocaleString("fr-FR")}</td></tr>)}</tbody></table></div>}
-  </section>
+  <Suspense fallback={<CriticalPanelSkeleton title="Reconstitution historique" />}>
+   <HistoricalStockPanel ctx={ctx} asOf={asOf} items={items as any[]} locations={locations as any[]} />
+  </Suspense>
   <section className="section">
    <div className="pageHead"><div><h2>Quantités par emplacement</h2><p>Disponible = physique − réservé. Les commandes fournisseurs ne sont pas du stock physique.</p></div></div>
    {!balanceRows.length?<EmptyState title="Aucun stock enregistré" description="Les quantités apparaîtront après la validation de réceptions ou d'autres mouvements physiques."/>:<div className="tableWrap"><table><thead><tr><th>Article</th><th>Destination</th><th>Emplacement</th><th className="right">Physique</th><th className="right">Réservé</th><th className="right">Disponible</th></tr></thead><tbody>{balanceRows.map((b:any)=><tr key={b.item_id+":"+b.stock_location_id+":"+b.stock_bucket}><td><strong>{b.item?.name||"Article archivé"}</strong><div className="muted">{b.item?.sku}</div></td><td>{b.stock_bucket==="resale"?"Revente":b.stock_bucket==="company_use"?"Usage interne":b.stock_bucket==="consumption"?"Consommation":"Quarantaine"}</td><td>{b.location?.code} · {b.location?.name}</td><td className="right">{Number(b.quantity_on_hand).toLocaleString("fr-FR")} {b.item?.base_unit}</td><td className="right">{Number(b.quantity_reserved).toLocaleString("fr-FR")}</td><td className="right"><strong>{Number(b.quantity_available).toLocaleString("fr-FR")}</strong></td></tr>)}</tbody></table></div>}
