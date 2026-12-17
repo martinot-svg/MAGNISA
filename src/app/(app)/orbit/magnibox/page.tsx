@@ -1,7 +1,8 @@
 import Link from "next/link";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { requireOrganization } from "@/lib/current-org";
 export const dynamic = "force-dynamic";
-export default async function MagniboxHome(){
+async function MagniboxHomeWorkspace() {
  const ctx=await requireOrganization();
  const [mailboxes,identities,events]=await Promise.all([
   ctx.supabase.from("magnibox_internal_mailboxes").select("id",{count:"exact",head:true}).eq("organization_id",ctx.organizationId).eq("is_active",true),
@@ -25,3 +26,5 @@ export default async function MagniboxHome(){
  <section className="mg-home-section"><h2>À venir dans l’agenda</h2>{events.error?<div className="card"><p className="muted">Les données de l’agenda ne sont pas disponibles pour le moment.</p></div>:upcoming.length?<div className="card">{upcoming.map(event=><div key={event.id} style={{padding:"10px 0",borderBottom:"1px solid var(--line)"}}><strong>{event.title}</strong><p className="muted" style={{margin:"5px 0 0"}}>{event.start_day}{event.start_time?" · "+event.start_time:""}</p></div>)}</div>:<div className="card"><p className="muted">Aucun rendez-vous à venir n’est enregistré.</p><Link className="button" href="/orbit/magnibox/agenda">Ouvrir l’agenda</Link></div>}</section>
 </>;
 }
+
+export default function MagniboxHomePage(props: any) { return <ProgressiveModuleBoundary title="Orbit Magnibox" description="Chargement progressif de cette vue."><MagniboxHomeWorkspace {...props} /></ProgressiveModuleBoundary>; }
