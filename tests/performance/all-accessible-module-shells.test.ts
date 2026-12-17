@@ -47,8 +47,8 @@ describe("application-wide progressive module shells", () => {
   it.each(modulePaths)("%s renders a synchronous boundary before async workspace reads", (path) => {
     const source = readFileSync(path, "utf8");
     expect(source, path).toContain('import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary"');
-    expect(source, path).toMatch(/export default function[\\s\\S]*?<ProgressiveModuleBoundary[\\s\\S]*?<\\w+Workspace/);
-    expect(source, path).toMatch(/async function \\w+Workspace/);
+    expect(source, path).toMatch(/export default function[\s\S]*?<ProgressiveModuleBoundary[\s\S]*?<\w+Workspace/);
+    expect(source, path).toMatch(/async function \w+Workspace/);
   });
 
   it("keeps the fallback accessible and lightweight", () => {
