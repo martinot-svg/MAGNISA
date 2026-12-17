@@ -31,7 +31,8 @@ async function ClientsWorkspace({
   const ctx = await requireOrganization();
   await requirePermission(ctx, "billing.view");
   const canManageCustomers = await hasPermission(ctx, "customers.create");
-  const {   return (
+  const { supabase, organizationId } = ctx;
+  return (
     <>
       <div className="pageHead">
         <div>
