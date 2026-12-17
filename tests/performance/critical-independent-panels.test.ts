@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-describe("independent critical finance panels", () => {
-  it("streams report indicators separately from customer ranking", () => {
+describe("critical independent panels", () => {
+  it("streams report metrics separately from customer ranking", () => {
     const source = readFileSync("src/app/(app)/rapports/page.tsx", "utf8");
     expect(source.match(/<Suspense/g)?.length).toBeGreaterThanOrEqual(2);
     expect(source).toContain("<ReportMetricsPanel ctx={ctx}");
@@ -16,11 +16,27 @@ describe("independent critical finance panels", () => {
     expect(source).toContain("<PaymentHistoryPanel ctx={ctx}");
   });
 
-  it("keeps every panel query scoped to the active organization", () => {
-    const source = readFileSync("src/components/critical-progressive-panels.tsx", "utf8");
-    expect(source.match(/\.eq\("organization_id", organizationId\)/g)?.length).toBeGreaterThanOrEqual(5);
-    expect(source).toContain('from("payments")');
-    expect(source).toContain('from("invoices")');
-    expect(source).toContain('from("financial_accounts")');
+  it("streams the accounting ledger independently and retains tenant scoping", () => {
+    const page = readFileSync("src/app/(app)/comptabilite/page.tsx", "utf8");
+    const panels = readFileSync("src/components/critical-progressive-panels.tsx", "utf8");
+    expect(page).toContain("<AccountingLedgerPanel ctx={ctx}");
+    expect(page).toContain("<Suspense");
+    expect(panels).toMatch(/from\("journal_entry_lines"\)[\s\S]*?\.eq\("organization_id", organizationId\)/);
+  });
+
+  it("streams historical stock reconstruction independently with explicit organization scope", () => {
+    const page = readFileSync("src/app/(app)/mouvements-stock/page.tsx", "utf8");
+    const panels = readFileSync("src/components/critical-progressive-panels.tsx", "utf8");
+    expect(page).toContain("<HistoricalStockPanel ctx={ctx}");
+    expect(page).toContain("<Suspense");
+    expect(panels).toMatch(/stock_balance_as_of"[\s\S]*?p_org:\s*organizationId/);
+  });
+
+  it("keeps payment and report panel reads tenant-scoped", () => {
+    const panels = readFileSync("src/components/critical-progressive-panels.tsx", "utf8");
+    expect(panels.match(/\.eq\("organization_id", organizationId\)/g)?.length).toBeGreaterThanOrEqual(7);
+    expect(panels).toContain('from("payments")');
+    expect(panels).toContain('from("financial_accounts")');
+    expect(panels).toContain('from("invoices")');
   });
 });
