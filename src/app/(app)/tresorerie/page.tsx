@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { TreasuryPanelSkeleton, TreasuryForecastPanel, TreasuryReconciliationPanel, TreasuryStatementsPanel, TreasuryTransfersPanel } from "@/components/treasury-progressive-panels";
+import { TreasuryPanelSkeleton, TreasuryForecastPanel, TreasuryReconciliationPanel, TreasuryStatementsPanel, TreasuryTransfersPanel, TreasuryAccountCatalogPanel } from "@/components/treasury-progressive-panels";
 import { createHash } from "node:crypto";
 import { recordInternalTransferDebit, confirmInternalTransferCredit } from "@/server/actions/core";
 import Link from "next/link";
@@ -323,7 +323,7 @@ async function finalizeBankStatement(fd: FormData) {
 }
 
 export default async function Treasury(){const ctx=await requireOrganization();await requirePermission(ctx,"treasury.view");const canReconcile=await hasPermission(ctx,"treasury.reconcile");const {supabase,organizationId}=ctx;
-  const [{ data: accountsData, error: accountsError }, { data: org }, {data:transactionsData, error:transactionsError},{data:institutionsData,error:institutionsError},{data:locationsData,error:locationsError}] = await Promise.all([
+  const [{ data: accountsData, error: accountsError }, { data: org }, {data:transactionsData, error:transactionsError}] = await Promise.all([
     supabase
       .from("financial_accounts")
       .select("id,name,type,balance,is_active,mvola_account_category,details,magnisa_reference")
@@ -331,8 +331,6 @@ export default async function Treasury(){const ctx=await requireOrganization();a
       .order("name"),
     supabase.from("organizations").select("currency").eq("id", organizationId).single(),
     supabase.from("financial_transactions").select("id,magnisa_reference,financial_account_id,transaction_date,amount,kind,source_type,description,reference").eq("organization_id",organizationId).order("transaction_date",{ascending:false}).limit(100),
-    supabase.from("financial_institutions").select("id,display_name,category,verification_status").eq("country_code","MG").eq("is_active",true).or(`organization_id.is.null,organization_id.eq.${organizationId}`).order("display_name"),
-    supabase.from("financial_institution_locations").select("id,institution_id,branch_name,city,region,address,verification_status").eq("is_active",true).or(`organization_id.is.null,organization_id.eq.${organizationId}`).order("city").order("branch_name"),
   ]);
   // PostgREST returns data:null on a query error; a default value in destructuring
   // only handles undefined. Never crash the whole treasury page on an unavailable
@@ -343,8 +341,6 @@ export default async function Treasury(){const ctx=await requireOrganization();a
     console.error("[tresorerie] Required query failed", accountsError?.code, transactionsError?.code);
     throw new Error("Les comptes ou mouvements de trésorerie ne peuvent pas être chargés.");
   }
-  if(institutionsError) console.error("[tresorerie] Institution catalog query failed", institutionsError.code, institutionsError.message);
-  if(locationsError) console.error("[tresorerie] Institution location catalog query failed", locationsError.code, locationsError.message);
 
   const organizationCurrency = org?.currency || "MGA";
   const accountCurrency = (account:any) => treasuryAccountCurrency(account, organizationCurrency);
@@ -419,7 +415,7 @@ export default async function Treasury(){const ctx=await requireOrganization();a
         accounts={<section className="section">
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,flexWrap:"wrap",marginBottom:16}}>
             
-            <TreasuryAccountDialog createAccount={createAccount} institutions={institutionsData??[]} locations={locationsData??[]} />
+            <Suspense fallback={<TreasuryPanelSkeleton rows={3} />}><TreasuryAccountCatalogPanel createAccount={createAccount} /></Suspense>
           </div>
           {!accounts.length?<EmptyState title="Aucun compte financier" description="Crée ton premier compte bancaire, de microfinance, de caisse, Mobile Money, de chèques ou autre compte pour commencer."/>:
           <div className="grid2">{accounts.map((a:any)=><div className="card" key={a.id}>
