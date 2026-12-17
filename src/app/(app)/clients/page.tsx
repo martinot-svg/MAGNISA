@@ -60,17 +60,18 @@ async function ClientsWorkspace({
         </div>
       </div>
       <Suspense fallback={<section className="section card" aria-busy="true"><p className="muted" role="status">Chargement du répertoire clients…</p><div className="mg-skeleton" style={{height:160}} /></section>}>
-        <ClientsDirectoryPanel supabase={supabase} organizationId={organizationId} archived={archived} search={search} />
+        <ClientsDirectoryPanel supabase={supabase} organizationId={organizationId} archived={archived} search={search} canManageCustomers={canManageCustomers} />
       </Suspense>
     </>
   );
 }
 
-async function ClientsDirectoryPanel({ supabase, organizationId, archived, search }: {
+async function ClientsDirectoryPanel({ supabase, organizationId, archived, search, canManageCustomers }: {
   supabase: any;
   organizationId: string;
   archived: boolean;
   search: string;
+  canManageCustomers: boolean;
 }) {
   const { data, error } = await supabase
     .from("customers")
