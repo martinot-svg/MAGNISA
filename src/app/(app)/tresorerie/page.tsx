@@ -1,7 +1,6 @@
-import { FormDialog } from "@/components/form-dialog";
 import { Suspense } from "react";
 import { TreasuryPanelSkeleton, TreasuryForecastPanel, TreasuryReconciliationPanel, TreasuryStatementsPanel, TreasuryTransfersPanel } from "@/components/treasury-progressive-panels";
-import { createHash, randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
 import { recordInternalTransferDebit, confirmInternalTransferCredit } from "@/server/actions/core";
 import Link from "next/link";
 import { revalidatePath } from "next/cache";
@@ -13,8 +12,6 @@ import { money } from "@/lib/money";
 import { TreasuryAccountDialog } from "@/components/treasury-account-dialog";
 import { TreasuryNavigation } from "@/components/treasury-navigation";
 import { TreasuryDashboardChart } from "@/components/treasury-dashboard-chart";
-import { InternalTransferForm } from "@/components/internal-transfer-form";
-import { TreasuryBankStatementImport } from "@/components/treasury-bank-statement-import";
 import { applyBankStatementLineCorrections, parseBankStatementCsv, parseBankStatementDate, validateBankStatementBalances } from "@/lib/treasury/bank-statement-csv";
 import { parseBankStatementXlsx } from "@/lib/treasury/bank-statement-xlsx";
 import { parseBankStatementDocumentServer } from "@/lib/treasury/bank-statement-document-server";
@@ -449,7 +446,7 @@ export default async function Treasury(){const ctx=await requireOrganization();a
           <p className="muted">Journal chronologique de tous les mouvements des comptes, transferts compris. Affichage des 100 dernières opérations.</p>
           {renderTransactionTable(transactions,"Aucun mouvement","Les opérations réelles enregistrées apparaîtront ici.")}
         </section>}
-        transfers={<Suspense fallback={<TreasuryPanelSkeleton rows={4} />}><TreasuryTransfersPanel accounts={accounts} recordDebit={recordInternalTransferDebit} confirmCredit={confirmInternalTransferCredit} /></Suspense>}
+        transfers={<Suspense fallback={<TreasuryPanelSkeleton rows={4} />}><TreasuryTransfersPanel accounts={accounts} organizationCurrency={organizationCurrency} recordDebit={recordInternalTransferDebit} confirmCredit={confirmInternalTransferCredit} /></Suspense>}
         reconciliation={<section className="section">
           <p className="muted">Importe les relevés externes puis rapproche chaque ligne avec un mouvement déjà enregistré dans MAGNISA. L'import ne crée jamais de mouvement financier.</p>
           <Suspense fallback={<TreasuryPanelSkeleton rows={3} />}>
@@ -457,7 +454,7 @@ export default async function Treasury(){const ctx=await requireOrganization();a
           </Suspense>
           <h3>Contrôle des soldes internes</h3>
           <Suspense fallback={<TreasuryPanelSkeleton rows={4} />}>
-            <TreasuryReconciliationPanel accounts={accounts} />
+            <TreasuryReconciliationPanel accounts={accounts} organizationCurrency={organizationCurrency} />
           </Suspense>
         </section>}
         forecasts={<Suspense fallback={<TreasuryPanelSkeleton rows={5} />}>
@@ -469,8 +466,9 @@ export default async function Treasury(){const ctx=await requireOrganization();a
           <h3>Soldes des comptes actifs par devise</h3>
           <div className="grid2">{accountBalancesByCurrency.map(([currency,balance])=><div className="card" key={currency}><div className="muted">Solde total {currency}</div><div className="metric">{money(balance,currency)}</div></div>)}</div>
           <h3>Contrôle des rapprochements de comptes</h3>
-          {reconciliationsError?<p className="error" role="alert">Les données de rapprochement sont indisponibles ; aucun rapport de contrôle ne peut être certifié.</p>:!reconciliations.length?<EmptyState title="Aucun contrôle disponible" description="Aucune donnée de rapprochement de compte n'est retournée."/>:
-            <div className={`card ${treasuryStyles.tableWrap}`}><table className={treasuryStyles.table}><thead><tr><th>Compte</th><th>Solde</th><th>Mouvements</th><th>Écart</th><th>État</th></tr></thead><tbody>{reconciliations.map((item:any)=><tr key={item.financial_account_id}><td data-label="Compte">{item.name}</td><td data-label="Solde">{money(item.balance,accountCurrency(accounts.find((account:any)=>account.id===item.financial_account_id)))}</td><td data-label="Mouvements">{money(item.movements_sum,accountCurrency(accounts.find((account:any)=>account.id===item.financial_account_id)))}</td><td data-label="Écart">{money(item.balance_difference,accountCurrency(accounts.find((account:any)=>account.id===item.financial_account_id)))}</td><td>{item.reconciliation_status||"À contrôler"}</td></tr>)}</tbody></table></div>}
+          <Suspense fallback={<TreasuryPanelSkeleton rows={4} />}>
+            <TreasuryReconciliationPanel accounts={accounts} organizationCurrency={organizationCurrency} />
+          </Suspense>
           <h3>Activité récente</h3>
           {renderTransactionTable(transactions.slice(0,100),"Aucun mouvement récent","Les mouvements validés apparaîtront ici.")}
           <div className="grid2">
