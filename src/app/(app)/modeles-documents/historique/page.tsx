@@ -1,4 +1,5 @@
 import { FormDialog } from "@/components/form-dialog";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import {revalidatePath} from "next/cache";
 import Link from "next/link";
 import {requireOrganization} from "@/lib/current-org";
@@ -43,7 +44,7 @@ async function restoreTemplateVersion(form:FormData){
  revalidatePath("/modeles-documents/historique");revalidatePath("/modeles-documents");
 }
 const captions:Record<string,string>={draft:"Brouillon",in_review:"En révision",published:"Publié",archived:"Archivé"};
-export default async function TemplateHistory(){
+async function TemplateHistoryWorkspace() {
  const ctx=await requireOrganization();
  await assertPermission(ctx,"settings.manage");
  const {data,error}=await ctx.supabase.from("document_templates").select("id,name,document_type,lifecycle_status,version_number,is_default").eq("organization_id",ctx.organizationId).order("document_type");
@@ -56,3 +57,6 @@ export default async function TemplateHistory(){
  <h3>Versions enregistrées</h3>{(versions||[]).filter(v=>v.template_id===t.id).map(v=><FormDialog key={`${t.id}-${v.version_number}`} title="Restaurer une version du modèle" buttonLabel="Restaurer cette version"><form action={restoreTemplateVersion} className="form"><input type="hidden" name="template_id" value={t.id}/><input type="hidden" name="version_number" value={v.version_number}/><label><input type="checkbox" name="confirmed" value="yes" required/> Confirmer la restauration de la version {v.version_number}</label><button type="submit" className="button">Restaurer version {v.version_number}</button></form></FormDialog>)}
  </div>)}</div></>;
 }
+
+
+export default function TemplateHistoryPage(props: any) { return <ProgressiveModuleBoundary title="Modeles Documents Historique" description="Chargement progressif de cette vue."><TemplateHistoryWorkspace {...props} /></ProgressiveModuleBoundary>; }
