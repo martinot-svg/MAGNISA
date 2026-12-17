@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/empty-state";
 import { FormDialog } from "@/components/form-dialog";
 import { InternalTransferForm } from "@/components/internal-transfer-form";
 import { TreasuryBankStatementImport } from "@/components/treasury-bank-statement-import";
+import { TreasuryAccountDialog } from "@/components/treasury-account-dialog";
 import { buildTreasuryForecastProjection } from "@/lib/treasury/forecast-projection";
 import { sumActiveTreasuryBalancesForCurrency, treasuryAccountCurrency } from "@/lib/treasury/currency-aggregation";
 import treasuryStyles from "@/app/(app)/tresorerie/treasury-responsive.module.css";
@@ -162,4 +163,22 @@ export async function TreasuryTransfersPanel({ accounts, organizationCurrency, r
       <p className="muted">Les anciens transferts déjà comptabilisés restent visibles dans Mouvements. Ils ne sont pas recréés dans le nouveau suivi.</p>
     </section>
   );
+}
+
+
+export async function TreasuryAccountCatalogPanel({ createAccount }: { createAccount: AnyAction }) {
+  const ctx = await requireOrganization();
+  await assertPermission(ctx, "treasury.view");
+  const [institutionsResult, locationsResult] = await Promise.all([
+    ctx.supabase.from("financial_institutions").select("id,display_name,category,verification_status")
+      .eq("country_code", "MG").eq("is_active", true)
+      .or(`organization_id.is.null,organization_id.eq.${ctx.organizationId}`).order("display_name"),
+    ctx.supabase.from("financial_institution_locations").select("id,institution_id,branch_name,city,region,address,verification_status")
+      .eq("is_active", true).or(`organization_id.is.null,organization_id.eq.${ctx.organizationId}`)
+      .order("city").order("branch_name"),
+  ]);
+  if (institutionsResult.error || locationsResult.error) {
+    console.error("[tresorerie] Institution catalog query failed", institutionsResult.error?.code, locationsResult.error?.code);
+  }
+  return <TreasuryAccountDialog createAccount={createAccount} institutions={institutionsResult.data ?? []} locations={locationsResult.data ?? []} />;
 }
