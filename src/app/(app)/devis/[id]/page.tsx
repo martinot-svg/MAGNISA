@@ -1,4 +1,5 @@
 import { FormDialog } from "@/components/form-dialog";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { requirePermission } from "@/lib/permissions";
 import { getEmailTemplate, renderEmailTemplate } from "@/lib/magnibox/templates";
 import { notFound, redirect } from "next/navigation";
@@ -9,7 +10,7 @@ import { cancelQuoteAction, quoteToOrderAction } from "@/server/actions/commerci
 import { DocumentActions } from "@/components/document-actions";
 import { canDocumentAction } from "@/lib/document-permissions";
 
-export default async function QuoteDetail({params}:{params:Promise<{id:string}>}){
+async function QuoteDetailWorkspace({params}:{params:Promise<{id:string}>}) {
  const {id}=await params;const ctx=await requireOrganization();await requirePermission(ctx,"sales.view");const canPrint=await canDocumentAction(ctx,"documents.print","quote");const {supabase,organizationId}=ctx;
  const [{data:q},{data:lines=[]},{data:org},{data:services=[]}]=await Promise.all([
   supabase.from("quotes").select("*,customers(name,email)").eq("organization_id",organizationId).eq("id",id).maybeSingle(),
@@ -27,3 +28,6 @@ export default async function QuoteDetail({params}:{params:Promise<{id:string}>}
  <div className="grid2 section"><div className="card"><div className="muted">Total</div><div className="metric">{money(q.total,org?.currency||"MGA")}</div><div className="actions">{cancellable&&<FormDialog title="Accepter le devis" buttonLabel="Accepter le devis"><form action={accept}><button className="button">Accepter le devis</button></form></FormDialog>}{q.status==="accepted"&&<FormDialog title="Convertir le devis en commande" buttonLabel="Créer la commande"><form action={quoteToOrderAction}><input type="hidden" name="quote_id" value={id}/><button className="button primary">Créer la commande</button></form></FormDialog>}<FormDialog title="Dupliquer le devis" buttonLabel="Dupliquer le devis"><form action={duplicate}><button className="button">Dupliquer</button></form></FormDialog></div>{cancellable&&<FormDialog title="Annuler le devis" buttonLabel="Annuler le devis"><form action={cancelQuoteAction} className="form" style={{marginTop:16}}><input type="hidden" name="quote_id" value={id}/><div className="field"><label>Motif d'annulation</label><input name="reason" minLength={3} required/></div><button className="button">Annuler le devis</button></form></FormDialog>}</div>
  {cancellable&&<div className="card"><h2>Ajouter une prestation</h2><FormDialog title="Ajouter une ligne au devis" buttonLabel="Ajouter la ligne"><form action={addQuoteLine} className="form"><input type="hidden" name="quote_id" value={id}/><div className="field"><label>Prestation</label><select name="service_id" required><option value="">Sélectionner</option>{serviceRows.map((s:any)=><option key={s.id} value={s.id}>{s.name}</option>)}</select></div><div className="grid2"><div className="field"><label>Quantité</label><input name="quantity" type="number" min="0.01" step="0.01" defaultValue="1" required/></div><div className="field"><label>Remise (%)</label><input name="discount_pct" type="number" min="0" max="100" step="0.01" defaultValue="0" required/></div></div><button className="button primary">Ajouter</button></form></FormDialog></div>}</div></>;
 }
+
+
+export default function QuoteDetailPage(props: any) { return <ProgressiveModuleBoundary title="Devis" description="Chargement progressif de cette vue."><QuoteDetailWorkspace {...props} /></ProgressiveModuleBoundary>; }
