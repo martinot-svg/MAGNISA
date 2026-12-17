@@ -1,4 +1,5 @@
 import { revalidatePath } from "next/cache";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { requireUser } from "@/lib/current-org";
 import { REGISTRATION_COUNTRY_CODE, REGISTRATION_COUNTRY_NAME, REGISTRATION_REGIONS, NEW_USERNAME_PATTERN, USERNAME_PATTERN, isValidRegistrationRegion, normalizeUsername } from "@/lib/auth/magnisa-identity";
 import { FormDialog } from "@/components/form-dialog";
@@ -64,7 +65,7 @@ async function saveResidence(formData: FormData) {
   revalidatePath("/mon-profil");
 }
 
-export default async function MyMagnisaProfile() {
+async function MyMagnisaProfileWorkspace() {
   const { supabase, user } = await requireUser();
   const [{ data: profile, error }, { data: registered, error: registrationError }, { data: residenceRows, error: residenceError }] = await Promise.all([
     supabase.from("profiles").select("email,full_name,username,public_id,username_changed_at")
@@ -157,3 +158,6 @@ export default async function MyMagnisaProfile() {
     </>
   );
 }
+
+
+export default function MyMagnisaProfilePage(props: any) { return <ProgressiveModuleBoundary title="Mon Profil" description="Chargement progressif de l’espace Mon Profil."><MyMagnisaProfileWorkspace {...props} /></ProgressiveModuleBoundary>; }
