@@ -1,4 +1,5 @@
 import { revalidatePath } from "next/cache";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { requireOrganization } from "@/lib/current-org";
@@ -63,7 +64,7 @@ async function createAmendment(fd: FormData) {
   redirect(`/emprunts/${loanId}#historique-echeanciers`);
 }
 
-export default async function LoanAmendmentPage({ params }: { params: Promise<{ id: string }> }) {
+async function LoanAmendmentPageWorkspace({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const ctx = await requireOrganization();
   await requirePermission(ctx, "accounting.manage");
@@ -111,3 +112,6 @@ export default async function LoanAmendmentPage({ params }: { params: Promise<{ 
     </>
   );
 }
+
+
+export default function LoanAmendmentPagePage(props: any) { return <ProgressiveModuleBoundary title="Emprunts Avenant" description="Chargement progressif de cette vue."><LoanAmendmentPageWorkspace {...props} /></ProgressiveModuleBoundary>; }
