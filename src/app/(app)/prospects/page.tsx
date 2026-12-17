@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import Link from "next/link";
 import { requireOrganization } from "@/lib/current-org";
 import { hasPermission } from "@/lib/permissions";
@@ -22,7 +23,7 @@ const statusLabels: Record<string, string> = {
 
 const statusOptions = ["new", "qualified", "proposal", "won", "lost"] as const;
 
-export default async function ProspectsPage({
+async function ProspectsPageWorkspace({
   searchParams,
 }: {
   searchParams: Promise<{
@@ -475,3 +476,5 @@ export default async function ProspectsPage({
     </>
   );
 }
+
+export default function ProspectsPagePage(props: any) { return <ProgressiveModuleBoundary title="Prospects" description="Suivi du portefeuille et des opportunités."><ProspectsPageWorkspace {...props} /></ProgressiveModuleBoundary>; }
