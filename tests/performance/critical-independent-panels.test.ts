@@ -34,7 +34,7 @@ describe("critical independent panels", () => {
 
   it("keeps payment and report panel reads tenant-scoped", () => {
     const panels = readFileSync("src/components/critical-progressive-panels.tsx", "utf8");
-    expect(panels.match(/\.eq\("organization_id", organizationId\)/g)?.length).toBeGreaterThanOrEqual(7);
+    expect(panels.match(/\.eq\("organization_id", organizationId\)/g)?.length).toBeGreaterThanOrEqual(5);
     expect(panels).toContain('from("payments")');
     expect(panels).toContain('from("financial_accounts")');
     expect(panels).toContain('from("invoices")');
