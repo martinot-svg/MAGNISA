@@ -9,7 +9,6 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import {assertPermission, hasPermission, requirePermission } from "@/lib/permissions";
 import { EmptyState } from "@/components/empty-state";
 import { money } from "@/lib/money";
-import { TreasuryAccountDialog } from "@/components/treasury-account-dialog";
 import { TreasuryNavigation } from "@/components/treasury-navigation";
 import { TreasuryDashboardChart } from "@/components/treasury-dashboard-chart";
 import { applyBankStatementLineCorrections, parseBankStatementCsv, parseBankStatementDate, validateBankStatementBalances } from "@/lib/treasury/bank-statement-csv";
@@ -332,9 +331,8 @@ async function TreasuryContent(){const ctx=await requireOrganization();await req
     supabase.from("organizations").select("currency").eq("id", organizationId).single(),
     supabase.from("financial_transactions").select("id,magnisa_reference,financial_account_id,transaction_date,amount,kind,source_type,description,reference").eq("organization_id",organizationId).order("transaction_date",{ascending:false}).limit(100),
   ]);
-  // PostgREST returns data:null on a query error; a default value in destructuring
-  // only handles undefined. Never crash the whole treasury page on an unavailable
-  // optional transfer/reconciliation view, nor pretend the data were genuinely empty.
+  // Core account and transaction reads are required for the first populated workspace.
+  // Secondary panels are fetched independently below so they cannot block this render.
   const accounts=accountsData??[];
   const transactions=transactionsData??[];
   if(accountsError||transactionsError) {
