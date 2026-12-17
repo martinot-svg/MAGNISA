@@ -16,7 +16,7 @@ async function StockOperationsPageWorkspace({searchParams}:{searchParams:Promise
  const canManageOrders=await hasPermission(ctx,"orders.manage");
  const canPostAccounting=await hasPermission(ctx,"accounting.manage");
  const {supabase,organizationId}=ctx;
- let [{data:balances=[]},{data:items=[]},{data:locations=[]},{data:reservations=[]},{data:movements=[]},{data:transfers=[]},{data:transferLines=[]},{data:accountingEvents=[]},{data:deliveries=[]},{data:deliveryLines=[]},{data:receipts=[]},{data:receiptLines=[]},{data:returns=[]},{data:returnLines=[]},{data:adjustments=[]},{data:adjustmentLines=[]}] = await Promise.all([
+ let [{data:balances=[]},{data:items=[]},{data:locations=[]},{data:reservations=[]},{data:movements=[]},{data:deliveries=[]},{data:deliveryLines=[]},{data:receipts=[]},{data:receiptLines=[]},{data:returns=[]},{data:returnLines=[]}] = await Promise.all([
   supabase.from("stock_available").select("item_id,stock_location_id,stock_bucket,quantity_on_hand,quantity_reserved,quantity_available").eq("organization_id",organizationId),
   supabase.from("catalog_items").select("id,sku,name,base_unit,tracking_mode,internal_expense_account_code").eq("organization_id",organizationId).eq("is_active",true).order("name"),
   supabase.from("stock_locations").select("id,code,name,location_kind").eq("organization_id",organizationId).eq("is_active",true).order("name"),
