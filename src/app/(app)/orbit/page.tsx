@@ -1,8 +1,9 @@
 import Link from "next/link";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { requireOrganization } from "@/lib/current-org";
 import { hasPermission } from "@/lib/permissions";
 
-export default async function OrbitHome() {
+async function OrbitHomeWorkspace() {
   const ctx = await requireOrganization();
   const canProjects = await hasPermission(ctx, "sales.view");
   const modules = [
@@ -64,3 +65,6 @@ export default async function OrbitHome() {
     </>
   );
 }
+
+
+export default function OrbitHomePage(props: any) { return <ProgressiveModuleBoundary title="Orbit" description="Chargement progressif de l’espace Orbit."><OrbitHomeWorkspace {...props} /></ProgressiveModuleBoundary>; }
