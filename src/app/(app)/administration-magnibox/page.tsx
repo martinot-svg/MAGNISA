@@ -1,4 +1,5 @@
 import { revalidatePath } from "next/cache";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { requireUser } from "@/lib/current-org";
 import { FormDialog } from "@/components/form-dialog";
 
@@ -46,7 +47,7 @@ const statusLabels: Record<string,string> = {
   rejected: "Rejetée",
 };
 
-export default async function MagniboxPlatformAdministration() {
+async function MagniboxPlatformAdministrationWorkspace() {
   const { supabase } = await requireUser();
   const { data, error } = await supabase.rpc("magnibox_platform_mail_requests");
   if (error) {
@@ -127,3 +128,6 @@ export default async function MagniboxPlatformAdministration() {
     </main>
   );
 }
+
+
+export default function MagniboxPlatformAdministrationPage(props: any) { return <ProgressiveModuleBoundary title="Administration Magnibox" description="Chargement progressif de l’espace Administration Magnibox."><MagniboxPlatformAdministrationWorkspace {...props} /></ProgressiveModuleBoundary>; }
