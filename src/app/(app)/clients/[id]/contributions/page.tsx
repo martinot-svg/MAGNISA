@@ -1,4 +1,5 @@
 import { FormDialog } from "@/components/form-dialog";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { formatDateTimeDisplay } from "@/lib/date-format";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -16,7 +17,7 @@ const statuses = [
   ["transferred","Transférée"],["cancelled","Annulée"],["blocked","Bloquée"],
 ];
 
-export default async function ClientContributions({ params }: { params: Promise<{ id: string }> }) {
+async function ClientContributionsWorkspace({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const ctx = await requireOrganization();
   const [canView,canContribute,canReview,canManage] = await Promise.all([
@@ -127,3 +128,6 @@ export default async function ClientContributions({ params }: { params: Promise<
     </section>
   </>;
 }
+
+
+export default function ClientContributionsPage(props: any) { return <ProgressiveModuleBoundary title="Clients Contributions" description="Chargement progressif de cette vue."><ClientContributionsWorkspace {...props} /></ProgressiveModuleBoundary>; }
