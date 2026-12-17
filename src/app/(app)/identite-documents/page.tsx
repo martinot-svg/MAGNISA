@@ -1,4 +1,5 @@
 import { FormDialog } from "@/components/form-dialog";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import {assertDocumentAction} from "@/lib/document-permissions";
 import Link from "next/link";
 import {revalidatePath} from "next/cache";
@@ -18,7 +19,7 @@ async function saveDocumentTheme(fd:FormData){
  if(error)throw new Error(error.message);
  revalidatePath("/identite-documents");revalidatePath("/modeles-documents");
 }
-export default async function DocumentIdentityPage(){
+async function DocumentIdentityPageWorkspace() {
  const ctx=await requireOrganization();await requirePermission(ctx,"settings.manage");
  const [{data:settings,error},{data:org}]=await Promise.all([
  ctx.supabase.from("company_settings_member_view").select("trade_name,legal_name,document_theme").eq("organization_id",ctx.organizationId).maybeSingle(),
@@ -31,3 +32,6 @@ export default async function DocumentIdentityPage(){
  <div className="card section"><h2>Modèles individuels</h2><p>Le devis et la facture possèdent leurs propres modèles enregistrés. Un réglage propre au modèle remplace la valeur de la charte globale pour ce document seulement.</p><Link className="button" href="/bibliotheque-documents">Explorer la bibliothèque</Link> <Link className="button" href="/modeles-documents">Personnaliser les modèles</Link><p className="muted">Les bulletins de paie et les rapports restent soumis à leurs propres contraintes de lisibilité et de confidentialité.</p></div>
  </>;
 }
+
+
+export default function DocumentIdentityPagePage(props: any) { return <ProgressiveModuleBoundary title="Identité des documents" description="Chargement progressif de l’identité documentaire."><DocumentIdentityPageWorkspace {...props} /></ProgressiveModuleBoundary>; }
