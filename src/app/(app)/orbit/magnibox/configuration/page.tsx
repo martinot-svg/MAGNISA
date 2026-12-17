@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { requireOrganization } from "@/lib/current-org";
 import { hasPermission } from "@/lib/permissions";
 import { magniboxSmtpConfig } from "@/lib/orbit/transport/smtp";
@@ -6,7 +7,7 @@ import { MagniboxSmtpCheck } from "@/components/magnibox-smtp-check";
 
 export const dynamic = "force-dynamic";
 
-export default async function MagniboxConfigurationPage() {
+async function MagniboxConfigurationPageWorkspace() {
   const ctx = await requireOrganization();
   const canManage = await hasPermission(ctx, "users.manage");
   if (!canManage) {
@@ -103,3 +104,6 @@ export default async function MagniboxConfigurationPage() {
     </>
   );
 }
+
+
+export default function MagniboxConfigurationPagePage(props: any) { return <ProgressiveModuleBoundary title="Orbit Magnibox Configuration" description="Chargement progressif de cette vue."><MagniboxConfigurationPageWorkspace {...props} /></ProgressiveModuleBoundary>; }

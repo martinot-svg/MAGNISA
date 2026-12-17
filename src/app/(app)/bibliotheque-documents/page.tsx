@@ -1,4 +1,5 @@
 import { FormDialog } from "@/components/form-dialog";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import {canDocumentAction} from "@/lib/document-permissions";
 import Link from "next/link";
 import {revalidatePath} from "next/cache";
@@ -20,7 +21,7 @@ async function selectPreset(form:FormData){
  if(error)throw new Error(error.message);
  revalidatePath("/bibliotheque-documents");revalidatePath("/modeles-documents");
 }
-export default async function DocumentLibrary({searchParams}:{searchParams:Promise<{type?:string;style?:string;q?:string}>}){
+async function DocumentLibraryWorkspace({searchParams}:{searchParams:Promise<{type?:string;style?:string;q?:string}>}) {
  const ctx=await requireOrganization();await requirePermission(ctx,"settings.manage");
  const p=await searchParams;const types=["quote","invoice","payslip","report"];
  const type=types.includes(p.type||"")?p.type:"";
@@ -52,3 +53,6 @@ export default async function DocumentLibrary({searchParams}:{searchParams:Promi
  </div>)}</div>
  </>;
 }
+
+
+export default function DocumentLibraryPage(props: any) { return <ProgressiveModuleBoundary title="Bibliotheque Documents" description="Chargement progressif de l’espace Bibliotheque Documents."><DocumentLibraryWorkspace {...props} /></ProgressiveModuleBoundary>; }

@@ -1,4 +1,5 @@
 import { FormDialog } from "@/components/form-dialog";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { requirePermission } from "@/lib/permissions";
 import { requireOrganization } from "@/lib/current-org";
 import { loadFiscalStatements } from "@/lib/accounting/fiscal-statements";
@@ -18,7 +19,7 @@ async function saveFiscalNotes(formData:FormData){
  revalidatePath("/etats-financiers");revalidatePath("/exercices-comptables");
 }
 
-export default async function Statements({searchParams}:{searchParams:Promise<{year?:string}>}){
+async function StatementsWorkspace({searchParams}:{searchParams:Promise<{year?:string}>}) {
  const params=await searchParams;const ctx=await requireOrganization();await requirePermission(ctx,"accounting.view");
  const {supabase,organizationId}=ctx;
  const {data:years,error}=await supabase.from("accounting_fiscal_years").select("id,label,period_start,period_end,status")
@@ -118,3 +119,6 @@ export default async function Statements({searchParams}:{searchParams:Promise<{y
   </section>
  </>;
 }
+
+
+export default function StatementsPage(props: any) { return <ProgressiveModuleBoundary title="Etats Financiers" description="Chargement progressif de l’espace Etats Financiers."><StatementsWorkspace {...props} /></ProgressiveModuleBoundary>; }

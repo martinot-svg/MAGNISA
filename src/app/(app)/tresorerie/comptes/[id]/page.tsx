@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { notFound } from "next/navigation";
 import { requireOrganization } from "@/lib/current-org";
 import { requirePermission } from "@/lib/permissions";
@@ -40,7 +41,7 @@ function relatedName<T extends Record<string, string>>(value: T | T[] | null): T
   return Array.isArray(value) ? value[0] ?? null : value;
 }
 
-export default async function AccountStatement({
+async function AccountStatementWorkspace({
   params,
 }: {
   params: Promise<{ id: string }>;
@@ -253,3 +254,6 @@ export default async function AccountStatement({
     </>
   );
 }
+
+
+export default function AccountStatementPage(props: any) { return <ProgressiveModuleBoundary title="Tresorerie Comptes" description="Chargement progressif de cette vue."><AccountStatementWorkspace {...props} /></ProgressiveModuleBoundary>; }

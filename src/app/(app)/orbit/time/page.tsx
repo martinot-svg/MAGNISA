@@ -1,9 +1,10 @@
 import Link from "next/link";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { requireOrganization } from "@/lib/current-org";
 import { hasPermission } from "@/lib/permissions";
 import { orbitMonth } from "@/lib/orbit/calendar";
 
-export default async function OrbitTimePage({
+async function OrbitTimePageWorkspace({
   searchParams,
 }: { searchParams: Promise<{ month?: string }> }) {
   const ctx = await requireOrganization();
@@ -70,3 +71,6 @@ export default async function OrbitTimePage({
     </>
   );
 }
+
+
+export default function OrbitTimePagePage(props: any) { return <ProgressiveModuleBoundary title="Orbit Time" description="Chargement progressif de cette vue."><OrbitTimePageWorkspace {...props} /></ProgressiveModuleBoundary>; }

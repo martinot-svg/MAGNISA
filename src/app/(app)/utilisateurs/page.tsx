@@ -1,4 +1,5 @@
 import { requirePermission } from "@/lib/permissions";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { revalidatePath } from "next/cache";
 import { requireOrganization } from "@/lib/current-org";
 import { isAllowedSignupEmail } from "@/lib/auth/domain";
@@ -35,7 +36,7 @@ async function invite(fd: FormData) {
   revalidatePath("/utilisateurs");
 }
 
-export default async function Users() {
+async function UsersWorkspace() {
   const ctx = await requireOrganization();
   await requirePermission(ctx, "users.manage");
   const [
@@ -243,3 +244,6 @@ export default async function Users() {
     </>
   );
 }
+
+
+export default function UsersPage(props: any) { return <ProgressiveModuleBoundary title="Utilisateurs" description="Chargement progressif de l’espace Utilisateurs."><UsersWorkspace {...props} /></ProgressiveModuleBoundary>; }

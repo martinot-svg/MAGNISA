@@ -1,4 +1,5 @@
 import { FormDialog } from "@/components/form-dialog";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import {assertDocumentAction} from "@/lib/document-permissions";
 import Link from "next/link";
 import {requirePermission} from "@/lib/permissions";
@@ -32,7 +33,7 @@ async function saveTemplate(fd:FormData){
  if(error)throw new Error(error.message);
  revalidatePath("/modeles-documents");revalidatePath("/bibliotheque-documents");
 }
-export default async function Templates(){
+async function TemplatesWorkspace() {
  const ctx=await requireOrganization();await requirePermission(ctx,"settings.manage");
  const {supabase,organizationId}=ctx;
  const [{data=[]},{data:settings}]=await Promise.all([
@@ -64,3 +65,6 @@ export default async function Templates(){
   <div className="paperFooter">{cfg.footerText||settings?.legal_mentions||"Mentions et informations de votre entreprise"}</div></div></div></div>;
  })}</div></>;
 }
+
+
+export default function TemplatesPage(props: any) { return <ProgressiveModuleBoundary title="Modeles Documents" description="Chargement progressif de l’espace Modeles Documents."><TemplatesWorkspace {...props} /></ProgressiveModuleBoundary>; }

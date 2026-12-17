@@ -1,4 +1,5 @@
 import { formatDateDisplay } from "@/lib/date-format";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { requireOrganization } from "@/lib/current-org";
 import { requirePermission } from "@/lib/permissions";
 import { EmptyState } from "@/components/empty-state";
@@ -22,7 +23,7 @@ import {
   reclassifySupplierInvoiceToFixedAssetAction,
 } from "@/server/actions/fixed-assets";
 
-export default async function FixedAssets() {
+async function FixedAssetsWorkspace() {
   const ctx = await requireOrganization();
   await requirePermission(ctx, "accounting.view");
   const [
@@ -314,3 +315,6 @@ export default async function FixedAssets() {
     </>}
   </>;
 }
+
+
+export default function FixedAssetsPage(props: any) { return <ProgressiveModuleBoundary title="Immobilisations" description="Chargement progressif de l’espace Immobilisations."><FixedAssetsWorkspace {...props} /></ProgressiveModuleBoundary>; }

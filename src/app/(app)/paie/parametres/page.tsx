@@ -1,4 +1,5 @@
 import { formatDateDisplay } from "@/lib/date-format";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import Link from "next/link";
 import {redirect} from "next/navigation";
 import {revalidatePath} from "next/cache";
@@ -204,7 +205,7 @@ async function ruleAction(fd:FormData){
  redirect("/paie/parametres?"+params.toString());
 }
 
-export default async function PayrollSettings({searchParams}:{searchParams:Promise<{result?:string;message?:string}>}){
+async function PayrollSettingsWorkspace({searchParams}:{searchParams:Promise<{result?:string;message?:string}>}) {
  const ctx=await requireOrganization();await requirePermission(ctx,"payroll.view");
  const [{data:rules,error},{data:org}]=await Promise.all([
  ctx.supabase.from("payroll_rule_sets").select("id,name,effective_from,effective_to,status,cnaps_employee_rate,cnaps_employer_rate,health_employee_rate,health_employer_rate,fmfp_employer_rate,cnaps_monthly_ceiling,health_monthly_ceiling,irsa_health_deduction_rate,irsa_pension_deduction_rate,irsa_brackets,irsa_minimum,irsa_dependant_reduction,irsa_dependant_threshold,irsa_compensation_rules,overtime_premium_rules,rounding_policy,legal_reference,smie_partner_name,smie_partner_contact,smie_affiliation_number,smie_contract_reference").eq("organization_id",ctx.organizationId).order("effective_from",{ascending:false}),
@@ -286,3 +287,6 @@ history={<><div className="section card"><h2>Historique des règles</h2>{!rules?
  <div className="card section"><h2>IRSA et validation réglementaire</h2><p className="muted">Le barème fiscal progressif, les réductions, les minimums, les assiettes et les arrondis requièrent une procédure de contrôle distincte. Ils ne sont pas activés par ce formulaire. Aucun paramètre non vérifié ne peut déclencher automatiquement un bulletin fiscal ou un paiement.</p></div>
  </>;
 }
+
+
+export default function PayrollSettingsPage(props: any) { return <ProgressiveModuleBoundary title="Paie Parametres" description="Chargement progressif de cette vue."><PayrollSettingsWorkspace {...props} /></ProgressiveModuleBoundary>; }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { requirePermission } from "@/lib/permissions";
 import { requireOrganization } from "@/lib/current-org";
 import {
@@ -20,7 +21,7 @@ const FREQUENCY_LABELS: Record<string, string> = {
   annual: "Annuelle",
 };
 
-export default async function Services({
+async function ServicesWorkspace({
   searchParams,
 }: {
   searchParams: Promise<{ archive?: string; nouveau?: string }>;
@@ -327,3 +328,5 @@ export default async function Services({
     </>
   );
 }
+
+export default function ServicesPage(props: any) { return <ProgressiveModuleBoundary title="Services" description="Chargement progressif de l’espace Services."><ServicesWorkspace {...props} /></ProgressiveModuleBoundary>; }

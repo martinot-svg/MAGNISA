@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { revalidatePath } from "next/cache";
 import { requireOrganization } from "@/lib/current-org";
 import { assertPermission, hasPermission } from "@/lib/permissions";
@@ -72,7 +73,7 @@ async function requestAddress(form: FormData) {
   revalidatePath(PATH);
 }
 
-export default async function MagnisaInboxProfessionalDomains() {
+async function MagnisaInboxProfessionalDomainsWorkspace() {
   const ctx = await requireOrganization();
   const canManage = await hasPermission(ctx,"users.manage");
   if (!canManage) return (
@@ -181,3 +182,6 @@ export default async function MagnisaInboxProfessionalDomains() {
     </>
   );
 }
+
+
+export default function MagnisaInboxProfessionalDomainsPage(props: any) { return <ProgressiveModuleBoundary title="Orbit Magnibox Domaines" description="Chargement progressif de cette vue."><MagnisaInboxProfessionalDomainsWorkspace {...props} /></ProgressiveModuleBoundary>; }

@@ -1,11 +1,12 @@
 import Link from "next/link";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import {requireOrganization} from "@/lib/current-org";
 import {hasPermission} from "@/lib/permissions";
 import {MagniboxTldCatalog} from "@/components/magnibox-tld-catalog";
 import {fetchOfficialTldCatalog,type TldEntry} from "@/lib/orbit/tld-catalog";
 export const runtime="nodejs";
 
-export default async function MagniboxExtensions(){
+async function MagniboxExtensionsWorkspace() {
  const ctx=await requireOrganization();
  if(!await hasPermission(ctx,"users.manage")) return <div className="card section" role="alert">
    Accès réservé aux administrateurs autorisés de l'entreprise.
@@ -38,3 +39,6 @@ export default async function MagniboxExtensions(){
  </div>:<MagniboxTldCatalog entries={entries} syncedAt={syncedAt}/>}
  </>;
 }
+
+
+export default function MagniboxExtensionsPage(props: any) { return <ProgressiveModuleBoundary title="Orbit Magnibox Extensions" description="Chargement progressif de cette vue."><MagniboxExtensionsWorkspace {...props} /></ProgressiveModuleBoundary>; }

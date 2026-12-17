@@ -1,4 +1,5 @@
 import { FormDialog } from "@/components/form-dialog";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import Link from "next/link";
 import { CalendarRuleDialog } from "@/components/calendar-rule-dialog";
 import { revalidatePath } from "next/cache";
@@ -132,7 +133,7 @@ function dueLabel(rule: Record<string, unknown>) {
   return "Règle à vérifier";
 }
 
-export default async function FiscalCalendarSettings() {
+async function FiscalCalendarSettingsWorkspace() {
   const ctx = await requireOrganization();
   await requirePermission(ctx, "finance.view");
   const canManage = await ctx.supabase.rpc("has_org_permission", {
@@ -221,3 +222,6 @@ export default async function FiscalCalendarSettings() {
     </>
   );
 }
+
+
+export default function FiscalCalendarSettingsPage(props: any) { return <ProgressiveModuleBoundary title="Fiscalite Calendrier" description="Chargement progressif de cette vue."><FiscalCalendarSettingsWorkspace {...props} /></ProgressiveModuleBoundary>; }

@@ -1,4 +1,5 @@
 import { FormDialog } from "@/components/form-dialog";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { requireOrganization } from "@/lib/current-org";
 import { requirePermission } from "@/lib/permissions";
 import { revalidatePath } from "next/cache";
@@ -32,7 +33,7 @@ async function saveContractExpiryRule(fd: FormData) {
   revalidatePath("/notifications/parametres/contrats");
 }
 
-export default async function RecurringContractExpirySettingsPage() {
+async function RecurringContractExpirySettingsPageWorkspace() {
   const ctx = await requireOrganization();
   await requirePermission(ctx, "settings.manage");
   const { data: rule, error } = await ctx.supabase
@@ -77,3 +78,6 @@ export default async function RecurringContractExpirySettingsPage() {
     </>
   );
 }
+
+
+export default function RecurringContractExpirySettingsPagePage(props: any) { return <ProgressiveModuleBoundary title="Notifications Parametres Contrats" description="Chargement progressif de cette vue."><RecurringContractExpirySettingsPageWorkspace {...props} /></ProgressiveModuleBoundary>; }

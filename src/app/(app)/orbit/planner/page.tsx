@@ -1,9 +1,10 @@
 import Link from "next/link";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { requireOrganization } from "@/lib/current-org";
 import { hasPermission } from "@/lib/permissions";
 import { orbitDateLabel } from "@/lib/orbit/calendar";
 
-export default async function OrbitPlannerPage() {
+async function OrbitPlannerPageWorkspace() {
   const ctx = await requireOrganization();
   const permitted = await hasPermission(ctx, "sales.view");
   if (!permitted) return (
@@ -58,3 +59,6 @@ export default async function OrbitPlannerPage() {
     </>
   );
 }
+
+
+export default function OrbitPlannerPagePage(props: any) { return <ProgressiveModuleBoundary title="Orbit Planner" description="Chargement progressif de cette vue."><OrbitPlannerPageWorkspace {...props} /></ProgressiveModuleBoundary>; }

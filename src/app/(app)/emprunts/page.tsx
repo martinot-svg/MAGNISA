@@ -1,4 +1,5 @@
 import { randomUUID } from "crypto";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import Link from "next/link";
 import { requirePermission } from "@/lib/permissions";
 import { revalidatePath } from "next/cache";
@@ -137,7 +138,7 @@ async function createLoan(fd: FormData) {
   revalidatePath("/dettes");
 }
 
-export default async function Loans() {
+async function LoansWorkspace() {
   const ctx = await requireOrganization();
   await requirePermission(ctx, "finance.view");
   const { supabase, organizationId } = ctx;
@@ -198,3 +199,6 @@ export default async function Loans() {
     </>
   );
 }
+
+
+export default function LoansPage(props: any) { return <ProgressiveModuleBoundary title="Emprunts" description="Chargement progressif de l’espace Emprunts."><LoansWorkspace {...props} /></ProgressiveModuleBoundary>; }

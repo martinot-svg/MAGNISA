@@ -1,4 +1,5 @@
 import { FormDialog } from "@/components/form-dialog";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
 import { requireOrganization } from "@/lib/current-org";
@@ -18,7 +19,7 @@ const roleLabels: Record<string, string> = {
   originator: "Apporteur", qualifier: "Qualificateur", negotiator: "Négociateur", closer: "Convertisseur",
 };
 
-export default async function CommissionsPage() {
+async function CommissionsPageWorkspace() {
   const ctx = await requireOrganization();
   const [canOwn, canTeam, canManagePolicy, canCalculate, canApprove, canPayRole, canRecordExpense, canViewOrders, canViewInvoices] = await Promise.all([
     hasPermission(ctx, "commissions.view_own"),
@@ -233,3 +234,6 @@ export default async function CommissionsPage() {
     </>
   );
 }
+
+
+export default function CommissionsPagePage(props: any) { return <ProgressiveModuleBoundary title="Commissions" description="Chargement progressif de l’espace Commissions."><CommissionsPageWorkspace {...props} /></ProgressiveModuleBoundary>; }

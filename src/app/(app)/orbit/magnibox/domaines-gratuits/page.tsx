@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import {revalidatePath} from "next/cache";
 import {requireOrganization} from "@/lib/current-org";
 import {assertPermission,hasPermission} from "@/lib/permissions";
@@ -26,7 +27,7 @@ async function reserveFreeDomain(form:FormData){
   revalidatePath("/orbit/magnibox");
 }
 
-export default async function MagniboxFreeDomainsPage(){
+async function MagniboxFreeDomainsPageWorkspace() {
   const ctx=await requireOrganization();
   const canManage=await hasPermission(ctx,"users.manage");
   const [{data:catalog,error:catalogError},{data:allocations,error:allocationError},{data:organization}] = await Promise.all([
@@ -106,3 +107,6 @@ export default async function MagniboxFreeDomainsPage(){
     </div>
   </>;
 }
+
+
+export default function MagniboxFreeDomainsPagePage(props: any) { return <ProgressiveModuleBoundary title="Orbit Magnibox Domaines Gratuits" description="Chargement progressif de cette vue."><MagniboxFreeDomainsPageWorkspace {...props} /></ProgressiveModuleBoundary>; }

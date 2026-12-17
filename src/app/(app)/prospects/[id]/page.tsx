@@ -1,4 +1,5 @@
 import { FormDialog } from "@/components/form-dialog";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { formatDateTimeDisplay } from "@/lib/date-format";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -21,7 +22,7 @@ const validationLabels: Record<string,string> = {
   pending:"En attente", validated:"Validée", rejected:"Rejetée",
 };
 
-export default async function ProspectDetail({ params }: { params: Promise<{ id: string }> }) {
+async function ProspectDetailWorkspace({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const ctx = await requireOrganization();
   const [canView, canContribute, canReview, canManage, canCreateQuote] = await Promise.all([
@@ -199,3 +200,6 @@ export default async function ProspectDetail({ params }: { params: Promise<{ id:
     </section>
   </>;
 }
+
+
+export default function ProspectDetailPage(props: any) { return <ProgressiveModuleBoundary title="Prospects" description="Chargement progressif de cette vue."><ProspectDetailWorkspace {...props} /></ProgressiveModuleBoundary>; }

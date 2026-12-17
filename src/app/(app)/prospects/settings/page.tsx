@@ -1,4 +1,5 @@
 import { FormDialog } from "@/components/form-dialog";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireOrganization } from "@/lib/current-org";
@@ -19,7 +20,7 @@ const defaultInterventionTypes = [
   ["retention", "Fidélisation", 110],
 ] as const;
 
-export default async function ProspectSettingsPage() {
+async function ProspectSettingsPageWorkspace() {
   const ctx = await requireOrganization();
   if (!(await hasPermission(ctx, "commissions.policy.manage"))) redirect("/dashboard?access=denied");
   const { data: configuredTypes, error } = await ctx.supabase.rpc("list_prospect_intervention_types", {
@@ -81,3 +82,6 @@ export default async function ProspectSettingsPage() {
     </>
   );
 }
+
+
+export default function ProspectSettingsPagePage(props: any) { return <ProgressiveModuleBoundary title="Prospects Settings" description="Chargement progressif de cette vue."><ProspectSettingsPageWorkspace {...props} /></ProgressiveModuleBoundary>; }

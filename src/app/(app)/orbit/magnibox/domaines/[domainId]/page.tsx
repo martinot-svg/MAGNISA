@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { requireOrganization } from "@/lib/current-org";
@@ -104,7 +105,7 @@ const diagnostics: Record<string, string> = {
   not_checked: "Sélecteur DKIM du fournisseur non renseigné",
 };
 
-export default async function OrbitDomainDNSPage({
+async function OrbitDomainDNSPageWorkspace({
   params, searchParams,
 }: {
   params: Promise<{ domainId: string }>;
@@ -256,3 +257,6 @@ export default async function OrbitDomainDNSPage({
     </>
   );
 }
+
+
+export default function OrbitDomainDNSPagePage(props: any) { return <ProgressiveModuleBoundary title="Orbit Magnibox Domaines" description="Chargement progressif de cette vue."><OrbitDomainDNSPageWorkspace {...props} /></ProgressiveModuleBoundary>; }

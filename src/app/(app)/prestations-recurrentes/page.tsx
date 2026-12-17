@@ -1,4 +1,5 @@
 import { FormDialog } from "@/components/form-dialog";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import Link from "next/link";
 import { requireOrganization } from "@/lib/current-org";
 import { requirePermission, hasPermission } from "@/lib/permissions";
@@ -22,7 +23,7 @@ const statusLabel: Record<string, string> = {
   ended: "Terminée",
 };
 
-export default async function RecurringServices() {
+async function RecurringServicesWorkspace() {
   const ctx = await requireOrganization();
   await requirePermission(ctx, "sales.view");
   const canManage = await hasPermission(ctx, "orders.manage");
@@ -245,3 +246,5 @@ export default async function RecurringServices() {
     </>
   );
 }
+
+export default function RecurringServicesPage(props: any) { return <ProgressiveModuleBoundary title="Prestations Recurrentes" description="Chargement progressif de l’espace Prestations Recurrentes."><RecurringServicesWorkspace {...props} /></ProgressiveModuleBoundary>; }

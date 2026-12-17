@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { requirePermission } from "@/lib/permissions";
 import { getEmailTemplate, renderEmailTemplate } from "@/lib/magnibox/templates";
 import { notFound } from "next/navigation";
@@ -12,7 +13,7 @@ import { DocumentActions } from "@/components/document-actions";
 import { canDocumentAction } from "@/lib/document-permissions";
 import Link from "next/link";
 
-export default async function InvoiceDetail({params}:{params:Promise<{id:string}>}){
+async function InvoiceDetailWorkspace({params}:{params:Promise<{id:string}>}) {
  const {id}=await params;const ctx=await requireOrganization();await requirePermission(ctx,"billing.view");const canPrint=await canDocumentAction(ctx,"documents.print","invoice");const {supabase,organizationId}=ctx;
  const [{data:i},{data:lineData},{data:org},{data:serviceData}]=await Promise.all([
   supabase.from("invoices").select("*,customers(name,email)").eq("organization_id",organizationId).eq("id",id).maybeSingle(),
@@ -76,3 +77,6 @@ export default async function InvoiceDetail({params}:{params:Promise<{id:string}
  </section>
 </>;
 }
+
+
+export default function InvoiceDetailPage(props: any) { return <ProgressiveModuleBoundary title="Factures" description="Chargement progressif de cette vue."><InvoiceDetailWorkspace {...props} /></ProgressiveModuleBoundary>; }

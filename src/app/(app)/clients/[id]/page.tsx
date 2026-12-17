@@ -1,4 +1,5 @@
 import { FormDialog } from "@/components/form-dialog";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { formatDateTimeDisplay } from "@/lib/date-format";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -7,7 +8,7 @@ import { hasPermission, requirePermission } from "@/lib/permissions";
 import { setCustomerActive, updateCustomer } from "@/server/actions/core";
 import { ScopedBusinessAddressFields } from "@/components/scoped-business-address-fields";
 
-export default async function ClientDetail({ params }: { params: Promise<{ id: string }> }) {
+async function ClientDetailWorkspace({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const ctx = await requireOrganization();
   await requirePermission(ctx, "billing.view");
@@ -261,3 +262,6 @@ export default async function ClientDetail({ params }: { params: Promise<{ id: s
     </>
   );
 }
+
+
+export default function ClientDetailPage(props: any) { return <ProgressiveModuleBoundary title="Clients" description="Chargement progressif de cette vue."><ClientDetailWorkspace {...props} /></ProgressiveModuleBoundary>; }

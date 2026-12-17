@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { revalidatePath } from "next/cache";
 import { requireOrganization } from "@/lib/current-org";
 import { hasPermission } from "@/lib/permissions";
@@ -189,7 +190,7 @@ const scopeLabels: Record<magniboxAgendaScope, string> = {
   company: "Entreprise",
 };
 
-export default async function magniboxAgenda({
+async function MagniboxAgendaWorkspace({
   searchParams,
 }: {
   searchParams: Promise<{ month?: string }>;
@@ -350,3 +351,6 @@ export default async function magniboxAgenda({
     </>
   );
 }
+
+
+export default function MagniboxAgendaPage(props: any) { return <ProgressiveModuleBoundary title="Orbit Magnibox Agenda" description="Chargement progressif de cette vue."><MagniboxAgendaWorkspace {...props} /></ProgressiveModuleBoundary>; }

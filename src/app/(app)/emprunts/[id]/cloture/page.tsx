@@ -1,4 +1,5 @@
 import { randomUUID } from "crypto";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -59,7 +60,7 @@ async function closeLoanEarly(fd: FormData) {
   revalidatePath("/comptabilite");
 }
 
-export default async function EarlyClosurePage({ params }: { params: Promise<{ id: string }> }) {
+async function EarlyClosurePageWorkspace({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const ctx = await requireOrganization();
   await requirePermission(ctx, "finance.view");
@@ -124,3 +125,6 @@ export default async function EarlyClosurePage({ params }: { params: Promise<{ i
     </main>
   );
 }
+
+
+export default function EarlyClosurePagePage(props: any) { return <ProgressiveModuleBoundary title="Emprunts Cloture" description="Chargement progressif de cette vue."><EarlyClosurePageWorkspace {...props} /></ProgressiveModuleBoundary>; }

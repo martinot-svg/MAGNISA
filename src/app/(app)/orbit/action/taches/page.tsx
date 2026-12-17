@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { revalidatePath } from "next/cache";
 import { requireOrganization } from "@/lib/current-org";
 import { hasPermission } from "@/lib/permissions";
@@ -80,7 +81,7 @@ async function commentActionTask(form: FormData) {
   revalidatePath(PATH);
 }
 
-export default async function OrbitActionTasksPage() {
+async function OrbitActionTasksPageWorkspace() {
   const ctx = await requireOrganization();
   const canManage = await hasPermission(ctx, "users.manage");
   const [taskResult, commentResult, memberResult] = await Promise.all([
@@ -209,3 +210,6 @@ export default async function OrbitActionTasksPage() {
     </>
   );
 }
+
+
+export default function OrbitActionTasksPagePage(props: any) { return <ProgressiveModuleBoundary title="Orbit Action Taches" description="Chargement progressif de cette vue."><OrbitActionTasksPageWorkspace {...props} /></ProgressiveModuleBoundary>; }
