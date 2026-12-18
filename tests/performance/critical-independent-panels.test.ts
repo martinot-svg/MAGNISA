@@ -118,4 +118,25 @@ describe("critical independent panels", () => {
     expect(page).toMatch(/async function SupplierDebtPanel[\s\S]*?from\("supplier_invoices"\)[\s\S]*?\.eq\("organization_id",organizationId\)/);
   });
 
+
+  it("paginates large stock ledgers and preserves exact return quantities", () => {
+    const page = readFileSync("src/app/(app)/mouvements-stock/page.tsx", "utf8");
+    expect(page).toContain('pageKey="balance_page"');
+    expect(page).toContain('pageKey="reservation_page"');
+    expect(page).toContain('pageKey="movement_page"');
+    expect(page).toContain('pageKey="delivery_page"');
+    expect(page).toContain('pageKey="receipt_page"');
+    expect(page).toContain('pageKey="return_page"');
+    expect(page).toContain('pageKey="transfer_page"');
+    expect(page).toContain('pageKey="adjustment_page"');
+    expect(page).toContain('pageKey="accounting_event_page"');
+    expect(page).toMatch(/from\("stock_movements"\)[\s\S]*?\.eq\("organization_id",organizationId\)[\s\S]*?\.range\(/);
+    expect(page).toMatch(/from\("stock_reservations"\)[\s\S]*?\.eq\("organization_id",organizationId\)[\s\S]*?\.range\(/);
+    expect(page).toMatch(/from\("sales_delivery_lines"\)[\s\S]*?\.eq\("organization_id",organizationId\)\.in\("delivery_id",deliveryIds\)/);
+    expect(page).toMatch(/from\("goods_receipt_lines"\)[\s\S]*?\.eq\("organization_id",organizationId\)\.in\("goods_receipt_id",receiptIds\)/);
+    expect(page).toMatch(/from\("stock_return_lines"\)[\s\S]*?\.eq\("organization_id",organizationId\)\.in\("return_id",returnIds\)/);
+    expect(page).toMatch(/stock_returns!inner\(return_type,status\)[\s\S]*?\.eq\("stock_returns.status","posted"\)/);
+    expect(page).toMatch(/from\("stock_transfer_lines"\)[\s\S]*?\.eq\("organization_id",organizationId\)\.in\("transfer_id",ids\)/);
+    expect(page).toMatch(/from\("stock_adjustment_lines"\)[\s\S]*?\.eq\("organization_id",organizationId\)\.in\("adjustment_id",ids\)/);
+  });
 });
