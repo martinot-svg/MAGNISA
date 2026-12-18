@@ -132,4 +132,36 @@ describe("critical independent panels", () => {
     expect(workspace).not.toContain('from("stock_returns")');
   });
 
+  it("keeps dashboard commercial, treasury and commitments reads in separate tenant-scoped loaders", () => {
+    const page = readFileSync("src/app/(app)/dashboard/page.tsx", "utf8");
+    expect(page).toContain("loadDashboardCommercialData(supabase, organizationId)");
+    expect(page).toContain("loadDashboardTreasuryData(supabase, organizationId)");
+    expect(page).toContain("loadDashboardCommitmentData(supabase, organizationId)");
+    expect(page).toMatch(/loadDashboardCommercialData[\s\S]*?from\("invoices"\)[\s\S]*?\.eq\("organization_id", organizationId\)/);
+    expect(page).toMatch(/loadDashboardTreasuryData[\s\S]*?from\("financial_accounts"\)[\s\S]*?\.eq\("organization_id", organizationId\)/);
+    expect(page).toMatch(/loadDashboardCommitmentData[\s\S]*?from\("supplier_invoices"\)[\s\S]*?\.eq\("organization_id", organizationId\)/);
+  });
+
+  it("isolates accounting journal, trial balance and integrity reads into independent loaders", () => {
+    const page = readFileSync("src/app/(app)/comptabilite/page.tsx", "utf8");
+    expect(page).toContain("loadAccountingJournalSummary(supabase, organizationId)");
+    expect(page).toContain("loadAccountingTrialBalance(supabase, organizationId)");
+    expect(page).toContain("loadAccountingIntegrityControls(supabase, organizationId)");
+    expect(page).toMatch(/loadAccountingJournalSummary[\s\S]*?from\("journal_entries"\)[\s\S]*?\.eq\("organization_id", organizationId\)/);
+    expect(page).toMatch(/loadAccountingTrialBalance[\s\S]*?from\("pcg2005_trial_balance"\)[\s\S]*?\.eq\("organization_id", organizationId\)/);
+    expect(page).toMatch(/loadAccountingIntegrityControls[\s\S]*?from\("pcg2005_journal_integrity"\)[\s\S]*?\.eq\("organization_id", organizationId\)/);
+  });
+
+  it("indexes stock return lines to avoid repeated full-array filtering", () => {
+    const page = readFileSync("src/app/(app)/mouvements-stock/page.tsx", "utf8");
+    expect(page).toContain("const returnedBySource=new Map<string,number>()");
+    expect(page).toContain("const returnLinesByReturn=new Map<string,any[]>()");
+    expect(page).toContain("returnedBySource.get(\"customer:\"+lineId)");
+    expect(page).toContain("returnedBySource.get(\"supplier:\"+lineId)");
+    expect(page).toContain("returnLinesByReturn.get(r.id)");
+    expect(page).toMatch(/from\("sales_delivery_lines"\)[\s\S]*?\.eq\("organization_id",organizationId\)/);
+    expect(page).toMatch(/from\("goods_receipt_lines"\)[\s\S]*?\.eq\("organization_id",organizationId\)/);
+    expect(page).toMatch(/from\("stock_return_lines"\)[\s\S]*?\.eq\("organization_id",organizationId\)/);
+  });
+
 });
