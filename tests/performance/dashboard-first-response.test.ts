@@ -8,8 +8,8 @@ const sql = readFileSync(resolve(process.cwd(), "supabase/migrations/20261216140
 
 describe("dashboard first-response performance contract", () => {
   it("runs organization currency and dashboard metrics reads concurrently", () => {
-    expect(dashboard).toMatch(/const \[\{ data: org \}, \{ data: metrics, error: metricsError \}, \{ data: accountsData, error: accountsError \} \] = await Promise\.all\(\[/);
-    expect(dashboard).toMatch(/supabase\.rpc\("dashboard_metrics",\s*\{\s*p_org:\s*organizationId\s*\}\)/);
+    expect(dashboard).toContain("const [{ data: org }, { data: metrics, error: metricsError }, { data: accountsData, error: accountsError }] = await Promise.all([");
+    expect(dashboard).toContain('supabase.rpc("dashboard_metrics", { p_org: organizationId })');
     expect(dashboard).toContain("async function DashboardCommercialPanel()");
     expect(dashboard).toContain("async function DashboardTreasuryPanel()");
     expect(dashboard).toContain("async function DashboardCommitmentsPanel()");
