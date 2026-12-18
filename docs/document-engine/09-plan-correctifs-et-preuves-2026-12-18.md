@@ -51,19 +51,35 @@ Les migrations `20261127000000_secure_organization_invitation_acceptance.sql` et
 
 La table `organization_invitation_history` existe, RLS est activé et la politique de lecture est limitée à `user_id = auth.uid()`. Le registre contient les migrations de sécurisation et d'historisation attendues. Aucun défaut nécessitant une nouvelle migration n'a été confirmé dans les contrôles effectués ; une migration redondante serait donc injustifiée.
 
-## 3. Architecture fiscale HT/TTC — point restant
+## 3. Architecture fiscale HT/TTC — décisions fonctionnelles validées
 
-La table `company_settings` contient `vat_status` et `vat_rate`, mais ne contient ni `price_entry_mode` ni un `amount_display_mode` d'organisation.
+La configuration fiscale est définie au niveau de chaque entreprise (organisation), avec deux paramètres indépendants :
 
-Le mode d'affichage est actuellement dans `document_templates.configuration`, donc potentiellement différent selon le type de document. Les formulaires commerciaux affichent des prix HT et les RPC recalculent côté serveur à partir des taux de prestation.
+### Mode de saisie des prix
+- `HT` : les prix saisis sont interprétés hors taxes ; le serveur calcule les taxes et le TTC.
+- `TTC` : les prix saisis sont interprétés toutes taxes comprises ; le serveur reconstitue la base HT et les taxes selon les règles applicables.
 
-Aucune migration fiscale n'est incluse dans ce lot : la migration ne doit pas imposer arbitrairement une valeur HT/TTC, ni écraser les paramètres de modèles existants ou les taux historiques. La suite doit :
-1. centraliser les deux paramètres au niveau de l'organisation ;
-2. déterminer la règle de reprise des modèles existants ;
-3. étendre les RPC de création pour convertir HT/TTC côté serveur ;
-4. figer un snapshot fiscal au moment de la confirmation ;
-5. adapter les formulaires, aperçus, PDF et listes ;
-6. tester deux organisations avec des paramètres différents.
+### Mode d'affichage des montants
+- `HT_ONLY` : afficher uniquement les montants hors taxes.
+- `TTC_ONLY` : afficher uniquement les montants toutes taxes comprises.
+- `HT_AND_TTC` : afficher les deux montants.
+
+### Contraintes d'architecture
+- Ces deux paramètres sont configurables indépendamment dans les paramètres de chaque entreprise.
+- Ils ne sont pas modifiables individuellement par utilisateur ou document.
+- Les formulaires, listes, aperçus, PDF, impressions et exports commerciaux doivent appliquer la configuration de l'organisation.
+- Les calculs fiscaux restent autoritaires côté serveur ; les taux, exonérations, règles d'arrondi et devises ne doivent pas être codés en dur.
+- À la confirmation d'un document, les paramètres et résultats fiscaux utilisés sont enregistrés dans un snapshot immuable.
+- Les modifications de paramètres ne recalculent jamais les documents déjà définitifs.
+- Aucun mode initial par défaut n'a encore été choisi : la migration devra préserver les comportements et modèles existants tant que la règle de reprise n'est pas explicitement définie.
+
+### Travaux techniques restant à réaliser
+1. Ajouter et valider les deux paramètres au niveau de l'organisation.
+2. Auditer les formulaires et RPC existants pour identifier les calculs HT/TTC actuels.
+3. Adapter les RPC de création et de confirmation pour calculer côté serveur selon le mode de saisie.
+4. Enregistrer le snapshot fiscal immuable à la confirmation.
+5. Adapter les formulaires, aperçus, PDF, listes et exports.
+6. Tester les trois modes d'affichage, les deux modes de saisie, les remises, exonérations, arrondis et l'isolation de deux organisations.
 
 ## 4. Tests et critères de clôture
 
