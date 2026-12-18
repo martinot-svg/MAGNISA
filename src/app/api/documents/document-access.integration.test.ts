@@ -56,6 +56,17 @@ vi.mock("@/lib/current-org", () => ({
 
 vi.mock("@/lib/permissions", () => ({
   hasPermission: async () => true,
+  assertPermission: async (_ctx: unknown, permission: string): Promise<void> => {
+    const rolePermissions: Record<string, string[]> = {
+      accountant: ["billing.view", "email.send"],
+      sales: ["sales.view", "email.send"],
+      cashier: ["billing.view"],
+      viewer: [],
+    };
+    const override = fixture.permissionOverrides[permission];
+    const allowed = override ?? rolePermissions[fixture.role]?.includes(permission) ?? false;
+    if (!allowed) throw new Error("Action non autorisée pour ce rôle.");
+  },
   requirePermission: async (): Promise<void> => undefined,
 }));
 
