@@ -3,8 +3,10 @@ import { loadCommercialDocument } from "./load-commercial-document";
 
 function query(result: { data?: unknown; error?: unknown }) {
   const builder: any = {
+    select: vi.fn(() => builder),
     eq: vi.fn(() => builder),
     order: vi.fn(() => builder),
+    limit: vi.fn(() => builder),
     maybeSingle: vi.fn(async () => result),
     single: vi.fn(async () => result),
     then: (resolve: (value: unknown) => unknown, reject?: (reason: unknown) => unknown) =>
@@ -47,8 +49,10 @@ describe("loadCommercialDocument", () => {
     expect(setup.client.from).toHaveBeenCalledWith("invoices");
     expect(setup.client.from).toHaveBeenCalledWith("invoice_lines");
     for (const builders of Object.values(setup.builders)) {
+      expect(builders[0].select).toHaveBeenCalledOnce();
       expect(builders[0].eq).toHaveBeenCalledWith("organization_id", "org-a");
     }
+    expect(setup.builders.document_templates[0].limit).toHaveBeenCalledWith(1);
   });
 
   it("returns null when the requested document does not exist", async () => {
