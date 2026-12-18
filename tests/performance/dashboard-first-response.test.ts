@@ -13,7 +13,7 @@ describe("dashboard first-response performance contract", () => {
   });
 
   it("keeps all dashboard reads tenant-scoped", () => {
-    expect(dashboard.match(/\.eq\("organization_id",organizationId\)/g)?.length ?? 0).toBeGreaterThanOrEqual(7);
+    expect(dashboard.match(/\.eq\("organization_id",\s*organizationId\)/g)?.length ?? 0).toBeGreaterThanOrEqual(7);
   });
 
   it("uses SQL-aggregated monthly series instead of separate monthly table reads", () => {
