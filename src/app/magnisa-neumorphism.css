@@ -37,7 +37,7 @@ html body .mg-app>.mg-main{min-width:0;width:100%;max-width:none;padding:0}
 .mg-app .mg-topbar-link{font-size:13px;font-weight:700;color:var(--mg-text-link);border:1px solid var(--mg-border-default);border-radius:11px;background:var(--mg-bg-surface);padding:10px 13px}
 .mg-app .mg-content{min-width:0;max-width:1920px;margin:0 auto;padding:24px}
 .mg-app .mg-content>.pageHead{padding-top:3px}
-.mg-app .mg-content>.pageHead h1{display:none}
+/* Les titres contextuels des pages restent visibles ; le titre global est porté par la barre supérieure. */
 .mg-app .pageHead h1,.mg-app .section h2,.mg-app .card h2,.mg-app .card h3{color:var(--mg-heading)}
 .mg-app .pageHead h1{font-size:clamp(26px,2.5vw,36px);letter-spacing:-.03em}
 .mg-app .pageHead p,.mg-app .muted{color:var(--mg-muted)}
@@ -387,6 +387,18 @@ html body .mg-app .mg-sidebar nav .mg-nav-sublink[aria-current="page"]{
 }
 @media(prefers-reduced-motion:reduce){.mg-app .mg-mobile-floating-nav{transition:none}}
 
+
+/* En format tablette, le profil devient compact pour préserver la largeur du contenu. */
+@media(min-width:641px) and (max-width:1023px){
+  .mg-app .mg-topbar{min-width:0;gap:10px;padding-inline:14px}
+  .mg-app .mg-topbar-left{flex:1 1 0%;min-width:0}
+  .mg-app .mg-topbar-title-module{flex:1 1 0%;min-width:0;max-width:100%}
+  .mg-app .mg-topbar-subtitle{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  .mg-app .mg-topbar-right{flex:0 0 auto;min-width:0;gap:8px}
+  .mg-app .mg-profile-menu{flex:0 0 44px;width:44px;min-width:44px}
+  .mg-app .mg-profile-trigger{justify-content:center;width:44px;min-width:44px;max-width:44px;gap:0;padding:4px}
+  .mg-app .mg-profile-trigger-copy,.mg-app .mg-profile-trigger>svg{display:none}
+}
 
 /* Menu de compte MAGNISA — identité vérifiée, accès rapides et actions de session. */
 .mg-app .mg-profile-menu{position:relative;display:flex;align-items:center;flex:0 0 auto}
