@@ -175,8 +175,8 @@ async function AccountingWorkspace({ searchParams }: { searchParams: Promise<{ l
             <thead><tr><th>Compte PCG</th><th>Intitulé PCG</th><th>Nom du compte MAGNISA</th><th>Source</th><th className="right">Debit</th><th className="right">Credit</th><th className="right">Solde debiteur</th></tr></thead>
             <tbody>{rows.map((r: any, idx: number) => (
               <tr key={r.account_key + ":" + idx}>
-                <td>{r.pcg_code === "NON_CLASSE" ? "A mapper" : r.pcg_code}</td>
-                <td>{r.pcg_code === "NON_CLASSE" ? "A determiner" : (pcgLabels.get(r.pcg_code) || "Intitule PCG introuvable")}</td><td>{r.account_label || "Compte sans libelle"}</td>
+                <td>{r.pcg_code === "NON_CLASSE" ? "A mapper" : String(r.pcg_code ?? "")}</td>
+                <td>{r.pcg_code === "NON_CLASSE" ? "A determiner" : String(pcgLabels.get(r.pcg_code) || "Intitule PCG introuvable")}</td><td>{r.account_label || "Compte sans libelle"}</td>
                 <td>{r.mapping_status}</td>
                 <td className="right">{money(r.total_debit, currency)}</td>
                 <td className="right">{money(r.total_credit, currency)}</td>
