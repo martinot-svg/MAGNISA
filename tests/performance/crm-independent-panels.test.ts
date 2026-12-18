@@ -16,7 +16,7 @@ describe("CRM independent progressive panels", () => {
 
   it("renders supplier creation independently from invoice and reconciliation reads", () => {
     const source = readFileSync("src/app/(app)/fournisseurs/page.tsx", "utf8");
-    const workspace = source.slice(source.indexOf("async function SuppliersWorkspace"), source.indexOf("async function SupplierInvoiceComposerPanel"));
+    const workspace = source.slice(source.indexOf("async function SuppliersWorkspace"), source.indexOf("async function SupplierDebtPanel"));
     const invoices = source.slice(source.indexOf("async function SupplierDebtPanel"));
     const invoiceCreate = source.slice(source.indexOf("async function SupplierInvoiceComposerPanel"), source.indexOf("async function SupplierDebtPanel"));
     expect(workspace).toContain("action={createSupplier}");
