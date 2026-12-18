@@ -163,6 +163,8 @@ Un premier examen statique des définitions SQL donne :
 
 Ces indicateurs ne s'additionnent pas : une fonction peut contenir plusieurs contrôles. Ils ne prouvent pas non plus qu'une fonction sans appel direct est vulnérable ; elle peut déléguer à un helper, utiliser une autre vérification ou être une fonction globale/personnelle.
 
+La classification statique complémentaire des 46 fonctions sans appel direct à `assert_org_access` est : 25 appellent directement `has_org_permission`, 17 référencent `auth.uid()`, 2 s'appuient sur `is_org_member`, et 2 délèguent à des helpers de contrôle (envoi interne MAGNIBOX et paiement MVola). La somme de ces groupes et des 118 fonctions avec `assert_org_access` couvre les 164 fonctions de l'advisor. Cette partition décrit des marqueurs de code, pas une validation complète de chaque chemin d'exécution.
+
 **Travail restant :** revue fonction par fonction des 164 définitions, des RPC appelées en cascade, des permissions requises, de la validation de chaque identifiant tenant-scoped, des transitions métier, des contrôles d'idempotence et des tests négatifs inter-organisations. Ne pas révoquer en masse EXECUTE ni convertir en SECURITY INVOKER sans vérifier les appels applicatifs et les triggers.
 
 Les alertes de performance restent à traiter séparément :
