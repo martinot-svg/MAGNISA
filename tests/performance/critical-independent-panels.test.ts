@@ -118,4 +118,18 @@ describe("critical independent panels", () => {
     expect(page).toMatch(/async function SupplierDebtPanel[\s\S]*?from\("supplier_invoices"\)[\s\S]*?\.eq\("organization_id",organizationId\)/);
   });
 
+
+  it("loads deliveries, receipts and returns independently from stock overview", () => {
+    const page = readFileSync("src/app/(app)/mouvements-stock/page.tsx", "utf8");
+    expect(page).toContain("<StockDeliveryReturnsPanel");
+    expect(page).toContain("async function StockDeliveryReturnsPanel");
+    expect(page).toMatch(/async function StockDeliveryReturnsPanel[\s\S]*?from\("sales_deliveries"\)[\s\S]*?\.eq\("organization_id",organizationId\)/);
+    expect(page).toMatch(/async function StockDeliveryReturnsPanel[\s\S]*?from\("goods_receipts"\)[\s\S]*?\.eq\("organization_id",organizationId\)/);
+    expect(page).toMatch(/async function StockDeliveryReturnsPanel[\s\S]*?from\("stock_returns"\)[\s\S]*?\.eq\("organization_id",organizationId\)/);
+    const workspace = page.slice(0, page.indexOf("async function StockDeliveryReturnsPanel"));
+    expect(workspace).not.toContain('from("sales_deliveries")');
+    expect(workspace).not.toContain('from("goods_receipts")');
+    expect(workspace).not.toContain('from("stock_returns")');
+  });
+
 });

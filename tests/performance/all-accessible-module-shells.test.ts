@@ -23,7 +23,6 @@ const modulePaths = [
   "src/app/(app)/exercices-comptables/page.tsx",
   "src/app/(app)/fournisseurs/page.tsx",
   "src/app/(app)/identite-documents/page.tsx",
-  "src/app/(app)/identite-documents/page.tsx",
   "src/app/(app)/immobilisations/page.tsx",
   "src/app/(app)/inventaires/page.tsx",
   "src/app/(app)/mandats-clients/page.tsx",
@@ -41,7 +40,7 @@ const modulePaths = [
   "src/app/(app)/rapports/page.tsx",
   "src/app/(app)/reservations/page.tsx",
   "src/app/(app)/services/page.tsx",
-  "src/app/(app)/utilisateurs/page.tsx"
+  "src/app/(app)/utilisateurs/page.tsx",
   "src/app/(app)/clients/[id]/contributions/page.tsx",
   "src/app/(app)/clients/[id]/page.tsx",
   "src/app/(app)/devis/[id]/page.tsx",
