@@ -40,22 +40,25 @@ async function DashboardCommercialPanel() {
   if (!canBilling && !canSales) return <EmptyState title="Indicateurs commerciaux restreints" description="Aucune permission de lecture commerciale n'est attribuée à votre rôle." />;
   const [{ data: org }, invoicesResult, quotesResult] = await Promise.all([
     supabase.from("organizations").select("currency").eq("id", organizationId).single(),
-    canBilling ? supabase.from("invoices").select("due_date,balance_due,status").eq("organization_id", organizationId).gt("balance_due", 0).not("status", "in", '("draft","cancelled","paid")') : Promise.resolve({ data: [], error: null }),
+    canBilling ? supabase.from("invoices").select("due_date,balance_due,status").eq("organization_id", organizationId).not("status", "in", '("draft","cancelled","paid")') : Promise.resolve({ data: [], error: null }),
     canSales ? supabase.from("quotes").select("id", { count: "exact", head: true }).eq("organization_id", organizationId).in("status", ["accepted", "converted"]) : Promise.resolve({ count: 0, error: null }),
   ]);
   if (invoicesResult.error || quotesResult.error) throw new Error("Impossible de charger les indicateurs commerciaux.");
   const invoices = invoicesResult.data ?? [];
+  const agingInvoices = invoices.filter((invoice: any) => Number(invoice.balance_due || 0) > 0);
   const currency = org?.currency || "MGA";
+  const today = todayInBusinessTimezone();
   const receivables = invoices.reduce((sum: number, invoice: any) => sum + Number(invoice.balance_due || 0), 0);
-  const overdue = sumOverdueBalance(invoices.map((invoice: any) => ({ status: String(invoice.status), total: invoice.balance_due, balanceDue: invoice.balance_due, dueDate: invoice.due_date })), todayInBusinessTimezone());
+  const overdue = sumOverdueBalance(agingInvoices.map((invoice: any) => ({ status: String(invoice.status), total: invoice.balance_due, balanceDue: invoice.balance_due, dueDate: invoice.due_date })), today);
+  const overdueCount = agingInvoices.filter((invoice: any) => invoice.due_date && invoice.due_date < today).length;
   const items = [
     { id: "receivables", label: "Créances clients", value: money(receivables, currency) },
-    { id: "overdue", label: "Factures en retard", value: String(invoices.filter((invoice: any) => invoice.due_date && invoice.due_date < todayInBusinessTimezone()).length) },
+    { id: "overdue", label: "Factures en retard", value: String(overdueCount) },
     { id: "overdue_amount", label: "Montant restant en retard", value: money(overdue, currency) },
     { id: "quotes", label: "Devis acceptés", value: String(quotesResult.count ?? 0) },
   ];
   if (!invoices.length && !(quotesResult.count ?? 0)) return <EmptyState title="Aucune donnée commerciale" description="Les créances et devis acceptés apparaîtront ici après les premières opérations." />;
-  return <DashboardView scope="commercial" organizationId={organizationId} items={items} months={[]} age={buildAging(invoices)} cashByType={[]} debtBreakdown={[]} currency={currency} mixedCurrencyAccounts={false} />;
+  return <DashboardView scope="commercial" organizationId={organizationId} items={items} months={[]} age={buildAging(agingInvoices)} cashByType={[]} debtBreakdown={[]} currency={currency} mixedCurrencyAccounts={false} />;
 }
 
 async function DashboardTreasuryPanel() {
