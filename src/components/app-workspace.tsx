@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
-import { Bell, Briefcase, Calculator, ChevronLeft, ChevronRight, FileText, FolderKanban, Gauge, Menu, MessagesSquare, Package, PanelLeftClose, PanelLeftOpen, Orbit, Scale, Settings2, ShoppingCart, Users, WalletCards, X, Search, Home, Plus, UserRound, ChevronDown, type LucideIcon } from "lucide-react";
+import { Bell, Briefcase, Calculator, ChevronLeft, ChevronRight, FileText, FolderKanban, Gauge, Menu, MessagesSquare, Package, PanelLeftClose, PanelLeftOpen, Scale, Settings2, ShoppingCart, Users, WalletCards, X, Search, Home, Plus, UserRound, ChevronDown, type LucideIcon } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { motionTiming, motionVariants } from "@/lib/motion-config";
