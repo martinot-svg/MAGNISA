@@ -154,8 +154,6 @@ async function StockDeliveryReturnsPanel({supabase,organizationId,items,location
  for (const row of deliveries as Array<{ id: string; status: string; delivery_number: string }>) deliveryMap.set(row.id, row);
  const receiptMap = new Map<string, { status: string; receipt_number: string }>();
  for (const row of receipts as Array<{ id: string; status: string; receipt_number: string }>) receiptMap.set(row.id, row);
- const returnMap = new Map<string, { return_type: string }>();
- for (const row of returns as Array<{ id: string; return_type: string }>) returnMap.set(row.id, row);
  const receiptLinesWithItems=(receiptLines as any[]).map((line:any)=>({...line,item_id:Array.isArray(line.purchase_order_lines)?line.purchase_order_lines[0]?.item_id:line.purchase_order_lines?.item_id}));
  const returnedBySource=new Map<string,number>();
  const returnLinesByReturn=new Map<string,any[]>();
