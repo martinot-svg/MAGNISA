@@ -139,4 +139,28 @@ describe("critical independent panels", () => {
     expect(page).toMatch(/from\("stock_transfer_lines"\)[\s\S]*?\.eq\("organization_id",organizationId\)\.in\("transfer_id",ids\)/);
     expect(page).toMatch(/from\("stock_adjustment_lines"\)[\s\S]*?\.eq\("organization_id",organizationId\)\.in\("adjustment_id",ids\)/);
   });
+
+  it("streams Dashboard commercial, treasury and commitment indicators independently", () => {
+    const page = readFileSync("src/app/(app)/dashboard/page.tsx", "utf8");
+    const view = readFileSync("src/components/dashboard-view.tsx", "utf8");
+    expect(page).toContain("<DashboardCommercialPanel");
+    expect(page).toContain("<DashboardTreasuryPanel");
+    expect(page).toContain("<DashboardCommitmentsPanel");
+    expect(page.match(/<Suspense/g)?.length).toBeGreaterThanOrEqual(3);
+    expect(page).toContain('scope="commercial"');
+    expect(page).toContain('scope="treasury"');
+    expect(page).toContain('scope="commitments"');
+    expect(view).toContain('scope==="overview"?"":":"+scope');
+  });
+
+  it("streams accounting trial balance, integrity controls and journal independently", () => {
+    const page = readFileSync("src/app/(app)/comptabilite/page.tsx", "utf8");
+    expect(page).toContain("<AccountingTrialBalancePanel");
+    expect(page).toContain("<AccountingIntegrityPanel");
+    expect(page).toContain("<AccountingJournalPanel");
+    expect(page.match(/<Suspense/g)?.length).toBeGreaterThanOrEqual(5);
+    expect(page).toMatch(/from\("journal_entries"\)[\s\S]*?\.eq\("organization_id", ctx.organizationId\)[\s\S]*?\.range\(/);
+    expect(page).toMatch(/from\("pcg2005_journal_integrity"\)[\s\S]*?\.eq\("organization_id", ctx.organizationId\)[\s\S]*?\.range\(/);
+    expect(page).toMatch(/from\("pcg2005_trial_balance"\)[\s\S]*?\.eq\("organization_id", ctx.organizationId\)/);
+  });
 });
