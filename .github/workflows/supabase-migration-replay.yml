@@ -543,6 +543,10 @@ jobs:
           echo "MAGNIBOX_INBOUND_TEST_DOMAIN=$MAGNIBOX_INBOUND_TEST_DOMAIN" >> "$GITHUB_ENV"
           export TREASURY_CI_UI_FIXTURE=true
           echo "TREASURY_CI_UI_FIXTURE=$TREASURY_CI_UI_FIXTURE" >> "$GITHUB_ENV"
+          # The floating Next.js dev indicator can overlap the last sidebar category
+          # in Playwright at small/medium viewports; it is tooling, not app UI.
+          export NEXT_DISABLE_DEV_INDICATOR=1
+          echo "NEXT_DISABLE_DEV_INDICATOR=$NEXT_DISABLE_DEV_INDICATOR" >> "$GITHUB_ENV"
           # Docker Mailserver reaches the ephemeral runner through host-gateway; SMTP remains loopback-bound.
           npm run dev -- --hostname 0.0.0.0 > /tmp/magnisa-next.log 2>&1 &
           echo $! > /tmp/magnisa-next.pid
