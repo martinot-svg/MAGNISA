@@ -66,14 +66,13 @@ Les fonctions documentaires repérées incluent notamment `create_invoice_draft`
 
 ## 4. Écart du registre de migrations
 
-L'inventaire initial compte 323 fichiers de migration SQL actifs dans le dépôt (après exclusion de répertoires d'archives et de sauvegardes) et 304 versions enregistrées par Supabase. Une comparaison littérale des préfixes de versions et des noms fait ressortir des différences dans les deux sens.
+L'inventaire recense **323 fichiers SQL actifs** dans le dépôt et **304 versions** dans le registre Supabase. Le rapprochement par version ou nom normalisé retrouve 304 fichiers. Parmi ces correspondances, 13 utilisent une version de registre différente du préfixe de fichier, mais un nom correspondant. Il reste 19 fichiers sans correspondance directe.
 
-**Il ne faut pas conclure que 19 migrations sont simplement en attente.** Des versions ont pu être renumérotées ou appliquées sous une version différente. La prochaine tâche est une réconciliation manuelle et documentée :
-1. comparer le contenu SQL de chaque fichier avec les migrations enregistrées ;
-2. repérer les équivalences et renumérotations ;
-3. distinguer migrations réellement non appliquées, migrations appliquées hors registre, doublons et migrations historiques ;
-4. vérifier les effets déjà présents dans le schéma ;
-5. proposer un plan correctif sans rejouer aveuglément les migrations.
+Ce rapprochement est un rapprochement de noms et versions, pas une preuve d'identité du SQL exécuté. Parmi les 19 fichiers sans correspondance, un fichier (`20261031123421_legacy_loan_schedule_versions_bootstrap.sql`) se déclare explicitement local/replay-only et interdit son déploiement en production. Les 18 autres nécessitent une comparaison avec les migrations forward, le SQL du schéma réel et les effets existants.
+
+Un cas a déjà été vérifié : `public.fiscal_rules` existe en production, RLS est activé et les privilèges directs observés sont limités à `postgres` et `service_role`, alors que le fichier `20261130091000_fiscal_rules_rls.sql` n'a pas de correspondance directe dans le registre. Il faut établir la provenance exacte de cet effet.
+
+**Il ne faut donc pas conclure que les 18 fichiers sont simplement en attente.** Certains peuvent être remplacés, regroupés, appliqués sous un autre nom ou déjà présents sans trace directe. Le rapport détaillé est dans `docs/document-engine/03-reconciliation-migrations-supabase.md`.
 
 Aucune migration de production n'a été appliquée dans le cadre de cet audit.
 
