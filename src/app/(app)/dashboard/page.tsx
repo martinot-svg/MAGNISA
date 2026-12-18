@@ -94,6 +94,9 @@ async function DashboardCommitmentsPanel() {
     supabase.from("loans").select("outstanding_principal").eq("organization_id", organizationId).eq("status", "active"),
     supabase.from("partner_account_movements").select("partner_account_id,direction,amount").eq("organization_id", organizationId),
   ]);
+  if ([suppliersResult, taxResult, socialResult, loansResult, partnersResult].some((result) => result.error)) {
+    throw new Error("Impossible de charger les dettes et engagements du Dashboard.");
+  }
   const currency = org?.currency || "MGA";
   const suppliers = suppliersResult.data ?? [], tax = taxResult.data ?? [], social = socialResult.data ?? [], loans = loansResult.data ?? [], partners = partnersResult.data ?? [];
   const balances = new Map<string, number>();
