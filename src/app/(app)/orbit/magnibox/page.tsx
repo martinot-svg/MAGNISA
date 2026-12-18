@@ -11,7 +11,7 @@ async function MagniboxHomeWorkspace() {
  ]);
  const upcoming=events.error?[]:events.data||[];
  const value=(count:number|null|undefined,error:unknown)=>error?"—":String(count??0);
- return <><div className="pageHead"><div><p className="eyebrow">Magnisa Orbit · Communication</p><h1>MAGNIBOX</h1></div><Link className="button primary" href="/orbit/magnibox/messagerie">Ouvrir la messagerie</Link></div>
+ return <><div className="pageHead"><div><p className="eyebrow">Magnisa Orbit · Communication</p><h1>Vue d’ensemble de MAGNIBOX</h1></div><Link className="button primary" href="/orbit/magnibox/messagerie">Ouvrir la messagerie</Link></div>
  <div className="mg-home-grid" aria-label="Indicateurs MAGNIBOX">
  <article className="mg-home-card"><small>BOÎTES INTERNES ACTIVES</small><div className="mg-home-value">{value(mailboxes.count,mailboxes.error)}</div></article>
  <article className="mg-home-card"><small>ADRESSES PROFESSIONNELLES ACTIVES</small><div className="mg-home-value">{value(identities.count,identities.error)}</div></article>
