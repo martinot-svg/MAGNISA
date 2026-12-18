@@ -73,7 +73,7 @@ try {
 
   await page.goto(`${baseUrl}/prospects`, { waitUntil: "domcontentloaded" });
   await waitForWorkspace(page);
-  await page.getByRole("heading", { name: "Prospects" }).waitFor();
+  await page.locator(".mg-content").getByRole("heading", { name: "Prospects" }).waitFor();
   await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
   await page.getByRole("link", { name: "Configurer les interventions" }).click();
   await page.getByRole("heading", { name: "Types d'intervention" }).first().waitFor({ state: "visible", timeout: 20000 });
