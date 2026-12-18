@@ -118,4 +118,63 @@ describe("critical independent panels", () => {
     expect(page).toMatch(/async function SupplierDebtPanel[\s\S]*?from\("supplier_invoices"\)[\s\S]*?\.eq\("organization_id",organizationId\)/);
   });
 
+
+  it("paginates large stock ledgers and preserves exact return quantities", () => {
+    const page = readFileSync("src/app/(app)/mouvements-stock/page.tsx", "utf8");
+    expect(page).toContain('pageKey="balance_page"');
+    expect(page).toContain('pageKey="reservation_page"');
+    expect(page).toContain('pageKey="movement_page"');
+    expect(page).toContain('pageKey="delivery_page"');
+    expect(page).toContain('pageKey="receipt_page"');
+    expect(page).toContain('pageKey="return_page"');
+    expect(page).toContain('pageKey="transfer_page"');
+    expect(page).toContain('pageKey="adjustment_page"');
+    expect(page).toContain('pageKey="accounting_event_page"');
+    expect(page).toMatch(/from\("stock_movements"\)[\s\S]*?\.eq\("organization_id",organizationId\)[\s\S]*?\.range\(/);
+    expect(page).toMatch(/from\("stock_reservations"\)[\s\S]*?\.eq\("organization_id",organizationId\)[\s\S]*?\.range\(/);
+    expect(page).toMatch(/from\("sales_delivery_lines"\)[\s\S]*?\.eq\("organization_id",organizationId\)\.in\("delivery_id",deliveryIds\)/);
+    expect(page).toMatch(/from\("goods_receipt_lines"\)[\s\S]*?\.eq\("organization_id",organizationId\)\.in\("goods_receipt_id",receiptIds\)/);
+    expect(page).toMatch(/from\("stock_return_lines"\)[\s\S]*?\.eq\("organization_id",organizationId\)\.in\("return_id",returnIds\)/);
+    expect(page).toMatch(/stock_returns!inner\(return_type,status\)[\s\S]*?\.eq\("stock_returns.status","posted"\)/);
+    expect(page).toMatch(/from\("stock_transfer_lines"\)[\s\S]*?\.eq\("organization_id",organizationId\)\.in\("transfer_id",ids\)/);
+    expect(page).toMatch(/from\("stock_adjustment_lines"\)[\s\S]*?\.eq\("organization_id",organizationId\)\.in\("adjustment_id",ids\)/);
+  });
+
+  it("streams Dashboard commercial, treasury and commitment indicators independently", () => {
+    const page = readFileSync("src/app/(app)/dashboard/page.tsx", "utf8");
+    const view = readFileSync("src/components/dashboard-view.tsx", "utf8");
+    expect(page).toContain("<DashboardCommercialPanel");
+    expect(page).toContain("<DashboardTreasuryPanel");
+    expect(page).toContain("<DashboardCommitmentsPanel");
+    expect(page.match(/<Suspense/g)?.length).toBeGreaterThanOrEqual(3);
+    expect(page).toContain('scope="commercial"');
+    expect(page).toContain('scope="treasury"');
+    expect(page).toContain('scope="commitments"');
+    expect(page).toContain('hasPermission(ctx, "billing.view")');
+    expect(page).toContain('hasPermission(ctx, "sales.view")');
+    expect(page).toContain('hasPermission(ctx, "treasury.view")');
+    expect(page).toContain('hasPermission(ctx, "suppliers.view")');
+    expect(page).toContain('hasPermission(ctx, "finance.view")');
+    expect(view).toContain('scope==="overview"?"":":"+scope');
+  });
+
+  it("streams accounting trial balance, integrity controls and journal independently", () => {
+    const page = readFileSync("src/app/(app)/comptabilite/page.tsx", "utf8");
+    expect(page).toContain("<AccountingTrialBalancePanel");
+    expect(page).toContain("<AccountingIntegrityPanel");
+    expect(page).toContain("<AccountingJournalPanel");
+    expect(page.match(/<Suspense/g)?.length).toBeGreaterThanOrEqual(5);
+    expect(page).toMatch(/from\("journal_entries"\)[\s\S]*?\.eq\("organization_id", ctx.organizationId\)[\s\S]*?\.range\(/);
+    expect(page).toMatch(/from\("pcg2005_journal_integrity"\)[\s\S]*?\.eq\("organization_id", ctx.organizationId\)[\s\S]*?\.range\(/);
+    expect(page).toMatch(/from\("pcg2005_trial_balance"\)[\s\S]*?\.eq\("organization_id", ctx.organizationId\)/);
+  });
+
+  it("keeps the private stock accounting implementation behind its guarded public entrypoint", () => {
+    const migration = readFileSync("supabase/migrations/20261218090000_harden_private_stock_accounting_event.sql", "utf8");
+    expect(migration).toContain("SECURITY DEFINER");
+    expect(migration).toContain("public.assert_org_access(p_organization_id)");
+    expect(migration).toContain("public.assert_org_permission(p_organization_id, 'accounting.manage')");
+    expect(migration).toMatch(/REVOKE EXECUTE ON FUNCTION private\.process_stock_accounting_event[\s\S]*?FROM PUBLIC, anon, authenticated/);
+    expect(migration).toContain("has_function_privilege('authenticated', 'private.process_stock_accounting_event(uuid,uuid)', 'EXECUTE')");
+  });
 });
