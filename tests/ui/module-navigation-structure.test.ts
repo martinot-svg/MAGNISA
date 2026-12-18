@@ -173,7 +173,9 @@ describe("MAGNISA categorized module navigation", () => {
     expect(workspace).not.toContain("mg-category-count");
     expect(workspace).not.toContain("mg-nav-card-icon");
     expect(styles).toContain(".mg-app.mg-collapsed .mg-category-label{display:none}");
-    expect(styles).toContain(".mg-app .mg-content>.pageHead h1{display:none}");
+    expect(styles).not.toContain(".mg-app .mg-content>.pageHead h1{display:none}");
+    expect(styles).toContain("@media(min-width:641px) and (max-width:1023px)");
+    expect(styles).toContain(".mg-app .mg-profile-trigger-copy,.mg-app .mg-profile-trigger>svg{display:none}");
     expect(workspace).toContain("mg-cascade-panel");
     expect(workspace).not.toContain('mode="wait"');
     expect(styles).toContain(".mg-nav-subitems");
