@@ -8,7 +8,7 @@ describe("isValidEmailAddress", () => {
   });
 
   it("rejects whitespace, missing parts and malformed domains", () => {
-    for (const value of ["", "person @example.com", "person@example", "@example.com", "person@", "person\\n@example.com"]) {
+    for (const value of ["", "person @example.com", "person@example", "@example.com", "person@", "person\n@example.com"]) {
       expect(isValidEmailAddress(value)).toBe(false);
     }
   });
