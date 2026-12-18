@@ -5,6 +5,7 @@ import {canDocumentAction} from "@/lib/document-permissions";
 import {renderPayslipPdf} from "@/lib/pdf/payslip";
 import {buildMimeMessage,getGmailAccess,sendGmailRaw} from "@/lib/google/gmail";
 import {recordMailHistory} from "@/lib/magnibox/history";
+import {isValidEmailAddress} from "@/lib/email-validation";
 
 export async function POST(request:NextRequest,{params}:{params:Promise<{id:string}>}) {
   try {
