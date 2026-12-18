@@ -163,4 +163,13 @@ describe("critical independent panels", () => {
     expect(page).toMatch(/from\("pcg2005_journal_integrity"\)[\s\S]*?\.eq\("organization_id", ctx.organizationId\)[\s\S]*?\.range\(/);
     expect(page).toMatch(/from\("pcg2005_trial_balance"\)[\s\S]*?\.eq\("organization_id", ctx.organizationId\)/);
   });
+
+  it("keeps the private stock accounting implementation behind its guarded public entrypoint", () => {
+    const migration = readFileSync("supabase/migrations/20261218090000_harden_private_stock_accounting_event.sql", "utf8");
+    expect(migration).toContain("SECURITY DEFINER");
+    expect(migration).toContain("public.assert_org_access(p_organization_id)");
+    expect(migration).toContain("public.assert_org_permission(p_organization_id, 'accounting.manage')");
+    expect(migration).toMatch(/REVOKE EXECUTE ON FUNCTION private\.process_stock_accounting_event[\s\S]*?FROM PUBLIC, anon, authenticated/);
+    expect(migration).toContain("has_function_privilege('authenticated', 'private.process_stock_accounting_event(uuid,uuid)', 'EXECUTE')");
+  });
 });
