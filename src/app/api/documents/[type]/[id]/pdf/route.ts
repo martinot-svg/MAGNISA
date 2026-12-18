@@ -4,6 +4,7 @@ import {NextResponse} from "next/server";
 import {requireOrganization} from "@/lib/current-org";
 import {renderPdf} from "@/lib/pdf/document";
 import {resolveOrganizationLogoUrl} from "@/lib/storage/organization-logo";
+import {loadCommercialDocument} from "@/lib/documents/load-commercial-document";
 
 type DocumentType = "quote" | "invoice";
 
@@ -30,49 +31,23 @@ export async function GET(
     (await hasPermission(ctx, type === "quote" ? "sales.view" : "billing.view"));
   if (!allowed) return new NextResponse("Accès interdit.", { status: 403 });
 
-  const isQuote = type === "quote";
-  const table = isQuote ? "quotes" : "invoices";
-  const lineTable = isQuote ? "quote_lines" : "invoice_lines";
-  const foreignKey = isQuote ? "quote_id" : "invoice_id";
-
-  const [
-    { data: doc, error: docError },
-    { data: lines, error: linesError },
-    { data: org, error: orgError },
-    { data: settings, error: settingsError },
-    { data: template, error: templateError },
-    { data: snapshot, error: snapshotError },
-  ] = await Promise.all([
-    supabase.from(table).select("*,customers(name)")
-      .eq("organization_id", organizationId).eq("id", id).maybeSingle(),
-    supabase.from(lineTable).select("*")
-      .eq("organization_id", organizationId).eq(foreignKey, id).order("sort_order"),
-    supabase.from("organizations").select("name,currency")
-      .eq("id", organizationId).single(),
-    supabase.from("company_settings_member_view").select("*")
-      .eq("organization_id", organizationId).maybeSingle(),
-    supabase.from("document_templates").select("configuration")
-      .eq("organization_id", organizationId).eq("document_type", type)
-      .eq("is_default", true).limit(1).maybeSingle(),
-    supabase.from("document_appearance_snapshots").select("appearance")
-      .eq("organization_id", organizationId).eq("document_type", type)
-      .eq("document_id", id).maybeSingle(),
-  ]);
-
-  // A database failure must never be disguised as a valid, partially populated PDF.
-  if (docError || linesError || orgError || settingsError || templateError || snapshotError) {
+  let loaded: Awaited<ReturnType<typeof loadCommercialDocument>>;
+  try {
+    loaded = await loadCommercialDocument(supabase, organizationId, documentType, id);
+  } catch (error) {
+    console.error("Commercial document PDF data loading failed", error);
     return new NextResponse("Impossible de charger toutes les données nécessaires au document PDF.", {
       status: 500,
       headers: { "Cache-Control": "private, no-store" },
     });
   }
-  if (!doc) return new NextResponse("Document introuvable.", { status: 404 });
+  if (!loaded) return new NextResponse("Document introuvable.", { status: 404 });
 
+  const {doc,lines,org,settings,template,snapshot} = loaded;
+  const isQuote = type === "quote";
   const captured = snapshot?.appearance as
     | { company?: Record<string, any>; template?: Record<string, any> }
     | undefined;
-  // Drafts follow the latest company identity and style. Finalized documents retain
-  // their captured appearance for historical reproducibility.
   const isFinalized = String(doc.status || "").toLowerCase() !== "draft";
   const appearance = isFinalized ? captured : undefined;
   const visual = appearance?.company || settings;
@@ -94,7 +69,7 @@ export async function GET(
       customer: doc.customers?.name || "Client",
       issueDate: doc.issue_date,
       dueDate: isQuote ? doc.valid_until : doc.due_date,
-      lines: (lines || []).map((line: any) => ({
+      lines: lines.map((line: any) => ({
         description: line.description,
         quantity: Number(line.quantity),
         unitPrice: Number(line.unit_price),
@@ -114,8 +89,16 @@ export async function GET(
       theme: visual?.document_theme || undefined,
       template: appearance ? appearance.template : template?.configuration || undefined,
     });
-  } catch {
+  } catch (error) {
+    console.error("Commercial document PDF rendering failed", error);
     return new NextResponse("La génération du PDF a échoué. Réessayez après vérification du modèle documentaire.", {
+      status: 500,
+      headers: { "Cache-Control": "private, no-store" },
+    });
+  }
+
+  if (!Buffer.isBuffer(buffer) || buffer.byteLength === 0) {
+    return new NextResponse("Le moteur documentaire a produit un PDF vide ou invalide.", {
       status: 500,
       headers: { "Cache-Control": "private, no-store" },
     });
