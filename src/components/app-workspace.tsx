@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
-import { Bell, BarChart3, Briefcase, Calculator, CircleDollarSign, ChevronLeft, ChevronRight, FileText, FolderKanban, Gauge, LayoutDashboard, Menu, MessagesSquare, Package, PanelLeftClose, PanelLeftOpen, Orbit, Scale, Settings2, ShoppingCart, Users, Wallet, WalletCards, X, Search, Home, Plus, UserRound, ChevronDown, type LucideIcon } from "lucide-react";
+import { Bell, Briefcase, Calculator, ChevronLeft, ChevronRight, FileText, FolderKanban, Gauge, Menu, MessagesSquare, Package, PanelLeftClose, PanelLeftOpen, Orbit, Scale, Settings2, ShoppingCart, Users, WalletCards, X, Search, Home, Plus, UserRound, ChevronDown, type LucideIcon } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { motionTiming, motionVariants } from "@/lib/motion-config";
@@ -28,18 +28,24 @@ const CATEGORY_ICONS: Record<string, LucideIcon> = {
   "Administration & paramètres": Settings2,
 };
 
-function iconFor(key: string) {
-  if (key === "dashboard") return LayoutDashboard;
-  if (key === "orbit" || key === "magnibox") return Orbit;
-  if (["clients","prospects","users","payroll","commissions","profile"].includes(key)) return Users;
-  if (["invoices","quotes","reports","financial_statements","document_templates"].includes(key)) return FileText;
-  if (["suppliers","orders","procurement","customer_mandates"].includes(key)) return ShoppingCart;
-  if (["inventory","stock_operations","services"].includes(key)) return Package;
-  if (["treasury","payments","debts","loans","partner_accounts"].includes(key)) return Wallet;
-  if (["accounting","immobilisations","expenses","tax_social","fiscal_years"].includes(key)) return CircleDollarSign;
-  if (["settings","audit"].includes(key)) return Settings2;
-  if (key === "notifications") return Bell;
-  return BarChart3;
+const CATEGORY_SUBTITLES: Record<string, string> = {
+  "Vue générale": "Votre activité et vos indicateurs essentiels en un seul regard.",
+  "Gestion commerciale": "Pilotez vos prospects, clients, ventes et engagements commerciaux.",
+  "Finance & trésorerie": "Suivez vos flux financiers, paiements et positions de trésorerie.",
+  "Comptabilité & fiscalité": "Organisez vos écritures, obligations et états comptables.",
+  "Gestion sociale": "Centralisez le suivi social et les obligations associées.",
+  "Ressources humaines & paie": "Gérez vos équipes, leurs dossiers et les opérations de paie.",
+  "Achats & approvisionnements": "Suivez vos fournisseurs, commandes et approvisionnements.",
+  "Gestion des stocks & articles": "Maîtrisez vos articles, niveaux de stock et mouvements.",
+  "Projets & activités": "Organisez vos projets, ressources et activités opérationnelles.",
+  "Documents & identité": "Retrouvez vos documents, modèles et paramètres d’identité.",
+  "Communication & collaboration": "Retrouvez vos échanges, notifications et outils collaboratifs.",
+  "Administration & paramètres": "Configurez votre espace et gérez ses accès.",
+};
+
+function activeModuleSubtitle(pathname: string, links: WorkspaceLink[]) {
+  const root = links.filter(link => pathContains(pathname, link.href)).sort((a, b) => b.href.length - a.href.length)[0];
+  return root ? CATEGORY_SUBTITLES[root.group] ?? "Retrouvez les outils et informations de ce module." : CATEGORY_SUBTITLES["Vue générale"];
 }
 type NavNode = WorkspaceLink | WorkspaceSubLink;
 function hasChildren(node: NavNode): node is NavNode & { children: WorkspaceSubLink[] } {
@@ -99,6 +105,7 @@ export function AppWorkspace({ links, categories, notifications, notificationCou
 }) {
   const pathname = usePathname();
   const currentModuleTitle = useMemo(() => activeModuleLabel(pathname, links), [pathname, links]);
+  const currentModuleSubtitle = useMemo(() => activeModuleSubtitle(pathname, links), [pathname, links]);
   const router = useRouter();
   const reducedMotion = useReducedMotion();
   const [collapsed, setCollapsed] = useState(false);
@@ -120,16 +127,40 @@ export function AppWorkspace({ links, categories, notifications, notificationCou
   const menuButton = useRef<HTMLButtonElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const navigation = useRef<HTMLDivElement>(null);
+  const cascadeCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     const media = window.matchMedia("(max-width: 1023px)");
     const refresh = () => { setNarrow(media.matches); if (!media.matches) setOpen(false); else { setActiveCategory(null); setSelectedPath([]); } };
     refresh();
+    setCollapsed(window.localStorage.getItem("magnisa-navigation-reduced") === "true");
     setHydrated(true);
     media.addEventListener("change", refresh);
     return () => media.removeEventListener("change", refresh);
   }, []);
+  useEffect(() => {
+    if (hydrated) window.localStorage.setItem("magnisa-navigation-reduced", String(collapsed));
+  }, [collapsed, hydrated]);
   useEffect(() => { setOpen(false); setActiveCategory(null); setSelectedPath([]); setSearchOpen(false); setCreateOpen(false); setProfileOpen(false); }, [pathname]);
+  useEffect(() => {
+    if (narrow || !activeCategory) return;
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (target instanceof Node && !target.parentElement?.closest(".mg-sidebar, .mg-cascade-desktop")) {
+        setActiveCategory(null);
+        setSelectedPath([]);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { setActiveCategory(null); setSelectedPath([]); }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [activeCategory, narrow]);
   useEffect(() => {
     if (!profileOpen) return;
     const onPointerDown = (event: PointerEvent) => {
@@ -222,6 +253,25 @@ export function AppWorkspace({ links, categories, notifications, notificationCou
     return grouped;
   }, [categories, links]);
   const prefetchedCategories = useRef(new Set<string>());
+  const cancelCascadeClose = () => {
+    if (cascadeCloseTimer.current) clearTimeout(cascadeCloseTimer.current);
+    cascadeCloseTimer.current = null;
+  };
+  const scheduleCascadeClose = () => {
+    cancelCascadeClose();
+    cascadeCloseTimer.current = setTimeout(() => {
+      setActiveCategory(null);
+      setSelectedPath([]);
+      cascadeCloseTimer.current = null;
+    }, 180);
+  };
+  const activateCategory = (category: string) => {
+    cancelCascadeClose();
+    prefetchCategory(category);
+    setActiveCategory(category);
+    setSelectedPath([]);
+    setSearch("");
+  };
   const prefetchCategory = (category: string) => {
     if (prefetchedCategories.current.has(category)) return;
     prefetchedCategories.current.add(category);
@@ -267,39 +317,43 @@ export function AppWorkspace({ links, categories, notifications, notificationCou
     setSearch("");
   };
   const renderNode = (node: NavNode, depth = selectedPath.length) => {
-    const Icon = iconFor(node.key);
     const expandable = hasChildren(node);
     const active = pathContains(pathname, node.href);
     return (
       <button key={node.key} type="button" className={"mg-nav-card" + (active ? " is-active" : "")} data-nav-href={node.href}
-        onMouseEnter={() => { if (!expandable) router.prefetch(node.href); }}
-        onFocus={() => { if (!expandable) router.prefetch(node.href); }}
+        onMouseEnter={() => {
+          if (narrow) return;
+          cancelCascadeClose();
+          if (expandable) setSelectedPath(path => [...path.slice(0, depth), node]);
+          else router.prefetch(node.href);
+        }}
+        onFocus={() => {
+          if (expandable) setSelectedPath(path => [...path.slice(0, depth), node]);
+          else router.prefetch(node.href);
+        }}
         onClick={() => selectNode(node, depth)} aria-current={active ? "page" : undefined}
         aria-haspopup={expandable ? "true" : undefined}>
-        <span className="mg-nav-card-icon"><Icon size={19} aria-hidden="true" /></span>
         <span className="mg-nav-card-label">{node.label}</span>
         {expandable ? <ChevronRight size={17} aria-hidden="true" /> : <span className="mg-nav-card-open">Ouvrir</span>}
       </button>
     );
   };
   const renderCategory = (category: string) => {
-    const count = categoryLinks.get(category)?.length ?? 0;
     const CategoryIcon = CATEGORY_ICONS[category] ?? FolderKanban;
     return (
       <button key={category} type="button" className={"mg-category-card" + (activeCategory === category ? " is-active" : "")}
-        onMouseEnter={() => prefetchCategory(category)}
-        onFocus={() => prefetchCategory(category)}
-        onClick={() => { prefetchCategory(category); setActiveCategory(category); setSelectedPath([]); setSearch(""); }}>
+        aria-label={category} title={category} aria-expanded={activeCategory === category}
+        onMouseEnter={() => { if (!narrow) activateCategory(category); }}
+        onFocus={() => activateCategory(category)}
+        onClick={() => activateCategory(category)}>
         <span className="mg-category-icon"><CategoryIcon size={19} strokeWidth={1.9} aria-hidden="true" /></span>
         <span className="mg-category-label">{category}</span>
-        <span className="mg-category-count">{count}</span>
-        <ChevronRight size={17} aria-hidden="true" />
       </button>
     );
   };
   const desktopPanel = (title: string, items: NavNode[], level: number) => (
     <section className="mg-cascade-panel" key={title + level} aria-label={title}>
-      <div className="mg-cascade-heading"><span>{title}</span><small>{items.length} élément{items.length > 1 ? "s" : ""}</small></div>
+      <div className="mg-cascade-heading"><span>{title}</span></div>
       <div className="mg-cascade-list">{items.map(item => renderNode(item, level - 1))}</div>
     </section>
   );
@@ -333,8 +387,10 @@ export function AppWorkspace({ links, categories, notifications, notificationCou
             <div className="mg-topbar-left">
               <button type="button" className="mg-icon-button mg-menu-trigger" ref={menuButton} aria-label="Ouvrir le menu des catégories"
                 aria-controls={narrow ? "mg-mobile-nav" : "mg-nav"} aria-expanded={open} onClick={() => setOpen(true)}><Menu size={21} /></button>
-              <span className="mg-topbar-brand"><BrandMark href="/dashboard" compact /></span>
-              <div className="mg-topbar-title mg-topbar-title-module" aria-label={currentModuleTitle}><strong>{currentModuleTitle}</strong></div>
+              <div className="mg-topbar-title mg-topbar-title-module" aria-label={currentModuleTitle}>
+                <strong>{currentModuleTitle}</strong>
+                <span className="mg-topbar-subtitle">{currentModuleSubtitle}</span>
+              </div>
             </div>
             <div className="mg-topbar-right">
               <ThemeToggle />
@@ -363,9 +419,10 @@ export function AppWorkspace({ links, categories, notifications, notificationCou
           </header>
           <div className="mg-cascade-shell">
             {!narrow ? (
-              <div className="mg-cascade-desktop" aria-label="Navigation hiérarchique">
+              <div className="mg-cascade-desktop" aria-label="Navigation hiérarchique"
+                onMouseEnter={cancelCascadeClose} onMouseLeave={scheduleCascadeClose}>
                 <section className="mg-cascade-panel mg-cascade-categories" aria-label="Catégories">
-                  <div className="mg-cascade-heading"><span>Catégories</span><small>{categories.length}</small></div>
+                  <div className="mg-cascade-heading"><span>Catégories</span></div>
                   <div className="mg-cascade-list">{categories.map(renderCategory)}</div>
                 </section>
                 {activeCategory ? desktopPanel(activeCategory, categoryLinks.get(activeCategory) ?? [], 1) : null}
@@ -385,9 +442,9 @@ export function AppWorkspace({ links, categories, notifications, notificationCou
           {narrow && open ? (
           <motion.div key="mobile-nav" id="mg-mobile-nav" className="mg-mobile-nav" ref={navigation}
             role="dialog" aria-modal="true" aria-label="Navigation MAGNISA"
-            initial={reducedMotion ? false : { x: "-100%" }}
-            animate={{ x: 0 }}
-            exit={reducedMotion ? undefined : { x: "-100%" }}
+            initial={reducedMotion ? false : { y: "-100%" }}
+            animate={{ y: 0 }}
+            exit={reducedMotion ? undefined : { y: "-100%" }}
             transition={reducedMotion ? motionTiming.none : motionTiming.fast}>
             <div className="mg-mobile-nav-header">
               <BrandMark href="/dashboard" compact />
