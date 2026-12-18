@@ -8,12 +8,16 @@ const sql = readFileSync(resolve(process.cwd(), "supabase/migrations/20261216140
 
 describe("dashboard first-response performance contract", () => {
   it("runs organization currency and dashboard metrics reads concurrently", () => {
-    expect(dashboard).toContain("const [{data:org},{data:metrics}]=await Promise.all([");
-    expect(dashboard).toContain('supabase.rpc("dashboard_metrics",{p_org:organizationId})');
+    expect(dashboard).toMatch(/const \[\{ data: org \}, \{ data: metrics, error: metricsError \}, \{ data: accountsData, error: accountsError \} \] = await Promise\.all\(\[/);
+    expect(dashboard).toMatch(/supabase\.rpc\("dashboard_metrics",\s*\{\s*p_org:\s*organizationId\s*\}\)/);
+    expect(dashboard).toContain("async function DashboardCommercialPanel()");
+    expect(dashboard).toContain("async function DashboardTreasuryPanel()");
+    expect(dashboard).toContain("async function DashboardCommitmentsPanel()");
   });
 
   it("keeps all dashboard reads tenant-scoped", () => {
-    expect(dashboard.match(/\.eq\("organization_id",organizationId\)/g)?.length ?? 0).toBeGreaterThanOrEqual(7);
+    const tenantScopedReads = dashboard.match(/\.eq\(\s*"organization_id"\s*,\s*organizationId\s*\)/g) ?? [];
+    expect(tenantScopedReads.length).toBeGreaterThanOrEqual(8);
   });
 
   it("uses SQL-aggregated monthly series instead of separate monthly table reads", () => {
