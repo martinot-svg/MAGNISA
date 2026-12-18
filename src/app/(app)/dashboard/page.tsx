@@ -1,59 +1,130 @@
-import {requireOrganization} from "@/lib/current-org";
+import { Suspense } from "react";
+import { requireOrganization } from "@/lib/current-org";
 import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
-import {money} from "@/lib/money";
-import {EmptyState} from "@/components/empty-state";
-import {DashboardView} from "@/components/dashboard-view";
-import {sumOverdueBalance} from "@/lib/magnisa-next/analytics";
+import { CriticalPanelSkeleton } from "@/components/critical-progressive-panels";
+import { EmptyState } from "@/components/empty-state";
+import { DashboardView } from "@/components/dashboard-view";
+import { money } from "@/lib/money";
+import { sumOverdueBalance } from "@/lib/magnisa-next/analytics";
 
-function labelMonth(d:Date){return new Intl.DateTimeFormat("fr-FR",{month:"short"}).format(d).replace(".","")}
-async function DashboardWorkspace() {
-  const {supabase,organizationId}=await requireOrganization();const [{data:org},{data:metrics}]=await Promise.all([supabase.from("organizations").select("currency").eq("id",organizationId).single(),supabase.rpc("dashboard_metrics",{p_org:organizationId})]);const currency=org?.currency||"MGA";const m=(metrics??{}) as any;
-  const [{data:openInvoicesData},{data:accountsData,error:accountsError},{data:suppliersData},{data:taxData},{data:socialData},{data:loansData},{data:partnersData}]=await Promise.all([
-    supabase.from("invoices").select("due_date,balance_due,status").eq("organization_id",organizationId).gt("balance_due",0).not("status","in",'("draft","cancelled","paid")'),
-    supabase.from("financial_accounts").select("type,balance,details").eq("organization_id",organizationId),
-    supabase.from("supplier_invoices").select("balance_due").eq("organization_id",organizationId).gt("balance_due",0).neq("status","cancelled"),
-    supabase.from("tax_obligations").select("amount,paid_amount").eq("organization_id",organizationId).neq("status","cancelled"),
-    supabase.from("social_obligations").select("amount,paid_amount").eq("organization_id",organizationId).neq("status","cancelled"),
-    supabase.from("loans").select("outstanding_principal").eq("organization_id",organizationId).eq("status","active"),
-    supabase.from("partner_account_movements").select("partner_account_id,direction,amount").eq("organization_id",organizationId)
-  ]);
-  const openInvoices=openInvoicesData??[];const accounts=accountsData??[];const suppliers=suppliersData??[];const tax=taxData??[];const social=socialData??[];const loans=loansData??[];const partners=partnersData??[];
-  if(accountsError)console.error("[dashboard] financial_accounts query failed:",accountsError.code,accountsError.message);
-  const months=(Array.isArray(m.months)?m.months:[]).map((x:any)=>{const [year,month]=String(x.key).split("-").map(Number);const d=new Date(year,month-1,1);return{key:String(x.key),label:labelMonth(d),revenue:Number(x.revenue||0),receipts:Number(x.receipts||0),expenses:Number(x.expenses||0)}});
-  const now=new Date();const age=[{label:"Non échues",value:0},{label:"1–30 jours",value:0},{label:"31–60 jours",value:0},{label:"61–90 jours",value:0},{label:"+90 jours",value:0}];for(const x of openInvoices as any[]){const v=Number(x.balance_due||0);if(!x.due_date){age[0].value+=v;continue}const diff=Math.floor((now.getTime()-new Date(x.due_date).getTime())/86400000);if(diff<=0)age[0].value+=v;else if(diff<=30)age[1].value+=v;else if(diff<=60)age[2].value+=v;else if(diff<=90)age[3].value+=v;else age[4].value+=v}
-  const cashByType=["bank","cash","mobile_money","cheque_clearing","other"].map(type=>({label:type==="bank"?"Banque":type==="cash"?"Caisse":type==="mobile_money"?"Mobile Money":type==="cheque_clearing"?"Chèques":"Autre compte",value:(accounts as any[]).filter(a=>a.type===type&&(a.details?.currency||currency)===currency).reduce((sum,a)=>sum+Number(a.balance||0),0)}));
-  const mixedCurrencyAccounts=(accounts as any[]).some(a=>(a.details?.currency||currency)!==currency);
-  const balances=new Map<string,number>();for(const p of partners as any[]){const k=String(p.partner_account_id);balances.set(k,(balances.get(k)||0)+(p.direction==="company_owes_partner"?Number(p.amount||0):-Number(p.amount||0)))}
-  const debtBreakdown=[
-    {label:"Fournisseurs",value:(suppliers as any[]).reduce((s,x)=>s+Number(x.balance_due||0),0)},
-    {label:"Fiscalité",value:(tax as any[]).reduce((s,x)=>s+Math.max(0,Number(x.amount||0)-Number(x.paid_amount||0)),0)},
-    {label:"Social",value:(social as any[]).reduce((s,x)=>s+Math.max(0,Number(x.amount||0)-Number(x.paid_amount||0)),0)},
-    {label:"Emprunts",value:(loans as any[]).reduce((s,x)=>s+Number(x.outstanding_principal||0),0)},
-    {label:"Dû aux associés",value:[...balances.values()].reduce((s,x)=>s+Math.max(0,x),0)}
-  ];
-  const hasData=(m.invoice_count??0)+(m.payment_count??0)+(m.expense_count??0)>0;
-  const dateParts = new Intl.DateTimeFormat("en", { timeZone: "Indian/Antananarivo", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(now);
-  const datePart = (type: string) => dateParts.find(part => part.type === type)?.value ?? "";
-  const today = `${datePart("year")}-${datePart("month")}-${datePart("day")}`;
-  const overdueAmount = sumOverdueBalance(openInvoices.map((invoice: any) => ({
-    status: String(invoice.status),
-    total: invoice.balance_due,
-    balanceDue: invoice.balance_due,
-    dueDate: invoice.due_date,
-  })), today);
-  const items=[
-    {id:"revenue",label:"Chiffre d'affaires facturé",value:money(Number(m.revenue||0),currency)},
-    {id:"receipts",label:"Encaissements confirmés",value:money(Number(m.receipts||0),currency)},
-    {id:"expenses",label:"Charges payées",value:money(Number(m.expenses||0),currency)},
-    {id:"receivables",label:"Créances clients",value:money(Number(m.receivables||0),currency)},
-    {id:"cash",label:"Trésorerie disponible",value:money(Number(m.cash_available||0),currency)},
-    {id:"overdue",label:"Factures en retard",value:String(m.overdue_invoice_count??0)},
-    {id:"overdue_amount",label:"Montant restant en retard",value:money(overdueAmount,currency)},
-    {id:"quotes",label:"Devis acceptés",value:String(m.accepted_quote_count??0)},
-    {id:"debts",label:"Dettes et engagements",value:money(debtBreakdown.reduce((s,x)=>s+x.value,0),currency)}
-  ];
-  return <>{accountsError&&<p role="status" className="notice">Les soldes des comptes financiers ne sont pas disponibles actuellement. Les autres indicateurs restent affichés lorsque leurs données sont accessibles.</p>}<div className="pageHead magnisa-dashboard-header"><div><p className="eyebrow">MAGNISA / PILOTAGE FINANCIER</p><h1>Vue d'ensemble</h1><p>Votre activité, vos flux et vos engagements en un seul regard.</p></div><div className="magnisa-dashboard-meta"><span>DONNÉES RÉELLES</span><strong>{currency}</strong></div></div>{!hasData?<EmptyState title="Aucune donnée financière" description="Crée d'abord un client, une prestation puis un devis ou une facture. MAGNISA n'affiche aucune statistique fictive."/>:<DashboardView organizationId={organizationId} items={items} months={months} age={age} cashByType={cashByType} debtBreakdown={debtBreakdown} currency={currency} mixedCurrencyAccounts={mixedCurrencyAccounts}/>}</>;
+type DashboardSupabase = any;
+function labelMonth(d: Date) {
+  return new Intl.DateTimeFormat("fr-FR", { month: "short" }).format(d).replace(".", "");
+}
+function todayInBusinessTimezone() {
+  const parts = new Intl.DateTimeFormat("en", { timeZone: "Indian/Antananarivo", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+  const value = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
+  return `${value("year")}-${value("month")}-${value("day")}`;
+}
+function buildAging(invoices: Array<{ due_date: string | null; balance_due: number | string }>) {
+  const buckets = [{ label: "Non échues", value: 0 }, { label: "1–30 jours", value: 0 }, { label: "31–60 jours", value: 0 }, { label: "61–90 jours", value: 0 }, { label: "+90 jours", value: 0 }];
+  const now = new Date();
+  for (const invoice of invoices) {
+    const amount = Number(invoice.balance_due || 0);
+    if (!invoice.due_date) { buckets[0].value += amount; continue; }
+    const days = Math.floor((now.getTime() - new Date(invoice.due_date).getTime()) / 86400000);
+    if (days <= 0) buckets[0].value += amount;
+    else if (days <= 30) buckets[1].value += amount;
+    else if (days <= 60) buckets[2].value += amount;
+    else if (days <= 90) buckets[3].value += amount;
+    else buckets[4].value += amount;
+  }
+  return buckets;
 }
 
+async function DashboardCommercialPanel() {
+  const { supabase, organizationId } = await requireOrganization();
+  const [{ data: org }, invoicesResult, quotesResult] = await Promise.all([
+    supabase.from("organizations").select("currency").eq("id", organizationId).single(),
+    supabase.from("invoices").select("due_date,balance_due,status").eq("organization_id", organizationId).gt("balance_due", 0).not("status", "in", '("draft","cancelled","paid")'),
+    supabase.from("quotes").select("id", { count: "exact", head: true }).eq("organization_id", organizationId).eq("status", "accepted"),
+  ]);
+  if (invoicesResult.error || quotesResult.error) throw new Error("Impossible de charger les indicateurs commerciaux.");
+  const invoices = invoicesResult.data ?? [];
+  const currency = org?.currency || "MGA";
+  const receivables = invoices.reduce((sum: number, invoice: any) => sum + Number(invoice.balance_due || 0), 0);
+  const overdue = sumOverdueBalance(invoices.map((invoice: any) => ({ status: String(invoice.status), total: invoice.balance_due, balanceDue: invoice.balance_due, dueDate: invoice.due_date })), todayInBusinessTimezone());
+  const items = [
+    { id: "receivables", label: "Créances clients", value: money(receivables, currency) },
+    { id: "overdue", label: "Factures en retard", value: String(invoices.filter((invoice: any) => invoice.due_date && invoice.due_date < todayInBusinessTimezone()).length) },
+    { id: "overdue_amount", label: "Montant restant en retard", value: money(overdue, currency) },
+    { id: "quotes", label: "Devis acceptés", value: String(quotesResult.count ?? 0) },
+  ];
+  if (!invoices.length && !(quotesResult.count ?? 0)) return <EmptyState title="Aucune donnée commerciale" description="Les créances et devis acceptés apparaîtront ici après les premières opérations." />;
+  return <DashboardView scope="commercial" organizationId={organizationId} items={items} months={[]} age={buildAging(invoices)} cashByType={[]} debtBreakdown={[]} currency={currency} mixedCurrencyAccounts={false} />;
+}
 
-export default function DashboardPage(props: any) { return <ProgressiveModuleBoundary title="Dashboard" description="Chargement progressif de l’espace Dashboard."><DashboardWorkspace {...props} /></ProgressiveModuleBoundary>; }
+async function DashboardTreasuryPanel() {
+  const { supabase, organizationId } = await requireOrganization();
+  const [{ data: org }, { data: metrics, error: metricsError }, { data: accountsData, error: accountsError }] = await Promise.all([
+    supabase.from("organizations").select("currency").eq("id", organizationId).single(),
+    supabase.rpc("dashboard_metrics", { p_org: organizationId }),
+    supabase.from("financial_accounts").select("type,balance,details").eq("organization_id", organizationId),
+  ]);
+  if (metricsError) throw new Error("Impossible de charger les indicateurs financiers du Dashboard : " + metricsError.message);
+  const currency = org?.currency || "MGA";
+  const m = (metrics ?? {}) as any;
+  const accounts = accountsData ?? [];
+  const months = (Array.isArray(m.months) ? m.months : []).map((entry: any) => {
+    const [year, month] = String(entry.key).split("-").map(Number);
+    return { key: String(entry.key), label: labelMonth(new Date(year, month - 1, 1)), revenue: Number(entry.revenue || 0), receipts: Number(entry.receipts || 0), expenses: Number(entry.expenses || 0) };
+  });
+  const cashByType = ["bank", "cash", "mobile_money", "cheque_clearing", "other"].map((type) => ({
+    label: type === "bank" ? "Banque" : type === "cash" ? "Caisse" : type === "mobile_money" ? "Mobile Money" : type === "cheque_clearing" ? "Chèques" : "Autre compte",
+    value: accounts.filter((account: any) => account.type === type && (account.details?.currency || currency) === currency).reduce((sum: number, account: any) => sum + Number(account.balance || 0), 0),
+  }));
+  const mixedCurrencyAccounts = accounts.some((account: any) => (account.details?.currency || currency) !== currency);
+  const items = [
+    { id: "revenue", label: "Chiffre d'affaires facturé", value: money(Number(m.revenue || 0), currency) },
+    { id: "receipts", label: "Encaissements confirmés", value: money(Number(m.receipts || 0), currency) },
+    { id: "expenses", label: "Charges payées", value: money(Number(m.expenses || 0), currency) },
+    { id: "cash", label: "Trésorerie disponible", value: money(Number(m.cash_available || 0), currency) },
+  ];
+  if (!Number(m.invoice_count || 0) && !Number(m.payment_count || 0) && !Number(m.expense_count || 0) && !accounts.length) return <EmptyState title="Aucune donnée financière" description="Les flux et soldes apparaîtront après les premières opérations." />;
+  return <>{accountsError && <p role="status" className="notice">Les soldes des comptes financiers ne sont pas disponibles actuellement ; les autres indicateurs restent affichés.</p>}<DashboardView scope="treasury" organizationId={organizationId} items={items} months={months} age={[]} cashByType={cashByType} debtBreakdown={[]} currency={currency} mixedCurrencyAccounts={mixedCurrencyAccounts} /></>;
+}
+
+async function DashboardCommitmentsPanel() {
+  const { supabase, organizationId } = await requireOrganization();
+  const [{ data: org }, suppliersResult, taxResult, socialResult, loansResult, partnersResult] = await Promise.all([
+    supabase.from("organizations").select("currency").eq("id", organizationId).single(),
+    supabase.from("supplier_invoices").select("balance_due").eq("organization_id", organizationId).gt("balance_due", 0).neq("status", "cancelled"),
+    supabase.from("tax_obligations").select("amount,paid_amount").eq("organization_id", organizationId).neq("status", "cancelled"),
+    supabase.from("social_obligations").select("amount,paid_amount").eq("organization_id", organizationId).neq("status", "cancelled"),
+    supabase.from("loans").select("outstanding_principal").eq("organization_id", organizationId).eq("status", "active"),
+    supabase.from("partner_account_movements").select("partner_account_id,direction,amount").eq("organization_id", organizationId),
+  ]);
+  const currency = org?.currency || "MGA";
+  const suppliers = suppliersResult.data ?? [], tax = taxResult.data ?? [], social = socialResult.data ?? [], loans = loansResult.data ?? [], partners = partnersResult.data ?? [];
+  const balances = new Map<string, number>();
+  for (const movement of partners as any[]) {
+    const key = String(movement.partner_account_id);
+    balances.set(key, (balances.get(key) || 0) + (movement.direction === "company_owes_partner" ? Number(movement.amount || 0) : -Number(movement.amount || 0)));
+  }
+  const debtBreakdown = [
+    { label: "Fournisseurs", value: suppliers.reduce((sum: number, row: any) => sum + Number(row.balance_due || 0), 0) },
+    { label: "Fiscalité", value: tax.reduce((sum: number, row: any) => sum + Math.max(0, Number(row.amount || 0) - Number(row.paid_amount || 0)), 0) },
+    { label: "Social", value: social.reduce((sum: number, row: any) => sum + Math.max(0, Number(row.amount || 0) - Number(row.paid_amount || 0)), 0) },
+    { label: "Emprunts", value: loans.reduce((sum: number, row: any) => sum + Number(row.outstanding_principal || 0), 0) },
+    { label: "Dû aux associés", value: [...balances.values()].reduce((sum, amount) => sum + Math.max(0, amount), 0) },
+  ];
+  const total = debtBreakdown.reduce((sum, row) => sum + row.value, 0);
+  if (!total) return <EmptyState title="Aucun engagement enregistré" description="Les dettes fournisseurs, fiscales, sociales et financières apparaîtront ici." />;
+  return <DashboardView scope="commitments" organizationId={organizationId} items={[{ id: "debts", label: "Dettes et engagements", value: money(total, currency) }]} months={[]} age={[]} cashByType={[]} debtBreakdown={debtBreakdown} currency={currency} mixedCurrencyAccounts={false} />;
+}
+
+async function DashboardWorkspace() {
+  const { supabase, organizationId } = await requireOrganization();
+  const { data: org } = await supabase.from("organizations").select("currency").eq("id", organizationId).single();
+  const currency = org?.currency || "MGA";
+  return <>
+    <div className="pageHead magnisa-dashboard-header"><div><p className="eyebrow">MAGNISA / PILOTAGE FINANCIER</p><h1>Vue d'ensemble</h1><p>Votre activité, vos flux et vos engagements en un seul regard.</p></div><div className="magnisa-dashboard-meta"><span>DONNÉES RÉELLES</span><strong>{currency}</strong></div></div>
+    <section className="section"><h2>Indicateurs commerciaux</h2><Suspense fallback={<CriticalPanelSkeleton title="Indicateurs commerciaux" />}><DashboardCommercialPanel /></Suspense></section>
+    <section className="section"><h2>Indicateurs de trésorerie et financiers</h2><Suspense fallback={<CriticalPanelSkeleton title="Indicateurs financiers et de trésorerie" />}><DashboardTreasuryPanel /></Suspense></section>
+    <section className="section"><h2>Dettes et engagements</h2><Suspense fallback={<CriticalPanelSkeleton title="Dettes et engagements" />}><DashboardCommitmentsPanel /></Suspense></section>
+  </>;
+}
+
+export default function DashboardPage(props: any) {
+  return <ProgressiveModuleBoundary title="Dashboard" description="Les indicateurs commerciaux, financiers et de trésorerie se chargent indépendamment."><DashboardWorkspace {...props} /></ProgressiveModuleBoundary>;
+}
