@@ -9,7 +9,7 @@ import { resolveOrganizationLogoUrl } from "@/lib/storage/organization-logo";
 import {loadCommercialDocument} from "@/lib/documents/load-commercial-document";
 
 function validEmail(value: string) {
-  return /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(value);
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 
 export async function POST(
