@@ -135,3 +135,38 @@ Le contrôle ciblé de l'ensemble des objets applicatifs des schémas `public` e
 Les neuf fonctions privées concernées par le droit EXECUTE catalogué pour `anon` sont : `assign_stock_movement_bucket`, `create_org_notification`, `notify_loan_repayment_posted`, `post_stock_movement_accounting`, `unbilled_customer_return_quantity`, `validate_catalog_internal_expense_account`, `validate_fixed_asset_supplier_invoice_link`, `validate_purchase_order_internal_account` et `validate_supplier_invoice_stock_account`.
 
 **Interprétation :** les anciens compteurs d'alertes « fonctions SECURITY DEFINER » ou « tables sans RLS » ne doivent pas être assimilés à des vulnérabilités sans examiner le schéma, l'exposition API, les droits effectifs, les chemins de recherche et les politiques. Le contrôle actuel est rassurant sur les points précis ci-dessus, mais ne remplace pas une revue fonctionnelle de chaque fonction ni un audit des schémas système/extension.
+
+## 8. Analyse des 29 alertes « RLS activé sans politique »
+
+L'alerte Supabase `rls_enabled_no_policy` concerne 29 tables, et non 29 tables sans RLS. Le contrôle direct des catalogues confirme :
+
+- RLS est activé sur chacune des 29 tables ;
+- aucune politique n'est définie ;
+- aucune des 29 tables n'accorde directement SELECT, INSERT ou UPDATE à `anon` ou `authenticated` ;
+- les privilèges de lecture/écriture relevés sont réservés au rôle serveur `service_role` ;
+- les 11 tables du schéma `private` ne sont pas accessibles au rôle `anon` via USAGE du schéma.
+
+Les tables sont donc cohérentes avec un modèle « accès serveur uniquement » au moment du contrôle. L'alerte est informative dans ce cas : l'absence de politique bloque l'accès soumis à RLS, et l'absence de privilèges clients évite de contourner cette protection. Il ne faut pas ajouter des politiques par défaut pour faire disparaître l'alerte.
+
+La liste comprend notamment les tables privées d'identité/résidence/âge, les journaux et files MAGNIBOX, les réservations de références de reçus, les clés d'idempotence financières, les snapshots légaux de paie et `public.fiscal_rules`. Toute ouverture future à l'application cliente devra faire l'objet d'une décision et d'une politique tenant-scoped explicite.
+
+## 9. Première qualification des 164 alertes SECURITY DEFINER authentifiées
+
+L'advisor Supabase recense 164 fonctions SECURITY DEFINER du schéma `public` exécutables par `authenticated`. Ce signal n'est pas, à lui seul, une vulnérabilité : plusieurs fonctions sont des RPC métier volontairement exposées et doivent appliquer leurs propres contrôles d'identité, d'organisation, de permission et d'idempotence.
+
+Un premier examen statique des définitions SQL donne :
+- 164 fonctions dans le périmètre de l'advisor ;
+- 118 contiennent un appel direct à `assert_org_access` ;
+- 103 contiennent un appel direct à `assert_org_permission` ;
+- 101 référencent directement `auth.uid()` ;
+- 9 référencent directement `is_org_member`.
+
+Ces indicateurs ne s'additionnent pas : une fonction peut contenir plusieurs contrôles. Ils ne prouvent pas non plus qu'une fonction sans appel direct est vulnérable ; elle peut déléguer à un helper, utiliser une autre vérification ou être une fonction globale/personnelle.
+
+**Travail restant :** revue fonction par fonction des 164 définitions, des RPC appelées en cascade, des permissions requises, de la validation de chaque identifiant tenant-scoped, des transitions métier, des contrôles d'idempotence et des tests négatifs inter-organisations. Ne pas révoquer en masse EXECUTE ni convertir en SECURITY INVOKER sans vérifier les appels applicatifs et les triggers.
+
+Les alertes de performance restent à traiter séparément :
+- 273 clés étrangères signalées sans index couvrant ;
+- 46 index signalés comme inutilisés.
+
+Ces deux listes nécessitent une vérification de couverture réelle, de fréquence d'accès, de contraintes uniques et de coûts d'écriture avant toute création/suppression d'index. Aucune modification d'index n'a été faite.
