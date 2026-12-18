@@ -196,8 +196,8 @@ describe("Protection et livraison des exports documentaires", () => {
   });
 
   it("autorise l'impression avec documents.print sans accorder le téléchargement", async () => {
-    fixture.role = "cashier";
-    fixture.permissionOverrides = { "documents.print": true };
+    fixture.role = "accountant";
+    fixture.permissionOverrides = { "documents.export": false };
     fixture.documentData = {
       id: "quote-a", number: "DEV-PRINT-001", status: "draft",
       issue_date: "2026-12-05", valid_until: "2026-12-20",
