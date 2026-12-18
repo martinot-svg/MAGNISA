@@ -96,6 +96,7 @@ export function amountInWords(amount: number, currency = "MGA"): string {
 
   const rounded = Math.round((Math.abs(amount) + Number.EPSILON) * 100) / 100;
   const whole = Math.floor(rounded);
+  if (!Number.isSafeInteger(whole)) throw new Error("Montant hors limites");
   const hundredths = Math.round((rounded - whole) * 100);
   const negative = amount < 0 && rounded > 0;
   const unit = currencyUnit(currency, whole);
