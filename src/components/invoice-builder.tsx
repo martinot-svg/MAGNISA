@@ -44,7 +44,7 @@ export function InvoiceBuilder({services,customers,initialLines,initialCustomerI
   (l.line_kind==="service"?!!l.service:!!l.item_id&&!!l.order_line_id&&!!l.max_quantity&&l.quantity<=l.max_quantity)
  );
  const submit=(e:FormEvent<HTMLFormElement>)=>{if(!valid)e.preventDefault()};
- return <form action={dialogAction} onSubmit={submit} className="form">
+ return <form action={dialogAction} onSubmit={submit} className="form commercial-builder-form"><div className="commercial-builder-layout"><div className="commercial-builder-fields">
   <input type="hidden" name="customer_id" value={customerId}/>
   <input type="hidden" name="due_date" value={dueDate}/>
   <input type="hidden" name="order_id" value={orderId||""}/>
@@ -63,6 +63,7 @@ export function InvoiceBuilder({services,customers,initialLines,initialCustomerI
    </div>})}
   </div>
   <div className="card"><h3>Récapitulatif de la facture</h3><div className="row" style={{justifyContent:"space-between"}}><span>Total HT</span><strong>{fmt(totals.ht)} Ar</strong></div><div className="row" style={{justifyContent:"space-between"}}><span>TVA</span><strong>{fmt(totals.tax)} Ar</strong></div><div className="row" style={{justifyContent:"space-between"}}><span>Total TTC</span><strong>{fmt(totals.ttc)} Ar</strong></div></div>
+  </div><aside className="commercial-live-preview" aria-live="polite" aria-label="Aperçu actualisé de la facture"><div className="commercial-preview-top"><span className="eyebrow">Aperçu en direct</span><span className="badge">Brouillon non enregistré</span></div><div className="commercial-preview-paper"><div className="commercial-preview-brand"><strong>MAGNISA</strong><span>FACTURE</span></div><p className="muted">N° attribué à l’enregistrement</p><div className="commercial-preview-meta"><div><small>FACTURER À</small><strong>{customers.find(c=>c.id===customerId)?.name||"Nom du client"}</strong></div><div><small>ÉCHÉANCE</small><strong>{dueDate||"À définir"}</strong></div></div><div className="commercial-preview-lines"><div className="commercial-preview-line commercial-preview-line-head"><span>Désignation</span><span>Total TTC</span></div>{calculated.map((line,index)=><div className="commercial-preview-line" key={`${line.service_id||line.item_id||"ligne"}-${index}`}><span>{line.service?.name||line.description||"Prestation à sélectionner"}<small>{fmt(line.quantity)} × {fmt(line.unit_price)} Ar</small></span><strong>{fmt(line.ttc)} Ar</strong></div>)}{!calculated.length&&<p className="muted">Les lignes apparaîtront ici au fur et à mesure.</p>}</div><div className="commercial-preview-totals"><div><span>Total HT</span><strong>{fmt(totals.ht)} Ar</strong></div><div><span>TVA</span><strong>{fmt(totals.tax)} Ar</strong></div><div className="commercial-preview-grand-total"><span>Total TTC</span><strong>{fmt(totals.ttc)} Ar</strong></div></div><p className="commercial-preview-footnote">Document de prévisualisation — non contractuel tant qu’il n’est pas enregistré.</p></div></aside></div>
   <button className="button primary" disabled={!valid||!customers.length}>Créer la facture brouillon</button>
  </form>;
 }
