@@ -21,11 +21,11 @@ async function saveTemplate(fd:FormData){
  const configuration={
   primaryColor:color,secondaryColor:secondary,fontFamily:family,
   headerText:String(fd.get("header_text")||""),footerText:String(fd.get("footer_text")||""),
-  amountWordsPrefix:String(fd.get("amount_words_prefix")||""),
+  amountWordsPrefix:document_type==="invoice"?"Arrêtée à la somme de :":document_type==="payslip"?"Arrêté à la somme de :":String(fd.get("amount_words_prefix")||""),
   showTaxId:fd.get("show_tax_id")==="on",showStatId:fd.get("show_stat_id")==="on",
   showRegistryId:fd.get("show_registry_id")==="on",showBankDetails:fd.get("show_bank_details")==="on",
   showSlogan:fd.get("show_slogan")==="on",showLogo:fd.get("show_logo")==="on",
-  showAmountInWords:fd.get("show_amount_words")==="on",showTaxColumn:fd.get("show_tax_column")==="on",
+  showAmountInWords:["invoice","payslip"].includes(document_type)||fd.get("show_amount_words")==="on",showTaxColumn:fd.get("show_tax_column")==="on",
   ...( ["quote","invoice"].includes(document_type)?{amountDisplayMode:mode}:{} ),
   selectedPresetId:String(fd.get("selected_preset_id")||"")||undefined
  };
@@ -46,7 +46,7 @@ async function TemplatesWorkspace() {
  <div className="grid2">{(["quote","invoice","payslip","report"] as const).map(type=>{
   const cfg=(map.get(type) as any)?.configuration||{},commercial=type==="quote"||type==="invoice";
   const title=type==="quote"?"Devis":type==="invoice"?"Facture":type==="payslip"?"Bulletin de paie":"Rapport de gestion";
-  const defaultPrefix=type==="quote"?"Arrêté le présent devis à la somme de :":type==="invoice"?"Arrêtée la présente facture à la somme de :":"";
+  const defaultPrefix=type==="quote"?"Arrêté le présent devis à la somme de :":type==="invoice"?"Arrêtée à la somme de :":type==="payslip"?"Arrêté à la somme de :":"";
   const mode=cfg.amountDisplayMode||"both";
   return <div className="card" key={type}><h2>{title}</h2><FormDialog title="Enregistrer un modèle documentaire" buttonLabel="Enregistrer le modèle"><form action={saveTemplate} className="form">
    <input type="hidden" name="document_type" value={type}/><input type="hidden" name="selected_preset_id" value={cfg.selectedPresetId||""}/>
@@ -54,9 +54,9 @@ async function TemplatesWorkspace() {
    <div className="field"><label>Police PDF</label><select name="font_family" defaultValue={cfg.fontFamily||"Helvetica"}><option>Helvetica</option><option>Times-Roman</option><option>Courier</option></select></div>
    {commercial&&<div className="field"><label>Affichage des montants dans le document</label><select name="amount_display_mode" defaultValue={mode}><option value="ht">HT uniquement</option><option value="ttc">TTC uniquement</option><option value="both">HT et TTC</option><option value="none">Masquer les montants HT et TTC</option></select><small className="muted">Ce réglage modifie uniquement la présentation. Les calculs et les données comptables restent inchangés.</small></div>}
    <div className="field"><label>Texte d'en-tête</label><input name="header_text" defaultValue={cfg.headerText||""}/></div>
-   <div className="field"><label>Formulation du montant en lettres</label><input name="amount_words_prefix" defaultValue={cfg.amountWordsPrefix||defaultPrefix}/></div>
+   {type==="quote"&&<div className="field"><label>Formulation du montant en lettres</label><input name="amount_words_prefix" defaultValue={cfg.amountWordsPrefix||defaultPrefix}/></div>}{(type==="invoice"||type==="payslip")&&<p className="muted">Mention du montant en lettres obligatoire : {defaultPrefix} [montant et unité monétaire en gras].</p>}
    <div className="field"><label>Pied de page</label><textarea name="footer_text" defaultValue={cfg.footerText||""}/></div>
-   {[["show_logo","Afficher le logo",cfg.showLogo!==false],["show_slogan","Afficher le slogan",cfg.showSlogan!==false],["show_tax_id","Afficher le NIF",cfg.showTaxId!==false],["show_stat_id","Afficher le STAT",cfg.showStatId!==false],["show_registry_id","Afficher le RCS",cfg.showRegistryId!==false],["show_bank_details","Afficher les coordonnées bancaires",cfg.showBankDetails!==false],["show_amount_words","Afficher le montant en lettres",cfg.showAmountInWords!==false],["show_tax_column","Afficher la colonne taxe",cfg.showTaxColumn!==false]].map(([name,label,checked]:any)=><label key={name} style={{display:"flex",gap:9,alignItems:"center"}}><input style={{width:"auto"}} type="checkbox" name={name} defaultChecked={checked}/>{label}</label>)}
+   {[["show_logo","Afficher le logo",cfg.showLogo!==false],["show_slogan","Afficher le slogan",cfg.showSlogan!==false],["show_tax_id","Afficher le NIF",cfg.showTaxId!==false],["show_stat_id","Afficher le STAT",cfg.showStatId!==false],["show_registry_id","Afficher le RCS",cfg.showRegistryId!==false],["show_bank_details","Afficher les coordonnées bancaires",cfg.showBankDetails!==false],["show_amount_words","Afficher le montant en lettres",cfg.showAmountInWords!==false],["show_tax_column","Afficher la colonne taxe",cfg.showTaxColumn!==false]].filter(([name]:any)=>name!=="show_amount_words"||!["invoice","payslip"].includes(type)).map(([name,label,checked]:any)=><label key={name} style={{display:"flex",gap:9,alignItems:"center"}}><input style={{width:"auto"}} type="checkbox" name={name} defaultChecked={checked}/>{label}</label>)}
    <button className="button primary">Enregistrer le modèle</button>
   </form></FormDialog>
   <div className="documentPreview" style={{marginTop:20,"--preview-color":cfg.primaryColor||settings?.primary_color||"#0156F5"} as any}><div className="paper"><div className="paperHeader"><div className="paperBrand">{logoUrl?<img src={logoUrl} alt="Logo de l’entreprise" style={{display:"block",width:120,height:48,objectFit:"contain",objectPosition:"left center",marginBottom:4}}/>:<strong>{settings?.trade_name||settings?.legal_name||"Votre entreprise"}</strong>}<small>{settings?.slogan||"Votre slogan"}</small><small>{settings?.address||"Adresse de l'entreprise"}</small></div><div style={{textAlign:"right"}}><strong>{title.toUpperCase()}</strong><div style={{fontSize:8,marginTop:4}}>Aperçu du modèle</div></div></div>
