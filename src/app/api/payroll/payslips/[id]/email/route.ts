@@ -28,7 +28,7 @@ export async function POST(request:NextRequest,{params}:{params:Promise<{id:stri
     if(!result.email||to!==result.email.trim().toLowerCase()) {
       return NextResponse.json({error:"L'envoi est réservé à l'adresse e-mail du salarié enregistrée."},{status:403});
     }
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)||!subject||subject.length>180||!body||body.length>20000) {
+    if(!isValidEmailAddress(to)||!subject||subject.length>180||!body||body.length>20000) {
       return NextResponse.json({error:"E-mail invalide."},{status:400});
     }
 
