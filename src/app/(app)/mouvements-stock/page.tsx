@@ -205,7 +205,7 @@ async function StockDeliveryReturnsPanel({supabase,organizationId,items,location
    {!deliveries.length?<EmptyState title="Aucune livraison" description="Les livraisons validées apparaîtront ici."/>:<div className="tableWrap"><table><thead><tr><th>Référence</th><th>Commande</th><th>Articles</th><th>Date</th><th>Statut</th><th>Action</th></tr></thead><tbody>{(deliveries as any[]).map(d=><tr key={d.id}><td>{d.delivery_number}</td><td>{String(d.order_id).slice(0,8)}</td><td>{(deliveryLines as any[]).filter(l=>l.delivery_id===d.id).map(l=>(itemMap.get(l.item_id)?.name||l.item_id)+" × "+Number(l.quantity_delivered)).join(", ")}</td><td>{new Date(d.delivered_at).toLocaleString("fr-FR")}</td><td>{d.status}</td><td>{canManage&&d.status==="posted"&&<FormDialog title="Annuler une livraison" buttonLabel="Annuler" buttonClassName="button small"><form action={cancelSalesDeliveryAction}><input type="hidden" name="request_key" value={randomUUID()}/><input type="hidden" name="delivery_id" value={d.id}/><input name="reason" required minLength={3} maxLength={500} placeholder="Motif d'annulation"/><button className="button small">Annuler</button></form></FormDialog>}</td></tr>)}</tbody></table></div>}
   </section>
   <StockPagination params={params} pageKey="delivery_page" page={deliveryPage} count={deliveriesResult.count} pageSize={pageSize}/>
-  <StockPagination params={params} pageKey="receipt_page" page={receiptPage} count={receiptsResult.count} pageSize={pageSize}/>
+
 
  </>;
 }
