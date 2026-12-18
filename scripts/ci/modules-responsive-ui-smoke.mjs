@@ -90,7 +90,17 @@ try {
   const categoryCount = await page.locator(".mg-sidebar .mg-category-card").count();
   const modules = [];
   for (let index = 0; index < categoryCount; index++) {
-    await page.locator(".mg-sidebar .mg-category-card").nth(index).click();
+    try {
+      await page.locator(".mg-sidebar .mg-category-card").nth(index).click();
+    } catch (error) {
+      const overlay = await page.locator("nextjs-portal").evaluate(element =>
+        element.shadowRoot?.textContent?.slice(0, 1600) ?? ""
+      ).catch(() => "");
+      throw new Error("Category navigation click failed at index " + index +
+        "; page errors: " + JSON.stringify(pageErrors) +
+        "; Next.js overlay: " + overlay +
+        "; original error: " + error.message);
+    }
     const panel = page.locator(".mg-cascade-panel:not(.mg-cascade-categories) .mg-nav-card");
     await panel.first().waitFor({state:"visible"}).catch(()=>{});
     modules.push(...await panel.evaluateAll(cards =>
