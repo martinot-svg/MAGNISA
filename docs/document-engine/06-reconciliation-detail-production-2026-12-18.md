@@ -58,7 +58,7 @@ Il ne s'agit pas d'une autorisation anonyme générale sur tous les fichiers : l
 
 La base possède déjà `payments.idempotency_key` et l'index unique `payments_org_idempotency_key_unique`. Cela protège le paiement de base.
 
-En revanche, le registre complémentaire `private.customer_payment_fee_idempotency` prévu par la migration est absent. La fonction de production `record_customer_payment_with_fee_v3` appelle `lot1_record_invoice_payment_idempotent`, puis met à jour les champs de frais et crée le mouvement/journal correspondant. Le paiement de base et la totalité de ses frais ne disposent donc pas encore du même verrou idempotent.
+En revanche, le registre complémentaire `private.customer_payment_fee_idempotency` prévu par la migration est absent. La fonction de production `record_customer_payment_with_fee_v3` appelle `lot1_record_invoice_payment_idempotent`, puis met à jour les champs de frais et crée le mouvement/journal correspondant. Le paiement de base et la totalité de ses frais ne disposent donc pas encore du même verrou idempotent ni d'une empreinte qui interdit de réutiliser la même clé avec des paramètres de frais différents. Les index uniques et la recherche d'écriture comptable existants réduisent les doublons strictement identiques ; ils ne remplacent pas le contrôle du digest métier. Une répétition avec des paramètres différents peut notamment modifier les champs de frais d'un paiement déjà créé, provoquer une erreur d'unicité ou produire une combinaison incohérente de mouvements et de journal.
 
 Ne pas rejouer des paiements existants pour tester ce point. Construire un test isolé sur une base de test, avec répétition concurrente de la même clé et variation volontaire du digest, avant toute correction de production.
 
