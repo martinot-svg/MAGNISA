@@ -207,7 +207,7 @@ html body .mg-app .mg-sidebar nav .mg-nav-sublink[aria-current="page"]{
 .mg-app .mg-category-card{min-width:0}
 .mg-app.mg-collapsed .mg-sidebar{padding-inline:8px}
 .mg-app.mg-collapsed .mg-brand-row{justify-content:center;padding-inline:0}
-.mg-app.mg-collapsed .mg-brand-row>a{display:none}
+.mg-app.mg-collapsed .mg-brand-row>a{justify-content:center;min-width:32px}
 .mg-app.mg-collapsed .mg-sidebar-caption,.mg-app.mg-collapsed .mg-category-label{display:none}
 .mg-app.mg-collapsed .mg-category-card{justify-content:center;gap:0;min-height:46px;padding:7px 4px}
 .mg-app.mg-collapsed .mg-category-icon{flex-basis:34px;width:34px;height:34px}
