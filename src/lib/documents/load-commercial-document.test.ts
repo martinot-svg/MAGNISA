@@ -48,11 +48,25 @@ describe("loadCommercialDocument", () => {
     expect(result?.lines).toBe(lines);
     expect(setup.client.from).toHaveBeenCalledWith("invoices");
     expect(setup.client.from).toHaveBeenCalledWith("invoice_lines");
-    for (const builders of Object.values(setup.builders)) {
-      expect(builders[0].select).toHaveBeenCalledOnce();
-      expect(builders[0].eq).toHaveBeenCalledWith("organization_id", "org-a");
-    }
+
+    expect(setup.builders.invoices[0].select).toHaveBeenCalledOnce();
+    expect(setup.builders.invoices[0].eq).toHaveBeenNthCalledWith(1, "organization_id", "org-a");
+    expect(setup.builders.invoices[0].eq).toHaveBeenNthCalledWith(2, "id", "invoice-1");
+
+    expect(setup.builders.invoice_lines[0].eq).toHaveBeenCalledWith("organization_id", "org-a");
+    expect(setup.builders.invoice_lines[0].eq).toHaveBeenCalledWith("invoice_id", "invoice-1");
+    expect(setup.builders.invoice_lines[0].order).toHaveBeenCalledWith("sort_order");
+
+    expect(setup.builders.organizations[0].eq).toHaveBeenCalledWith("id", "org-a");
+    expect(setup.builders.company_settings_member_view[0].eq)
+      .toHaveBeenCalledWith("organization_id", "org-a");
+    expect(setup.builders.document_templates[0].eq)
+      .toHaveBeenCalledWith("organization_id", "org-a");
     expect(setup.builders.document_templates[0].limit).toHaveBeenCalledWith(1);
+    expect(setup.builders.document_appearance_snapshots[0].eq)
+      .toHaveBeenCalledWith("organization_id", "org-a");
+    expect(setup.builders.document_appearance_snapshots[0].eq)
+      .toHaveBeenCalledWith("document_id", "invoice-1");
   });
 
   it("returns null when the requested document does not exist", async () => {
