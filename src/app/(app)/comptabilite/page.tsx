@@ -20,6 +20,12 @@ function accountingPageHref(params: AccountingSearchParams, key: string, page: n
   next.set(key, String(page));
   return "/comptabilite?" + next.toString();
 }
+function accountingReversalHref(params: AccountingSearchParams, entryId: string) {
+  const next = new URLSearchParams();
+  for (const [name, value] of Object.entries(params)) if (value && name !== "reversal_id") next.set(name, value);
+  next.set("reversal_id", entryId);
+  return "/comptabilite?" + next.toString();
+}
 function AccountingPagination({ params, pageKey, page, count, pageSize }: { params: AccountingSearchParams; pageKey: string; page: number; count: number | null; pageSize: number }) {
   const totalPages = Math.max(1, Math.ceil((count ?? 0) / pageSize));
   return <nav className="actions" aria-label="Pagination comptable"><span className="muted">Page {page} / {totalPages} · {count ?? 0} lignes</span>{page > 1 && <a className="button small" href={accountingPageHref(params, pageKey, page - 1)}>Précédent</a>}{page < totalPages && <a className="button small" href={accountingPageHref(params, pageKey, page + 1)}>Suivant</a>}</nav>;
@@ -98,7 +104,7 @@ async function AccountingJournalPanel({ ctx, currency, params }: { ctx: any; cur
   const { data, error, count } = await ctx.supabase.from("journal_entries").select("id,entry_date,reference,description,status,total_debit,total_credit", { count: "exact" }).eq("organization_id", ctx.organizationId).order("entry_date", { ascending: false }).order("id", { ascending: false }).range((page - 1) * pageSize, page * pageSize - 1);
   if (error) throw new Error("Impossible de charger le journal comptable : " + error.message);
   const rows = data ?? [];
-  return <section className="section"><h2>Journal des opérations</h2>{!rows.length ? <EmptyState title="Aucune écriture comptable" description="Les écritures sont produites par les opérations métier validées. Aucun chiffre de démonstration n’est ajouté."/> : <div className="tableWrap"><table><thead><tr><th>Date</th><th>Référence</th><th>Description</th><th>Statut</th><th className="right">Débit</th><th className="right">Crédit</th></tr></thead><tbody>{rows.map((entry: any) => <tr key={entry.id}><td>{entry.entry_date}</td><td>{entry.reference}</td><td>{entry.description} <a href={accountingPageHref(params, "reversal_id" as any, 0).replace(/reversal_id=0/, "reversal_id=" + entry.id)}>Prévisualiser contrepassation</a></td><td>{entry.status}</td><td className="right">{money(entry.total_debit, currency)}</td><td className="right">{money(entry.total_credit, currency)}</td></tr>)}</tbody></table></div>}<AccountingPagination params={params} pageKey="journal_page" page={page} count={count} pageSize={pageSize}/></section>;
+  return <section className="section"><h2>Journal des opérations</h2>{!rows.length ? <EmptyState title="Aucune écriture comptable" description="Les écritures sont produites par les opérations métier validées. Aucun chiffre de démonstration n’est ajouté."/> : <div className="tableWrap"><table><thead><tr><th>Date</th><th>Référence</th><th>Description</th><th>Statut</th><th className="right">Débit</th><th className="right">Crédit</th></tr></thead><tbody>{rows.map((entry: any) => <tr key={entry.id}><td>{entry.entry_date}</td><td>{entry.reference}</td><td>{entry.description} <a href={accountingReversalHref(params, entry.id)}>Prévisualiser contrepassation</a></td><td>{entry.status}</td><td className="right">{money(entry.total_debit, currency)}</td><td className="right">{money(entry.total_credit, currency)}</td></tr>)}</tbody></table></div>}<AccountingPagination params={params} pageKey="journal_page" page={page} count={count} pageSize={pageSize}/></section>;
 }
 
 async function AccountingWorkspace({ searchParams }: { searchParams: Promise<AccountingSearchParams> }) {
