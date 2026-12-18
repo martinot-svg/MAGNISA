@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import { randomUUID } from "node:crypto";
+import { CriticalPanelSkeleton, HistoricalStockPanel } from "@/components/critical-progressive-panels";
 import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { requireOrganization } from "@/lib/current-org";
 import { requirePermission,hasPermission } from "@/lib/permissions";
@@ -14,40 +16,30 @@ async function StockOperationsPageWorkspace({searchParams}:{searchParams:Promise
  const canManageOrders=await hasPermission(ctx,"orders.manage");
  const canPostAccounting=await hasPermission(ctx,"accounting.manage");
  const {supabase,organizationId}=ctx;
- let [{data:balances=[]},{data:items=[]},{data:locations=[]},{data:reservations=[]},{data:movements=[]},{data:transfers=[]},{data:transferLines=[]},{data:accountingEvents=[]},{data:deliveries=[]},{data:deliveryLines=[]},{data:receipts=[]},{data:receiptLines=[]},{data:returns=[]},{data:returnLines=[]},{data:adjustments=[]},{data:adjustmentLines=[]}] = await Promise.all([
+ let [{data:balances=[]},{data:items=[]},{data:locations=[]},{data:reservations=[]},{data:movements=[]},{data:deliveries=[]},{data:deliveryLines=[]},{data:receipts=[]},{data:receiptLines=[]},{data:returns=[]},{data:returnLines=[]}] = await Promise.all([
   supabase.from("stock_available").select("item_id,stock_location_id,stock_bucket,quantity_on_hand,quantity_reserved,quantity_available").eq("organization_id",organizationId),
   supabase.from("catalog_items").select("id,sku,name,base_unit,tracking_mode,internal_expense_account_code").eq("organization_id",organizationId).eq("is_active",true).order("name"),
   supabase.from("stock_locations").select("id,code,name,location_kind").eq("organization_id",organizationId).eq("is_active",true).order("name"),
   supabase.from("stock_reservations").select("id,order_id,order_line_id,item_id,stock_location_id,quantity_reserved,quantity_fulfilled,quantity_released,status,created_at").eq("organization_id",organizationId).in("status",["active","partially_fulfilled"]).order("created_at",{ascending:false}).limit(100),
   supabase.from("stock_movements").select("id,item_id,stock_location_id,stock_bucket,movement_kind,quantity_delta,unit_cost,currency,source_type,source_id,effective_at,created_by").eq("organization_id",organizationId).order("effective_at",{ascending:false}).limit(100),
-  supabase.from("stock_transfers").select("id,transfer_number,source_location_id,destination_location_id,reason,transferred_at,status").eq("organization_id",organizationId).order("transferred_at",{ascending:false}).limit(50),
-  supabase.from("stock_transfer_lines").select("transfer_id,item_id,stock_bucket,quantity,unit_cost").eq("organization_id",organizationId),
-  supabase.from("accounting_event_outbox").select("id,source_id,event_type,payload,status,journal_entry_id,last_error,created_at,attempted_at,posted_at").eq("organization_id",organizationId).order("created_at",{ascending:false}).limit(100),
   supabase.from("sales_deliveries").select("id,delivery_number,order_id,status,delivered_at,delivery_reference").eq("organization_id",organizationId).order("delivered_at",{ascending:false}).limit(50),
   supabase.from("sales_delivery_lines").select("id,delivery_id,item_id,stock_location_id,quantity_delivered,unit_cost").eq("organization_id",organizationId),
   supabase.from("goods_receipts").select("id,receipt_number,purchase_order_id,status,received_at").eq("organization_id",organizationId).order("received_at",{ascending:false}).limit(50),
   supabase.from("goods_receipt_lines").select("id,goods_receipt_id,purchase_order_line_id,quantity_received,unit_cost,stock_location_id,purchase_order_lines(item_id)").eq("organization_id",organizationId),
   supabase.from("stock_returns").select("id,return_number,return_type,source_document_id,reason,status,created_at").eq("organization_id",organizationId).order("created_at",{ascending:false}).limit(50),
   supabase.from("stock_return_lines").select("return_id,source_line_type,source_line_id,item_id,quantity,return_condition,stock_bucket,unit_cost").eq("organization_id",organizationId),
-  supabase.from("stock_adjustments").select("id,adjustment_number,reason,evidence_reference,status,created_at").eq("organization_id",organizationId).order("created_at",{ascending:false}).limit(50),
-  supabase.from("stock_adjustment_lines").select("adjustment_id,item_id,stock_location_id,stock_bucket,quantity_delta,unit_cost").eq("organization_id",organizationId),
  ]);
  balances = balances ?? [];
  items = items ?? [];
  locations = locations ?? [];
  reservations = reservations ?? [];
  movements = movements ?? [];
- transfers = transfers ?? [];
- transferLines = transferLines ?? [];
- accountingEvents = accountingEvents ?? [];
  deliveries = deliveries ?? [];
  deliveryLines = deliveryLines ?? [];
  receipts = receipts ?? [];
  receiptLines = receiptLines ?? [];
  returns = returns ?? [];
  returnLines = returnLines ?? [];
- adjustments = adjustments ?? [];
- adjustmentLines = adjustmentLines ?? [];
  const itemMap=new Map((items as any[]).map(x=>[x.id,x]));
  const locMap=new Map((locations as any[]).map(x=>[x.id,x]));
  const deliveryMap=new Map((deliveries as any[]).map(x=>[x.id,x]));
@@ -57,15 +49,12 @@ async function StockOperationsPageWorkspace({searchParams}:{searchParams:Promise
  const customerReturned=(lineId:string)=> (returnLines as any[]).filter(l=>l.source_line_type==="sales_delivery_line"&&l.source_line_id===lineId&&returnMap.get(l.return_id)?.return_type==="customer").reduce((sum,l)=>sum+Number(l.quantity),0);
  const supplierReturned=(lineId:string)=> (returnLines as any[]).filter(l=>l.source_line_type==="goods_receipt_line"&&l.source_line_id===lineId&&returnMap.get(l.return_id)?.return_type==="supplier").reduce((sum,l)=>sum+Number(l.quantity),0);
   const asOf=params.asOf&&/^\d{4}-\d{2}-\d{2}$/.test(params.asOf)?params.asOf:null;
- const {data:historicalData}=asOf?await supabase.rpc("stock_balance_as_of",{p_org:organizationId,p_as_of:new Date(asOf+"T23:59:59+03:00").toISOString()}):{data:[] as any[]};
- const historical=historicalData||[];
  const balanceRows=(balances as any[]).map(b=>({...b,item:itemMap.get(b.item_id),location:locMap.get(b.stock_location_id)}));
  return <>
   <div className="pageHead"><div><p className="eyebrow">Sous-grand livre opérationnel</p><h1>Mouvements & disponibilités</h1><p>Stock physique, réservations, livraisons et transferts enregistrés dans le registre persistant.</p></div></div>
-  <section className="section card"><h2>Reconstitution historique</h2><p className="muted">Recalcule les quantités à partir des mouvements validés jusqu'à la fin de la date choisie.</p>
-   <form method="get" className="actions"><input type="date" name="asOf" defaultValue={asOf||""} required/><button className="button">Afficher le stock à cette date</button></form>
-   {asOf&&<div className="tableWrap"><table><thead><tr><th>Article</th><th>Destination</th><th>Emplacement</th><th className="right">Quantité au {asOf}</th></tr></thead><tbody>{(historical as any[]).map(h=><tr key={h.item_id+":"+h.stock_location_id+":"+h.stock_bucket}><td>{itemMap.get(h.item_id)?.name||h.item_id}</td><td>{h.stock_bucket}</td><td>{locMap.get(h.stock_location_id)?.name||h.stock_location_id}</td><td className="right">{Number(h.quantity_on_hand).toLocaleString("fr-FR")}</td></tr>)}</tbody></table></div>}
-  </section>
+  <Suspense fallback={<CriticalPanelSkeleton title="Reconstitution historique" />}>
+   <HistoricalStockPanel ctx={ctx} asOf={asOf} items={items as any[]} locations={locations as any[]} />
+  </Suspense>
   <section className="section">
    <div className="pageHead"><div><h2>Quantités par emplacement</h2><p>Disponible = physique − réservé. Les commandes fournisseurs ne sont pas du stock physique.</p></div></div>
    {!balanceRows.length?<EmptyState title="Aucun stock enregistré" description="Les quantités apparaîtront après la validation de réceptions ou d'autres mouvements physiques."/>:<div className="tableWrap"><table><thead><tr><th>Article</th><th>Destination</th><th>Emplacement</th><th className="right">Physique</th><th className="right">Réservé</th><th className="right">Disponible</th></tr></thead><tbody>{balanceRows.map((b:any)=><tr key={b.item_id+":"+b.stock_location_id+":"+b.stock_bucket}><td><strong>{b.item?.name||"Article archivé"}</strong><div className="muted">{b.item?.sku}</div></td><td>{b.stock_bucket==="resale"?"Revente":b.stock_bucket==="company_use"?"Usage interne":b.stock_bucket==="consumption"?"Consommation":"Quarantaine"}</td><td>{b.location?.code} · {b.location?.name}</td><td className="right">{Number(b.quantity_on_hand).toLocaleString("fr-FR")} {b.item?.base_unit}</td><td className="right">{Number(b.quantity_reserved).toLocaleString("fr-FR")}</td><td className="right"><strong>{Number(b.quantity_available).toLocaleString("fr-FR")}</strong></td></tr>)}</tbody></table></div>}
@@ -138,20 +127,63 @@ async function StockOperationsPageWorkspace({searchParams}:{searchParams:Promise
   <section className="section"><div className="pageHead"><div><h2>Retours enregistrés</h2><p>Chaque retour reste rattaché à sa livraison ou à sa réception d'origine.</p></div></div>
    {!returns.length?<EmptyState title="Aucun retour" description="Les retours clients et fournisseurs apparaîtront ici."/>:<div className="tableWrap"><table><thead><tr><th>Référence</th><th>Type</th><th>Origine</th><th>Articles</th><th>Motif</th><th>Statut</th></tr></thead><tbody>{(returns as any[]).map(r=><tr key={r.id}><td>{r.return_number}</td><td>{r.return_type==="customer"?"Client":"Fournisseur"}</td><td>{String(r.source_document_id).slice(0,8)}</td><td>{(returnLines as any[]).filter(l=>l.return_id===r.id).map(l=>(itemMap.get(l.item_id)?.name||l.item_id)+" × "+Number(l.quantity)+" · "+l.stock_bucket).join(", ")}</td><td>{r.reason}</td><td>{r.status}</td></tr>)}</tbody></table></div>}
   </section>
-  <section className="section"><div className="pageHead"><div><h2>Corrections d'inventaire</h2><p>Historique des ajustements validés.</p></div></div>
-   {!adjustments.length?<EmptyState title="Aucune correction" description="Les corrections d'inventaire apparaîtront ici."/>:<div className="tableWrap"><table><thead><tr><th>Référence</th><th>Articles</th><th>Motif</th><th>Justificatif</th><th>Statut</th></tr></thead><tbody>{(adjustments as any[]).map(a=><tr key={a.id}><td>{a.adjustment_number}</td><td>{(adjustmentLines as any[]).filter(l=>l.adjustment_id===a.id).map(l=>(itemMap.get(l.item_id)?.name||l.item_id)+" "+(Number(l.quantity_delta)>0?"+":"")+Number(l.quantity_delta)+" · "+l.stock_bucket).join(", ")}</td><td>{a.reason}</td><td>{a.evidence_reference||"—"}</td><td>{a.status}</td></tr>)}</tbody></table></div>}
-  </section>
-  <section className="section"><div className="pageHead"><div><h2>Événements comptables du stock</h2><p>Les mouvements physiques sont conservés même lorsqu'aucune période comptable ouverte ne permet encore de comptabiliser leur impact. Les événements restent en attente et peuvent être retraités après régularisation de la période ou des règles PCG.</p></div></div>
-   {!accountingEvents.length?<EmptyState title="Aucun événement comptable de stock" description="Les entrées de marchandises de revente et les sorties livrées seront tracées ici."/>:<div className="tableWrap"><table><thead><tr><th>Événement</th><th>Source</th><th>Montant</th><th>Statut</th><th>Dernière tentative</th><th>Action</th></tr></thead><tbody>{(accountingEvents as any[]).map(e=><tr key={e.id}><td>{e.event_type==="stock_receipt"?"Réception de marchandises":e.event_type==="stock_issue"?"Sortie pour livraison":e.event_type==="stock_return"?"Retour client / annulation":e.event_type==="stock_supplier_return"?"Retour fournisseur":e.event_type==="stock_adjustment_in"?"Correction positive":"Correction négative"}</td><td>{String(e.source_id).slice(0,8)}</td><td>{Number(e.payload?.amount||0).toLocaleString("fr-FR")} {e.payload?.currency||"MGA"}</td><td>{e.status==="posted"?"Comptabilisé":"En attente"}{e.last_error&&<div className="muted">{e.last_error}</div>}{e.journal_entry_id&&<div className="muted">Journal {String(e.journal_entry_id).slice(0,8)}</div>}</td><td>{e.attempted_at?new Date(e.attempted_at).toLocaleString("fr-FR"):"—"}</td><td>{canPostAccounting&&e.status==="pending"&&<FormDialog title="Retenter la comptabilisation" buttonLabel="Retenter" buttonClassName="button small"><form action={processStockAccountingEventAction}><input type="hidden" name="event_id" value={e.id}/><button className="button small">Retenter la comptabilisation</button></form></FormDialog>}</td></tr>)}</tbody></table></div>}
-  </section>
   <section className="section"><div className="pageHead"><div><h2>Livraisons clients</h2><p>Une annulation ajoute un mouvement compensatoire. Une livraison déjà facturée doit passer par un retour et un avoir.</p></div></div>
    {!deliveries.length?<EmptyState title="Aucune livraison" description="Les livraisons validées apparaîtront ici."/>:<div className="tableWrap"><table><thead><tr><th>Référence</th><th>Commande</th><th>Articles</th><th>Date</th><th>Statut</th><th>Action</th></tr></thead><tbody>{(deliveries as any[]).map(d=><tr key={d.id}><td>{d.delivery_number}</td><td>{String(d.order_id).slice(0,8)}</td><td>{(deliveryLines as any[]).filter(l=>l.delivery_id===d.id).map(l=>(itemMap.get(l.item_id)?.name||l.item_id)+" × "+Number(l.quantity_delivered)).join(", ")}</td><td>{new Date(d.delivered_at).toLocaleString("fr-FR")}</td><td>{d.status}</td><td>{canManage&&d.status==="posted"&&<FormDialog title="Annuler une livraison" buttonLabel="Annuler" buttonClassName="button small"><form action={cancelSalesDeliveryAction}><input type="hidden" name="request_key" value={randomUUID()}/><input type="hidden" name="delivery_id" value={d.id}/><input name="reason" required minLength={3} maxLength={500} placeholder="Motif d'annulation"/><button className="button small">Annuler</button></form></FormDialog>}</td></tr>)}</tbody></table></div>}
   </section>
-  <section className="section"><div className="pageHead"><div><h2>Transferts enregistrés</h2><p>Historique des transferts entre emplacements.</p></div></div>
-   {!transfers.length?<EmptyState title="Aucun transfert" description="Les transferts validés apparaîtront ici."/>:<div className="tableWrap"><table><thead><tr><th>Référence</th><th>Articles</th><th>De</th><th>Vers</th><th>Motif</th><th>Date</th><th>Statut</th></tr></thead><tbody>{(transfers as any[]).map(t=><tr key={t.id}><td>{t.transfer_number}</td><td>{(transferLines as any[]).filter((line:any)=>line.transfer_id===t.id).map((line:any)=>{const item=itemMap.get(line.item_id);return (item?.name||line.item_id)+" × "+Number(line.quantity)+" ("+line.stock_bucket+")";}).join(", ")}</td><td>{locMap.get(t.source_location_id)?.name||"—"}</td><td>{locMap.get(t.destination_location_id)?.name||"—"}</td><td>{t.reason}</td><td>{new Date(t.transferred_at).toLocaleString("fr-FR")}</td><td>{t.status}{canManage&&t.status==="posted"&&<FormDialog title="Annuler un transfert" buttonLabel="Annuler" buttonClassName="button small"><form action={cancelStockTransferAction}><input type="hidden" name="request_key" value={randomUUID()}/><input type="hidden" name="transfer_id" value={t.id}/><input name="reason" required minLength={3} maxLength={500} placeholder="Motif d'annulation"/><button className="button small">Annuler</button></form></FormDialog>}</td></tr>)}</tbody></table></div>}
-  </section>
+  
+  <Suspense fallback={<CriticalPanelSkeleton title="Historique des transferts" />}>
+   <StockTransfersPanel supabase={supabase} organizationId={organizationId} items={items as any[]} locations={locations as any[]} canManage={canManage} />
+  </Suspense>
+  <Suspense fallback={<CriticalPanelSkeleton title="Corrections d'inventaire" />}>
+   <StockAdjustmentsPanel supabase={supabase} organizationId={organizationId} items={items as any[]} />
+  </Suspense>
+  <Suspense fallback={<CriticalPanelSkeleton title="Événements comptables du stock" />}>
+   <StockAccountingEventsPanel supabase={supabase} organizationId={organizationId} canPostAccounting={canPostAccounting} />
+  </Suspense>
+
  </>;
 }
 
+
+
+async function StockTransfersPanel({ supabase, organizationId, items, locations, canManage }: {
+ supabase: any; organizationId: string; items: any[]; locations: any[]; canManage: boolean;
+}) {
+ const [{data: transfersData,error: transfersError},{data: linesData,error: linesError}] = await Promise.all([
+  supabase.from("stock_transfers").select("id,transfer_number,source_location_id,destination_location_id,reason,transferred_at,status").eq("organization_id",organizationId).order("transferred_at",{ascending:false}).limit(50),
+  supabase.from("stock_transfer_lines").select("transfer_id,item_id,stock_bucket,quantity,unit_cost").eq("organization_id",organizationId),
+ ]);
+ if(transfersError||linesError) throw new Error("Impossible de charger les transferts de stock.");
+ const itemMap=new Map(items.map(item=>[item.id,item]));
+ const locationMap=new Map(locations.map(location=>[location.id,location]));
+ const lines=linesData??[];
+ const rows=transfersData??[];
+ return <section className="section"><div className="pageHead"><div><h2>Transferts enregistrés</h2><p>Historique chargé indépendamment des livraisons, retours et ajustements.</p></div></div>
+ {!rows.length?<EmptyState title="Aucun transfert" description="Les transferts validés apparaîtront ici."/>:<div className="tableWrap"><table><thead><tr><th>Référence</th><th>Articles</th><th>De</th><th>Vers</th><th>Motif</th><th>Date</th><th>Statut</th></tr></thead><tbody>{rows.map((transfer:any)=><tr key={transfer.id}><td>{transfer.transfer_number}</td><td>{lines.filter((line:any)=>line.transfer_id===transfer.id).map((line:any)=>{const item=itemMap.get(line.item_id);return (item?.name||line.item_id)+" × "+Number(line.quantity)+" ("+line.stock_bucket+")";}).join(", ")}</td><td>{locationMap.get(transfer.source_location_id)?.name||"—"}</td><td>{locationMap.get(transfer.destination_location_id)?.name||"—"}</td><td>{transfer.reason}</td><td>{new Date(transfer.transferred_at).toLocaleString("fr-FR")}</td><td>{transfer.status}{canManage&&transfer.status==="posted"&&<FormDialog title="Annuler un transfert" buttonLabel="Annuler" buttonClassName="button small"><form action={cancelStockTransferAction}><input type="hidden" name="request_key" value={randomUUID()}/><input type="hidden" name="transfer_id" value={transfer.id}/><input name="reason" required minLength={3} maxLength={500} placeholder="Motif d'annulation"/><button className="button small">Annuler</button></form></FormDialog>}</td></tr>)}</tbody></table></div>}
+ </section>;
+}
+
+async function StockAdjustmentsPanel({ supabase, organizationId, items }: { supabase:any; organizationId:string; items:any[] }) {
+ const [{data: adjustmentsData,error: adjustmentsError},{data: linesData,error: linesError}] = await Promise.all([
+  supabase.from("stock_adjustments").select("id,adjustment_number,reason,evidence_reference,status,created_at").eq("organization_id",organizationId).order("created_at",{ascending:false}).limit(50),
+  supabase.from("stock_adjustment_lines").select("adjustment_id,item_id,stock_location_id,stock_bucket,quantity_delta,unit_cost").eq("organization_id",organizationId),
+ ]);
+ if(adjustmentsError||linesError) throw new Error("Impossible de charger les corrections d'inventaire.");
+ const itemMap=new Map(items.map(item=>[item.id,item]));
+ const lines=linesData??[];
+ const rows=adjustmentsData??[];
+ return <section className="section"><div className="pageHead"><div><h2>Corrections d'inventaire</h2><p>Historique indépendant des autres mouvements.</p></div></div>
+ {!rows.length?<EmptyState title="Aucune correction" description="Les corrections d'inventaire apparaîtront ici."/>:<div className="tableWrap"><table><thead><tr><th>Référence</th><th>Articles</th><th>Motif</th><th>Justificatif</th><th>Statut</th></tr></thead><tbody>{rows.map((adjustment:any)=><tr key={adjustment.id}><td>{adjustment.adjustment_number}</td><td>{lines.filter((line:any)=>line.adjustment_id===adjustment.id).map((line:any)=>(itemMap.get(line.item_id)?.name||line.item_id)+" "+(Number(line.quantity_delta)>0?"+":"")+Number(line.quantity_delta)+" · "+line.stock_bucket).join(", ")}</td><td>{adjustment.reason}</td><td>{adjustment.evidence_reference||"—"}</td><td>{adjustment.status}</td></tr>)}</tbody></table></div>}
+ </section>;
+}
+
+async function StockAccountingEventsPanel({ supabase, organizationId, canPostAccounting }: { supabase:any; organizationId:string; canPostAccounting:boolean }) {
+ const {data,error}=await supabase.from("accounting_event_outbox").select("id,source_id,event_type,payload,status,journal_entry_id,last_error,created_at,attempted_at,posted_at").eq("organization_id",organizationId).order("created_at",{ascending:false}).limit(100);
+ if(error) throw new Error("Impossible de charger les événements comptables du stock.");
+ const rows=data??[];
+ return <section className="section"><div className="pageHead"><div><h2>Événements comptables du stock</h2><p>Lecture indépendante : les mouvements physiques restent enregistrés même si une période comptable doit être régularisée.</p></div></div>
+ {!rows.length?<EmptyState title="Aucun événement comptable de stock" description="Les entrées de marchandises et sorties livrées seront tracées ici."/>:<div className="tableWrap"><table><thead><tr><th>Événement</th><th>Source</th><th>Montant</th><th>Statut</th><th>Dernière tentative</th><th>Action</th></tr></thead><tbody>{rows.map((event:any)=><tr key={event.id}><td>{event.event_type==="stock_receipt"?"Réception de marchandises":event.event_type==="stock_issue"?"Sortie pour livraison":event.event_type==="stock_return"?"Retour client / annulation":event.event_type==="stock_supplier_return"?"Retour fournisseur":event.event_type==="stock_adjustment_in"?"Correction positive":"Correction négative"}</td><td>{String(event.source_id).slice(0,8)}</td><td>{Number(event.payload?.amount||0).toLocaleString("fr-FR")} {event.payload?.currency||"MGA"}</td><td>{event.status==="posted"?"Comptabilisé":"En attente"}{event.last_error&&<div className="muted">{event.last_error}</div>}{event.journal_entry_id&&<div className="muted">Journal {String(event.journal_entry_id).slice(0,8)}</div>}</td><td>{event.attempted_at?new Date(event.attempted_at).toLocaleString("fr-FR"):"—"}</td><td>{canPostAccounting&&event.status==="pending"&&<FormDialog title="Retenter la comptabilisation" buttonLabel="Retenter" buttonClassName="button small"><form action={processStockAccountingEventAction}><input type="hidden" name="event_id" value={event.id}/><button className="button small">Retenter la comptabilisation</button></form></FormDialog>}</td></tr>)}</tbody></table></div>}
+ </section>;
+}
 
 export default function StockOperationsPagePage(props: any) { return <ProgressiveModuleBoundary title="Mouvements de stock" description="Chargement progressif de l’espace Mouvements de stock."><StockOperationsPageWorkspace {...props} /></ProgressiveModuleBoundary>; }
