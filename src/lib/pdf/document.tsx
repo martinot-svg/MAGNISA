@@ -27,7 +27,7 @@ export function PdfDocument({d}:{d:PdfData}){
  const showTax=!canvaCommercial&&d.template?.showTaxColumn!==false;
  const lineColor=canvaCommercial?"#d0d2d4":base.borderColor,tableHeaderColor=canvaCommercial?"#e8e9ea":base.tableHeaderColor;
  const mode=d.template?.amountDisplayMode||"both",showAmounts=mode!=="none";
- const prefix=d.template?.amountWordsPrefix||(d.type==="FACTURE"?"Arrêtée la présente facture à la somme de :":"Arrêté le présent devis à la somme de :");
+ const prefix=d.type==="FACTURE"?"Arrêtée à la somme de :":(d.template?.amountWordsPrefix||"Arrêté le présent devis à la somme de :");
  const wordAmount=mode==="ht"?d.subtotal:d.total;
  return <Document><Page size="A4" style={[s.page,{fontFamily:font,padding:base.pageMargin,color:base.textColor,backgroundColor:base.backgroundColor}]}>
   {d.template?.headerText&&<Text style={[s.muted,{marginBottom:8}]}>{d.template.headerText}</Text>}
@@ -51,7 +51,7 @@ export function PdfDocument({d}:{d:PdfData}){
    {(mode==="ttc"||mode==="both")&&<Text style={{fontSize:canvaCommercial?15:14,fontWeight:700,marginTop:5,color:canvaCommercial?"#4e5256":base.primaryColor,borderTopWidth:canvaCommercial?1:0,borderTopColor:lineColor,paddingTop:canvaCommercial?6:0}}>Total TTC : {money(d.total,d.currency)}</Text>}
    {d.type==="FACTURE"&&(mode==="ttc"||mode==="both")&&typeof d.paidAmount==="number"&&d.paidAmount>0&&<><Text style={{marginTop:4}}>Déjà payé : {money(d.paidAmount,d.currency)}</Text><Text style={{fontWeight:700}}>Reste à payer : {money(d.balanceDue??Math.max(0,d.total-d.paidAmount),d.currency)}</Text></>}
   </View>}
-  {showAmounts&&d.template?.showAmountInWords!==false&&<View style={[s.words,{borderTopColor:lineColor}]}><Text style={s.muted}>Montant en lettres</Text><Text>{prefix} {amountInWords(wordAmount,d.currency)}.</Text>{d.type==="FACTURE"&&(mode==="ttc"||mode==="both")&&typeof d.balanceDue==="number"&&d.balanceDue>0&&d.balanceDue<d.total&&<Text style={{marginTop:4}}>Solde restant dû : {amountInWords(d.balanceDue,d.currency)}.</Text>}</View>}
+  {(d.type==="FACTURE"||(showAmounts&&d.template?.showAmountInWords!==false))&&<View style={[s.words,{borderTopColor:lineColor}]}><Text>{prefix} <Text style={{fontWeight:700}}>{amountInWords(wordAmount,d.currency)}.</Text></Text>{d.type==="FACTURE"&&(mode==="ttc"||mode==="both")&&typeof d.balanceDue==="number"&&d.balanceDue>0&&d.balanceDue<d.total&&<Text style={{marginTop:4}}>Solde restant dû : <Text style={{fontWeight:700}}>{amountInWords(d.balanceDue,d.currency)}.</Text></Text>}</View>}
   {d.paymentTerms&&<View style={{marginTop:20}}><Text style={s.muted}>Conditions de paiement</Text><Text>{d.paymentTerms}</Text></View>}
   {d.template?.showBankDetails!==false&&d.bankDetails&&<View style={{marginTop:14}}><Text style={s.muted}>Coordonnées bancaires</Text><Text>{d.bankDetails}</Text></View>}
   {d.legalMentions&&<View style={{marginTop:14}}><Text style={s.muted}>{d.legalMentions}</Text></View>}
