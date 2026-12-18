@@ -86,11 +86,26 @@ try {
   await page.waitForURL(url=>url.pathname==="/dashboard",{timeout:30000});
   await page.locator('.mg-app[data-mg-hydrated="true"]').waitFor({timeout:20000});
 
+  // The Next.js development portal is tooling outside the application. Its floating
+  // indicator can overlap the last sidebar item and steal Playwright pointer events.
+  // Keep the portal visible for diagnostics, but never let it intercept app controls.
+  await page.addStyleTag({ content: "nextjs-portal { pointer-events: none !important; }" });
+
   // Discover authorized routes from the visible cascade panels.
   const categoryCount = await page.locator(".mg-sidebar .mg-category-card").count();
   const modules = [];
   for (let index = 0; index < categoryCount; index++) {
-    await page.locator(".mg-sidebar .mg-category-card").nth(index).click();
+    try {
+      await page.locator(".mg-sidebar .mg-category-card").nth(index).click();
+    } catch (error) {
+      const overlay = await page.locator("nextjs-portal").evaluate(element =>
+        element.shadowRoot?.textContent?.slice(0, 1600) ?? ""
+      ).catch(() => "");
+      throw new Error("Category navigation click failed at index " + index +
+        "; page errors: " + JSON.stringify(pageErrors) +
+        "; Next.js overlay: " + overlay +
+        "; original error: " + error.message);
+    }
     const panel = page.locator(".mg-cascade-panel:not(.mg-cascade-categories) .mg-nav-card");
     await panel.first().waitFor({state:"visible"}).catch(()=>{});
     modules.push(...await panel.evaluateAll(cards =>

@@ -167,16 +167,25 @@ describe("MAGNISA categorized module navigation", () => {
     const shell = read("src/components/app-shell.tsx");
     const workspace = read("src/components/app-workspace.tsx");
     expect(workspace).toContain("mg-category-card");
+    expect(workspace).toContain("CATEGORY_SUBTITLES");
+    expect(workspace).toContain("mg-topbar-subtitle");
+    expect(workspace).toContain("onMouseEnter={() => { if (!narrow) activateCategory(category); }}");
+    expect(workspace).not.toContain("mg-category-count");
+    expect(workspace).not.toContain("mg-nav-card-icon");
+    expect(styles).toContain(".mg-app.mg-collapsed .mg-category-label{display:none}");
+    expect(styles).not.toContain(".mg-app .mg-content>.pageHead h1{display:none}");
+    expect(styles).toContain("@media(min-width:641px) and (max-width:1023px)");
+    expect(styles).toContain(".mg-app .mg-profile-trigger-copy,.mg-app .mg-profile-trigger>svg{display:none}");
     expect(workspace).toContain("mg-cascade-panel");
     expect(workspace).not.toContain('mode="wait"');
     expect(styles).toContain(".mg-nav-subitems");
     expect(styles).toContain(".mg-nav-sublink");
     expect(styles).toContain(".mg-nav-nested");
     expect(workspace).toContain('id="mg-mobile-nav"');
-    expect(workspace).toContain('initial={reducedMotion ? false : { x: "-100%" }}');
+    expect(workspace).toContain('initial={reducedMotion ? false : { y: "-100%" }}');
     expect(workspace).toContain('aria-controls={narrow ? "mg-mobile-nav" : "mg-nav"}');
     expect(workspace).toContain('aria-label="Rechercher un module"');
-    expect(styles).toContain("width:min(360px,calc(100vw - 48px))");
+    expect(styles).toContain("width:100%");
     expect(styles).toContain("env(safe-area-inset-top)");
     expect(shell).toContain('key: "magnibox", label: "MAGNIBOX"');
   });
@@ -255,6 +264,16 @@ describe("MAGNISA categorized module navigation", () => {
     expect(workspace).toContain("profileMenuRef.current?.contains(event.target)");
     expect(styles).toContain(".mg-profile-dropdown");
     expect(styles).toContain("@media(max-width:640px)");
+  });
+
+  it("preserves contextual page headings and constrains the tablet header", () => {
+    const workspace = read("src/components/app-workspace.tsx");
+    const styles = read("src/app/magnisa-neumorphism.css");
+    expect(workspace).toContain("<h1>{currentModuleTitle}</h1>");
+    expect(styles).not.toMatch(/\\.mg-app\\s+\\.mg-content>\\.pageHead h1\\s*\\{\\s*display\\s*:\\s*none\\s*;?\\s*\\}/);
+    expect(styles).toContain(".mg-app:has(.mg-content>.pageHead h1) .mg-topbar-title-module h1{display:none}");
+    expect(styles).toContain("@media(min-width:641px) and (max-width:1023px)");
+    expect(styles).toContain(".mg-app .mg-profile-trigger-copy,.mg-app .mg-profile-trigger>svg{display:none}");
   });
 
 });

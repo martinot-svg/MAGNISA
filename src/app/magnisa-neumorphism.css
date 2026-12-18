@@ -31,12 +31,15 @@ html body .mg-app>.mg-main{min-width:0;width:100%;max-width:none;padding:0}
 .mg-app .mg-topbar-brand{display:flex;align-items:center;flex:0 0 auto}
 .mg-app .mg-topbar-brand .brandWords{display:none}
 .mg-app .mg-topbar-brand .brandLogoWrap{width:32px;height:32px}
-.mg-app .mg-topbar-title{display:grid;gap:2px;line-height:1.2}
-.mg-app .mg-topbar-title small{font-size:10px;color:var(--mg-text-link);letter-spacing:.15em;font-weight:800}
-.mg-app .mg-topbar-title strong{color:var(--mg-heading);font-size:15px}
+.mg-app .mg-topbar-title{display:grid;gap:3px;line-height:1.2;min-width:0}
+.mg-app .mg-topbar-title h1{margin:0;color:var(--mg-heading);font-size:15px;font-weight:800;line-height:1.2}
+.mg-app .mg-topbar-subtitle{display:block;max-width:min(70vw,760px);overflow:hidden;color:var(--mg-text-secondary);font-size:11px;font-weight:500;text-overflow:ellipsis;white-space:nowrap}
 .mg-app .mg-topbar-link{font-size:13px;font-weight:700;color:var(--mg-text-link);border:1px solid var(--mg-border-default);border-radius:11px;background:var(--mg-bg-surface);padding:10px 13px}
 .mg-app .mg-content{min-width:0;max-width:1920px;margin:0 auto;padding:24px}
 .mg-app .mg-content>.pageHead{padding-top:3px}
+/* Une page avec son propre H1 garde ce titre comme référence ; la barre conserve son sous-titre sans répéter le titre principal. */
+html body .mg-app:has(.mg-content>.pageHead h1) .mg-topbar-title-module h1{display:none}
+/* Les titres contextuels des pages restent visibles ; le titre global est porté par la barre supérieure. */
 .mg-app .pageHead h1,.mg-app .section h2,.mg-app .card h2,.mg-app .card h3{color:var(--mg-heading)}
 .mg-app .pageHead h1{font-size:clamp(26px,2.5vw,36px);letter-spacing:-.03em}
 .mg-app .pageHead p,.mg-app .muted{color:var(--mg-muted)}
@@ -79,10 +82,11 @@ html body .mg-app.mg-collapsed .mg-nav-link{justify-content:center;padding:10px}
  .mg-app .twoCols{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:620px){
- .mg-app .mg-topbar{min-height:56px;padding:6px 10px;gap:8px}
+ .mg-app .mg-topbar{min-height:62px;padding:6px 10px;gap:8px}
+ .mg-app .mg-topbar-subtitle{max-width:calc(100vw - 170px);font-size:10px}
  .mg-app .mg-topbar-left,.mg-app .mg-topbar-right{gap:8px}
  .mg-app .mg-topbar-link{display:none}
- .mg-app .mg-topbar-title strong{font-size:13px}
+ .mg-app .mg-topbar-title h1{font-size:13px}
  .mg-app .mg-content{padding:16px 16px 28px}
  .mg-app .grid4,.mg-app .grid3,.mg-app .grid2{grid-template-columns:minmax(0,1fr)}
  html body .mg-app .tableWrap{margin-inline:0;overflow-x:auto;border-radius:13px}
@@ -91,7 +95,7 @@ html body .mg-app.mg-collapsed .mg-nav-link{justify-content:center;padding:10px}
  .magnisa-modal-backdrop{padding:8px!important}
  .magnisa-modal-panel{max-height:calc(100dvh - 16px)!important;width:100%!important}
 }
-@media(prefers-reduced-motion:reduce){.mg-app .mg-sidebar,.mg-app .mg-icon-button,.mg-app .button{transition:none!important;animation:none!important}}
+@media(prefers-reduced-motion:reduce){.mg-app .mg-sidebar,.mg-app .mg-icon-button,.mg-app .button,.mg-app .mg-cascade-panel,.mg-app .mg-mobile-nav{transition:none!important;animation:none!important}}
 
 /* Bento Grid du tableau de bord et montants sans découpe : les valeurs restent consultables. */
 .mg-app .magnisa-dashboard .magnisa-tile{background:var(--mg-bg-surface);border:1px solid var(--mg-border-default);box-shadow:var(--mg-outset);border-radius:18px}
@@ -200,18 +204,28 @@ html body .mg-app .mg-sidebar nav .mg-nav-sublink[aria-current="page"]{
 .mg-app .mg-category-card.is-active,.mg-app .mg-nav-card.is-active{background:var(--mg-nav-item-active-bg);border-color:var(--mg-border-focus);color:var(--mg-nav-item-active-fg)}
 .mg-app .mg-category-icon,.mg-app .mg-nav-card-icon{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;border-radius:10px;background:var(--mg-bg-surface-subtle);color:var(--mg-nav-item-active-fg)}
 .mg-app .mg-category-label,.mg-app .mg-nav-card-label{flex:1;min-width:0;overflow-wrap:anywhere}
-.mg-app .mg-category-count{display:grid;place-items:center;min-width:22px;height:22px;padding:0 5px;border-radius:99px;background:var(--mg-bg-surface-subtle);color:var(--mg-text-secondary);font-size:11px}
+.mg-app .mg-category-count{display:none}
 .mg-app .mg-nav-card-open{font-size:11px;color:var(--mg-text-secondary);font-weight:700}
+.mg-app .mg-category-card{min-width:0}
+.mg-app.mg-collapsed .mg-sidebar{padding-inline:8px}
+.mg-app.mg-collapsed .mg-brand-row{justify-content:center;padding-inline:0}
+.mg-app.mg-collapsed .mg-brand-row>a{justify-content:center;min-width:32px}
+.mg-app.mg-collapsed .mg-sidebar-caption,.mg-app.mg-collapsed .mg-category-label{display:none}
+.mg-app.mg-collapsed .mg-category-card{justify-content:center;gap:0;min-height:46px;padding:7px 4px}
+.mg-app.mg-collapsed .mg-category-icon{flex-basis:34px;width:34px;height:34px}
+.mg-app.mg-collapsed .mg-mobile-nav .mg-category-label{display:block}
+.mg-app.mg-collapsed .mg-mobile-nav .mg-category-card{justify-content:flex-start;gap:10px;padding:10px 11px}
+.mg-app.mg-collapsed .mg-cascade-desktop{left:72px;max-width:calc(100vw - 72px)}
 .mg-app .mg-cascade-shell{position:relative;z-index:50}
-.mg-app .mg-cascade-desktop{position:fixed;z-index:100;top:64px;bottom:0;left:240px;display:flex;align-items:stretch;gap:0;max-width:calc(100vw - 240px);overflow-x:auto;overscroll-behavior-x:contain;pointer-events:none}
+.mg-app .mg-cascade-desktop{position:fixed;z-index:100;top:64px;bottom:0;left:240px;display:flex;align-items:stretch;gap:0;max-width:calc(100vw - 240px);overflow-x:auto;overscroll-behavior-x:contain;pointer-events:auto}
 .mg-app.mg-collapsed .mg-cascade-desktop{left:72px;max-width:calc(100vw - 72px)}
 .mg-app .mg-cascade-panel{display:flex;flex-direction:column;gap:12px;width:310px;min-width:270px;max-width: min(310px,32vw);padding:18px 14px;background:var(--mg-bg-surface-subtle);border-right:1px solid var(--mg-border-default);box-shadow:12px 0 28px color-mix(in srgb, var(--mg-nav-bg) 9%, transparent);overflow:auto;pointer-events:auto;animation:mg-cascade-in .18s ease-out}
 .mg-app .mg-cascade-categories{display:none}
 .mg-app .mg-cascade-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 4px 12px;border-bottom:1px solid var(--mg-border-default);color:var(--mg-text-primary);font-size:14px;font-weight:850}
-.mg-app .mg-cascade-heading small{color:var(--mg-text-secondary);font-size:11px;font-weight:650}
+.mg-app .mg-cascade-heading small{display:none}
 .mg-app .mg-cascade-list{display:grid;align-content:start;gap:8px}
 .mg-app .mg-content{position:relative;z-index:0}
-.mg-app .mg-mobile-nav{display:flex;flex-direction:column;position:fixed;inset:0 auto 0 0;z-index:150;width:min(360px,calc(100vw - 48px));max-width:100%;height:100dvh;min-height:100dvh;box-sizing:border-box;padding:max(14px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));border-right:1px solid var(--mg-border-default);border-radius:0 20px 20px 0;background:var(--mg-bg-surface);color:var(--mg-text-primary);box-shadow:var(--mg-shadow-popover);overflow-y:auto;overscroll-behavior:contain}
+.mg-app .mg-mobile-nav{display:flex;flex-direction:column;position:fixed;inset:0 0 auto;z-index:150;width:100%;max-width:100%;max-height:min(78dvh,720px);height:auto;min-height:0;box-sizing:border-box;padding:max(14px,env(safe-area-inset-top)) 16px 16px;border:1px solid var(--mg-border-default);border-top:0;border-radius:0 0 20px 20px;background:var(--mg-bg-surface);color:var(--mg-text-primary);box-shadow:var(--mg-shadow-popover);overflow-y:auto;overscroll-behavior:contain}
 .mg-app .mg-mobile-nav-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:15px;border-bottom:1px solid var(--mg-border-default)}
 .mg-app .mg-mobile-back{display:flex;align-items:center;gap:7px;align-self:flex-start;margin:14px 0 8px;padding:8px 10px;border:0;border-radius:10px;background:var(--mg-bg-surface-subtle);color:var(--mg-text-secondary);font-size:13px;font-weight:700}
 .mg-app .mg-mobile-nav-title{padding:12px 0;color:var(--mg-text-primary);font-size:20px;font-weight:850}
@@ -376,6 +390,18 @@ html body .mg-app .mg-sidebar nav .mg-nav-sublink[aria-current="page"]{
 @media(prefers-reduced-motion:reduce){.mg-app .mg-mobile-floating-nav{transition:none}}
 
 
+/* En format tablette, le profil devient compact pour préserver la largeur du contenu. */
+@media(min-width:641px) and (max-width:1023px){
+  .mg-app .mg-topbar{min-width:0;gap:10px;padding-inline:14px}
+  .mg-app .mg-topbar-left{flex:1 1 0%;min-width:0}
+  .mg-app .mg-topbar-title-module{flex:1 1 0%;min-width:0;max-width:100%}
+  .mg-app .mg-topbar-subtitle{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  .mg-app .mg-topbar-right{flex:0 0 auto;min-width:0;gap:8px}
+  .mg-app .mg-profile-menu{flex:0 0 44px;width:44px;min-width:44px}
+  .mg-app .mg-profile-trigger{justify-content:center;width:44px;min-width:44px;max-width:44px;gap:0;padding:4px}
+  .mg-app .mg-profile-trigger-copy,.mg-app .mg-profile-trigger>svg{display:none}
+}
+
 /* Menu de compte MAGNISA — identité vérifiée, accès rapides et actions de session. */
 .mg-app .mg-profile-menu{position:relative;display:flex;align-items:center;flex:0 0 auto}
 .mg-app .mg-profile-trigger{
@@ -445,7 +471,7 @@ html body .mg-app .mg-sidebar nav .mg-nav-sublink[aria-current="page"]{
     min-width:0;
     max-width:100%;
   }
-  .mg-app .mg-topbar-title-module strong{
+  .mg-app .mg-topbar-title-module h1{
     max-width:100%;
     overflow:hidden;
     text-overflow:ellipsis;
