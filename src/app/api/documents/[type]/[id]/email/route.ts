@@ -7,6 +7,7 @@ import { buildMimeMessage, getGmailAccess, sendGmailRaw } from "@/lib/google/gma
 import { recordMailHistory } from "@/lib/magnibox/history";
 import { resolveOrganizationLogoUrl } from "@/lib/storage/organization-logo";
 import {loadCommercialDocument} from "@/lib/documents/load-commercial-document";
+import {isValidEmailAddress} from "@/lib/email-validation";
 
 function validEmail(value: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
