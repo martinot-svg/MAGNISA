@@ -196,7 +196,7 @@ describe("Protection et livraison des exports documentaires", () => {
   });
 
   it("autorise l'impression avec documents.print sans accorder le téléchargement", async () => {
-    fixture.role = "accountant";
+    fixture.role = "owner";
     fixture.permissionOverrides = { "documents.export": false };
     fixture.documentData = {
       id: "quote-a", number: "DEV-PRINT-001", status: "draft",
