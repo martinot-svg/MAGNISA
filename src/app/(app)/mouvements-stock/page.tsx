@@ -8,13 +8,14 @@ import { EmptyState } from "@/components/empty-state";
 import { FormDialog } from "@/components/form-dialog";
 import { postStockTransferAction,releaseStockReservationAction,processStockAccountingEventAction,postCustomerStockReturnAction,postSupplierStockReturnAction,postStockAdjustmentAction,releaseStockFromQuarantineAction,cancelStockTransferAction,cancelSalesDeliveryAction,postInternalStockIssueAction } from "@/server/actions/stock-operations";
 
-function stockPageHref(params: Record<string, string | undefined>, key: string, value: number) {
+type StockSearchParams = { [key: string]: string | undefined; asOf?: string; balance_page?: string; reservation_page?: string; movement_page?: string; delivery_page?: string; receipt_page?: string; return_page?: string; transfer_page?: string; adjustment_page?: string; accounting_event_page?: string };
+function stockPageHref(params: StockSearchParams, key: string, value: number) {
  const next = new URLSearchParams();
  for (const [name, current] of Object.entries(params)) if (current) next.set(name, current);
  next.set(key, String(value));
  return "/mouvements-stock?" + next.toString();
 }
-function StockPagination({params,pageKey,page,count,pageSize=50}:{params:Record<string,string|undefined>;pageKey:string;page:number;count:number|null;pageSize?:number}) {
+function StockPagination({params,pageKey,page,count,pageSize=50}:{params:StockSearchParams;pageKey:string;page:number;count:number|null;pageSize?:number}) {
  const totalPages=Math.max(1,Math.ceil((count??0)/pageSize));
  return <nav className="actions" aria-label="Pagination">
   <span className="muted">Page {page} / {totalPages} · {count??0} éléments</span>
@@ -22,7 +23,7 @@ function StockPagination({params,pageKey,page,count,pageSize=50}:{params:Record<
   {page<totalPages&&<a className="button small" href={stockPageHref(params,pageKey,page+1)}>Suivant</a>}
  </nav>;
 }
-async function StockOperationsPageWorkspace({searchParams}:{searchParams:Promise<{asOf?:string;balance_page?:string;reservation_page?:string;movement_page?:string;delivery_page?:string;receipt_page?:string;return_page?:string;transfer_page?:string;adjustment_page?:string;accounting_event_page?:string}>}) {
+async function StockOperationsPageWorkspace({searchParams}:{searchParams:Promise<StockSearchParams>}) {
  const params=await searchParams;
  const page=(key:string)=>{const n=Number(params[key as keyof typeof params]??"1");return Number.isSafeInteger(n)&&n>=1?Math.min(n,100000):1;};
  const pageSize=50;
@@ -123,7 +124,7 @@ async function StockOperationsPageWorkspace({searchParams}:{searchParams:Promise
 
 
 async function StockDeliveryReturnsPanel({supabase,organizationId,items,locations,canManage,params,page,pageSize}:{
- supabase:any;organizationId:string;items:any[];locations:any[];canManage:boolean;params:Record<string,string|undefined>;page:(key:string)=>number;pageSize:number;
+ supabase:any;organizationId:string;items:any[];locations:any[];canManage:boolean;params:StockSearchParams;page:(key:string)=>number;pageSize:number;
 }) {
  const deliveryPage=page("delivery_page"),receiptPage=page("receipt_page"),returnPage=page("return_page");
  const [deliveriesResult,receiptsResult,returnsResult]=await Promise.all([
@@ -203,7 +204,7 @@ async function StockDeliveryReturnsPanel({supabase,organizationId,items,location
 }
 
 async function StockTransfersPanel({ supabase, organizationId, items, locations, canManage, params, page, pageSize }: {
- supabase: any; organizationId: string; items: any[]; locations: any[]; canManage: boolean; params:Record<string,string|undefined>; page:(key:string)=>number; pageSize:number;
+ supabase: any; organizationId: string; items: any[]; locations: any[]; canManage: boolean; params:StockSearchParams; page:(key:string)=>number; pageSize:number;
 }) {
  const currentPage=page("transfer_page");
  const {data:rowsData,error:transfersError,count}=await supabase.from("stock_transfers").select("id,transfer_number,source_location_id,destination_location_id,reason,transferred_at,status",{count:"exact"}).eq("organization_id",organizationId).order("transferred_at",{ascending:false}).order("id",{ascending:false}).range((currentPage-1)*pageSize,currentPage*pageSize-1);
@@ -219,7 +220,7 @@ async function StockTransfersPanel({ supabase, organizationId, items, locations,
  </section><StockPagination params={params} pageKey="transfer_page" page={currentPage} count={count} pageSize={pageSize}/></>;
 }
 
-async function StockAdjustmentsPanel({ supabase, organizationId, items, params, page, pageSize }: { supabase:any; organizationId:string; items:any[]; params:Record<string,string|undefined>; page:(key:string)=>number; pageSize:number }) {
+async function StockAdjustmentsPanel({ supabase, organizationId, items, params, page, pageSize }: { supabase:any; organizationId:string; items:any[]; params:StockSearchParams; page:(key:string)=>number; pageSize:number }) {
  const currentPage=page("adjustment_page");
  const {data:rowsData,error:adjustmentsError,count}=await supabase.from("stock_adjustments").select("id,adjustment_number,reason,evidence_reference,status,created_at",{count:"exact"}).eq("organization_id",organizationId).order("created_at",{ascending:false}).order("id",{ascending:false}).range((currentPage-1)*pageSize,currentPage*pageSize-1);
  const rows=rowsData??[],ids=rows.map((row:any)=>row.id);
@@ -232,7 +233,7 @@ async function StockAdjustmentsPanel({ supabase, organizationId, items, params, 
  </section><StockPagination params={params} pageKey="adjustment_page" page={currentPage} count={count} pageSize={pageSize}/></>;
 }
 
-async function StockAccountingEventsPanel({ supabase, organizationId, canPostAccounting, params, page, pageSize }: { supabase:any; organizationId:string; canPostAccounting:boolean; params:Record<string,string|undefined>; page:(key:string)=>number; pageSize:number }) {
+async function StockAccountingEventsPanel({ supabase, organizationId, canPostAccounting, params, page, pageSize }: { supabase:any; organizationId:string; canPostAccounting:boolean; params:StockSearchParams; page:(key:string)=>number; pageSize:number }) {
  const currentPage=page("accounting_event_page");
  const {data,error,count}=await supabase.from("accounting_event_outbox").select("id,source_id,event_type,payload,status,journal_entry_id,last_error,created_at,attempted_at,posted_at",{count:"exact"}).eq("organization_id",organizationId).order("created_at",{ascending:false}).order("id",{ascending:false}).range((currentPage-1)*pageSize,currentPage*pageSize-1);
  if(error) throw new Error("Impossible de charger les événements comptables du stock.");
