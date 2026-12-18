@@ -366,7 +366,7 @@ export function AppWorkspace({ links, categories, notifications, notificationCou
             onClick={() => { setOpen(false); menuButton.current?.focus(); }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             transition={{ duration: reducedMotion ? 0 : motionTiming.fast.duration }} /> : null}
         </AnimatePresence>
-        <aside className="mg-sidebar" id="mg-nav" aria-label="Navigation des modules" inert={!open && (narrow || !hydrated)}>
+        <aside className="mg-sidebar" id="mg-nav" aria-label="Navigation des modules" inert={!open && (narrow || !hydrated)} onMouseLeave={() => { if (!narrow) scheduleCascadeClose(); }}>
           <div className="mg-brand-row">
             <BrandMark href="/dashboard" compact />
             <button type="button" className="mg-icon-button mg-collapse-trigger" aria-label={collapsed ? "Développer la navigation" : "Réduire la navigation"}
@@ -388,7 +388,7 @@ export function AppWorkspace({ links, categories, notifications, notificationCou
               <button type="button" className="mg-icon-button mg-menu-trigger" ref={menuButton} aria-label="Ouvrir le menu des catégories"
                 aria-controls={narrow ? "mg-mobile-nav" : "mg-nav"} aria-expanded={open} onClick={() => setOpen(true)}><Menu size={21} /></button>
               <div className="mg-topbar-title mg-topbar-title-module" aria-label={currentModuleTitle}>
-                <strong>{currentModuleTitle}</strong>
+                <h1>{currentModuleTitle}</h1>
                 <span className="mg-topbar-subtitle">{currentModuleSubtitle}</span>
               </div>
             </div>
