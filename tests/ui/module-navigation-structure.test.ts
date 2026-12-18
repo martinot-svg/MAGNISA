@@ -183,7 +183,7 @@ describe("MAGNISA categorized module navigation", () => {
     expect(workspace).toContain('initial={reducedMotion ? false : { y: "-100%" }}');
     expect(workspace).toContain('aria-controls={narrow ? "mg-mobile-nav" : "mg-nav"}');
     expect(workspace).toContain('aria-label="Rechercher un module"');
-    expect(styles).toContain("width:min(360px,calc(100vw - 48px))");
+    expect(styles).toContain("width:100%");
     expect(styles).toContain("env(safe-area-inset-top)");
     expect(shell).toContain('key: "magnibox", label: "MAGNIBOX"');
   });
