@@ -44,7 +44,7 @@ Points à compléter :
 - modèle de bulletin ;
 - snapshot d'apparence.
 
-Pour un bulletin finalisé, l'absence de snapshot provoque un repli vers les paramètres actuels, ce qui peut modifier le rendu historique. Définir un comportement explicite et auditable.
+Pour un bulletin finalisé, l'absence de snapshot provoque un repli vers les paramètres actuels, ce qui peut modifier le rendu historique. Définir un comportement explicite et auditable. Lors du contrôle des données de production, un seul document finalisé est actuellement présent dans les factures, et il possède son snapshot ; aucun devis ni bulletin finalisé n'a été observé. L'absence de snapshot n'est donc pas une anomalie de donnée avérée à cet instant, mais reste un cas de robustesse à tester pour prévenir toute régression future.
 
 La route PDF :
 - contrôle la permission d'export ;
