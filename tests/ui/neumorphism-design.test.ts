@@ -161,7 +161,9 @@ describe("MAGNISA Design System", () => {
     const magniboxCss = read("src/app/(app)/orbit/magnibox/magnibox.css");
     const landingCss = read("src/app/premium-v2.css") + read("src/app/signature.css") + read("src/app/landing-motion.css");
     expect(shell).toContain("ThemeToggle");
-    expect(shell).toContain('className="mg-topbar-brand"');
+    expect(shell).toContain('className="mg-topbar-title mg-topbar-title-module"');
+    expect(shell).toContain("<h1>{currentModuleTitle}</h1>");
+    expect(shell).not.toContain('className="mg-topbar-brand"');
     expect(shellCss).toContain("grid-template-columns:240px minmax(0,1fr)");
     expect(shellCss).toContain("grid-template-columns:72px minmax(0,1fr)");
     expect(shellCss).toContain("min-height:64px");
