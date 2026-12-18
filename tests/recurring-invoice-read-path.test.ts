@@ -22,6 +22,6 @@ describe("progressive navigation contract", () => {
   it("prefetches leaf destinations on pointer hover and keyboard focus", () => {
     const workspace = readFileSync("src/components/app-workspace.tsx", "utf8");
     expect(workspace).toContain("if (expandable) setSelectedPath(path => [...path.slice(0, depth), node]);");
-    expect(workspace).toContain("onFocus={() => { if (!expandable) router.prefetch(node.href); }}");
+    expect(workspace).toContain("onFocus={() => {\n          if (expandable) setSelectedPath(path => [...path.slice(0, depth), node]);\n          else router.prefetch(node.href);\n        }}");
   });
 });
