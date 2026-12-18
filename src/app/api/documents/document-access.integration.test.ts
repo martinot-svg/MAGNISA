@@ -55,7 +55,27 @@ vi.mock("@/lib/current-org", () => ({
 }));
 
 vi.mock("@/lib/permissions", () => ({
-  hasPermission: async () => true,
+  hasPermission: async (_ctx: unknown, permission: string) => {
+    const defaults: Record<string, string[]> = {
+      owner: ["documents.export", "documents.print", "email.send", "billing.view", "sales.view"],
+      accountant: ["documents.export", "email.send", "billing.view"],
+      sales: ["documents.export", "email.send", "sales.view", "billing.view"],
+      cashier: ["billing.view"],
+      viewer: [],
+    };
+    return fixture.permissionOverrides[permission] ?? defaults[fixture.role]?.includes(permission) ?? false;
+  },
+  assertPermission: async (_ctx: unknown, permission: string): Promise<void> => {
+    const defaults: Record<string, string[]> = {
+      owner: ["documents.export", "documents.print", "email.send", "billing.view", "sales.view"],
+      accountant: ["documents.export", "email.send", "billing.view"],
+      sales: ["documents.export", "email.send", "sales.view", "billing.view"],
+      cashier: ["billing.view"],
+      viewer: [],
+    };
+    const allowed = fixture.permissionOverrides[permission] ?? defaults[fixture.role]?.includes(permission) ?? false;
+    if (!allowed) throw new Error("Action non autorisée pour ce rôle.");
+  },
   requirePermission: async (): Promise<void> => undefined,
 }));
 
