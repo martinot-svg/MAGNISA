@@ -150,6 +150,11 @@ describe("critical independent panels", () => {
     expect(page).toContain('scope="commercial"');
     expect(page).toContain('scope="treasury"');
     expect(page).toContain('scope="commitments"');
+    expect(page).toContain('hasPermission(ctx, "billing.view")');
+    expect(page).toContain('hasPermission(ctx, "sales.view")');
+    expect(page).toContain('hasPermission(ctx, "treasury.view")');
+    expect(page).toContain('hasPermission(ctx, "suppliers.view")');
+    expect(page).toContain('hasPermission(ctx, "finance.view")');
     expect(view).toContain('scope==="overview"?"":":"+scope');
   });
 
