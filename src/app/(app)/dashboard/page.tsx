@@ -5,18 +5,46 @@ import {EmptyState} from "@/components/empty-state";
 import {DashboardView} from "@/components/dashboard-view";
 import {sumOverdueBalance} from "@/lib/magnisa-next/analytics";
 
+type DashboardSupabase = any;
+
+async function loadDashboardCommercialData(supabase: DashboardSupabase, organizationId: string) {
+  return supabase.from("invoices").select("due_date,balance_due,status")
+    .eq("organization_id", organizationId).gt("balance_due", 0)
+    .not("status", "in", '("draft","cancelled","paid")');
+}
+
+async function loadDashboardTreasuryData(supabase: DashboardSupabase, organizationId: string) {
+  return supabase.from("financial_accounts").select("type,balance,details")
+    .eq("organization_id", organizationId);
+}
+
+async function loadDashboardCommitmentData(supabase: DashboardSupabase, organizationId: string) {
+  return Promise.all([
+    supabase.from("supplier_invoices").select("balance_due").eq("organization_id", organizationId).gt("balance_due", 0).neq("status", "cancelled"),
+    supabase.from("tax_obligations").select("amount,paid_amount").eq("organization_id", organizationId).neq("status", "cancelled"),
+    supabase.from("social_obligations").select("amount,paid_amount").eq("organization_id", organizationId).neq("status", "cancelled"),
+    supabase.from("loans").select("outstanding_principal").eq("organization_id", organizationId).eq("status", "active"),
+    supabase.from("partner_account_movements").select("partner_account_id,direction,amount").eq("organization_id", organizationId),
+  ]);
+}
+
 function labelMonth(d:Date){return new Intl.DateTimeFormat("fr-FR",{month:"short"}).format(d).replace(".","")}
 async function DashboardWorkspace() {
   const {supabase,organizationId}=await requireOrganization();const [{data:org},{data:metrics}]=await Promise.all([supabase.from("organizations").select("currency").eq("id",organizationId).single(),supabase.rpc("dashboard_metrics",{p_org:organizationId})]);const currency=org?.currency||"MGA";const m=(metrics??{}) as any;
-  const [{data:openInvoicesData},{data:accountsData,error:accountsError},{data:suppliersData},{data:taxData},{data:socialData},{data:loansData},{data:partnersData}]=await Promise.all([
-    supabase.from("invoices").select("due_date,balance_due,status").eq("organization_id",organizationId).gt("balance_due",0).not("status","in",'("draft","cancelled","paid")'),
-    supabase.from("financial_accounts").select("type,balance,details").eq("organization_id",organizationId),
-    supabase.from("supplier_invoices").select("balance_due").eq("organization_id",organizationId).gt("balance_due",0).neq("status","cancelled"),
-    supabase.from("tax_obligations").select("amount,paid_amount").eq("organization_id",organizationId).neq("status","cancelled"),
-    supabase.from("social_obligations").select("amount,paid_amount").eq("organization_id",organizationId).neq("status","cancelled"),
-    supabase.from("loans").select("outstanding_principal").eq("organization_id",organizationId).eq("status","active"),
-    supabase.from("partner_account_movements").select("partner_account_id,direction,amount").eq("organization_id",organizationId)
+  const [commercialResult, treasuryResult, commitmentResults] = await Promise.all([
+    loadDashboardCommercialData(supabase, organizationId),
+    loadDashboardTreasuryData(supabase, organizationId),
+    loadDashboardCommitmentData(supabase, organizationId),
   ]);
+  const { data: openInvoicesData } = commercialResult;
+  const { data: accountsData, error: accountsError } = treasuryResult;
+  const [
+    { data: suppliersData },
+    { data: taxData },
+    { data: socialData },
+    { data: loansData },
+    { data: partnersData },
+  ] = commitmentResults;
   const openInvoices=openInvoicesData??[];const accounts=accountsData??[];const suppliers=suppliersData??[];const tax=taxData??[];const social=socialData??[];const loans=loansData??[];const partners=partnersData??[];
   if(accountsError)console.error("[dashboard] financial_accounts query failed:",accountsError.code,accountsError.message);
   const months=(Array.isArray(m.months)?m.months:[]).map((x:any)=>{const [year,month]=String(x.key).split("-").map(Number);const d=new Date(year,month-1,1);return{key:String(x.key),label:labelMonth(d),revenue:Number(x.revenue||0),receipts:Number(x.receipts||0),expenses:Number(x.expenses||0)}});
