@@ -121,3 +121,17 @@ Les 13 fichiers initialement signalés comme ayant une version de registre diff�
 | `20261218090000_harden_private_stock_accounting_event.sql` | `20261218073810` — `harden_private_stock_accounting_event` | Fonction privée présente, exécution directe anon/authenticated refusée ; wrapper public authentifié présent |
 
 **Conclusion sur ces 13 fichiers :** la différence de version ne correspond pas, pour les effets principaux contrôlés, à une absence d'installation. Ils sont enregistrés sous des versions différentes et leurs objets attendus sont observables en production. Le registre Supabase ne fournissant pas de checksum du contenu SQL, cette vérification ne prouve toutefois pas une identité octet par octet entre le fichier du dépôt et le SQL réellement exécuté. La classification retenue est donc « appliqué sous une autre version / nom rapproché, effets principaux présents », et non « checksum vérifié ».
+
+## 7. Contrôle transversal RLS et SECURITY DEFINER
+
+Le contrôle ciblé de l'ensemble des objets applicatifs des schémas `public` et `private` donne les résultats suivants :
+
+- **283 fonctions SECURITY DEFINER** recensées : 241 dans `public`, 42 dans `private`.
+- **0 fonction sans configuration explicite de `search_path`** dans ces deux schémas.
+- **0 fonction SECURITY DEFINER du schéma `public` exécutable par `anon`** au niveau des privilèges PostgreSQL.
+- Neuf fonctions SECURITY DEFINER du schéma `private` présentent un droit EXECUTE effectif pour `anon` dans le catalogue. Toutefois, `anon` ne dispose pas du privilège USAGE sur le schéma `private`, et la configuration Supabase du dépôt n'expose que `public` et `graphql_public` à l'API. Aucun endpoint RPC PostgREST direct vers ces neuf fonctions privées n'a donc été identifié par ce contrôle. Il reste recommandé de retirer explicitement les droits PUBLIC/anon sur les fonctions internes lorsque leur usage le permet, plutôt que de dépendre uniquement de l'inaccessibilité du schéma.
+- **177 tables de base du schéma `public`** ont été recensées ; les 177 ont RLS activé. Aucune table de base publique sans RLS n'a été observée dans ce contrôle.
+
+Les neuf fonctions privées concernées par le droit EXECUTE catalogué pour `anon` sont : `assign_stock_movement_bucket`, `create_org_notification`, `notify_loan_repayment_posted`, `post_stock_movement_accounting`, `unbilled_customer_return_quantity`, `validate_catalog_internal_expense_account`, `validate_fixed_asset_supplier_invoice_link`, `validate_purchase_order_internal_account` et `validate_supplier_invoice_stock_account`.
+
+**Interprétation :** les anciens compteurs d'alertes « fonctions SECURITY DEFINER » ou « tables sans RLS » ne doivent pas être assimilés à des vulnérabilités sans examiner le schéma, l'exposition API, les droits effectifs, les chemins de recherche et les politiques. Le contrôle actuel est rassurant sur les points précis ci-dessus, mais ne remplace pas une revue fonctionnelle de chaque fonction ni un audit des schémas système/extension.
