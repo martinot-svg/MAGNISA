@@ -1,0 +1,100 @@
+# Réconciliation approfondie des migrations non rapprochées — production
+
+**Date du contrôle :** 18 décembre 2026  
+**Projet Supabase :** production MAGNISA, PostgreSQL 17  
+**Méthode :** lecture seule du registre `supabase_migrations.schema_migrations`, des définitions SQL, des catalogues PostgreSQL, des politiques RLS, des privilèges et des objets Storage.  
+**Portée :** les constats ci-dessous décrivent l'état observé pendant ce contrôle. Ils ne constituent pas une autorisation d'appliquer des migrations.
+
+## 1. Synthèse
+
+L'inventaire initial recense 19 fichiers sans correspondance directe par version ou nom dans le registre de production. Le fichier `20261031123421_legacy_loan_schedule_versions_bootstrap.sql` est explicitement local/replay-only et reste exclu de la production. Les 18 autres ont été examinés individuellement au regard du registre et des objets actuellement présents.
+
+Résultat :
+- **Effet présent / provenance à documenter :** 2 cas principaux (configuration fiscale d'onboarding et verrouillage de `fiscal_rules`).
+- **Effet présent via une migration enregistrée sous un autre nom/version :** 2 cas (garde de majorité à la création d'organisation ; restriction Madagascar).
+- **Effet partiel ou incomplet :** 2 cas (réconciliation signup/onboarding et garde-fous P0).
+- **Effet attendu absent ou non complet :** 12 cas, dont plusieurs concernent la sécurité du stockage, l'idempotence financière, les permissions et l'intégrité multi-tenant.
+
+La CI et le replay local réussis ne démontrent pas que ces effets sont présents dans la base de production. Le replay repart d'une base vierge et valide le contenu du dépôt, pas l'historique exact de la base active.
+
+## 2. Classification individuelle des 18 fichiers
+
+| Fichier non rapproché | État observé en production | Classification |
+|---|---|---|
+| `20261127091000_invitation_majority_gate.sql` | `respond_to_organization_invitation` vérifie l'authentification, l'e-mail confirmé et l'invitation, mais ne vérifie pas l'existence du contrôle de majorité. | **Non appliqué / effet manquant** |
+| `20261127092000_company_onboarding_optional_tax_regime.sql` | La fonction `magnisa_create_onboarded_company` accepte actuellement les valeurs de régime `''`, `IR`, `IS`, `A_VERIFIER`. La fonction est présente, mais aucune provenance exacte n'a été établie. | **Effet présent / provenance inconnue** |
+| `20261127095000_majority_gate_app_and_organization.sql` | `has_magnisa_signup_age_check()` existe et `create_organization` l'appelle avant création. Le registre contient notamment `20261202160000_restore_signup_majority_check_rpc`. | **Effet présent via migration ultérieure enregistrée** |
+| `20261130091000_fiscal_rules_rls.sql` | `public.fiscal_rules` existe, RLS est activé et les privilèges directs observés sont limités à `postgres` et `service_role`. | **Effet présent / provenance inconnue** |
+| `20261201010000_reconcile_signup_majority_and_onboarding.sql` | Les gardes de création d'organisation et le comportement de régime fiscal optionnel sont présents. En revanche, la fonction de réponse à l'invitation ne comporte toujours pas le contrôle de majorité attendu. | **Effet partiel ; réconciliation incomplète** |
+| `20261201090000_nexus_governance_and_user_permissions.sql` | `public.nexus_user_permissions` et `organization_members.job_title` sont absents. `has_org_permission` utilise actuellement les permissions de rôle et ne consulte pas les overrides individuels NEXUS. | **Non appliqué / effet manquant** |
+| `20261206110000_madagascar_only_organization_onboarding.sql` | Le registre contient `20261206161000_madagascar_only_organization_onboarding_forward`. Les fonctions actuelles imposent MGA et le pays MG à la création d'organisation/onboarding. | **Appliqué sous une autre version et un autre nom** |
+| `20261215130000_p0_security_and_accounting_guards.sql` | Les éléments NEXUS (`nexus_user_permissions`, `job_title`) et le trigger `journal_entries_open_period_guard` sont absents. Une fonction privée de réception de marchandises existe déjà, mais sa présence seule ne prouve pas l'application de toutes les corrections P0. | **Partiellement absent ; migration P0 non démontrée comme appliquée** |
+| `20261215140000_magnibox_email_history_tenant_integrity.sql` | Les politiques INSERT/UPDATE actuelles de `email_history` vérifient l'organisation et la connexion de l'utilisateur, mais pas l'appartenance au même tenant des références client, devis, facture, projet, avoir, paiement. Les clés étrangères constatées sur ces références sont simples, sans paire `organization_id`. | **Non appliqué / garde d'intégrité multi-tenant incomplète** |
+| `20261215170000_magnibox_send_permission.sql` | `has_org_permission` en production ne contient pas de règle de repli `email.send`; aucune entrée `email.send` n'a été trouvée dans `role_permissions` lors du contrôle. | **Non appliqué / permission non provisionnée** |
+| `20261215180000_magnibox_gmail_send_idempotency.sql` | `private.magnibox_gmail_send_requests` est absente. | **Non appliqué / effet manquant** |
+| `20261215190000_nexus_project_budget_write_permissions.sql` | La table NEXUS est absente et la fonction de permissions en production n'intègre pas les overrides individuels. | **Non appliqué / dépendance NEXUS absente** |
+| `20261215200000_customer_payment_fee_idempotency.sql` | `private.customer_payment_fee_idempotency` est absente. La table `payments` possède bien une clé d'idempotence et un index unique tenant-scoped pour le paiement de base. La fonction de frais actuelle retrouve ce paiement, met à jour les champs de frais puis peut insérer les écritures de frais sans registre distinct de l'opération complète. | **Non appliqué / protection d'idempotence des frais manquante** |
+| `20261215210000_restore_magnibox_email_send_permission.sql` | La fonction de permissions actuelle ne comporte pas la règle `email.send` attendue et aucune permission de rôle `email.send` n'a été observée. | **Non appliqué / effet manquant** |
+| `20261215220000_magnibox_gmail_draft_idempotency.sql` | `private.magnibox_gmail_draft_requests` est absente. | **Non appliqué / effet manquant** |
+| `20261215230000_magnibox_gmail_rate_limit.sql` | `private.magnibox_gmail_rate_limits` est absente. | **Non appliqué / effet manquant** |
+| `20261216120000_secure_public_assets_storage.sql` | Le bucket `public-assets` est public et les privilèges `anon` sur `storage.objects` autorisent INSERT et UPDATE. Huit politiques `anon` subsistent : quatre INSERT et quatre UPDATE, limitées à deux chemins vidéo de la landing page. | **Non appliqué / anomalie de sécurité à traiter en priorité** |
+| `20261216140000_dashboard_monthly_sql_aggregation.sql` | `dashboard_metrics(uuid)` existe et est exécutable par `authenticated` mais pas par `anon`. Sa définition actuelle ne renvoie pas la série mensuelle `months` attendue par la migration. | **Non appliqué / optimisation mensuelle absente** |
+
+## 3. Constats détaillés à traiter en priorité
+
+### 3.1 Storage public — écritures anonymes encore autorisées
+
+État observé :
+- bucket `public-assets` : `public = true` ;
+- privilèges de table `storage.objects` : `anon` dispose de INSERT et UPDATE ;
+- politiques anonymes présentes :
+  - INSERT : `temp_upload_landing_video`, `temp_upload_magnisa_hero_mp4`, `temp_upload_magnisa_hero_video`, `temp_upload_magnisa_vdera` ;
+  - UPDATE : `temp_update_landing_video`, `temp_update_magnisa_hero_mp4`, `temp_update_magnisa_hero_video`, `temp_update_magnisa_vdera` ;
+- les chemins autorisés par les expressions de politique sont `landing/magnisa-hero.mp4` et `landing/magnisa-hero-vdera.mp4`.
+
+Il ne s'agit pas d'une autorisation anonyme générale sur tous les fichiers : les politiques observées sont limitées à ces chemins. Elles permettent néanmoins à un rôle anonyme de créer ou modifier les objets ciblés. La migration de durcissement doit être appliquée après vérification de la procédure légitime de publication vidéo et d'une éventuelle dépendance active.
+
+### 3.2 Frais Mobile Money — idempotence incomplète
+
+La base possède déjà `payments.idempotency_key` et l'index unique `payments_org_idempotency_key_unique`. Cela protège le paiement de base.
+
+En revanche, le registre complémentaire `private.customer_payment_fee_idempotency` prévu par la migration est absent. La fonction de production `record_customer_payment_with_fee_v3` appelle `lot1_record_invoice_payment_idempotent`, puis met à jour les champs de frais et crée le mouvement/journal correspondant. Le paiement de base et la totalité de ses frais ne disposent donc pas encore du même verrou idempotent.
+
+Ne pas rejouer des paiements existants pour tester ce point. Construire un test isolé sur une base de test, avec répétition concurrente de la même clé et variation volontaire du digest, avant toute correction de production.
+
+### 3.3 Invitations — contrôle de majorité incomplet
+
+La fonction de création d'organisation appelle bien `has_magnisa_signup_age_check()`. En revanche, la définition actuellement installée de `respond_to_organization_invitation` vérifie l'e-mail confirmé et le statut `invited`, mais ne vérifie pas le contrôle de majorité avant activation du membre.
+
+La migration forward de réconciliation doit être examinée et appliquée de façon contrôlée. Ne pas supposer que la seule présence de la fonction de contrôle protège tous les chemins d'entrée.
+
+### 3.4 Historique e-mail — références multi-tenant
+
+Les politiques actuelles de `email_history` limitent la connexion e-mail à l'utilisateur et à son organisation, mais ne contrôlent pas explicitement que chaque référence métier facultative appartient au même `organization_id`. Les contraintes étrangères relevées sur `customer_id`, `quote_id`, `invoice_id`, `project_id`, `credit_note_id` et `payment_id` référencent uniquement les identifiants.
+
+La migration dédiée ajoute les vérifications d'appartenance tenant-scoped. Avant application, vérifier les éventuelles lignes historiques incohérentes et définir une stratégie de correction sans supprimer l'historique.
+
+## 4. Limites et précautions
+
+- Le contrôle est un instantané du schéma et des politiques, pas un test d'exploitation des chemins HTTP/Storage.
+- Aucun upload, UPDATE, paiement, envoi d'e-mail ou modification métier n'a été exécuté.
+- La présence d'une fonction/table ne prouve pas que son comportement correspond au fichier de migration attendu ; les définitions doivent être comparées.
+- Les 13 migrations rapprochées sous un nom/version différent restent soumises à comparaison du contenu SQL et des effets, pas seulement du registre.
+- Ne pas modifier manuellement `supabase_migrations.schema_migrations`.
+- Ne pas appliquer en bloc les migrations non rapprochées.
+- Les migrations forward-only doivent être revues pour leur compatibilité avec l'état réel, les données existantes, les permissions et les dépendances.
+
+## 5. Plan de remédiation proposé
+
+1. Priorité 0 : préparer une correction ciblée des politiques Storage anonymes, avec vérification de la procédure de publication légitime.
+2. Priorité 0 : préparer et tester l'idempotence complète des frais Mobile Money sur une base isolée.
+3. Priorité 0 : rétablir le contrôle de majorité sur l'acceptation d'invitation.
+4. Priorité 1 : installer NEXUS et ses permissions uniquement après validation du modèle d'autorisation, puis appliquer les migrations qui en dépendent dans l'ordre.
+5. Priorité 1 : corriger l'intégrité multi-tenant de `email_history`.
+6. Priorité 1 : vérifier les garde-fous comptables P0 et l'absence du trigger de période ouverte.
+7. Priorité 2 : appliquer/valider la série mensuelle du dashboard et les migrations Gmail (idempotence, permissions, limites) avec tests fonctionnels.
+8. Documenter la provenance des effets déjà présents (`fiscal_rules`, onboarding fiscal, majorité) et rapprocher le SQL des 13 migrations renommées.
+9. Tester toutes les corrections sur staging ou une branche Supabase isolée, puis préparer une migration forward additive, réversible lorsque possible et approuvée.
+10. Ne demander une fenêtre de production qu'après revue des résultats et plan de retour arrière.
+
+**Décision : aucune migration de production n'est appliquée dans le cadre de cet audit.**
