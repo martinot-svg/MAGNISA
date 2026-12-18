@@ -122,19 +122,29 @@ async function StockOperationsPageWorkspace({searchParams}:{searchParams:Promise
 
 
 
-async function StockDeliveryReturnsPanel({supabase,organizationId,items,locations,canManage}:{
- supabase:any;organizationId:string;items:any[];locations:any[];canManage:boolean;
+async function StockDeliveryReturnsPanel({supabase,organizationId,items,locations,canManage,params,page,pageSize}:{
+ supabase:any;organizationId:string;items:any[];locations:any[];canManage:boolean;params:Record<string,string|undefined>;page:(key:string)=>number;pageSize:number;
 }) {
- const [{data:deliveriesData,error:deliveriesError},{data:deliveryLinesData,error:deliveryLinesError},{data:receiptsData,error:receiptsError},{data:receiptLinesData,error:receiptLinesError},{data:returnsData,error:returnsError},{data:returnLinesData,error:returnLinesError}]=await Promise.all([
-  supabase.from("sales_deliveries").select("id,delivery_number,order_id,status,delivered_at,delivery_reference").eq("organization_id",organizationId).order("delivered_at",{ascending:false}).limit(50),
-  supabase.from("sales_delivery_lines").select("id,delivery_id,item_id,stock_location_id,quantity_delivered,unit_cost").eq("organization_id",organizationId),
-  supabase.from("goods_receipts").select("id,receipt_number,purchase_order_id,status,received_at").eq("organization_id",organizationId).order("received_at",{ascending:false}).limit(50),
-  supabase.from("goods_receipt_lines").select("id,goods_receipt_id,purchase_order_line_id,quantity_received,unit_cost,stock_location_id,purchase_order_lines(item_id)").eq("organization_id",organizationId),
-  supabase.from("stock_returns").select("id,return_number,return_type,source_document_id,reason,status,created_at").eq("organization_id",organizationId).order("created_at",{ascending:false}).limit(50),
-  supabase.from("stock_return_lines").select("return_id,source_line_type,source_line_id,item_id,quantity,return_condition,stock_bucket,unit_cost").eq("organization_id",organizationId),
+ const deliveryPage=page("delivery_page"),receiptPage=page("receipt_page"),returnPage=page("return_page");
+ const [deliveriesResult,receiptsResult,returnsResult]=await Promise.all([
+  supabase.from("sales_deliveries").select("id,delivery_number,order_id,status,delivered_at,delivery_reference",{count:"exact"}).eq("organization_id",organizationId).order("delivered_at",{ascending:false}).order("id",{ascending:false}).range((deliveryPage-1)*pageSize,deliveryPage*pageSize-1),
+  supabase.from("goods_receipts").select("id,receipt_number,purchase_order_id,status,received_at",{count:"exact"}).eq("organization_id",organizationId).order("received_at",{ascending:false}).order("id",{ascending:false}).range((receiptPage-1)*pageSize,receiptPage*pageSize-1),
+  supabase.from("stock_returns").select("id,return_number,return_type,source_document_id,reason,status,created_at",{count:"exact"}).eq("organization_id",organizationId).order("created_at",{ascending:false}).order("id",{ascending:false}).range((returnPage-1)*pageSize,returnPage*pageSize-1),
  ]);
- if(deliveriesError||deliveryLinesError||receiptsError||receiptLinesError||returnsError||returnLinesError) throw new Error("Impossible de charger les livraisons et retours de stock.");
- const deliveries=deliveriesData??[],deliveryLines=deliveryLinesData??[],receipts=receiptsData??[],receiptLines=receiptLinesData??[],returns=returnsData??[],returnLines=returnLinesData??[];
+ if(deliveriesResult.error||receiptsResult.error||returnsResult.error) throw new Error("Impossible de charger les livraisons et retours de stock.");
+ const deliveries=deliveriesResult.data??[],receipts=receiptsResult.data??[],returns=returnsResult.data??[];
+ const deliveryIds=deliveries.map((row:any)=>row.id),receiptIds=receipts.map((row:any)=>row.id),returnIds=returns.map((row:any)=>row.id);
+ const [deliveryLinesResult,receiptLinesResult,returnLinesResult]=await Promise.all([
+  deliveryIds.length?supabase.from("sales_delivery_lines").select("id,delivery_id,item_id,stock_location_id,quantity_delivered,unit_cost").eq("organization_id",organizationId).in("delivery_id",deliveryIds):Promise.resolve({data:[],error:null}),
+  receiptIds.length?supabase.from("goods_receipt_lines").select("id,goods_receipt_id,purchase_order_line_id,quantity_received,unit_cost,stock_location_id,purchase_order_lines(item_id)").eq("organization_id",organizationId).in("goods_receipt_id",receiptIds):Promise.resolve({data:[],error:null}),
+  returnIds.length?supabase.from("stock_return_lines").select("return_id,source_line_type,source_line_id,item_id,quantity,return_condition,stock_bucket,unit_cost").eq("organization_id",organizationId).in("return_id",returnIds):Promise.resolve({data:[],error:null}),
+ ]);
+ const deliveryLines=deliveryLinesResult.data??[],receiptLines=receiptLinesResult.data??[],returnLines=returnLinesResult.data??[];
+ const sourceLineIds=[...deliveryLines.map((line:any)=>line.id),...receiptLines.map((line:any)=>line.id)];
+ const sourceReturnResult=sourceLineIds.length?await supabase.from("stock_return_lines")
+  .select("source_line_type,source_line_id,quantity,stock_returns!inner(return_type)")
+  .eq("organization_id",organizationId).in("source_line_id",sourceLineIds):{data:[],error:null};
+ if(deliveryLinesResult.error||receiptLinesResult.error||returnLinesResult.error||sourceReturnResult.error) throw new Error("Impossible de charger les lignes de livraisons, réceptions et retours.");
  const itemMap=new Map(items.map(item=>[item.id,item]));
  const deliveryMap = new Map<string, { status: string; delivery_number: string }>();
  for (const row of deliveries as Array<{ id: string; status: string; delivery_number: string }>) deliveryMap.set(row.id, row);
@@ -145,13 +155,15 @@ async function StockDeliveryReturnsPanel({supabase,organizationId,items,location
  const receiptLinesWithItems=(receiptLines as any[]).map((line:any)=>({...line,item_id:Array.isArray(line.purchase_order_lines)?line.purchase_order_lines[0]?.item_id:line.purchase_order_lines?.item_id}));
  const returnedBySource=new Map<string,number>();
  const returnLinesByReturn=new Map<string,any[]>();
- for(const line of returnLines as any[]){
-  const returnType=returnMap.get(line.return_id)?.return_type;
+ for(const line of (sourceReturnResult.data??[]) as any[]){
+  const related=Array.isArray(line.stock_returns)?line.stock_returns[0]:line.stock_returns;
   const expectedType=line.source_line_type==="sales_delivery_line"?"customer":line.source_line_type==="goods_receipt_line"?"supplier":null;
-  if(returnType&&returnType===expectedType&&line.source_line_id){
+  if(related?.return_type&&related.return_type===expectedType&&line.source_line_id){
    const key=expectedType+":"+line.source_line_id;
    returnedBySource.set(key,(returnedBySource.get(key)||0)+Number(line.quantity||0));
   }
+ }
+ for(const line of returnLines as any[]){
   const current=returnLinesByReturn.get(line.return_id)||[];
   current.push(line);
   returnLinesByReturn.set(line.return_id,current);
