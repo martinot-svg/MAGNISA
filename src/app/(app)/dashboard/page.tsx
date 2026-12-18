@@ -52,10 +52,12 @@ async function DashboardCommercialPanel() {
   const overdue = sumOverdueBalance(agingInvoices.map((invoice: any) => ({ status: String(invoice.status), total: invoice.balance_due, balanceDue: invoice.balance_due, dueDate: invoice.due_date })), today);
   const overdueCount = agingInvoices.filter((invoice: any) => invoice.due_date && invoice.due_date < today).length;
   const items = [
-    { id: "receivables", label: "Créances clients", value: money(receivables, currency) },
-    { id: "overdue", label: "Factures en retard", value: String(overdueCount) },
-    { id: "overdue_amount", label: "Montant restant en retard", value: money(overdue, currency) },
-    { id: "quotes", label: "Devis acceptés", value: String(quotesResult.count ?? 0) },
+    ...(canBilling ? [
+      { id: "receivables", label: "Créances clients", value: money(receivables, currency) },
+      { id: "overdue", label: "Factures en retard", value: String(overdueCount) },
+      { id: "overdue_amount", label: "Montant restant en retard", value: money(overdue, currency) },
+    ] : []),
+    ...(canSales ? [{ id: "quotes", label: "Devis acceptés", value: String(quotesResult.count ?? 0) }] : []),
   ];
   if (!invoices.length && !(quotesResult.count ?? 0)) return <EmptyState title="Aucune donnée commerciale" description="Les créances et devis acceptés apparaîtront ici après les premières opérations." />;
   return <DashboardView scope="commercial" organizationId={organizationId} items={items} months={[]} age={buildAging(agingInvoices)} cashByType={[]} debtBreakdown={[]} currency={currency} mixedCurrencyAccounts={false} />;
@@ -65,6 +67,7 @@ async function DashboardTreasuryPanel() {
   const ctx = await requireOrganization();
   const { supabase, organizationId } = ctx;
   if (!(await hasPermission(ctx, "treasury.view"))) return <EmptyState title="Indicateurs de trésorerie restreints" description="La permission treasury.view est nécessaire pour consulter les soldes et flux." />;
+  const canBilling = await hasPermission(ctx, "billing.view");
   const [{ data: org }, { data: metrics, error: metricsError }, { data: accountsData, error: accountsError }] = await Promise.all([
     supabase.from("organizations").select("currency").eq("id", organizationId).single(),
     supabase.rpc("dashboard_metrics", { p_org: organizationId }),
@@ -84,7 +87,7 @@ async function DashboardTreasuryPanel() {
   }));
   const mixedCurrencyAccounts = accounts.some((account: any) => (account.details?.currency || currency) !== currency);
   const items = [
-    { id: "revenue", label: "Chiffre d'affaires facturé", value: money(Number(m.revenue || 0), currency) },
+    ...(canBilling ? [{ id: "revenue", label: "Chiffre d'affaires facturé", value: money(Number(m.revenue || 0), currency) }] : []),
     { id: "receipts", label: "Encaissements confirmés", value: money(Number(m.receipts || 0), currency) },
     { id: "expenses", label: "Charges payées", value: money(Number(m.expenses || 0), currency) },
     { id: "cash", label: "Trésorerie disponible", value: money(Number(m.cash_available || 0), currency) },
