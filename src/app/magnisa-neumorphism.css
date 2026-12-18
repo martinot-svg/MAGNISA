@@ -32,11 +32,12 @@ html body .mg-app>.mg-main{min-width:0;width:100%;max-width:none;padding:0}
 .mg-app .mg-topbar-brand .brandWords{display:none}
 .mg-app .mg-topbar-brand .brandLogoWrap{width:32px;height:32px}
 .mg-app .mg-topbar-title{display:grid;gap:3px;line-height:1.2;min-width:0}
-.mg-app .mg-topbar-title strong{color:var(--mg-heading);font-size:15px}
+.mg-app .mg-topbar-title h1{margin:0;color:var(--mg-heading);font-size:15px;font-weight:800;line-height:1.2}
 .mg-app .mg-topbar-subtitle{display:block;max-width:min(70vw,760px);overflow:hidden;color:var(--mg-text-secondary);font-size:11px;font-weight:500;text-overflow:ellipsis;white-space:nowrap}
 .mg-app .mg-topbar-link{font-size:13px;font-weight:700;color:var(--mg-text-link);border:1px solid var(--mg-border-default);border-radius:11px;background:var(--mg-bg-surface);padding:10px 13px}
 .mg-app .mg-content{min-width:0;max-width:1920px;margin:0 auto;padding:24px}
 .mg-app .mg-content>.pageHead{padding-top:3px}
+.mg-app .mg-content>.pageHead h1{display:none}
 .mg-app .pageHead h1,.mg-app .section h2,.mg-app .card h2,.mg-app .card h3{color:var(--mg-heading)}
 .mg-app .pageHead h1{font-size:clamp(26px,2.5vw,36px);letter-spacing:-.03em}
 .mg-app .pageHead p,.mg-app .muted{color:var(--mg-muted)}
@@ -210,6 +211,8 @@ html body .mg-app .mg-sidebar nav .mg-nav-sublink[aria-current="page"]{
 .mg-app.mg-collapsed .mg-sidebar-caption,.mg-app.mg-collapsed .mg-category-label{display:none}
 .mg-app.mg-collapsed .mg-category-card{justify-content:center;gap:0;min-height:46px;padding:7px 4px}
 .mg-app.mg-collapsed .mg-category-icon{flex-basis:34px;width:34px;height:34px}
+.mg-app.mg-collapsed .mg-mobile-nav .mg-category-label{display:block}
+.mg-app.mg-collapsed .mg-mobile-nav .mg-category-card{justify-content:flex-start;gap:10px;padding:10px 11px}
 .mg-app.mg-collapsed .mg-cascade-desktop{left:72px;max-width:calc(100vw - 72px)}
 .mg-app .mg-cascade-shell{position:relative;z-index:50}
 .mg-app .mg-cascade-desktop{position:fixed;z-index:100;top:64px;bottom:0;left:240px;display:flex;align-items:stretch;gap:0;max-width:calc(100vw - 240px);overflow-x:auto;overscroll-behavior-x:contain;pointer-events:none}
