@@ -86,6 +86,11 @@ try {
   await page.waitForURL(url=>url.pathname==="/dashboard",{timeout:30000});
   await page.locator('.mg-app[data-mg-hydrated="true"]').waitFor({timeout:20000});
 
+  // The Next.js development portal is tooling outside the application. Its floating
+  // indicator can overlap the last sidebar item and steal Playwright pointer events.
+  // Keep the portal visible for diagnostics, but never let it intercept app controls.
+  await page.addStyleTag({ content: "nextjs-portal { pointer-events: none !important; }" });
+
   // Discover authorized routes from the visible cascade panels.
   const categoryCount = await page.locator(".mg-sidebar .mg-category-card").count();
   const modules = [];
