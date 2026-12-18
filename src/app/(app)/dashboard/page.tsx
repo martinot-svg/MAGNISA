@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { requireOrganization } from "@/lib/current-org";
+import { hasPermission } from "@/lib/permissions";
 import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { CriticalPanelSkeleton } from "@/components/critical-progressive-panels";
 import { EmptyState } from "@/components/empty-state";
@@ -33,11 +34,14 @@ function buildAging(invoices: Array<{ due_date: string | null; balance_due: numb
 }
 
 async function DashboardCommercialPanel() {
-  const { supabase, organizationId } = await requireOrganization();
+  const ctx = await requireOrganization();
+  const { supabase, organizationId } = ctx;
+  const [canBilling, canSales] = await Promise.all([hasPermission(ctx, "billing.view"), hasPermission(ctx, "sales.view")]);
+  if (!canBilling && !canSales) return <EmptyState title="Indicateurs commerciaux restreints" description="Aucune permission de lecture commerciale n'est attribuée à votre rôle." />;
   const [{ data: org }, invoicesResult, quotesResult] = await Promise.all([
     supabase.from("organizations").select("currency").eq("id", organizationId).single(),
-    supabase.from("invoices").select("due_date,balance_due,status").eq("organization_id", organizationId).gt("balance_due", 0).not("status", "in", '("draft","cancelled","paid")'),
-    supabase.from("quotes").select("id", { count: "exact", head: true }).eq("organization_id", organizationId).eq("status", "accepted"),
+    canBilling ? supabase.from("invoices").select("due_date,balance_due,status").eq("organization_id", organizationId).gt("balance_due", 0).not("status", "in", '("draft","cancelled","paid")') : Promise.resolve({ data: [], error: null }),
+    canSales ? supabase.from("quotes").select("id", { count: "exact", head: true }).eq("organization_id", organizationId).in("status", ["accepted", "converted"]) : Promise.resolve({ count: 0, error: null }),
   ]);
   if (invoicesResult.error || quotesResult.error) throw new Error("Impossible de charger les indicateurs commerciaux.");
   const invoices = invoicesResult.data ?? [];
@@ -55,7 +59,9 @@ async function DashboardCommercialPanel() {
 }
 
 async function DashboardTreasuryPanel() {
-  const { supabase, organizationId } = await requireOrganization();
+  const ctx = await requireOrganization();
+  const { supabase, organizationId } = ctx;
+  if (!(await hasPermission(ctx, "treasury.view"))) return <EmptyState title="Indicateurs de trésorerie restreints" description="La permission treasury.view est nécessaire pour consulter les soldes et flux." />;
   const [{ data: org }, { data: metrics, error: metricsError }, { data: accountsData, error: accountsError }] = await Promise.all([
     supabase.from("organizations").select("currency").eq("id", organizationId).single(),
     supabase.rpc("dashboard_metrics", { p_org: organizationId }),
@@ -85,14 +91,17 @@ async function DashboardTreasuryPanel() {
 }
 
 async function DashboardCommitmentsPanel() {
-  const { supabase, organizationId } = await requireOrganization();
+  const ctx = await requireOrganization();
+  const { supabase, organizationId } = ctx;
+  const [canSuppliers, canFinance] = await Promise.all([hasPermission(ctx, "suppliers.view"), hasPermission(ctx, "finance.view")]);
+  if (!canSuppliers && !canFinance) return <EmptyState title="Engagements financiers restreints" description="Les permissions suppliers.view ou finance.view sont nécessaires pour consulter ces données." />;
   const [{ data: org }, suppliersResult, taxResult, socialResult, loansResult, partnersResult] = await Promise.all([
     supabase.from("organizations").select("currency").eq("id", organizationId).single(),
-    supabase.from("supplier_invoices").select("balance_due").eq("organization_id", organizationId).gt("balance_due", 0).neq("status", "cancelled"),
-    supabase.from("tax_obligations").select("amount,paid_amount").eq("organization_id", organizationId).neq("status", "cancelled"),
-    supabase.from("social_obligations").select("amount,paid_amount").eq("organization_id", organizationId).neq("status", "cancelled"),
-    supabase.from("loans").select("outstanding_principal").eq("organization_id", organizationId).eq("status", "active"),
-    supabase.from("partner_account_movements").select("partner_account_id,direction,amount").eq("organization_id", organizationId),
+    canSuppliers ? supabase.from("supplier_invoices").select("balance_due").eq("organization_id", organizationId).gt("balance_due", 0).neq("status", "cancelled") : Promise.resolve({ data: [], error: null }),
+    canFinance ? supabase.from("tax_obligations").select("amount,paid_amount").eq("organization_id", organizationId).neq("status", "cancelled") : Promise.resolve({ data: [], error: null }),
+    canFinance ? supabase.from("social_obligations").select("amount,paid_amount").eq("organization_id", organizationId).neq("status", "cancelled") : Promise.resolve({ data: [], error: null }),
+    canFinance ? supabase.from("loans").select("outstanding_principal").eq("organization_id", organizationId).eq("status", "active") : Promise.resolve({ data: [], error: null }),
+    canFinance ? supabase.from("partner_account_movements").select("partner_account_id,direction,amount").eq("organization_id", organizationId) : Promise.resolve({ data: [], error: null }),
   ]);
   if ([suppliersResult, taxResult, socialResult, loansResult, partnersResult].some((result) => result.error)) {
     throw new Error("Impossible de charger les dettes et engagements du Dashboard.");
