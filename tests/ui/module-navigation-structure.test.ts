@@ -271,6 +271,7 @@ describe("MAGNISA categorized module navigation", () => {
     const styles = read("src/app/magnisa-neumorphism.css");
     expect(workspace).toContain("<h1>{currentModuleTitle}</h1>");
     expect(styles).not.toMatch(/\\.mg-app\\s+\\.mg-content>\\.pageHead h1\\s*\\{\\s*display\\s*:\\s*none\\s*;?\\s*\\}/);
+    expect(styles).toContain(".mg-app:has(.mg-content>.pageHead h1) .mg-topbar-title-module h1{display:none}");
     expect(styles).toContain("@media(min-width:641px) and (max-width:1023px)");
     expect(styles).toContain(".mg-app .mg-profile-trigger-copy,.mg-app .mg-profile-trigger>svg{display:none}");
   });
