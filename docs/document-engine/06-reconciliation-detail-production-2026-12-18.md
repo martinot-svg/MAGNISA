@@ -40,6 +40,30 @@ La CI et le replay local réussis ne démontrent pas que ces effets sont présen
 | `20261216120000_secure_public_assets_storage.sql` | Le bucket `public-assets` est public et les privilèges `anon` sur `storage.objects` autorisent INSERT et UPDATE. Huit politiques `anon` subsistent : quatre INSERT et quatre UPDATE, limitées à deux chemins vidéo de la landing page. | **Non appliqué / anomalie de sécurité à traiter en priorité** |
 | `20261216140000_dashboard_monthly_sql_aggregation.sql` | `dashboard_metrics(uuid)` existe et est exécutable par `authenticated` mais pas par `anon`. Sa définition actuelle ne renvoie pas la série mensuelle `months` attendue par la migration. | **Non appliqué / optimisation mensuelle absente** |
 
+
+## 6. Contrôle complémentaire des 13 migrations avec version différente
+
+Les 13 fichiers initialement signalés comme ayant une version de registre différente ont été rapprochés de leur entrée de production par nom normalisé. Les objets et effets principaux attendus ont été recherchés dans le schéma actif. Ils sont présents pendant le contrôle :
+
+| Fichier du dépôt | Entrée de registre de production | Effet principal observé |
+|---|---|---|
+| `20261121110000_orbit_action_tasks_forward.sql` | `20261121122200` — `20261121110000_orbit_action_tasks_forward` | Tables Orbit Action tasks/comments, RLS et politiques présentes |
+| `20261121120000_repair_prospect_intervention_catalog_defaults_forward.sql` | `20261121122216` — nom forward identique | RPC `list_prospect_intervention_types` présente |
+| `20261127090000_signup_private_age_check.sql` | `20261128052556` — `signup_private_age_check` | Table privée `magnisa_signup_age_checks` présente |
+| `20261130090000_private_user_residence.sql` | `20261128060538` — nom normalisé identique | Table privée résidence et fonctions associées présentes |
+| `20261201000000_signup_private_phone.sql` | `20261128052604` — `signup_private_phone` | Table privée `magnisa_user_contact` présente |
+| `20261206130000_treasury_forecast_read_model.sql` | `20261206105756` — nom identique | RPC `get_treasury_forecast` présente, exécution anon refusée |
+| `20261206140000_treasury_currency_integrity.sql` | `20261206110507` — nom identique | Colonnes de devise des comptes/transferts et RPC de transfert présentes |
+| `20261206150000_treasury_reconciliation_permission.sql` | `20261206110554` — nom identique | Fonction de permissions active avec contrôle `treasury.reconcile` |
+| `20261206160000_financial_bank_statement_reconciliation.sql` | `20261206110611` — nom identique | Tables relevés/lignes, RPC et politiques RLS présentes |
+| `20261206170000_treasury_statement_match_date_integrity.sql` | `20261206153050` — `treasury_statement_match_date_integrity` | RPC de rapprochement présente |
+| `20261206180000_treasury_statement_storage_policy_qualification.sql` | `20261206154046` — `treasury_statement_storage_policy_qualification` | Politiques Storage de lecture/insertion tenant-scoped présentes |
+| `20261216150000_privacy_safe_web_vitals.sql` | `20261218073119` — `privacy_safe_web_vitals` | Table de métriques et fonction de synthèse présentes, exécution anon refusée |
+| `20261218090000_harden_private_stock_accounting_event.sql` | `20261218073810` — `harden_private_stock_accounting_event` | Fonction privée présente, exécution directe anon/authenticated refusée ; wrapper public authentifié présent |
+
+**Conclusion sur ces 13 fichiers :** la différence de version ne correspond pas, pour les effets principaux contrôlés, à une absence d'installation. Ils sont enregistrés sous des versions différentes et leurs objets attendus sont observables en production. Le registre Supabase ne fournissant pas de checksum du contenu SQL, cette vérification ne prouve toutefois pas une identité octet par octet entre le fichier du dépôt et le SQL réellement exécuté. La classification retenue est donc « appliqué sous une autre version / nom rapproché, effets principaux présents », et non « checksum vérifié ».
+
+
 ## 3. Constats détaillés à traiter en priorité
 
 ### 3.1 Storage public — écritures anonymes encore autorisées
