@@ -100,9 +100,10 @@ export function amountInWords(amount: number, currency = "MGA"): string {
   const negative = amount < 0 && rounded > 0;
   const unit = currencyUnit(currency, whole);
   const amountWords = integerWords(whole);
+  const mainWords = `${amountWords} ${unit}`;
   const fractionWords = hundredths
     ? ` et ${integerWords(hundredths)} centième${hundredths > 1 ? "s" : ""} ${elideDe(unit)}`
     : "";
 
-  return `${negative ? "moins " : ""}${amountWords}${fractionWords || ` ${unit}`}`;
+  return `${negative ? "moins " : ""}${mainWords}${fractionWords}`;
 }
