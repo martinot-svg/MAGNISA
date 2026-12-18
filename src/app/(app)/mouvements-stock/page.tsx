@@ -8,26 +8,40 @@ import { EmptyState } from "@/components/empty-state";
 import { FormDialog } from "@/components/form-dialog";
 import { postStockTransferAction,releaseStockReservationAction,processStockAccountingEventAction,postCustomerStockReturnAction,postSupplierStockReturnAction,postStockAdjustmentAction,releaseStockFromQuarantineAction,cancelStockTransferAction,cancelSalesDeliveryAction,postInternalStockIssueAction } from "@/server/actions/stock-operations";
 
-async function StockOperationsPageWorkspace({searchParams}:{searchParams:Promise<{asOf?:string}>}) {
+function stockPageHref(params: Record<string, string | undefined>, key: string, value: number) {
+ const next = new URLSearchParams();
+ for (const [name, current] of Object.entries(params)) if (current) next.set(name, current);
+ next.set(key, String(value));
+ return "/mouvements-stock?" + next.toString();
+}
+function StockPagination({params,pageKey,page,count,pageSize=50}:{params:Record<string,string|undefined>;pageKey:string;page:number;count:number|null;pageSize?:number}) {
+ const totalPages=Math.max(1,Math.ceil((count??0)/pageSize));
+ return <nav className="actions" aria-label="Pagination">
+  <span className="muted">Page {page} / {totalPages} · {count??0} éléments</span>
+  {page>1&&<a className="button small" href={stockPageHref(params,pageKey,page-1)}>Précédent</a>}
+  {page<totalPages&&<a className="button small" href={stockPageHref(params,pageKey,page+1)}>Suivant</a>}
+ </nav>;
+}
+async function StockOperationsPageWorkspace({searchParams}:{searchParams:Promise<{asOf?:string;balance_page?:string;reservation_page?:string;movement_page?:string;delivery_page?:string;receipt_page?:string;return_page?:string;transfer_page?:string;adjustment_page?:string;accounting_event_page?:string}>}) {
  const params=await searchParams;
+ const page=(key:string)=>{const n=Number(params[key as keyof typeof params]??"1");return Number.isSafeInteger(n)&&n>=1?Math.min(n,100000):1;};
+ const pageSize=50;
+ const balancePage=page("balance_page"),reservationPage=page("reservation_page"),movementPage=page("movement_page");
  const ctx=await requireOrganization();
  await requirePermission(ctx,"inventory.view");
  const canManage=await hasPermission(ctx,"inventory.manage");
  const canManageOrders=await hasPermission(ctx,"orders.manage");
  const canPostAccounting=await hasPermission(ctx,"accounting.manage");
  const {supabase,organizationId}=ctx;
- let [{data:balances=[]},{data:items=[]},{data:locations=[]},{data:reservations=[]},{data:movements=[]}] = await Promise.all([
-  supabase.from("stock_available").select("item_id,stock_location_id,stock_bucket,quantity_on_hand,quantity_reserved,quantity_available").eq("organization_id",organizationId),
+ const [balanceResult,itemsResult,locationsResult,reservationResult,movementResult]=await Promise.all([
+  supabase.from("stock_available").select("item_id,stock_location_id,stock_bucket,quantity_on_hand,quantity_reserved,quantity_available",{count:"exact"}).eq("organization_id",organizationId).order("item_id").order("stock_location_id").order("stock_bucket").range((balancePage-1)*pageSize,balancePage*pageSize-1),
   supabase.from("catalog_items").select("id,sku,name,base_unit,tracking_mode,internal_expense_account_code").eq("organization_id",organizationId).eq("is_active",true).order("name"),
   supabase.from("stock_locations").select("id,code,name,location_kind").eq("organization_id",organizationId).eq("is_active",true).order("name"),
-  supabase.from("stock_reservations").select("id,order_id,order_line_id,item_id,stock_location_id,quantity_reserved,quantity_fulfilled,quantity_released,status,created_at").eq("organization_id",organizationId).in("status",["active","partially_fulfilled"]).order("created_at",{ascending:false}).limit(100),
-  supabase.from("stock_movements").select("id,item_id,stock_location_id,stock_bucket,movement_kind,quantity_delta,unit_cost,currency,source_type,source_id,effective_at,created_by").eq("organization_id",organizationId).order("effective_at",{ascending:false}).limit(100),
+  supabase.from("stock_reservations").select("id,order_id,order_line_id,item_id,stock_location_id,quantity_reserved,quantity_fulfilled,quantity_released,status,created_at",{count:"exact"}).eq("organization_id",organizationId).in("status",["active","partially_fulfilled"]).order("created_at",{ascending:false}).order("id",{ascending:false}).range((reservationPage-1)*pageSize,reservationPage*pageSize-1),
+  supabase.from("stock_movements").select("id,item_id,stock_location_id,stock_bucket,movement_kind,quantity_delta,unit_cost,currency,source_type,source_id,effective_at,created_by",{count:"exact"}).eq("organization_id",organizationId).order("effective_at",{ascending:false}).order("id",{ascending:false}).range((movementPage-1)*pageSize,movementPage*pageSize-1),
  ]);
- balances = balances ?? [];
- items = items ?? [];
- locations = locations ?? [];
- reservations = reservations ?? [];
- movements = movements ?? [];
+ if(balanceResult.error||itemsResult.error||locationsResult.error||reservationResult.error||movementResult.error) throw new Error("Impossible de charger les données opérationnelles du stock.");
+ const balances=balanceResult.data??[],items=itemsResult.data??[],locations=locationsResult.data??[],reservations=reservationResult.data??[],movements=movementResult.data??[];
  const itemMap=new Map((items as any[]).map(x=>[x.id,x]));
  const locMap=new Map((locations as any[]).map(x=>[x.id,x]));
   const asOf=params.asOf&&/^\d{4}-\d{2}-\d{2}$/.test(params.asOf)?params.asOf:null;
@@ -93,13 +107,13 @@ async function StockOperationsPageWorkspace({searchParams}:{searchParams:Promise
    </form></FormDialog>
   </section>}
   <Suspense fallback={<CriticalPanelSkeleton title="Historique des transferts" />}>
-   <StockTransfersPanel supabase={supabase} organizationId={organizationId} items={items as any[]} locations={locations as any[]} canManage={canManage} />
+   <StockTransfersPanel supabase={supabase} organizationId={organizationId} items={items as any[]} locations={locations as any[]} canManage={canManage} params={params} page={page} pageSize={pageSize} />
   </Suspense>
   <Suspense fallback={<CriticalPanelSkeleton title="Corrections d'inventaire" />}>
-   <StockAdjustmentsPanel supabase={supabase} organizationId={organizationId} items={items as any[]} />
+   <StockAdjustmentsPanel supabase={supabase} organizationId={organizationId} items={items as any[]} params={params} page={page} pageSize={pageSize} />
   </Suspense>
   <Suspense fallback={<CriticalPanelSkeleton title="Événements comptables du stock" />}>
-   <StockAccountingEventsPanel supabase={supabase} organizationId={organizationId} canPostAccounting={canPostAccounting} />
+   <StockAccountingEventsPanel supabase={supabase} organizationId={organizationId} canPostAccounting={canPostAccounting} params={params} page={page} pageSize={pageSize} />
   </Suspense>
 
  </>;
