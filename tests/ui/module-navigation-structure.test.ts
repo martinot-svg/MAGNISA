@@ -266,4 +266,13 @@ describe("MAGNISA categorized module navigation", () => {
     expect(styles).toContain("@media(max-width:640px)");
   });
 
+  it("preserves contextual page headings and constrains the tablet header", () => {
+    const workspace = read("src/components/app-workspace.tsx");
+    const styles = read("src/app/magnisa-neumorphism.css");
+    expect(workspace).toContain("<h1>{currentModuleTitle}</h1>");
+    expect(styles).not.toMatch(/\\.mg-app\\s+\\.mg-content>\\.pageHead h1\\s*\\{\\s*display\\s*:\\s*none\\s*;?\\s*\\}/);
+    expect(styles).toContain("@media(min-width:641px) and (max-width:1023px)");
+    expect(styles).toContain(".mg-app .mg-profile-trigger-copy,.mg-app .mg-profile-trigger>svg{display:none}");
+  });
+
 });
