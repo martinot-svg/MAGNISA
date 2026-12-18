@@ -170,3 +170,20 @@ Les alertes de performance restent à traiter séparément :
 - 46 index signalés comme inutilisés.
 
 Ces deux listes nécessitent une vérification de couverture réelle, de fréquence d'accès, de contraintes uniques et de coûts d'écriture avant toute création/suppression d'index. Aucune modification d'index n'a été faite.
+
+## 10. Revue ciblée de 29 RPC et helpers sensibles
+
+Une revue ciblée des définitions SQL a porté sur 29 fonctions choisies parmi les 164 alertes et leurs helpers directs : inventaire, comptabilité, commissions/prospects, onboarding/invitations, profil personnel, paiements, MAGNIBOX interne et opérations de plateforme.
+
+Contrôles observés dans ce sous-ensemble :
+- les RPC de validation/contrepassation d'inventaire vérifient l'utilisateur connecté puis `accounting.manage`, verrouillent l'inventaire et contrôlent son état/date ;
+- les RPC d'états comptables vérifient `accounting.view` et filtrent les données par organisation ;
+- les RPC commissions/prospects vérifient les permissions métier (contribution, conversion, approbation, gestion de politique), puis contrôlent les identifiants avec `organization_id` ;
+- `record_commission_payment` et `lot1_record_invoice_payment_idempotent` vérifient une empreinte de requête avant de retourner un résultat antérieur ;
+- les fonctions d'envoi interne MAGNIBOX délèguent les contrôles à des helpers qui vérifient l'appartenance à l'organisation et les droits d'accès/lecture des boîtes ;
+- les opérations de revue des demandes e-mail de plateforme vérifient le propriétaire de la plateforme et le niveau MFA `aal2` ;
+- les fonctions personnelles utilisent l'identité/session de l'utilisateur connecté.
+
+**Écart confirmé dans ce sous-ensemble :** `respond_to_organization_invitation` vérifie l'identité, l'adresse e-mail confirmée et le statut de l'invitation, mais ne vérifie pas le contrôle de majorité attendu. Ce point est déjà classé dans la section migrations.
+
+Cette revue ciblée ne doit pas être présentée comme une certification des 164 fonctions. La revue exhaustive reste à terminer en parcourant chaque fonction, ses dépendances, ses droits effectifs et ses tests négatifs. Aucun droit EXECUTE n'a été révoqué et aucune fonction n'a été modifiée.
