@@ -61,3 +61,66 @@ BEGIN
   END IF;
 END;
 $$;
+
+
+-- Runtime contracts: HT/TTC conversion is server-side and order-derived invoice
+-- lines cannot be repriced by a client-controlled payload.
+DO $$
+DECLARE
+  v_quote_definition text;
+  v_invoice_definition text;
+  v_snapshot_definition text;
+  v_order_item_definition text;
+  v_quote_appearance_trigger text;
+BEGIN
+  IF to_regprocedure('private.commercial_price_to_ht(text,numeric,numeric)') IS NULL THEN
+    RAISE EXCEPTION 'Private HT/TTC normalization helper is missing';
+  END IF;
+
+  IF private.commercial_price_to_ht('ht', 120, 20) <> 120
+     OR private.commercial_price_to_ht('ttc', 120, 20) <> 100
+     OR private.commercial_price_to_ht('ttc', 120, 0) <> 120 THEN
+    RAISE EXCEPTION 'HT/TTC conversion or zero-tax behavior is incorrect';
+  END IF;
+
+  IF has_function_privilege('anon','private.commercial_price_to_ht(text,numeric,numeric)','EXECUTE')
+     OR has_function_privilege('authenticated','private.commercial_price_to_ht(text,numeric,numeric)','EXECUTE') THEN
+    RAISE EXCEPTION 'Private price normalization helper must not be directly callable by API roles';
+  END IF;
+
+  SELECT pg_get_functiondef('public.create_quote_draft(uuid,uuid,date,jsonb)'::regprocedure)
+    INTO v_quote_definition;
+  SELECT pg_get_functiondef('public.create_invoice_draft(uuid,uuid,date,jsonb,uuid)'::regprocedure)
+    INTO v_invoice_definition;
+  SELECT pg_get_functiondef('public.capture_commercial_pricing_snapshot()'::regprocedure)
+    INTO v_snapshot_definition;
+  SELECT pg_get_functiondef('private.add_catalog_item_to_order(uuid,uuid,uuid,numeric,numeric,numeric,numeric)'::regprocedure)
+    INTO v_order_item_definition;
+  SELECT pg_get_triggerdef(oid) INTO v_quote_appearance_trigger
+  FROM pg_trigger WHERE tgrelid='public.quotes'::regclass AND tgname='capture_quote_appearance' AND NOT tgisinternal;
+
+  IF position('commercial_price_to_ht' IN v_quote_definition) = 0 THEN
+    RAISE EXCEPTION 'Quote draft RPC does not normalize the configured input price mode';
+  END IF;
+  IF position('commercial_price_to_ht' IN v_invoice_definition) = 0 THEN
+    RAISE EXCEPTION 'Direct invoice RPC does not normalize the configured input price mode';
+  END IF;
+  IF position('unit_price:=ol.unit_price' IN v_invoice_definition) = 0
+     OR position('d:=ol.discount_pct' IN v_invoice_definition) = 0
+     OR position('source_line.unit_price,source_line.discount_pct' IN v_invoice_definition) = 0 THEN
+    RAISE EXCEPTION 'Order-derived invoice lines must use the source order price and discount';
+  END IF;
+  IF position('commercial_price_to_ht' IN v_order_item_definition) = 0
+     OR position('v_unit_price_ht' IN v_order_item_definition) = 0 THEN
+    RAISE EXCEPTION 'Additional order item pricing must use the company HT/TTC mode';
+  END IF;
+  IF position('sent,accepted,converted' IN v_quote_appearance_trigger) = 0 THEN
+    RAISE EXCEPTION 'A sent quote must capture its appearance snapshot before delivery';
+  END IF;
+  IF position('line_items' IN v_snapshot_definition) = 0
+     OR position('document_totals' IN v_snapshot_definition) = 0
+     OR position('OLD.status <> ''draft''' IN v_snapshot_definition) = 0 THEN
+    RAISE EXCEPTION 'Finalized fiscal snapshots must include line/totals and must not be reconstructed for legacy documents';
+  END IF;
+END;
+$$;

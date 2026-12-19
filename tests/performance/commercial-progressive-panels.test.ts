@@ -5,6 +5,10 @@ import { resolve } from "node:path";
 const invoicePage = readFileSync(resolve(process.cwd(), "src/app/(app)/factures/page.tsx"), "utf8");
 const quotePage = readFileSync(resolve(process.cwd(), "src/app/(app)/devis/page.tsx"), "utf8");
 const panels = readFileSync(resolve(process.cwd(), "src/components/commercial-progressive-panels.tsx"), "utf8");
+const invoiceComposerPage = readFileSync(resolve(process.cwd(), "src/app/(app)/factures/nouvelle/page.tsx"), "utf8");
+const quoteComposerPage = readFileSync(resolve(process.cwd(), "src/app/(app)/devis/nouveau/page.tsx"), "utf8");
+const documentTemplatesPage = readFileSync(resolve(process.cwd(), "src/app/(app)/modeles-documents/page.tsx"), "utf8");
+const ordersPage = readFileSync(resolve(process.cwd(), "src/app/(app)/commandes/page.tsx"), "utf8");
 
 describe("UX-02 — chargement progressif des modules commerciaux", () => {
   it("affiche le squelette du module avant la résolution des données", () => {
@@ -43,5 +47,18 @@ describe("UX-02 — chargement progressif des modules commerciaux", () => {
     expect(panels).toContain("<QuoteBuilder");
     expect(panels).toContain("createInvoiceDraft");
     expect(panels).toContain("createQuoteDraft");
+    expect(panels).toContain('rpc("get_commercial_pricing_settings"');
+    expect(panels).toContain("priceEntryMode={priceEntryMode}");
+    expect(invoiceComposerPage).toContain('rpc("get_commercial_pricing_settings"');
+    expect(quoteComposerPage).toContain('rpc("get_commercial_pricing_settings"');
+    expect(invoiceComposerPage).toContain("priceEntryMode={priceEntryMode}");
+    expect(quoteComposerPage).toContain("priceEntryMode={priceEntryMode}");
+    expect(documentTemplatesPage).toContain('rpc("get_commercial_pricing_settings"');
+    expect(documentTemplatesPage).toContain("companyDisplayMode");
+    expect(documentTemplatesPage).not.toContain('name="amount_display_mode"');
+    expect(documentTemplatesPage).not.toContain('<option value="none">');
+    expect(ordersPage).toContain('rpc("get_commercial_pricing_settings"');
+    expect(ordersPage).toContain("priceEntryMode?.toUpperCase()");
+    expect(ordersPage).toContain("disabled={!priceEntryMode}");
   });
 });
