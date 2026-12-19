@@ -1,12 +1,12 @@
 import { formatDateDisplay } from "@/lib/date-format";
 import React from "react";
-import { NextResponse } from "next/server";
 import { Document, Page, Text, View, Image, StyleSheet, renderToBuffer } from "@react-pdf/renderer";
 import { requireOrganization } from "@/lib/current-org";
 import { requirePermission } from "@/lib/permissions";
 import { loadFiscalStatements } from "@/lib/accounting/fiscal-statements";
 import { buildFiscalExportIdentity } from "@/lib/accounting/fiscal-export-identity";
 import { resolveOrganizationLogoUrl } from "@/lib/storage/organization-logo";
+import { pdfHttpResponse } from "@/lib/pdf/http-response";
 
 const styles=StyleSheet.create({
  page:{padding:34,fontSize:8,color:"#172033",fontFamily:"Helvetica"},
@@ -98,6 +98,5 @@ export async function GET(_:Request,{params}:{params:Promise<{id:string}>}){
   </Page>
  </Document>;
  const buffer=await renderToBuffer(doc);
- const filename=("etats-financiers-"+String(s.year.label).replace(/[^a-z0-9-_]/gi,"-")+".pdf");
- return new NextResponse(buffer as BodyInit,{headers:{"Content-Type":"application/pdf","Content-Disposition":'attachment; filename="'+filename+'"'}});
+ return pdfHttpResponse(buffer, "etats-financiers-" + String(s.year.label), "attachment");
 }

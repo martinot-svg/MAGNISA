@@ -8,6 +8,7 @@ import { recordMailHistory } from "@/lib/magnibox/history";
 import { resolveOrganizationLogoUrl } from "@/lib/storage/organization-logo";
 import {loadCommercialDocument} from "@/lib/documents/load-commercial-document";
 import {isValidEmailAddress} from "@/lib/email-validation";
+import {isValidPdfBuffer, sanitizePdfFilename} from "@/lib/pdf/http-response";
 
 function validEmail(value: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
@@ -95,12 +96,12 @@ export async function POST(
       theme: visual?.document_theme || undefined,
       template: appearance ? appearance.template : template?.configuration || undefined,
     });
-    if (!Buffer.isBuffer(pdfBuffer) || pdfBuffer.byteLength === 0) {
+    if (!isValidPdfBuffer(pdfBuffer)) {
       throw new Error("Le PDF généré est vide ou invalide.");
     }
 
     const { connection, accessToken } = await getGmailAccess(organizationId, user.id);
-    const filename = `${String(doc.number || type).replace(/[^a-zA-Z0-9._-]/g, "-")}.pdf`;
+    const filename = sanitizePdfFilename(String(doc.number || type));
     const raw = buildMimeMessage({
       from: connection.email,
       to,

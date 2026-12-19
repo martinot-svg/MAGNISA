@@ -6,6 +6,7 @@ import {renderPayslipPdf} from "@/lib/pdf/payslip";
 import {buildMimeMessage,getGmailAccess,sendGmailRaw} from "@/lib/google/gmail";
 import {recordMailHistory} from "@/lib/magnibox/history";
 import {isValidEmailAddress} from "@/lib/email-validation";
+import {isValidPdfBuffer, sanitizePdfFilename} from "@/lib/pdf/http-response";
 
 export async function POST(request:NextRequest,{params}:{params:Promise<{id:string}>}) {
   try {
@@ -33,10 +34,10 @@ export async function POST(request:NextRequest,{params}:{params:Promise<{id:stri
     }
 
     const pdf=await renderPayslipPdf(result.data);
-    if(!Buffer.isBuffer(pdf)||pdf.byteLength===0) {
+    if(!isValidPdfBuffer(pdf)) {
       throw new Error("Le PDF du bulletin est vide ou invalide.");
     }
-    const filename=result.data.number.replace(/[^a-zA-Z0-9._-]/g,"-")+".pdf";
+    const filename=sanitizePdfFilename(result.data.number);
     const {connection,accessToken}=await getGmailAccess(result.ctx.organizationId,result.ctx.user.id);
     const sent=await sendGmailRaw(accessToken,buildMimeMessage({
       from:connection.email,to,subject,body,pdf:Buffer.from(pdf),filename
