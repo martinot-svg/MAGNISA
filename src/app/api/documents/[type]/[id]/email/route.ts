@@ -37,7 +37,7 @@ export async function POST(
     const subject = String(payload?.subject || "").trim();
     const body = String(payload?.body || "").trim();
 
-    if (!validEmail(to)) {
+    if (!isValidEmailAddress(to)) {
       return NextResponse.json({ error: "Adresse e-mail destinataire invalide." }, { status: 400 });
     }
     if (!subject || subject.length > 180) {
