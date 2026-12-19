@@ -47,7 +47,7 @@ export function PdfDocument({d}:{d:PdfData}){
    {showAmounts&&<><View style={s.price}><F v={unit} c={d.currency}/></View>{showTax&&<Text style={s.tax}>{formatDocumentAmount(l.taxRate)}%</Text>}{mode==="both"?<><View style={s.num}><F v={ht} c={d.currency}/></View><View style={s.num}><F v={ttc} c={d.currency}/></View></>:<View style={s.num}><F v={mode==="ht"?ht:ttc} c={d.currency}/></View>}</>}
   </View>})}
   {showAmounts&&<View style={s.totals}>
-   {(mode==="ht"||mode==="both")&&<Text>Sous-total HT : {money(documentTotals.subtotalHt,d.currency)}</Text>}
+   {(mode==="ht"||mode==="both")&&<Text>Sous-total HT : {money(documentTotals.grossSubtotalHt,d.currency)}</Text>}
    {(mode==="ht"||mode==="both")&&!!documentTotals.discountTotal&&<Text>Remises : -{money(documentTotals.discountTotal,d.currency)}</Text>}
    {mode==="ht"&&<Text style={{fontWeight:700}}>Total HT : {money(documentTotals.netHt,d.currency)}</Text>}
    {mode==="both"&&<Text>Net HT : {money(documentTotals.netHt,d.currency)}</Text>}
