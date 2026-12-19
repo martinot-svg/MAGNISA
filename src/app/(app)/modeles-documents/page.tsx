@@ -18,7 +18,7 @@ async function saveTemplate(fd:FormData){
  if(!/^#[0-9a-fA-F]{6}$/.test(color)||!/^#[0-9a-fA-F]{6}$/.test(secondary)||!["Helvetica","Times-Roman","Courier"].includes(family))throw new Error("Style PDF invalide.");
  const {data:existingTemplate,error:existingTemplateError}=await supabase.from("document_templates").select("configuration").eq("organization_id",organizationId).eq("document_type",document_type).eq("name","Défaut").maybeSingle();
  if(existingTemplateError)throw new Error(existingTemplateError.message);
- const legacyMode=existingTemplate?.configuration?.amountDisplayMode;
+ const legacyMode=(existingTemplate?.configuration as any)?.amountDisplayMode;
  const configuration={
   primaryColor:color,secondaryColor:secondary,fontFamily:family,
   headerText:String(fd.get("header_text")||""),footerText:String(fd.get("footer_text")||""),
@@ -27,7 +27,7 @@ async function saveTemplate(fd:FormData){
   showRegistryId:fd.get("show_registry_id")==="on",showBankDetails:fd.get("show_bank_details")==="on",
   showSlogan:fd.get("show_slogan")==="on",showLogo:fd.get("show_logo")==="on",
   showAmountInWords:["invoice","payslip"].includes(document_type)||fd.get("show_amount_words")==="on",showTaxColumn:fd.get("show_tax_column")==="on",
-  ...(["quote","invoice"].includes(document_type)&&["ht","ttc","both","none"].includes(legacyMode)?{amountDisplayMode:legacyMode}:{}),
+  ...(["quote","invoice"].includes(document_type)&&(["ht","ttc","both","none"].some(mode=>mode===legacyMode))?{amountDisplayMode:legacyMode}:{}),
   selectedPresetId:String(fd.get("selected_preset_id")||"")||undefined
  };
  const {error}=await supabase.from("document_templates").upsert({organization_id:organizationId,document_type,name:"Défaut",is_default:true,configuration},{onConflict:"organization_id,document_type,name"});
@@ -43,7 +43,7 @@ async function TemplatesWorkspace() {
   supabase.rpc("get_commercial_pricing_settings",{p_org:organizationId})
  ]);
  const pricing=Array.isArray(pricingRows)?pricingRows[0]:pricingRows;
- const companyDisplayMode=!pricingError&&["ht","ttc","both"].includes(pricing?.amount_display_mode)?pricing.amount_display_mode:null;
+ const companyDisplayMode=!pricingError&&(pricing?.amount_display_mode==="ht"||pricing?.amount_display_mode==="ttc"||pricing?.amount_display_mode==="both")?pricing.amount_display_mode:null;
  const logoUrl=await resolveOrganizationLogoUrl(supabase,settings||{});
  const map=new Map((data ?? []).map((x:any)=>[x.document_type,x]));
  return <><div className="pageHead"><div><p className="eyebrow">Documents</p><h1>Modèles de documents</h1><Link href="/modeles-documents/historique" className="button">Historique et versions</Link><p>Modèles pour devis, factures, bulletins et rapports. Le mode d’affichage HT/TTC est centralisé au niveau de l’entreprise.</p></div></div>
