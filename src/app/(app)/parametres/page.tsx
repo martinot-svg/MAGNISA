@@ -78,7 +78,10 @@ async function saveCommercialPricingSettings(fd:FormData){
   if(error)throw new Error(error.message);
   revalidatePath("/parametres");
   revalidatePath("/factures");
+  revalidatePath("/factures/nouvelle");
   revalidatePath("/devis");
+  revalidatePath("/devis/nouveau");
+  revalidatePath("/commandes");
   revalidatePath("/modeles-documents");
 }
 
