@@ -90,4 +90,33 @@ EXECUTE FUNCTION public.capture_commercial_pricing_snapshot();
 
 REVOKE ALL ON FUNCTION public.capture_commercial_pricing_snapshot() FROM PUBLIC, anon, authenticated;
 
+
+CREATE OR REPLACE FUNCTION public.get_commercial_pricing_settings(p_org uuid)
+RETURNS TABLE(price_entry_mode text, amount_display_mode text)
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $function$
+BEGIN
+  PERFORM public.assert_org_access(p_org);
+  IF NOT (
+    public.has_org_permission(p_org, 'billing.view')
+    OR public.has_org_permission(p_org, 'sales.view')
+    OR public.has_org_permission(p_org, 'settings.manage')
+  ) THEN
+    RAISE EXCEPTION 'Permission de consultation commerciale requise';
+  END IF;
+
+  RETURN QUERY
+  SELECT cs.price_entry_mode, cs.amount_display_mode
+  FROM public.organizations o
+  LEFT JOIN public.company_settings cs ON cs.organization_id = o.id
+  WHERE o.id = p_org;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.get_commercial_pricing_settings(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_commercial_pricing_settings(uuid) TO authenticated;
+
 COMMIT;
