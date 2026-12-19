@@ -6,6 +6,7 @@ import {requirePermission} from "@/lib/permissions";
 import {canDocumentAction} from "@/lib/document-permissions";
 import {readDocumentThemeForm} from "@/lib/document-theme";
 import {resolveOrganizationLogoUrl} from "@/lib/storage/organization-logo";
+import {pdfHttpResponse} from "@/lib/pdf/http-response";
 
 export async function POST(request:Request) {
   // Keep authentication and permission redirects outside the rendering catch:
@@ -97,15 +98,7 @@ export async function POST(request:Request) {
       ),
     ));
 
-    return new NextResponse(pdf as BodyInit, {
-      headers: {
-        "Content-Type": "application/pdf",
-        "Content-Disposition": 'inline; filename="apercu-style-magnisa.pdf"',
-        "Content-Length": String(pdf.byteLength),
-        "Cache-Control": "private, no-store",
-        "X-Content-Type-Options": "nosniff",
-      },
-    });
+    return pdfHttpResponse(pdf, "apercu-style-magnisa", "inline");
   } catch {
     return new NextResponse("La génération de l'aperçu PDF a échoué. Vérifiez les réglages et réessayez.", {
       status: 500,
