@@ -71,6 +71,7 @@ DECLARE
   v_invoice_definition text;
   v_snapshot_definition text;
   v_order_item_definition text;
+  v_quote_appearance_trigger text;
 BEGIN
   IF to_regprocedure('private.commercial_price_to_ht(text,numeric,numeric)') IS NULL THEN
     RAISE EXCEPTION 'Private HT/TTC normalization helper is missing';
@@ -95,6 +96,8 @@ BEGIN
     INTO v_snapshot_definition;
   SELECT pg_get_functiondef('private.add_catalog_item_to_order(uuid,uuid,uuid,numeric,numeric,numeric,numeric)'::regprocedure)
     INTO v_order_item_definition;
+  SELECT pg_get_triggerdef(oid) INTO v_quote_appearance_trigger
+  FROM pg_trigger WHERE tgrelid='public.quotes'::regclass AND tgname='capture_quote_appearance' AND NOT tgisinternal;
 
   IF position('commercial_price_to_ht' IN v_quote_definition) = 0 THEN
     RAISE EXCEPTION 'Quote draft RPC does not normalize the configured input price mode';
@@ -110,6 +113,9 @@ BEGIN
   IF position('commercial_price_to_ht' IN v_order_item_definition) = 0
      OR position('v_unit_price_ht' IN v_order_item_definition) = 0 THEN
     RAISE EXCEPTION 'Additional order item pricing must use the company HT/TTC mode';
+  END IF;
+  IF position('sent,accepted,converted' IN v_quote_appearance_trigger) = 0 THEN
+    RAISE EXCEPTION 'A sent quote must capture its appearance snapshot before delivery';
   END IF;
   IF position('line_items' IN v_snapshot_definition) = 0
      OR position('document_totals' IN v_snapshot_definition) = 0
