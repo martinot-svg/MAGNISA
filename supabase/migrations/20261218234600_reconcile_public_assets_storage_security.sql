@@ -1,51 +1,49 @@
 -- Forward reconciliation for production environments where the original
 -- 20261216120000_secure_public_assets_storage migration is absent from the
--- Supabase migration registry. Public reads remain enabled; anonymous writes
--- to the landing-video object are removed.
-INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-VALUES ('public-assets', 'public-assets', true, 104857600, ARRAY['video/mp4']::text[])
-ON CONFLICT (id) DO UPDATE
-SET public = true,
-    file_size_limit = EXCLUDED.file_size_limit,
-    allowed_mime_types = EXCLUDED.allowed_mime_types;
+-- Supabase migration registry.
+-- Public downloads remain enabled; every anonymous/public write policy targeting
+-- this bucket is removed. Existing bucket upload restrictions are preserved.
 
-DROP POLICY IF EXISTS "temp_upload_landing_video" ON storage.objects;
-DROP POLICY IF EXISTS "temp_upload_magnisa_hero_mp4" ON storage.objects;
-DROP POLICY IF EXISTS "temp_upload_magnisa_hero_video" ON storage.objects;
-DROP POLICY IF EXISTS "temp_upload_magnisa_vdera" ON storage.objects;
-DROP POLICY IF EXISTS "temp_update_landing_video" ON storage.objects;
-DROP POLICY IF EXISTS "temp_update_magnisa_hero_mp4" ON storage.objects;
-DROP POLICY IF EXISTS "temp_update_magnisa_hero_video" ON storage.objects;
-DROP POLICY IF EXISTS "temp_update_magnisa_vdera" ON storage.objects;
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('public-assets', 'public-assets', true)
+ON CONFLICT (id) DO UPDATE
+SET public = true;
 
 DO $$
+DECLARE
+  v_policy record;
 BEGIN
+  FOR v_policy IN
+    SELECT policyname
+    FROM pg_policies
+    WHERE schemaname = 'storage'
+      AND tablename = 'objects'
+      AND ( 'anon' = ANY(roles) OR 'public' = ANY(roles) )
+      AND cmd IN ('INSERT', 'UPDATE', 'DELETE', 'ALL')
+      AND concat_ws(' ', coalesce(qual, ''), coalesce(with_check, '')) ILIKE '%public-assets%'
+  LOOP
+    EXECUTE format('DROP POLICY %I ON storage.objects', v_policy.policyname);
+  END LOOP;
+
   IF NOT EXISTS (
-    SELECT 1 FROM storage.buckets
+    SELECT 1
+    FROM storage.buckets
     WHERE id = 'public-assets'
-      AND public = true
-      AND file_size_limit = 104857600
-      AND allowed_mime_types = ARRAY['video/mp4']::text[]
+      AND public IS TRUE
   ) THEN
-    RAISE EXCEPTION 'public-assets bucket configuration could not be verified';
+    RAISE EXCEPTION 'public-assets must remain a public-read bucket';
   END IF;
 
   IF EXISTS (
-    SELECT 1 FROM pg_policies
+    SELECT 1
+    FROM pg_policies
     WHERE schemaname = 'storage'
       AND tablename = 'objects'
-      AND 'anon' = ANY(roles)
-      AND cmd IN ('INSERT', 'UPDATE', 'ALL')
-      AND coalesce(qual, '') ILIKE '%public-assets%'
-  ) OR EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname = 'storage'
-      AND tablename = 'objects'
-      AND 'anon' = ANY(roles)
-      AND cmd IN ('INSERT', 'ALL')
-      AND coalesce(with_check, '') ILIKE '%public-assets%'
+      AND ( 'anon' = ANY(roles) OR 'public' = ANY(roles) )
+      AND cmd IN ('INSERT', 'UPDATE', 'DELETE', 'ALL')
+      AND concat_ws(' ', coalesce(qual, ''), coalesce(with_check, '')) ILIKE '%public-assets%'
   ) THEN
-    RAISE EXCEPTION 'Anonymous write policy still targets public-assets';
+    RAISE EXCEPTION 'Anonymous/public write policy still targets public-assets';
   END IF;
 END;
 $$;
