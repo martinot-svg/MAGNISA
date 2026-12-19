@@ -337,4 +337,10 @@ $function$;
 REVOKE ALL ON FUNCTION public.capture_commercial_pricing_snapshot() FROM PUBLIC, anon, authenticated;
 
 
+-- A quote becomes externally issued when sent; freeze its appearance at that first transition.
+DROP TRIGGER IF EXISTS capture_quote_appearance ON public.quotes;
+CREATE TRIGGER capture_quote_appearance
+AFTER INSERT OR UPDATE OF status ON public.quotes
+FOR EACH ROW EXECUTE FUNCTION public.capture_document_appearance('quote','sent,accepted,converted');
+
 COMMIT;
