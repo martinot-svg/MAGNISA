@@ -5,6 +5,7 @@ import {requireOrganization} from "@/lib/current-org";
 import {renderPdf} from "@/lib/pdf/document";
 import {resolveOrganizationLogoUrl} from "@/lib/storage/organization-logo";
 import {loadCommercialDocument} from "@/lib/documents/load-commercial-document";
+import {pdfHttpResponse} from "@/lib/pdf/http-response";
 
 type DocumentType = "quote" | "invoice";
 
@@ -97,23 +98,6 @@ export async function GET(
     });
   }
 
-  if (!Buffer.isBuffer(buffer) || buffer.byteLength === 0) {
-    return new NextResponse("Le moteur documentaire a produit un PDF vide ou invalide.", {
-      status: 500,
-      headers: { "Cache-Control": "private, no-store" },
-    });
-  }
-
   const download = !printRequested && new URL(request.url).searchParams.get("download") === "1";
-  const safeNumber = String(doc.number || type).replace(/[^a-zA-Z0-9._-]/g, "-");
-  const filename = `${safeNumber}.pdf`;
-  return new NextResponse(buffer as BodyInit, {
-    headers: {
-      "Content-Type": "application/pdf",
-      "Content-Disposition": `${download ? "attachment" : "inline"}; filename="${filename}"`,
-      "Content-Length": String(buffer.byteLength),
-      "Cache-Control": "private, no-store",
-      "X-Content-Type-Options": "nosniff",
-    },
-  });
+  return pdfHttpResponse(buffer, String(doc.number || type), download ? "attachment" : "inline");
 }
