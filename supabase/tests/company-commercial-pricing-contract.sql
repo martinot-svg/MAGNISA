@@ -53,4 +53,4 @@ BEGIN
     RAISE EXCEPTION 'Commercial pricing RPC grants are not restricted to authenticated users';
   END IF;
 END;
-$;
+$$;
