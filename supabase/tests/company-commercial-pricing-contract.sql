@@ -44,5 +44,13 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Commercial snapshot triggers are missing';
   END IF;
+  IF to_regprocedure('public.get_commercial_pricing_settings(uuid)') IS NULL THEN
+    RAISE EXCEPTION 'Tenant-scoped commercial pricing read RPC is missing';
+  END IF;
+
+  IF NOT has_function_privilege('authenticated', 'public.get_commercial_pricing_settings(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.get_commercial_pricing_settings(uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Commercial pricing RPC grants are not restricted to authenticated users';
+  END IF;
 END;
-$$;
+$;
