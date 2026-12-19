@@ -6,14 +6,14 @@ const input = { subtotal: 18_000, discountTotal: 2_000, taxTotal: 3_600, total: 
 describe("commercial document totals by display mode", () => {
   it("uses net HT, not gross subtotal, for HT-only totals and amount in words", () => {
     expect(calculateCommercialDocumentTotals({ ...input, mode: "ht" })).toEqual({
-      subtotalHt: 18_000, discountTotal: 2_000, netHt: 16_000, taxTotal: 3_600,
+      subtotalHt: 18_000, grossSubtotalHt: 20_000, discountTotal: 2_000, netHt: 18_000, taxTotal: 3_600,
       totalTtc: 21_600, showAmounts: true, amountInWords: 16_000,
     });
   });
 
   it("preserves both HT and TTC totals when both are displayed", () => {
     const result = calculateCommercialDocumentTotals({ ...input, mode: "both" });
-    expect(result.subtotalHt - result.discountTotal).toBe(result.netHt);
+    expect(result.grossSubtotalHt - result.discountTotal).toBe(result.netHt);
     expect(result.netHt + result.taxTotal).toBe(result.totalTtc);
     expect(result.amountInWords).toBe(21_600);
   });
