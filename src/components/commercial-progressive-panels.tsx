@@ -98,11 +98,14 @@ export async function InvoiceListPanel({
 
 export async function InvoiceComposerPanel({ ctx }: { ctx: OrganizationContext }) {
   const { supabase, organizationId } = ctx;
-  const [{ data: customerData }, { data: serviceData }, { data: settings }] = await Promise.all([
+  const [{ data: customerData }, { data: serviceData }, { data: settings }, { data: pricingRows, error: pricingError }] = await Promise.all([
     supabase.from("customers").select("id,name").eq("organization_id", organizationId).eq("is_active", true).order("name"),
     supabase.from("services").select("id,name,unit_price,tax_rate").eq("organization_id", organizationId).eq("is_active", true).order("name"),
     supabase.from("company_settings_member_view").select("default_payment_days").eq("organization_id", organizationId).maybeSingle(),
+    supabase.rpc("get_commercial_pricing_settings", { p_org: organizationId }),
   ]);
+  const pricing = Array.isArray(pricingRows) ? pricingRows[0] : pricingRows;
+  const priceEntryMode = !pricingError && (pricing?.price_entry_mode === "ht" || pricing?.price_entry_mode === "ttc") ? pricing.price_entry_mode : null;
   const dueDate = new Date(Date.now() + Number(settings?.default_payment_days || 30) * 86400000)
     .toISOString().slice(0, 10);
 
@@ -113,6 +116,7 @@ export async function InvoiceComposerPanel({ ctx }: { ctx: OrganizationContext }
         customers={customerData ?? []}
         initialLines={[]}
         dueDate={dueDate}
+        priceEntryMode={priceEntryMode}
         action={createInvoiceDraft}
       />
     </FormDialog>
@@ -158,15 +162,18 @@ export async function QuoteListPanel({ ctx }: { ctx: OrganizationContext }) {
 
 export async function QuoteComposerPanel({ ctx }: { ctx: OrganizationContext }) {
   const { supabase, organizationId } = ctx;
-  const [{ data: customers }, { data: services }] = await Promise.all([
+  const [{ data: customers }, { data: services }, { data: pricingRows, error: pricingError }] = await Promise.all([
     supabase.from("customers").select("id,name").eq("organization_id", organizationId).eq("is_active", true).order("name"),
     supabase.from("services").select("id,name,unit_price,tax_rate,unit").eq("organization_id", organizationId).eq("is_active", true).order("name"),
+    supabase.rpc("get_commercial_pricing_settings", { p_org: organizationId }),
   ]);
+  const pricing = Array.isArray(pricingRows) ? pricingRows[0] : pricingRows;
+  const priceEntryMode = !pricingError && (pricing?.price_entry_mode === "ht" || pricing?.price_entry_mode === "ttc") ? pricing.price_entry_mode : null;
   const validUntil = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
 
   return (
     <FormDialog title="Nouveau devis" buttonLabel="Nouveau devis">
-      <QuoteBuilder services={services ?? []} customers={customers ?? []} validUntil={validUntil} action={createQuoteDraft} />
+      <QuoteBuilder services={services ?? []} customers={customers ?? []} validUntil={validUntil} priceEntryMode={priceEntryMode} action={createQuoteDraft} />
     </FormDialog>
   );
 }
