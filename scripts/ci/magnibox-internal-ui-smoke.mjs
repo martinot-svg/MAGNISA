@@ -69,14 +69,14 @@ async function reloadForFreshRender(page){
   let reloadError=null;
   try{
     await page.reload({waitUntil:"domcontentloaded",timeout:30000});
-    await page.locator(".pageHead").getByRole("heading",{name:"Messagerie",exact:true}).waitFor({state:"visible",timeout:12000});
+    await page.locator(".pageHead").getByRole("heading",{name:"Messagerie",exact:true}).first().waitFor({state:"visible",timeout:12000});
     return;
   }catch(error){
     reloadError=String(error);
   }
   await page.goto(base+"/orbit/magnibox/messagerie",{waitUntil:"domcontentloaded",timeout:30000});
   try{
-    await page.locator(".pageHead").getByRole("heading",{name:"Messagerie",exact:true}).waitFor({state:"visible",timeout:20000});
+    await page.locator(".pageHead").getByRole("heading",{name:"Messagerie",exact:true}).first().waitFor({state:"visible",timeout:20000});
   }catch(error){
     throw new Error("MAGNIBOX : impossible de réafficher la messagerie après rechargement. URL="+
       page.url()+"; reload="+reloadError+"; render="+String(error)+
@@ -219,7 +219,7 @@ try {
   console.log("SCENARIO 3/7: demandes de domaine et d’adresse avec validation DNS");
   // Domain administration is a separate route; return to the inbox and wait for hydration.
   await a.page.goto(base+"/orbit/magnibox/messagerie",{waitUntil:"domcontentloaded"});
-  await a.page.locator(".pageHead").getByRole("heading",{name:"Messagerie",exact:true}).waitFor({timeout:20000});
+  await a.page.locator(".pageHead").getByRole("heading",{name:"Messagerie",exact:true}).first().waitFor({timeout:20000});
   await openDialog(a.page,/Nouveau message/);
   await a.page.locator('select[name="senderId"]').selectOption(sender);
   // Drafts are allowed to be incomplete: the submitter's formNoValidate must
@@ -321,7 +321,7 @@ try {
   if(await b.page.getByText("magnisa-orbit="+domainRequest.verification_token).count())
     throw Error("Collaborator can read a domain ownership challenge");
   await b.page.goto(base+"/orbit/magnibox/messagerie",{waitUntil:"domcontentloaded"});
-  await b.page.locator(".pageHead").getByRole("heading",{name:"Messagerie",exact:true}).waitFor({timeout:20000});
+  await b.page.locator(".pageHead").getByRole("heading",{name:"Messagerie",exact:true}).first().waitFor({timeout:20000});
   await b.page.getByRole("heading",{name:"Brouillons (0)"}).waitFor({timeout:20000});
   const employeeProbe=createClient(url,anon,{auth:{persistSession:false,autoRefreshToken:false}});
   const employeeLogin=await employeeProbe.auth.signInWithPassword({email:employee.email,password:employee.password});
@@ -357,7 +357,7 @@ try {
     await employeeMessageCard.waitFor({state:"visible",timeout:8000});
   } catch {
     await b.page.reload({waitUntil:"domcontentloaded"});
-    await b.page.locator(".pageHead").getByRole("heading",{name:"Messagerie",exact:true}).waitFor({timeout:20000});
+    await b.page.locator(".pageHead").getByRole("heading",{name:"Messagerie",exact:true}).first().waitFor({timeout:20000});
     await employeeMessageCard.waitFor({state:"visible",timeout:15000});
   }
   console.log("MAGNIBOX UI: message réceptionné par le collaborateur");
