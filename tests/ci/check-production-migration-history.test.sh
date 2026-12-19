@@ -204,8 +204,15 @@ grep -q 'Aucune sauvegarde vérifiée pour le commit exact' "$DEPLOY_WORKFLOW" |
 grep -q "github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push'" "$BACKUP_WORKFLOW" || fail "production backup is not restricted to weekly schedule, manual or migration-release push"
 grep -q '^  schedule:' "$BACKUP_WORKFLOW" || fail "weekly production backup schedule is missing"
 grep -q '17 2 \* \* 0' "$BACKUP_WORKFLOW" || fail "weekly production backup cron expression is missing"
-grep -qx '20261215130000' "$ROOT/supabase/migrations/production-pending-allowlist.txt" || fail "P0 forward migration is not approved in the production allowlist"
-test -f "$ROOT/supabase/migrations/20261215130000_p0_security_and_accounting_guards.sql" || fail "P0 forward migration file is missing"
+# The historical P0 migration is retained for clean local replay only.
+# Production must apply the reviewed forward-only replacement after the remote ledger head.
+grep -qx '20261215130000' "$ROOT/supabase/migrations/production-local-replay-only.txt" || fail "Historical P0 migration is not protected as replay-only"
+if grep -qx '20261215130000' "$ROOT/supabase/migrations/production-pending-allowlist.txt"; then
+  fail "Historical P0 migration must never be approved for out-of-order production replay"
+fi
+grep -qx '20261219020000' "$ROOT/supabase/migrations/production-pending-allowlist.txt" || fail "P0 forward migration is not approved in the production allowlist"
+test -f "$ROOT/supabase/migrations/20261215130000_p0_security_and_accounting_guards.sql" || fail "Historical P0 migration file is missing"
+test -f "$ROOT/supabase/migrations/20261219020000_forward_security_nexus_magnibox_dashboard.sql" || fail "P0 forward migration file is missing"
 grep -q 'magnisa-supabase-production-encrypted-backup' "$BACKUP_WORKFLOW" || fail "encrypted production backup artifact is missing"
 grep -q 'pg_restore --list /backup/magnisa-production.dump' "$BACKUP_WORKFLOW" || fail "disposable restore does not build a pg_restore TOC"
 grep -q "DEFAULT ACL" "$BACKUP_WORKFLOW" || fail "disposable restore does not filter provider-managed DEFAULT ACL entries"
