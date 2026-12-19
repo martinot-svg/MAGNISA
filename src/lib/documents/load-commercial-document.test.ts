@@ -25,6 +25,7 @@ function createSupabase(results: Record<string, { data?: unknown; error?: unknow
         (builders[table] ||= []).push(builder);
         return builder;
       }),
+      rpc: vi.fn(async () => results.__pricing || { data: null, error: null }),
     },
   };
 }
@@ -67,6 +68,47 @@ describe("loadCommercialDocument", () => {
       .toHaveBeenCalledWith("organization_id", "org-a");
     expect(setup.builders.document_appearance_snapshots[0].eq)
       .toHaveBeenCalledWith("document_id", "invoice-1");
+  });
+
+
+  it("uses the company display mode for drafts without changing historical finalized documents", async () => {
+    const setup = createSupabase({
+      invoices: { data: { id: "draft-1", status: "draft" } },
+      invoice_lines: { data: [] },
+      organizations: { data: { name: "Entreprise", currency: "MGA" } },
+      company_settings_member_view: { data: null },
+      document_templates: { data: { configuration: { amountDisplayMode: "ht" } } },
+      document_appearance_snapshots: { data: null },
+      __pricing: { data: [{ price_entry_mode: "ttc", amount_display_mode: "both" }] },
+    });
+    const result = await loadCommercialDocument(setup.client, "org-a", "invoice", "draft-1");
+    expect(result?.template?.configuration.amountDisplayMode).toBe("both");
+
+    const historical = createSupabase({
+      invoices: { data: { id: "issued-1", status: "issued" } },
+      invoice_lines: { data: [] },
+      organizations: { data: { name: "Entreprise", currency: "MGA" } },
+      company_settings_member_view: { data: null },
+      document_templates: { data: { configuration: { amountDisplayMode: "ht" } } },
+      document_appearance_snapshots: { data: null },
+      __pricing: { data: [{ price_entry_mode: "ttc", amount_display_mode: "both" }] },
+    });
+    const historicalResult = await loadCommercialDocument(historical.client, "org-a", "invoice", "issued-1");
+    expect(historicalResult?.template?.configuration.amountDisplayMode).toBe("ht");
+  });
+
+  it("prefers the immutable pricing snapshot for finalized documents", async () => {
+    const setup = createSupabase({
+      invoices: { data: { id: "issued-2", status: "issued", commercial_pricing_snapshot: { amount_display_mode: "ttc" } } },
+      invoice_lines: { data: [] },
+      organizations: { data: { name: "Entreprise", currency: "MGA" } },
+      company_settings_member_view: { data: null },
+      document_templates: { data: { configuration: { amountDisplayMode: "ht" } } },
+      document_appearance_snapshots: { data: null },
+      __pricing: { data: [{ price_entry_mode: "ht", amount_display_mode: "both" }] },
+    });
+    const result = await loadCommercialDocument(setup.client, "org-a", "invoice", "issued-2");
+    expect(result?.template?.configuration.amountDisplayMode).toBe("ttc");
   });
 
   it("returns null when the requested document does not exist", async () => {

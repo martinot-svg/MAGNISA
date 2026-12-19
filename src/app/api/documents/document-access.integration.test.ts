@@ -50,6 +50,7 @@ vi.mock("@/lib/current-org", () => ({
         };
         return query;
       },
+      rpc: async () => ({ data: null, error: null }),
     },
   }),
 }));
