@@ -3,6 +3,7 @@ DO $$
 DECLARE
   v_entry_default text;
   v_display_default text;
+  v_snapshot_function text;
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM information_schema.columns
@@ -44,6 +45,12 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Commercial snapshot triggers are missing';
   END IF;
+  SELECT pg_get_functiondef('public.capture_commercial_pricing_snapshot()'::regprocedure) INTO v_snapshot_function;
+  IF v_snapshot_function NOT LIKE '%généré exclusivement par la base%'
+     OR v_snapshot_function NOT LIKE '%snapshot fiscal commercial est immuable%' THEN
+    RAISE EXCEPTION 'Commercial pricing snapshots must be database-generated and immutable';
+  END IF;
+
   IF to_regprocedure('public.get_commercial_pricing_settings(uuid)') IS NULL THEN
     RAISE EXCEPTION 'Tenant-scoped commercial pricing read RPC is missing';
   END IF;
