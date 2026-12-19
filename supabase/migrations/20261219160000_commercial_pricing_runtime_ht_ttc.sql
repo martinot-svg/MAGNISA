@@ -1,5 +1,6 @@
 -- Runtime HT/TTC pricing, source-line integrity and complete immutable fiscal snapshots.
 -- Existing documents and order-line prices remain HT snapshots and are never reinterpreted.
+-- CI stock-order fixtures must set an explicit company price-entry mode before adding catalogue items.
 BEGIN;
 
 -- Server-authoritative normalization for prices entered HT or TTC.
