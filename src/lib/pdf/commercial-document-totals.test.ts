@@ -4,10 +4,10 @@ import { calculateCommercialDocumentTotals } from "./commercial-document-totals"
 const input = { subtotal: 18_000, discountTotal: 2_000, taxTotal: 3_600, total: 21_600 };
 
 describe("commercial document totals by display mode", () => {
-  it("uses net HT, not gross subtotal, for HT-only totals and amount in words", () => {
+  it("uses the stored net HT subtotal for HT-only totals and amount in words", () => {
     expect(calculateCommercialDocumentTotals({ ...input, mode: "ht" })).toEqual({
       subtotalHt: 18_000, grossSubtotalHt: 20_000, discountTotal: 2_000, netHt: 18_000, taxTotal: 3_600,
-      totalTtc: 21_600, showAmounts: true, amountInWords: 16_000,
+      totalTtc: 21_600, showAmounts: true, amountInWords: 18_000,
     });
   });
 
