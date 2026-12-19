@@ -103,3 +103,6 @@
 20261219010000
 # Consolidated forward-only NEXUS, MAGNIBOX idempotency and dashboard security migration.
 20261219020000
+
+# Reviewed runtime HT/TTC normalization, source-order price integrity and full immutable fiscal snapshots.
+20261219160000
