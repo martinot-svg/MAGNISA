@@ -1,6 +1,7 @@
 import React from "react";
 import {Document,Page,Text,View,StyleSheet,renderToBuffer,Image} from "@react-pdf/renderer";
 import {amountInWords} from "@/lib/amount-in-words";
+import {calculateCommercialDocumentTotals} from "@/lib/pdf/commercial-document-totals";
 import {parseDocumentTheme} from "@/lib/document-theme";
 import {formatDocumentAmount} from "@/lib/format-document-amount";
 const s=StyleSheet.create({
@@ -27,8 +28,9 @@ export function PdfDocument({d}:{d:PdfData}){
  const showTax=!canvaCommercial&&d.template?.showTaxColumn!==false;
  const lineColor=canvaCommercial?"#d0d2d4":base.borderColor,tableHeaderColor=canvaCommercial?"#e8e9ea":base.tableHeaderColor;
  const mode=d.template?.amountDisplayMode||"both",showAmounts=mode!=="none";
+ const documentTotals=calculateCommercialDocumentTotals({subtotal:d.subtotal,discountTotal:d.discountTotal,taxTotal:d.taxTotal,total:d.total,mode});
  const prefix=d.type==="FACTURE"?"Arrêtée à la somme de :":(d.template?.amountWordsPrefix||"Arrêté le présent devis à la somme de :");
- const wordAmount=mode==="ht"?d.subtotal:d.total;
+ const wordAmount=documentTotals.amountInWords;
  return <Document><Page size="A4" style={[s.page,{fontFamily:font,padding:base.pageMargin,color:base.textColor,backgroundColor:base.backgroundColor}]}>
   {d.template?.headerText&&<Text style={[s.muted,{marginBottom:8}]}>{d.template.headerText}</Text>}
   <View style={[s.head,{borderBottomColor:canvaCommercial?"#5b6066":base.borderColor,borderBottomWidth:canvaCommercial?2:1.4,paddingBottom:canvaCommercial?12:9}]}>
@@ -45,10 +47,12 @@ export function PdfDocument({d}:{d:PdfData}){
    {showAmounts&&<><View style={s.price}><F v={unit} c={d.currency}/></View>{showTax&&<Text style={s.tax}>{formatDocumentAmount(l.taxRate)}%</Text>}{mode==="both"?<><View style={s.num}><F v={ht} c={d.currency}/></View><View style={s.num}><F v={ttc} c={d.currency}/></View></>:<View style={s.num}><F v={mode==="ht"?ht:ttc} c={d.currency}/></View>}</>}
   </View>})}
   {showAmounts&&<View style={s.totals}>
-   {(mode==="ht"||mode==="both")&&<Text>Total HT : {money(d.subtotal,d.currency)}</Text>}
-   {mode==="both"&&!!d.discountTotal&&<Text>Remises : -{money(d.discountTotal,d.currency)}</Text>}
-   {mode==="both"&&<Text>TVA : {money(d.taxTotal,d.currency)}</Text>}
-   {(mode==="ttc"||mode==="both")&&<Text style={{fontSize:canvaCommercial?15:14,fontWeight:700,marginTop:5,color:canvaCommercial?"#4e5256":base.primaryColor,borderTopWidth:canvaCommercial?1:0,borderTopColor:lineColor,paddingTop:canvaCommercial?6:0}}>Total TTC : {money(d.total,d.currency)}</Text>}
+   {(mode==="ht"||mode==="both")&&<Text>Sous-total HT : {money(documentTotals.subtotalHt,d.currency)}</Text>}
+   {(mode==="ht"||mode==="both")&&!!documentTotals.discountTotal&&<Text>Remises : -{money(documentTotals.discountTotal,d.currency)}</Text>}
+   {mode==="ht"&&<Text style={{fontWeight:700}}>Total HT : {money(documentTotals.netHt,d.currency)}</Text>}
+   {mode==="both"&&<Text>Net HT : {money(documentTotals.netHt,d.currency)}</Text>}
+   {mode==="both"&&<Text>TVA : {money(documentTotals.taxTotal,d.currency)}</Text>}
+   {(mode==="ttc"||mode==="both")&&<Text style={{fontSize:canvaCommercial?15:14,fontWeight:700,marginTop:5,color:canvaCommercial?"#4e5256":base.primaryColor,borderTopWidth:canvaCommercial?1:0,borderTopColor:lineColor,paddingTop:canvaCommercial?6:0}}>Total TTC : {money(documentTotals.totalTtc,d.currency)}</Text>}
    {d.type==="FACTURE"&&(mode==="ttc"||mode==="both")&&typeof d.paidAmount==="number"&&d.paidAmount>0&&<><Text style={{marginTop:4}}>Déjà payé : {money(d.paidAmount,d.currency)}</Text><Text style={{fontWeight:700}}>Reste à payer : {money(d.balanceDue??Math.max(0,d.total-d.paidAmount),d.currency)}</Text></>}
   </View>}
   {(d.type==="FACTURE"||(showAmounts&&d.template?.showAmountInWords!==false))&&<View style={[s.words,{borderTopColor:lineColor}]}><Text>{prefix} <Text style={{fontWeight:700}}>{amountInWords(wordAmount,d.currency)}.</Text></Text>{d.type==="FACTURE"&&(mode==="ttc"||mode==="both")&&typeof d.balanceDue==="number"&&d.balanceDue>0&&d.balanceDue<d.total&&<Text style={{marginTop:4}}>Solde restant dû : <Text style={{fontWeight:700}}>{amountInWords(d.balanceDue,d.currency)}.</Text></Text>}</View>}
