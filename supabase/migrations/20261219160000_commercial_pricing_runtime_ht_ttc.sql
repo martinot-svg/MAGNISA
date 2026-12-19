@@ -78,7 +78,7 @@ BEGIN
  WHERE o.id=p_order_id AND o.organization_id=p_organization_id;
  PERFORM public.audit_event(p_organization_id,'order.catalog_item_added','order',p_order_id,NULL,jsonb_build_object('order_line_id',v_line_id,'item_id',p_item_id,'quantity',p_quantity,'line_total',v_total));
  RETURN v_line_id;
-END $function$
+END $function$;
 
 
 CREATE OR REPLACE FUNCTION public.create_quote_draft(p_org uuid, p_customer uuid, p_valid_until date, p_lines jsonb)
@@ -118,7 +118,7 @@ begin
   values(p_org,v_quote,s.id,s.name,q,s.unit,unit_price,d,disc,taxable,s.tax_rate,tax,total,v_sort);v_sort:=v_sort+1;
  end loop;
  perform public.audit_event(p_org,'quote.created','quote',v_quote,null,jsonb_build_object('number',v_number,'lines',jsonb_array_length(p_lines),'total',v_total));return v_quote;
-end;$function$
+end;$function$;
 
 CREATE OR REPLACE FUNCTION public.create_invoice_draft(p_org uuid, p_customer uuid, p_due_date date, p_lines jsonb, p_order uuid DEFAULT NULL::uuid)
  RETURNS uuid
@@ -247,7 +247,7 @@ BEGIN
   jsonb_build_object('number',v_number,'order_id',p_order,'lines',jsonb_array_length(p_lines),'total',v_total));
  RETURN v_invoice;
 END;
-$function$
+$function$;
 
 -- Capture a self-contained, immutable fiscal snapshot on the first finalization only.
 CREATE OR REPLACE FUNCTION public.capture_commercial_pricing_snapshot()
