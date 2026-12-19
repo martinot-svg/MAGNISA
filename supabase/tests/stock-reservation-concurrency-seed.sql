@@ -14,6 +14,12 @@ VALUES
  ('e1000000-0000-4000-8000-000000000135','e1000000-0000-4000-8000-000000000001','e1000000-0000-4000-8000-000000000131','CI-RACE-ORDER-B','confirmed',0,0,0,:'user_id'::uuid);
 INSERT INTO public.stock_movements(organization_id,item_id,stock_location_id,stock_bucket,movement_kind,quantity_delta,unit_cost,currency,source_type,source_id,event_key,created_by)
 VALUES('e1000000-0000-4000-8000-000000000001','e1000000-0000-4000-8000-000000000132','e1000000-0000-4000-8000-000000000133','resale','receipt',5,100,'MGA','ci_concurrency_seed','e1000000-0000-4000-8000-000000000132','ci-concurrency-seed:stock-132',:'user_id'::uuid);
+
+INSERT INTO public.company_settings (organization_id, price_entry_mode, amount_display_mode)
+VALUES ('e1000000-0000-4000-8000-000000000001', 'ht', 'both')
+ON CONFLICT (organization_id) DO UPDATE
+SET price_entry_mode = EXCLUDED.price_entry_mode,
+    amount_display_mode = EXCLUDED.amount_display_mode;
 SELECT set_config('request.jwt.claim.sub', :'user_id', true);
 SELECT set_config('request.jwt.claim.role', 'authenticated', true);
 SELECT set_config('request.jwt.claims',jsonb_build_object('sub',:'user_id'::uuid,'role','authenticated')::text,true);
