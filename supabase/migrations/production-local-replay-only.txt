@@ -16,7 +16,8 @@
 # its idempotent forward-only equivalent is allowlisted at 20261206120000.
 20261206110000
 # Older local timestamps are retained for clean local replay only; their production
-# effects are represented by 20261219020000 and 20261218234600 forward migrations.
+# effects are represented by 20261218234600 (Storage), 20261218234700 (Mobile Money),
+# and 20261219020000 (NEXUS, MAGNIBOX and dashboard) forward migrations.
 20261215130000
 20261215140000
 20261215170000
