@@ -43,7 +43,6 @@ describe("MAGNISA categorized module navigation", () => {
     expect(read("src/components/app-shell.tsx")).not.toContain('label: "Inbox"');
   });
 
-
   it("assigns a dedicated semantic Lucide icon to every navigation category", () => {
     const workspace = read("src/components/app-workspace.tsx");
     const categoryIcons = [
@@ -204,12 +203,15 @@ describe("MAGNISA categorized module navigation", () => {
   it("offers both inline PDF preview and a real attachment download", () => {
     const actions = read("src/components/document-actions.tsx");
     const route = read("src/app/api/documents/[type]/[id]/pdf/route.ts");
+    const pdfResponse = read("src/lib/pdf/http-response.ts");
     expect(actions).toContain("Aperçu PDF");
     expect(actions).toContain("Télécharger PDF");
     expect(actions).toContain("?download=1");
     expect(route).toContain('new URL(request.url).searchParams.get("download") === "1"');
     expect(route).toContain('download ? "attachment" : "inline"');
-    expect(route).toContain('"Content-Type": "application/pdf"');
+    expect(route).toContain('import {pdfHttpResponse} from "@/lib/pdf/http-response"');
+    expect(route).toContain("pdfHttpResponse(buffer");
+    expect(pdfResponse).toContain('"Content-Type": "application/pdf"');
     expect(route).toContain('"Cache-Control": "private, no-store"');
   });
 
@@ -222,7 +224,6 @@ describe("MAGNISA categorized module navigation", () => {
     expect(shell).toContain("Quitter l'organisation");
     expect(shell).toContain("Quitter MAGNISA");
   });
-
 
   it("implements the agreed intelligent five-position mobile floating navigation", () => {
     const workspace = read("src/components/app-workspace.tsx");
@@ -247,7 +248,6 @@ describe("MAGNISA categorized module navigation", () => {
     expect(styles).toContain(".mg-mobile-create");
     expect(styles).toContain("@media(prefers-reduced-motion:reduce)");
   });
-
 
   it("provides a verified account identity through an accessible profile dropdown", () => {
     const workspace = read("src/components/app-workspace.tsx");
@@ -275,5 +275,4 @@ describe("MAGNISA categorized module navigation", () => {
     expect(styles).toContain("@media(min-width:641px) and (max-width:1023px)");
     expect(styles).toContain(".mg-app .mg-profile-trigger-copy,.mg-app .mg-profile-trigger>svg{display:none}");
   });
-
 });
