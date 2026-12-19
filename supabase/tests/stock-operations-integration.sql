@@ -31,6 +31,12 @@
 \set order_e 'e1000000-0000-4000-8000-000000000058'
 
 BEGIN;
+-- The order-item RPC now requires the organization-level price-entry mode.
+INSERT INTO public.company_settings (organization_id, price_entry_mode, amount_display_mode)
+VALUES (:'org_id'::uuid, 'ht', 'both')
+ON CONFLICT (organization_id) DO UPDATE
+SET price_entry_mode = EXCLUDED.price_entry_mode,
+    amount_display_mode = EXCLUDED.amount_display_mode;
 INSERT INTO public.customers(id,organization_id,name,is_active)
 VALUES(:'customer_id'::uuid,:'org_id'::uuid,'Stock workflow CI customer',true);
 INSERT INTO public.number_sequences(organization_id,document_type,prefix,next_value,padding)
