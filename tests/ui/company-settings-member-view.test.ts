@@ -20,7 +20,11 @@ describe("company settings member read model", () => {
   it("routes application reads through the permission-aware view", () => {
     for (const path of memberReadFiles) {
       const source = readFileSync(path, "utf8");
-      expect(source, path).toContain('from("company_settings_member_view")');
+      const readsViewDirectly = source.includes('from("company_settings_member_view")');
+      const delegatesToSharedLoader =
+        path.includes("/api/documents/[type]/[id]/") &&
+        source.includes('from "@/lib/documents/load-commercial-document"');
+      expect(readsViewDirectly || delegatesToSharedLoader, path).toBe(true);
     }
   });
 

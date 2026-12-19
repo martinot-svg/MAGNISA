@@ -6,6 +6,8 @@ import { renderPdf } from "@/lib/pdf/document";
 import { buildMimeMessage, getGmailAccess, sendGmailRaw } from "@/lib/google/gmail";
 import { recordMailHistory } from "@/lib/magnibox/history";
 import { resolveOrganizationLogoUrl } from "@/lib/storage/organization-logo";
+import {loadCommercialDocument} from "@/lib/documents/load-commercial-document";
+import {isValidEmailAddress} from "@/lib/email-validation";
 
 function validEmail(value: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
@@ -17,19 +19,20 @@ export async function POST(
 ) {
   try {
     const { type, id } = await params;
-    if (!["quote", "invoice"].includes(type)) {
+    if (type !== "quote" && type !== "invoice") {
       return NextResponse.json({ error: "Type de document invalide." }, { status: 400 });
     }
 
     const ctx = await requireOrganization();
     await assertPermission(ctx, type === "quote" ? "sales.view" : "billing.view");
     await assertPermission(ctx, "email.send");
-    if(!(await canDocumentAction(ctx,"documents.export",type as "quote"|"invoice")))return NextResponse.json({error:"Export non autorisé."},{status:403});
+    if (!(await canDocumentAction(ctx, "documents.export", type))) {
+      return NextResponse.json({ error: "Export non autorisé." }, { status: 403 });
+    }
     const { supabase, organizationId, user } = ctx;
 
     const payload = (await request.json().catch((): null => null)) as
       { to?: string; subject?: string; body?: string } | null;
-
     const to = String(payload?.to || "").trim().toLowerCase();
     const subject = String(payload?.subject || "").trim();
     const body = String(payload?.body || "").trim();
@@ -44,61 +47,19 @@ export async function POST(
       return NextResponse.json({ error: "Message e-mail invalide." }, { status: 400 });
     }
 
-    const isQuote = type === "quote";
-    const table = isQuote ? "quotes" : "invoices";
-    const lineTable = isQuote ? "quote_lines" : "invoice_lines";
-    const fk = isQuote ? "quote_id" : "invoice_id";
-
-    const [{ data: doc }, { data: lines }, { data: org }, { data: settings }, { data: template }, { data: snapshot }] =
-      await Promise.all([
-        supabase
-          .from(table)
-          .select("*,customers(name,email)")
-          .eq("organization_id", organizationId)
-          .eq("id", id)
-          .maybeSingle(),
-        supabase
-          .from(lineTable)
-          .select("*")
-          .eq("organization_id", organizationId)
-          .eq(fk, id)
-          .order("sort_order"),
-        supabase
-          .from("organizations")
-          .select("name,currency")
-          .eq("id", organizationId)
-          .single(),
-        supabase
-          .from("company_settings_member_view")
-          .select("*")
-          .eq("organization_id", organizationId)
-          .maybeSingle(),
-        supabase
-          .from("document_templates")
-          .select("configuration")
-          .eq("organization_id", organizationId)
-          .eq("document_type", type)
-          .eq("is_default", true)
-          .limit(1)
-          .maybeSingle(),
-        supabase
-          .from("document_appearance_snapshots")
-          .select("appearance")
-          .eq("organization_id", organizationId)
-          .eq("document_type", type)
-          .eq("document_id", id)
-          .maybeSingle(),
-      ]);
-
-    if (!doc) {
+    const loaded = await loadCommercialDocument(supabase, organizationId, type, id);
+    if (!loaded) {
       return NextResponse.json({ error: "Document introuvable." }, { status: 404 });
     }
 
-    const captured = snapshot?.appearance as { company?: Record<string, any>; template?: Record<string, any> } | undefined;
+    const {doc,lines,org,settings,template,snapshot} = loaded;
+    const isQuote = type === "quote";
+    const captured = snapshot?.appearance as
+      | { company?: Record<string, any>; template?: Record<string, any> }
+      | undefined;
     const isFinalized = String(doc.status || "").toLowerCase() !== "draft";
     const appearance = isFinalized ? captured : undefined;
     const visual = appearance?.company || settings;
-    // Keep emailed PDFs visually consistent with downloaded PDFs, including legacy snapshots.
     const logoUrl = await resolveOrganizationLogoUrl(supabase, visual || {}, settings || {});
     const pdfBuffer = await renderPdf({
       type: isQuote ? "DEVIS" : "FACTURE",
@@ -114,7 +75,7 @@ export async function POST(
       customer: doc.customers?.name || "Client",
       issueDate: doc.issue_date,
       dueDate: isQuote ? doc.valid_until : doc.due_date,
-      lines: (lines || []).map((line: any) => ({
+      lines: lines.map((line: any) => ({
         description: line.description,
         quantity: Number(line.quantity),
         unitPrice: Number(line.unit_price),
@@ -134,17 +95,20 @@ export async function POST(
       theme: visual?.document_theme || undefined,
       template: appearance ? appearance.template : template?.configuration || undefined,
     });
+    if (!Buffer.isBuffer(pdfBuffer) || pdfBuffer.byteLength === 0) {
+      throw new Error("Le PDF généré est vide ou invalide.");
+    }
 
     const { connection, accessToken } = await getGmailAccess(organizationId, user.id);
+    const filename = `${String(doc.number || type).replace(/[^a-zA-Z0-9._-]/g, "-")}.pdf`;
     const raw = buildMimeMessage({
       from: connection.email,
       to,
       subject,
       body,
       pdf: Buffer.from(pdfBuffer),
-      filename: `${doc.number}.pdf`,
+      filename,
     });
-
     const sent = await sendGmailRaw(accessToken, raw);
 
     await recordMailHistory({
@@ -162,19 +126,15 @@ export async function POST(
       customerId: doc.customer_id || null,
       quoteId: isQuote ? doc.id : doc.quote_id || null,
       invoiceId: isQuote ? null : doc.id,
-      attachmentNames: [`${doc.number}.pdf`],
+      attachmentNames: [filename],
       createdBy: user.id,
     });
 
-    return NextResponse.json({
-      ok: true,
-      messageId: sent.id,
-      from: connection.email,
-    });
+    return NextResponse.json({ ok: true, messageId: sent.id, from: connection.email });
   } catch (error) {
     console.error("Document Gmail send failed", error);
     const message = error instanceof Error ? error.message : "Envoi impossible.";
     const status = message.includes("non autorisée") || message.includes("permission") ? 403 : message.includes("Aucun compte Gmail") || message.includes("connexion Gmail") ? 409 : 500;
-    return NextResponse.json({ error: message }, { status });
+    return NextResponse.json({ error: status === 500 ? "Envoi impossible. Vérifiez les données du document et la connexion Gmail." : message }, { status });
   }
 }
