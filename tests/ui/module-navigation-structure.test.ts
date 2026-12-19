@@ -211,8 +211,12 @@ describe("MAGNISA categorized module navigation", () => {
     expect(route).toContain('download ? "attachment" : "inline"');
     expect(route).toContain('import {pdfHttpResponse} from "@/lib/pdf/http-response"');
     expect(route).toContain("pdfHttpResponse(buffer");
-    expect(read("src/lib/pdf/http-response.ts")).toContain('"Content-Type": "application/pdf"');
-    expect(route).toContain('"Cache-Control": "private, no-store"');
+    const pdfResponse = read("src/lib/pdf/http-response.ts");
+    expect(pdfResponse).toContain('"Content-Type": "application/pdf"');
+    expect(pdfResponse).toContain('"Content-Disposition": `${disposition}; filename="${safeFilename}"`');
+    expect(pdfResponse).toContain('"Content-Length": String(value.byteLength)');
+    expect(pdfResponse).toContain('"Cache-Control": "private, no-store"');
+    expect(pdfResponse).toContain('"X-Content-Type-Options": "nosniff"');
   });
 
   it("separates leaving an organization from signing out of MAGNISA", () => {
