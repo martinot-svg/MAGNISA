@@ -8,6 +8,7 @@ const panels = readFileSync(resolve(process.cwd(), "src/components/commercial-pr
 const invoiceComposerPage = readFileSync(resolve(process.cwd(), "src/app/(app)/factures/nouvelle/page.tsx"), "utf8");
 const quoteComposerPage = readFileSync(resolve(process.cwd(), "src/app/(app)/devis/nouveau/page.tsx"), "utf8");
 const documentTemplatesPage = readFileSync(resolve(process.cwd(), "src/app/(app)/modeles-documents/page.tsx"), "utf8");
+const ordersPage = readFileSync(resolve(process.cwd(), "src/app/(app)/commandes/page.tsx"), "utf8");
 
 describe("UX-02 — chargement progressif des modules commerciaux", () => {
   it("affiche le squelette du module avant la résolution des données", () => {
@@ -56,5 +57,8 @@ describe("UX-02 — chargement progressif des modules commerciaux", () => {
     expect(documentTemplatesPage).toContain("companyDisplayMode");
     expect(documentTemplatesPage).not.toContain('name="amount_display_mode"');
     expect(documentTemplatesPage).not.toContain('<option value="none">');
+    expect(ordersPage).toContain('rpc("get_commercial_pricing_settings"');
+    expect(ordersPage).toContain("priceEntryMode?.toUpperCase()");
+    expect(ordersPage).toContain("disabled={!priceEntryMode}");
   });
 });
