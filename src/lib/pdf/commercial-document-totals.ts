@@ -12,11 +12,14 @@ export function calculateCommercialDocumentTotals(input: CommercialDocumentTotal
   const round = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
   const subtotalHt = round(input.subtotal);
   const discountTotal = round(input.discountTotal);
-  const netHt = round(subtotalHt - discountTotal);
+  // Stored subtotal is already net of line discounts; discountTotal is an informational breakdown.
+  const netHt = subtotalHt;
+  const grossSubtotalHt = round(netHt + discountTotal);
   const taxTotal = round(input.taxTotal);
   const totalTtc = round(input.total);
   return {
     subtotalHt,
+    grossSubtotalHt,
     discountTotal,
     netHt,
     taxTotal,
