@@ -31,14 +31,15 @@ DECLARE
   v_settings public.company_settings%rowtype;
   v_should_capture boolean := false;
 BEGIN
-  IF TG_OP = 'UPDATE'
-     AND OLD.commercial_pricing_snapshot IS NOT NULL
-     AND NEW.commercial_pricing_snapshot IS DISTINCT FROM OLD.commercial_pricing_snapshot THEN
-    RAISE EXCEPTION 'Le snapshot fiscal commercial est immuable';
+  IF TG_OP = 'UPDATE' AND OLD.commercial_pricing_snapshot IS NOT NULL THEN
+    IF NEW.commercial_pricing_snapshot IS DISTINCT FROM OLD.commercial_pricing_snapshot THEN
+      RAISE EXCEPTION 'Le snapshot fiscal commercial est immuable';
+    END IF;
+    RETURN NEW;
   END IF;
 
   IF NEW.commercial_pricing_snapshot IS NOT NULL THEN
-    RETURN NEW;
+    RAISE EXCEPTION 'Le snapshot fiscal commercial est généré exclusivement par la base';
   END IF;
 
   IF TG_TABLE_NAME = 'invoices' THEN
