@@ -28,7 +28,7 @@ export function PdfDocument({d}:{d:PdfData}){
  const showTax=!canvaCommercial&&d.template?.showTaxColumn!==false;
  const lineColor=canvaCommercial?"#d0d2d4":base.borderColor,tableHeaderColor=canvaCommercial?"#e8e9ea":base.tableHeaderColor;
  const mode=d.template?.amountDisplayMode||"both",showAmounts=mode!=="none";
- const documentTotals=calculateCommercialDocumentTotals({subtotal:d.subtotal,discountTotal:d.discountTotal,taxTotal:d.taxTotal,total:d.total,mode});
+ const documentTotals=calculateCommercialDocumentTotals({subtotal:d.subtotal,discountTotal:d.discountTotal??0,taxTotal:d.taxTotal,total:d.total,mode});
  const prefix=d.type==="FACTURE"?"Arrêtée à la somme de :":(d.template?.amountWordsPrefix||"Arrêté le présent devis à la somme de :");
  const wordAmount=documentTotals.amountInWords;
  return <Document><Page size="A4" style={[s.page,{fontFamily:font,padding:base.pageMargin,color:base.textColor,backgroundColor:base.backgroundColor}]}>
