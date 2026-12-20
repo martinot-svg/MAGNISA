@@ -290,8 +290,15 @@ try {
     .select("folder_id,message_id,user_id").eq("organization_id",organizationId)
     .eq("folder_id",folderRecord.data.id).eq("message_id",sentMessage.data.id)
     .eq("user_id",owner.id).maybeSingle();
-  if(assignment.error||!assignment.data)
-    throw assignment.error||new Error("Le classement du message n'a pas créé l'association personnelle attendue.");
+  if(assignment.error||!assignment.data) {
+    const observed=await admin.from("magnibox_internal_message_folders")
+      .select("folder_id,message_id,user_id,organization_id")
+      .eq("organization_id",organizationId)
+      .eq("folder_id",folderRecord.data.id)
+      .eq("message_id",sentMessage.data.id);
+    throw assignment.error||new Error("Association personnelle absente. "+
+      JSON.stringify({expectedUserId:owner.id,observed:observed.data,observedError:observed.error?.message}));
+  }
   // Server Actions revalidate the route; reload once to assert the persisted
   // assignment from a fresh server render rather than matching a hidden option.
   await reloadForFreshRender(a.page);
