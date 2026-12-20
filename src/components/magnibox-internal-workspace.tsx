@@ -149,7 +149,19 @@ async function assignInternalMessageFolder(form: FormData) {
     // This is a per-user label; never rely on a database default for identity.
     user_id: ctx.user.id,
   }, { onConflict: "folder_id,message_id,user_id", ignoreDuplicates: true });
-  if (error) throw new Error("Impossible de classer ce message dans le dossier.");
+  if (error) {
+    console.error("[MAGNIBOX] Échec du classement personnel", {
+      code: error.code,
+      message: error.message,
+      details: error.details,
+      hint: error.hint,
+      organizationId: ctx.organizationId,
+      userId: ctx.user.id,
+      folderId,
+      messageId,
+    });
+    throw new Error("Impossible de classer ce message dans le dossier.");
+  }
   revalidatePath(PATH);
   revalidatePath("/orbit/magnibox");
 }
