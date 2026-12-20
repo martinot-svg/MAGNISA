@@ -12,14 +12,15 @@ import { canDocumentAction } from "@/lib/document-permissions";
 
 async function QuoteDetailWorkspace({params}:{params:Promise<{id:string}>}) {
  const {id}=await params;const ctx=await requireOrganization();await requirePermission(ctx,"sales.view");const canPrint=await canDocumentAction(ctx,"documents.print","quote");const {supabase,organizationId}=ctx;
- const [{data:q},{data:lines=[]},{data:org},{data:services=[]},{data:settings}]=await Promise.all([
+ const [{data:q},{data:lines=[]},{data:org},{data:services=[]},{data:settings},{data:template}]=await Promise.all([
   supabase.from("quotes").select("*,customers(name,email)").eq("organization_id",organizationId).eq("id",id).maybeSingle(),
   supabase.from("quote_lines").select("*").eq("organization_id",organizationId).eq("quote_id",id).order("sort_order"),
   supabase.from("organizations").select("currency").eq("id",organizationId).single(),
   supabase.from("services").select("id,name").eq("organization_id",organizationId).eq("is_active",true).order("name"),
-  supabase.from("company_settings").select("amount_display_mode").eq("organization_id",organizationId).maybeSingle()
+  supabase.from("company_settings").select("amount_display_mode").eq("organization_id",organizationId).maybeSingle(),
+  supabase.from("document_templates").select("configuration").eq("organization_id",organizationId).eq("document_type","quote").eq("is_default",true).limit(1).maybeSingle()
  ]);
- if(!q)notFound();const amountDisplayMode=(q.commercial_pricing_snapshot as any)?.amount_display_mode??settings?.amount_display_mode??"both";const lineRows=lines??[];const serviceRows=services??[];const mailTemplate=await getEmailTemplate(supabase,organizationId,"quote_send");const mailData={client:q.customers?.name||"Client",numero:q.number};const mailSubject=renderEmailTemplate(mailTemplate.subject,mailData);const mailBody=renderEmailTemplate(mailTemplate.body,mailData);
+ if(!q)notFound();const amountDisplayMode=(q.commercial_pricing_snapshot as any)?.amount_display_mode??(q.status==="draft"?settings?.amount_display_mode:undefined)??(template?.configuration as any)?.amountDisplayMode??"both";const lineRows=lines??[];const serviceRows=services??[];const mailTemplate=await getEmailTemplate(supabase,organizationId,"quote_send");const mailData={client:q.customers?.name||"Client",numero:q.number};const mailSubject=renderEmailTemplate(mailTemplate.subject,mailData);const mailBody=renderEmailTemplate(mailTemplate.body,mailData);
  const accept=async()=>{"use server";await acceptQuote(id)};
 
  const duplicate=async()=>{"use server";const newId=await duplicateQuoteAction(id);redirect(`/devis/${newId}`)};
