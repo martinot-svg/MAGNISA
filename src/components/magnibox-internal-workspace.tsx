@@ -143,7 +143,11 @@ async function assignInternalMessageFolder(form: FormData) {
   const uuid = /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i;
   if (!uuid.test(messageId) || !uuid.test(folderId)) throw new Error("Message ou dossier invalide.");
   const { error } = await ctx.supabase.from("magnibox_internal_message_folders").upsert({
-    organization_id: ctx.organizationId, message_id: messageId, folder_id: folderId,
+    organization_id: ctx.organizationId,
+    message_id: messageId,
+    folder_id: folderId,
+    // This is a per-user label; never rely on a database default for identity.
+    user_id: ctx.user.id,
   }, { onConflict: "folder_id,message_id,user_id", ignoreDuplicates: true });
   if (error) throw new Error("Impossible de classer ce message dans le dossier.");
   revalidatePath(PATH);
