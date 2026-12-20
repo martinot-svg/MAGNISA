@@ -107,8 +107,6 @@ export async function InvoiceComposerPanel({ ctx }: { ctx: OrganizationContext }
   const pricing = Array.isArray(pricingRows) ? pricingRows[0] : pricingRows;
   const priceEntryMode = !pricingError && (pricing?.price_entry_mode === "ht" || pricing?.price_entry_mode === "ttc") ? pricing.price_entry_mode : null;
   const amountDisplayMode = !pricingError && (pricing?.amount_display_mode === "ht" || pricing?.amount_display_mode === "ttc" || pricing?.amount_display_mode === "both") ? pricing.amount_display_mode : "both";
-  const amountDisplayMode = !pricingError && (pricing?.amount_display_mode === "ht" || pricing?.amount_display_mode === "ttc" || pricing?.amount_display_mode === "both") ? pricing.amount_display_mode : "both";
-  const amountDisplayMode = !pricingError && (pricing?.amount_display_mode === "ht" || pricing?.amount_display_mode === "ttc" || pricing?.amount_display_mode === "both") ? pricing.amount_display_mode : "both";
   const dueDate = new Date(Date.now() + Number(settings?.default_payment_days || 30) * 86400000)
     .toISOString().slice(0, 10);
 
@@ -173,6 +171,7 @@ export async function QuoteComposerPanel({ ctx }: { ctx: OrganizationContext }) 
   ]);
   const pricing = Array.isArray(pricingRows) ? pricingRows[0] : pricingRows;
   const priceEntryMode = !pricingError && (pricing?.price_entry_mode === "ht" || pricing?.price_entry_mode === "ttc") ? pricing.price_entry_mode : null;
+  const amountDisplayMode = !pricingError && (pricing?.amount_display_mode === "ht" || pricing?.amount_display_mode === "ttc" || pricing?.amount_display_mode === "both") ? pricing.amount_display_mode : "both";
   const validUntil = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
 
   return (
