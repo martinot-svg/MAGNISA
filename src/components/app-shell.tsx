@@ -125,12 +125,10 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
       { key: "prospect-settings", label: "Types d'intervention", href: "/prospects/settings" },
     ],
     quotes: [
-      { key: "quote-list", label: "Liste des devis", href: "/devis" },
-      { key: "quote-create", label: "Nouveau devis", href: "/devis/nouveau" },
+      { key: "quote-list", label: "Devis", href: "/devis" },
     ],
     invoices: [
-      { key: "invoice-list", label: "Liste des factures", href: "/factures" },
-      { key: "invoice-create", label: "Nouvelle facture", href: "/factures/nouvelle" },
+      { key: "invoice-list", label: "Factures", href: "/factures" },
     ],
     payroll: [
       { key: "payroll-settings", label: "Paramètres de paie", href: "/paie/parametres" },
