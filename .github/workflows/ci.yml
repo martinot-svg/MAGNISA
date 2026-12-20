@@ -160,7 +160,28 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          docker run -d --name magnibox-clamav-integration -p 127.0.0.1:3310:3310 clamav/clamav:1.4.3
+          CLAMAV_IMAGE="clamav/clamav:1.4.3"
+          # Docker Hub can intermittently return 5xx while streaming large layers.
+          # Pull explicitly with bounded retries so a transient registry outage
+          # does not fail the entire verification job.
+          pulled=0
+          for attempt in $(seq 1 5); do
+            echo "Pulling ${CLAMAV_IMAGE} (attempt ${attempt}/5)"
+            if docker pull "${CLAMAV_IMAGE}"; then
+              pulled=1
+              break
+            fi
+            if [ "${attempt}" -lt 5 ]; then
+              delay=$((attempt * 15))
+              echo "ClamAV image pull failed; retrying in ${delay}s." >&2
+              sleep "${delay}"
+            fi
+          done
+          if [ "${pulled}" -ne 1 ]; then
+            echo "Unable to pull ${CLAMAV_IMAGE} after 5 attempts." >&2
+            exit 1
+          fi
+          docker run --pull=never -d --name magnibox-clamav-integration -p 127.0.0.1:3310:3310 "${CLAMAV_IMAGE}"
           trap 'docker rm -f magnibox-clamav-integration >/dev/null 2>&1 || true' EXIT
           ready=0
           for attempt in $(seq 1 90); do
