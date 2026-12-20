@@ -73,7 +73,9 @@ describe("MAGNISA categorized module navigation", () => {
     expect(shell).not.toContain('href: "/administration-magnibox"');
     expect(shell).not.toContain('href: "/orbit/inbox"');
     for (const route of [
+      "/devis",
       "/devis/nouveau",
+      "/factures",
       "/factures/nouvelle",
       "/paie/parametres",
       "/paie/veille-reglementaire",
@@ -249,7 +251,7 @@ describe("MAGNISA categorized module navigation", () => {
     const workspace = read("src/components/app-workspace.tsx");
     const styles = read("src/app/magnisa-neumorphism.css");
     const shell = read("src/components/app-shell.tsx");
-    for (const label of ["Accueil", "Recherche", "Créer", "Alertes", "Profil"]) {
+    for (const label of ["Accueil", "Recherche", "Créer", "Notifications", "Profil"]) {
       expect(workspace).toContain(label);
     }
     expect(workspace).toContain('aria-label="Navigation rapide"');
@@ -262,6 +264,8 @@ describe("MAGNISA categorized module navigation", () => {
     expect(workspace).toContain('notificationCount > 99 ? "99+" : notificationCount');
     expect(shell).toContain('"quote-create": "quotes.create"');
     expect(shell).toContain('"invoice-create": "invoices.create"');
+    expect(shell).toContain('key: "quote-list", label: "Liste des devis", href: "/devis"');
+    expect(shell).toContain('key: "invoice-list", label: "Liste des factures", href: "/factures"');
     expect(styles).toContain("grid-template-columns:repeat(5,minmax(0,1fr))");
     expect(styles).toContain("env(safe-area-inset-bottom");
     expect(styles).toContain(".mg-mobile-floating-nav.is-compact");
