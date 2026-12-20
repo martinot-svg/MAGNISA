@@ -50,6 +50,10 @@ describe("UX-02 — chargement progressif des modules commerciaux", () => {
     expect(panels).toContain('rpc("get_commercial_pricing_settings"');
     expect(panels).toContain("priceEntryMode={priceEntryMode}");
     expect(panels).toContain("amountDisplayMode={amountDisplayMode}");
+    const invoiceTracker = readFileSync(resolve(process.cwd(), "src/components/invoice-tracker.tsx"), "utf8");
+    expect(invoiceTracker).toContain('amountDisplayMode!=="ttc"');
+    expect(invoiceTracker).toContain('amountDisplayMode!=="ht"');
+    expect(panels).toContain('select("id,number,status,issue_date,valid_until,subtotal,total,customers(name)")');
     const quoteBuilder = readFileSync(resolve(process.cwd(), "src/components/quote-builder.tsx"), "utf8");
     const invoiceBuilder = readFileSync(resolve(process.cwd(), "src/components/invoice-builder.tsx"), "utf8");
     for (const builder of [quoteBuilder, invoiceBuilder]) {
