@@ -548,3 +548,6 @@ html body .mg-app .mg-sidebar nav .mg-nav-sublink[aria-current="page"]{
   .mg-app .pageHead:has(.commercial-create-trigger){gap:8px;align-items:center}
   .mg-app .commercial-create-trigger{height:34px!important;min-height:34px!important;padding:0 10px!important;font-size:12px!important}
 }
+
+/* Keep the module title in the persistent header, including pages with their own page heading. */
+html body .mg-app .mg-topbar-title-module h1{display:block!important}
