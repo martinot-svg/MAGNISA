@@ -530,3 +530,21 @@ html body .mg-app .mg-sidebar nav .mg-nav-sublink[aria-current="page"]{
  .mg-app .document-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
  .mg-app .document-actions>.button,.mg-app .document-more-actions,.mg-app .document-more-actions>.button{width:100%;min-width:0}
 }
+
+
+/* Compact create action in commercial list headers. */
+.mg-app .commercial-create-trigger{
+  min-height:36px!important;height:36px!important;padding:0 13px!important;
+  width:auto!important;min-width:0!important;flex:0 0 auto!important;
+  display:inline-flex!important;align-items:center;justify-content:center;
+  white-space:nowrap;font-size:13px!important;line-height:1.1;
+  border-radius:10px!important;
+}
+.mg-app .pageHead:has(.commercial-create-trigger){
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+}
+.mg-app .pageHead:has(.commercial-create-trigger)>div:first-child{min-width:0;flex:1 1 auto}
+@media(max-width:640px){
+  .mg-app .pageHead:has(.commercial-create-trigger){gap:8px;align-items:center}
+  .mg-app .commercial-create-trigger{height:34px!important;min-height:34px!important;padding:0 10px!important;font-size:12px!important}
+}
