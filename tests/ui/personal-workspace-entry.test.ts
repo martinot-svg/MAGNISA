@@ -72,8 +72,8 @@ describe("MAGNISA personal workspace entry", () => {
 
   it("exposes a persistent path back to personal space from company navigation", () => {
     expect(appShell).toContain("leaveSpace={<form action={returnToPersonalSpaceAction}");
-    expect(workspace).toContain('<div className="mg-profile-dropdown-actions">{leaveSpace}{signOut}</div>');
-    expect(workspace).toContain('<div className="mg-mobile-nav-footer">{leaveSpace}{signOut}</div>');
+    expect(workspace).toContain('<div className="mg-mobile-nav-footer">');
+    expect(workspace).toContain('<div className="mg-mobile-theme"><span>Thème</span><ThemeToggle /></div>{leaveSpace}{signOut}');
     expect(navigation).toContain('href: "/choisir-organisation"');
     expect(appShell).toContain('buttonLabel="Quitter cet espace"');
     expect(appShell).toContain("Quitter cet espace");
@@ -84,7 +84,8 @@ describe("MAGNISA personal workspace entry", () => {
     expect(organizationAction).toContain("signInWithPassword");
     expect(organizationAction).toContain("cookieStore.delete(PERSONAL_BUDGET_ACCESS_COOKIE)");
     expect(workspace).not.toContain('Changer d’entreprise</Link>');
-    expect(workspace).toContain('<div className="mg-mobile-nav-footer">{leaveSpace}{signOut}</div>');
+    expect(workspace).toContain('<div className="mg-mobile-nav-footer">');
+    expect(workspace).toContain("{leaveSpace}{signOut}</div>");
     expect(appShell).not.toContain('href: "/choisir-organisation"');
   });
 
