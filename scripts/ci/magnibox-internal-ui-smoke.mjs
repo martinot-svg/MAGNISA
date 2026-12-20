@@ -275,11 +275,39 @@ try {
   await a.page.getByRole("button",{name:"Créer un dossier"}).click();
   const folderLink=a.page.getByRole("link",{name:folderName,exact:true});
   await folderLink.waitFor({timeout:20000});
+  const folderRecord=await admin.from("magnibox_internal_folders")
+    .select("id,owner_user_id").eq("organization_id",organizationId)
+    .eq("name",folderName).single();
+  if(folderRecord.error||folderRecord.data?.owner_user_id!==owner.id)
+    throw folderRecord.error||new Error("Le dossier personnel n'appartient pas à son créateur.");
   const sentCard=a.page.getByTestId("magnibox-message-card")
     .filter({has:a.page.getByText(subject,{exact:true})}).first();
   await sentCard.waitFor({state:"visible",timeout:15000});
-  await sentCard.locator('select[name="folderId"]').selectOption({label:folderName});
+  await sentCard.locator('select[name="folderId"]').selectOption(folderRecord.data.id);
   await sentCard.getByRole("button",{name:"Classer"}).click();
+  // A Server Action is asynchronous: wait for the database commit instead of
+  // querying immediately after the browser click (which races the request).
+  let assignment=null;
+  let assignmentError=null;
+  const assignmentDeadline=Date.now()+15000;
+  while(Date.now()<assignmentDeadline) {
+    const result=await admin.from("magnibox_internal_message_folders")
+      .select("folder_id,message_id,user_id").eq("organization_id",organizationId)
+      .eq("folder_id",folderRecord.data.id).eq("message_id",sentMessage.data.id)
+      .eq("user_id",owner.id).maybeSingle();
+    if(result.error) { assignmentError=result.error; break; }
+    if(result.data) { assignment=result.data; break; }
+    await new Promise(resolve=>setTimeout(resolve,250));
+  }
+  if(assignmentError||!assignment) {
+    const observed=await admin.from("magnibox_internal_message_folders")
+      .select("folder_id,message_id,user_id,organization_id")
+      .eq("organization_id",organizationId)
+      .eq("folder_id",folderRecord.data.id)
+      .eq("message_id",sentMessage.data.id);
+    throw assignmentError||new Error("Association personnelle absente après 15 s. "+
+      JSON.stringify({expectedUserId:owner.id,observed:observed.data,observedError:observed.error?.message}));
+  }
   // Server Actions revalidate the route; reload once to assert the persisted
   // assignment from a fresh server render rather than matching a hidden option.
   await reloadForFreshRender(a.page);
