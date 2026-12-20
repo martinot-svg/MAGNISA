@@ -10,6 +10,21 @@ import type { requireOrganization } from "@/lib/current-org";
 
 type OrganizationContext = Awaited<ReturnType<typeof requireOrganization>>;
 
+const quoteStatusLabels: Record<string, string> = {
+  draft: "Brouillon",
+  sent: "Envoyé",
+  accepted: "Accepté",
+  rejected: "Refusé",
+  declined: "Refusé",
+  cancelled: "Annulé",
+  expired: "Expiré",
+  converted: "Converti en commande",
+};
+function quoteStatusLabel(status: unknown) {
+  const value = String(status || "").trim();
+  return quoteStatusLabels[value.toLowerCase()] ?? (value || "Non renseigné");
+}
+
 export function CommercialPanelSkeleton({ rows = 4 }: { rows?: number }) {
   return (
     <section className="section card" aria-busy="true" aria-label="Chargement de cette zone">
@@ -158,7 +173,7 @@ export async function QuoteListPanel({ ctx }: { ctx: OrganizationContext }) {
             <tr key={quote.id}>
               <td>{quote.number}</td>
               <td>{quote.customers?.name}</td>
-              <td><span className="badge">{quote.status}</span></td>
+              <td><span className="badge">{quoteStatusLabel(quote.status)}</span></td>
               <td>{quote.issue_date}</td>
               <td>{quote.valid_until}</td>
               {amountDisplayMode !== "ttc" && <td className="right">{money(quote.subtotal, org?.currency || "MGA")}</td>}{amountDisplayMode !== "ht" && <td className="right">{money(quote.total, org?.currency || "MGA")}</td>}
