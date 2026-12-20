@@ -106,3 +106,6 @@
 
 # Reviewed runtime HT/TTC normalization, source-order price integrity and full immutable fiscal snapshots.
 20261219160000
+
+# Reviewed MAGNIBOX personal-folder assignment INSERT grant; RLS and composite owner FK remain enforced.
+20261220071000
