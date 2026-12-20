@@ -275,11 +275,23 @@ try {
   await a.page.getByRole("button",{name:"Créer un dossier"}).click();
   const folderLink=a.page.getByRole("link",{name:folderName,exact:true});
   await folderLink.waitFor({timeout:20000});
+  const folderRecord=await admin.from("magnibox_internal_folders")
+    .select("id,owner_user_id").eq("organization_id",organizationId)
+    .eq("name",folderName).single();
+  if(folderRecord.error||folderRecord.data?.owner_user_id!==owner.id)
+    throw folderRecord.error||new Error("Le dossier personnel n'appartient pas à son créateur.");
   const sentCard=a.page.getByTestId("magnibox-message-card")
     .filter({has:a.page.getByText(subject,{exact:true})}).first();
   await sentCard.waitFor({state:"visible",timeout:15000});
-  await sentCard.locator('select[name="folderId"]').selectOption({label:folderName});
+  await sentCard.locator('select[name="folderId"]').selectOption(folderRecord.data.id);
   await sentCard.getByRole("button",{name:"Classer"}).click();
+  // Verify the durable, user-scoped row independently of the rendered UI.
+  const assignment=await admin.from("magnibox_internal_message_folders")
+    .select("folder_id,message_id,user_id").eq("organization_id",organizationId)
+    .eq("folder_id",folderRecord.data.id).eq("message_id",sentMessage.data.id)
+    .eq("user_id",owner.id).maybeSingle();
+  if(assignment.error||!assignment.data)
+    throw assignment.error||new Error("Le classement du message n'a pas créé l'association personnelle attendue.");
   // Server Actions revalidate the route; reload once to assert the persisted
   // assignment from a fresh server render rather than matching a hidden option.
   await reloadForFreshRender(a.page);
