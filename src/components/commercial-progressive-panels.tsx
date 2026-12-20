@@ -132,7 +132,7 @@ export async function InvoiceComposerPanel({ ctx }: { ctx: OrganizationContext }
     .toISOString().slice(0, 10);
 
   return (
-    <FormDialog title="Facture directe" buttonLabel="Facture directe">
+    <FormDialog title="Nouvelle facture" buttonLabel="+ Nouveau" buttonClassName="button primary commercial-create-trigger">
       <InvoiceBuilder
         services={serviceData ?? []}
         customers={customerData ?? []}
