@@ -219,6 +219,21 @@ describe("MAGNISA categorized module navigation", () => {
     expect(pdfResponse).toContain('"X-Content-Type-Options": "nosniff"');
   });
 
+
+  it("keeps commercial detail HT/TTC mode aligned with finalized PDF snapshots and legacy templates", () => {
+    const quote = read("src/app/(app)/devis/[id]/page.tsx");
+    const invoice = read("src/app/(app)/factures/[id]/page.tsx");
+    const loader = read("src/lib/documents/load-commercial-document.ts");
+    for (const detail of [quote, invoice]) {
+      expect(detail).toContain("commercial_pricing_snapshot");
+      expect(detail).toContain('.from("document_templates")');
+      expect(detail).toContain('amountDisplayMode');
+      expect(detail).toContain('configuration as any)?.amountDisplayMode');
+    }
+    expect(loader).toContain("const effectiveAmountDisplayMode");
+    expect(loader).toContain("isDraft && !pricingResult.error");
+  });
+
   it("separates leaving an organization from signing out of MAGNISA", () => {
     const organization = read("src/server/actions/organization.ts");
     const shell = read("src/components/app-shell.tsx");
