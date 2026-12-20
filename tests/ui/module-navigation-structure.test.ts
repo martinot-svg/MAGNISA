@@ -271,7 +271,6 @@ describe("MAGNISA categorized module navigation", () => {
     const quotesPage = read("src/app/(app)/devis/page.tsx");
     const invoicesPage = read("src/app/(app)/factures/page.tsx");
     const commercialPanels = read("src/components/commercial-progressive-panels.tsx");
-    const styles = read("src/app/magnisa-neumorphism.css");
     expect(quotesPage).toContain("<QuoteListPanel ctx={ctx} />");
     expect(invoicesPage).toContain("<InvoiceListPanel ctx={ctx} searchParams={searchParams} />");
     expect(commercialPanels).toContain('buttonLabel="+ Nouveau" buttonClassName="button primary commercial-create-trigger"');
