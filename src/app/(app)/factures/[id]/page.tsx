@@ -15,17 +15,18 @@ import Link from "next/link";
 
 async function InvoiceDetailWorkspace({params}:{params:Promise<{id:string}>}) {
  const {id}=await params;const ctx=await requireOrganization();await requirePermission(ctx,"billing.view");const canPrint=await canDocumentAction(ctx,"documents.print","invoice");const {supabase,organizationId}=ctx;
- const [{data:i},{data:lineData},{data:org},{data:serviceData},{data:settings}]=await Promise.all([
+ const [{data:i},{data:lineData},{data:org},{data:serviceData},{data:settings},{data:template}]=await Promise.all([
   supabase.from("invoices").select("*,customers(name,email)").eq("organization_id",organizationId).eq("id",id).maybeSingle(),
   supabase.from("invoice_lines").select("*").eq("organization_id",organizationId).eq("invoice_id",id).order("sort_order"),
   supabase.from("organizations").select("currency").eq("id",organizationId).single(),
   supabase.from("services").select("id,name").eq("organization_id",organizationId).eq("is_active",true).order("name"),
-  supabase.from("company_settings").select("amount_display_mode").eq("organization_id",organizationId).maybeSingle()
+  supabase.from("company_settings").select("amount_display_mode").eq("organization_id",organizationId).maybeSingle(),
+  supabase.from("document_templates").select("configuration").eq("organization_id",organizationId).eq("document_type","invoice").eq("is_default",true).limit(1).maybeSingle()
  ]);
  const lines = lineData ?? [];
  const services = serviceData ?? [];
  if(!i)notFound();
- const amountDisplayMode=(i.commercial_pricing_snapshot as any)?.amount_display_mode??settings?.amount_display_mode??"both";
+ const amountDisplayMode=(i.commercial_pricing_snapshot as any)?.amount_display_mode??(i.status==="draft"?settings?.amount_display_mode:undefined)??(template?.configuration as any)?.amountDisplayMode??"both";
  const merchandiseLineIds=(lines as any[]).filter(l=>l.line_kind==="merchandise").map(l=>l.id);
  const [{data:creditNoteData},{data:financialAccountData},{data:stockReturnLineData}] = await Promise.all([
   supabase.from("credit_notes" as any).select("id,number,total,status,applied_amount,refundable_amount,refunded_amount,journal_entry_id").eq("organization_id",organizationId).eq("invoice_id",id).order("issue_date",{ascending:false}),
