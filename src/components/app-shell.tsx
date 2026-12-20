@@ -124,8 +124,14 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
     prospects: [
       { key: "prospect-settings", label: "Types d'intervention", href: "/prospects/settings" },
     ],
-    quotes: [{ key: "quote-create", label: "Nouveau devis", href: "/devis/nouveau" }],
-    invoices: [{ key: "invoice-create", label: "Nouvelle facture", href: "/factures/nouvelle" }],
+    quotes: [
+      { key: "quote-list", label: "Liste des devis", href: "/devis" },
+      { key: "quote-create", label: "Nouveau devis", href: "/devis/nouveau" },
+    ],
+    invoices: [
+      { key: "invoice-list", label: "Liste des factures", href: "/factures" },
+      { key: "invoice-create", label: "Nouvelle facture", href: "/factures/nouvelle" },
+    ],
     payroll: [
       { key: "payroll-settings", label: "Paramètres de paie", href: "/paie/parametres" },
       { key: "payroll-watch", label: "Veille réglementaire", href: "/paie/veille-reglementaire" },
