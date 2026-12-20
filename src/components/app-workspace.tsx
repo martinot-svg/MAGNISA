@@ -385,36 +385,15 @@ export function AppWorkspace({ links, categories, notifications, notificationCou
         <main className="mg-main" id="contenu-principal">
           <header className="mg-topbar">
             <div className="mg-topbar-left">
-              <button type="button" className="mg-icon-button mg-menu-trigger" ref={menuButton} aria-label="Ouvrir le menu des catégories"
-                aria-controls={narrow ? "mg-mobile-nav" : "mg-nav"} aria-expanded={open} onClick={() => setOpen(true)}><Menu size={21} /></button>
+              <BrandMark href="/dashboard" compact />
               <div className="mg-topbar-title mg-topbar-title-module" aria-label={currentModuleTitle}>
                 <h1>{currentModuleTitle}</h1>
                 <span className="mg-topbar-subtitle">{currentModuleSubtitle}</span>
               </div>
             </div>
             <div className="mg-topbar-right">
-              <ThemeToggle />
-              {notifications}
-              <div className="mg-profile-menu" ref={profileMenuRef}>
-                <button type="button" ref={profileButtonRef} className="mg-profile-trigger" aria-label="Ouvrir le menu du profil" aria-haspopup="dialog" aria-expanded={profileOpen} onClick={() => setProfileOpen(value => !value)}>
-                  <span className="mg-profile-avatar" aria-hidden="true">{profileName.trim().split(/\s+/).filter(Boolean).slice(0,2).map(part => part[0]?.toLocaleUpperCase()).join("") || "M"}</span>
-                  <span className="mg-profile-trigger-copy"><strong>{profileName}</strong><small>{profileUsername ? "@" + profileUsername : profileEmail}</small></span>
-                  <ChevronDown size={16} aria-hidden="true" />
-                </button>
-                {profileOpen ? (
-                  <section className="mg-profile-dropdown" role="dialog" aria-label="Menu du profil">
-                    <div className="mg-profile-summary">
-                      <span className="mg-profile-avatar mg-profile-avatar-large" aria-hidden="true">{profileName.trim().split(/\s+/).filter(Boolean).slice(0,2).map(part => part[0]?.toLocaleUpperCase()).join("") || "M"}</span>
-                      <span><strong>{profileName}</strong><small>{profileEmail}</small>{profileUsername ? <small>@{profileUsername}</small> : null}</span>
-                    </div>
-                    <div className="mg-profile-dropdown-links">
-                      <Link href="/mon-profil" onClick={() => setProfileOpen(false)}><UserRound size={17}/>Mon profil</Link>
-                      <Link href="/parametres" onClick={() => setProfileOpen(false)}><Settings2 size={17}/>Paramètres</Link>
-                    </div>
-                    <div className="mg-profile-dropdown-actions">{leaveSpace}{signOut}</div>
-                  </section>
-                ) : null}
-              </div>
+              <button type="button" className="mg-icon-button mg-menu-trigger" ref={menuButton} aria-label="Ouvrir le menu des catégories"
+                aria-controls={narrow ? "mg-mobile-nav" : "mg-nav"} aria-expanded={open} onClick={() => setOpen(true)}><Menu size={21} /></button>
             </div>
           </header>
           <div className="mg-cascade-shell">
@@ -462,7 +441,7 @@ export function AppWorkspace({ links, categories, notifications, notificationCou
                 : filteredItems.map(item => renderNode(item))}
               {activeCategory && filteredItems.length === 0 ? <p className="mg-nav-empty">Aucun élément accessible dans cette catégorie.</p> : null}
             </div>
-            <div className="mg-mobile-nav-footer">{leaveSpace}{signOut}</div>
+            <div className="mg-mobile-nav-footer"><div className="mg-mobile-theme"><span>Thème</span><ThemeToggle /></div>{leaveSpace}{signOut}</div>
           </motion.div>
           ) : null}
         </AnimatePresence>
@@ -492,7 +471,7 @@ export function AppWorkspace({ links, categories, notifications, notificationCou
                 <Link href="/dashboard" className={pathContains(pathname, "/dashboard") ? "is-active" : ""} aria-current={pathContains(pathname, "/dashboard") ? "page" : undefined}><Home size={21} fill="currentColor"/><span>Accueil</span></Link>
                 <button type="button" onClick={openQuickSearch} aria-expanded={searchOpen}><Search size={21}/><span>Recherche</span></button>
                 <button type="button" className="mg-mobile-create" onClick={openCreateMenu} aria-expanded={createOpen} aria-label="Créer dans le module actuel"><span><Plus size={27} strokeWidth={2.4}/></span><small>Créer</small></button>
-                <Link href="/notifications" className={pathContains(pathname, "/notifications") ? "is-active" : ""} aria-current={pathContains(pathname, "/notifications") ? "page" : undefined}><span className="mg-mobile-alert-icon"><Bell size={21} fill="currentColor"/>{notificationCount > 0 ? <i>{notificationCount > 99 ? "99+" : notificationCount}</i> : null}</span><span>Alertes</span></Link>
+                <Link href="/notifications" className={pathContains(pathname, "/notifications") ? "is-active" : ""} aria-current={pathContains(pathname, "/notifications") ? "page" : undefined}><span className="mg-mobile-alert-icon"><Bell size={21} fill="currentColor"/>{notificationCount > 0 ? <i>{notificationCount > 99 ? "99+" : notificationCount}</i> : null}</span><span>Notifications</span></Link>
                 <Link href="/mon-profil" className={pathContains(pathname, "/mon-profil") ? "is-active" : ""} aria-current={pathContains(pathname, "/mon-profil") ? "page" : undefined}><UserRound size={21} fill="currentColor"/><span>Profil</span></Link>
               </nav>
             ) : null}
