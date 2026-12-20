@@ -63,7 +63,7 @@ export async function InvoiceListPanel({
   const [{ data: invoiceData }, { data: org }, query] = await Promise.all([
     supabase
       .from("invoices")
-      .select("id,number,status,issue_date,due_date,total,paid_amount,balance_due,customers(name)")
+      .select("id,number,status,issue_date,due_date,subtotal,total,paid_amount,balance_due,customers(name)")
       .eq("organization_id", organizationId)
       .order("created_at", { ascending: false }),
     supabase.from("organizations").select("currency").eq("id", organizationId).single(),
@@ -75,11 +75,17 @@ export async function InvoiceListPanel({
     status: String(invoice.status || ""),
     issue_date: invoice.issue_date || null,
     due_date: invoice.due_date || null,
+    subtotal: Number(invoice.subtotal || 0),
     total: Number(invoice.total || 0),
     paid_amount: Number(invoice.paid_amount || 0),
     balance_due: Number(invoice.balance_due || 0),
     customer: String(invoice.customers?.name || ""),
   }));
+  const [{ data: pricingRows, error: pricingError }] = await Promise.all([
+    supabase.rpc("get_commercial_pricing_settings", { p_org: organizationId }),
+  ]);
+  const pricing = Array.isArray(pricingRows) ? pricingRows[0] : pricingRows;
+  const amountDisplayMode = !pricingError && (pricing?.amount_display_mode === "ht" || pricing?.amount_display_mode === "ttc" || pricing?.amount_display_mode === "both") ? pricing.amount_display_mode : "both";
   const initialView =
     query.filtre === "draft" ? "draft" :
     query.filtre === "overdue" ? "overdue" :
@@ -93,7 +99,7 @@ export async function InvoiceListPanel({
 
   return !rows.length
     ? <EmptyState title="Aucune facture" description="Transforme un devis accepté ou crée une facture directe." />
-    : <InvoiceTracker invoices={rows} currency={org?.currency || "MGA"} today={today} initialView={initialView} />;
+    : <InvoiceTracker invoices={rows} currency={org?.currency || "MGA"} today={today} initialView={initialView} amountDisplayMode={amountDisplayMode} />;
 }
 
 export async function InvoiceComposerPanel({ ctx }: { ctx: OrganizationContext }) {
@@ -106,6 +112,7 @@ export async function InvoiceComposerPanel({ ctx }: { ctx: OrganizationContext }
   ]);
   const pricing = Array.isArray(pricingRows) ? pricingRows[0] : pricingRows;
   const priceEntryMode = !pricingError && (pricing?.price_entry_mode === "ht" || pricing?.price_entry_mode === "ttc") ? pricing.price_entry_mode : null;
+  const amountDisplayMode = !pricingError && (pricing?.amount_display_mode === "ht" || pricing?.amount_display_mode === "ttc" || pricing?.amount_display_mode === "both") ? pricing.amount_display_mode : "both";
   const dueDate = new Date(Date.now() + Number(settings?.default_payment_days || 30) * 86400000)
     .toISOString().slice(0, 10);
 
@@ -117,6 +124,7 @@ export async function InvoiceComposerPanel({ ctx }: { ctx: OrganizationContext }
         initialLines={[]}
         dueDate={dueDate}
         priceEntryMode={priceEntryMode}
+        amountDisplayMode={amountDisplayMode}
         action={createInvoiceDraft}
       />
     </FormDialog>
@@ -125,13 +133,16 @@ export async function InvoiceComposerPanel({ ctx }: { ctx: OrganizationContext }
 
 export async function QuoteListPanel({ ctx }: { ctx: OrganizationContext }) {
   const { supabase, organizationId } = ctx;
-  const [{ data }, { data: org }] = await Promise.all([
+  const [{ data }, { data: org }, { data: pricingRows, error: pricingError }] = await Promise.all([
     supabase.from("quotes")
-      .select("id,number,status,issue_date,valid_until,total,customers(name)")
+      .select("id,number,status,issue_date,valid_until,subtotal,total,customers(name)")
       .eq("organization_id", organizationId)
       .order("created_at", { ascending: false }),
     supabase.from("organizations").select("currency").eq("id", organizationId).single(),
+    supabase.rpc("get_commercial_pricing_settings", { p_org: organizationId }),
   ]);
+  const pricing = Array.isArray(pricingRows) ? pricingRows[0] : pricingRows;
+  const amountDisplayMode = !pricingError && (pricing?.amount_display_mode === "ht" || pricing?.amount_display_mode === "ttc" || pricing?.amount_display_mode === "both") ? pricing.amount_display_mode : "both";
   const rows = data ?? [];
 
   if (!rows.length) {
@@ -141,7 +152,7 @@ export async function QuoteListPanel({ ctx }: { ctx: OrganizationContext }) {
   return (
     <div className="tableWrap">
       <table>
-        <thead><tr><th>Numéro</th><th>Client</th><th>Statut</th><th>Date</th><th>Validité</th><th className="right">Total TTC</th><th /></tr></thead>
+        <thead><tr><th>Numéro</th><th>Client</th><th>Statut</th><th>Date</th><th>Validité</th>{amountDisplayMode !== "ttc" && <th className="right">Total HT</th>}{amountDisplayMode !== "ht" && <th className="right">Total TTC</th>}<th /></tr></thead>
         <tbody>
           {rows.map((quote: any) => (
             <tr key={quote.id}>
@@ -150,7 +161,7 @@ export async function QuoteListPanel({ ctx }: { ctx: OrganizationContext }) {
               <td><span className="badge">{quote.status}</span></td>
               <td>{quote.issue_date}</td>
               <td>{quote.valid_until}</td>
-              <td className="right">{money(quote.total, org?.currency || "MGA")}</td>
+              {amountDisplayMode !== "ttc" && <td className="right">{money(quote.subtotal, org?.currency || "MGA")}</td>}{amountDisplayMode !== "ht" && <td className="right">{money(quote.total, org?.currency || "MGA")}</td>}
               <td><Link href={`/devis/${quote.id}`}>Ouvrir</Link></td>
             </tr>
           ))}
@@ -169,11 +180,12 @@ export async function QuoteComposerPanel({ ctx }: { ctx: OrganizationContext }) 
   ]);
   const pricing = Array.isArray(pricingRows) ? pricingRows[0] : pricingRows;
   const priceEntryMode = !pricingError && (pricing?.price_entry_mode === "ht" || pricing?.price_entry_mode === "ttc") ? pricing.price_entry_mode : null;
+  const amountDisplayMode = !pricingError && (pricing?.amount_display_mode === "ht" || pricing?.amount_display_mode === "ttc" || pricing?.amount_display_mode === "both") ? pricing.amount_display_mode : "both";
   const validUntil = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
 
   return (
     <FormDialog title="Nouveau devis" buttonLabel="Nouveau devis">
-      <QuoteBuilder services={services ?? []} customers={customers ?? []} validUntil={validUntil} priceEntryMode={priceEntryMode} action={createQuoteDraft} />
+      <QuoteBuilder services={services ?? []} customers={customers ?? []} validUntil={validUntil} priceEntryMode={priceEntryMode} amountDisplayMode={amountDisplayMode} action={createQuoteDraft} />
     </FormDialog>
   );
 }

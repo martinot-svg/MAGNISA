@@ -8,11 +8,11 @@ import { calculateCommercialLine, unitPriceFromHt, type PriceEntryMode } from "@
 type Service={id:string;name:string;unit_price:number;tax_rate:number;unit?:string|null};
 type Customer={id:string;name:string};
 type Line={service_id:string;quantity:number;discount_pct:number;unit_price:number};
-type Props={services:Service[];customers:Customer[];initialCustomerId?:string;validUntil?:string;priceEntryMode:PriceEntryMode|null;action:(data:FormData)=>void|Promise<void>};
+type Props={services:Service[];customers:Customer[];initialCustomerId?:string;validUntil?:string;priceEntryMode:PriceEntryMode|null;amountDisplayMode?:"ht"|"ttc"|"both";action:(data:FormData)=>void|Promise<void>};
 const amount=(value:number)=>new Intl.NumberFormat("fr-FR",{maximumFractionDigits:2}).format(value);
 const emptyCalculation={unitPriceHt:0,gross:0,discount:0,ht:0,tax:0,ttc:0};
 
-export function QuoteBuilder({services,customers,initialCustomerId,validUntil,priceEntryMode,action}:Props){
+export function QuoteBuilder({services,customers,initialCustomerId,validUntil,priceEntryMode,amountDisplayMode="both",action}:Props){
  const dialogAction=useFormDialogAction(action);
  const mode=priceEntryMode||"ht";
  const initialService=services[0];
@@ -39,8 +39,8 @@ export function QuoteBuilder({services,customers,initialCustomerId,validUntil,pr
  {lines.map((line,index)=>{const calc=calculated[index];return <div className="card" key={index} style={{marginBottom:12}}><div className="row" style={{justifyContent:"space-between",alignItems:"center"}}><strong>Prestation {index+1}</strong>{lines.length>1&&<button type="button" className="button" onClick={()=>setLines(v=>v.filter((_,i)=>i!==index))}>Supprimer</button>}</div>
  <div className="grid2"><div className="field"><label>Prestation</label><select value={line.service_id} onChange={e=>{const s=services.find(x=>x.id===e.target.value);update(index,{service_id:e.target.value,unit_price:s?unitPriceFromHt(Number(s.unit_price||0),Number(s.tax_rate||0),mode):0})}} required><option value="">Sélectionner</option>{services.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></div><div className="field"><label>Prix unitaire {priceEntryMode?.toUpperCase()||"—"}</label><input type="number" min="0" step="0.01" value={line.unit_price} onChange={e=>update(index,{unit_price:Number(e.target.value)})} required/></div></div>
  <div className="grid2"><div className="field"><label>Quantité</label><input type="number" min="0.01" step="0.01" value={line.quantity} onChange={e=>update(index,{quantity:Number(e.target.value)})} required/></div><div className="field"><label>Remise (%)</label><input type="number" min="0" max="100" step="0.01" value={line.discount_pct} onChange={e=>update(index,{discount_pct:Number(e.target.value)})} required/></div></div>
- {calc.service&&<div className="grid2"><div><span className="muted">Taux de taxe : {calc.taxRate}%</span><div>Montant HT : <strong>{amount(calc.ht)} Ar</strong></div></div><div><span className="muted">Taxe : {amount(calc.tax)} Ar</span><div>Montant TTC : <strong>{amount(calc.ttc)} Ar</strong></div></div></div>}</div>})}</div>
- <div className="card"><h3>Récapitulatif du devis</h3><div className="row" style={{justifyContent:"space-between"}}><span>Total HT</span><strong>{amount(totals.ht)} Ar</strong></div><div className="row" style={{justifyContent:"space-between"}}><span>Taxes</span><strong>{amount(totals.tax)} Ar</strong></div><div className="row" style={{justifyContent:"space-between"}}><span>Total TTC</span><strong>{amount(totals.ttc)} Ar</strong></div></div>
+ {calc.service&&<div className="grid2">{amountDisplayMode!=="ttc"&&<div><span className="muted">Taux de taxe : {calc.taxRate}%</span><div>Montant HT : <strong>{amount(calc.ht)} Ar</strong></div></div>}{amountDisplayMode==="both"&&<div><span className="muted">Taxe : {amount(calc.tax)} Ar</span></div>}{amountDisplayMode!=="ht"&&<div><span className="muted">Montant TTC</span><div><strong>{amount(calc.ttc)} Ar</strong></div></div>}</div>}</div>})}</div>
+ <div className="card"><h3>Récapitulatif du devis</h3>{amountDisplayMode!=="ttc"&&<div className="row" style={{justifyContent:"space-between"}}><span>Total HT</span><strong>{amount(totals.ht)} Ar</strong></div>}{amountDisplayMode==="both"&&<div className="row" style={{justifyContent:"space-between"}}><span>Taxes</span><strong>{amount(totals.tax)} Ar</strong></div>}{amountDisplayMode!=="ht"&&<div className="row" style={{justifyContent:"space-between"}}><span>Total TTC</span><strong>{amount(totals.ttc)} Ar</strong></div>}</div>
  <button className="button primary" disabled={!valid||!services.length||!customers.length}>Créer le devis brouillon</button>
  {(!services.length||!customers.length)&&<p className="error">Ajoute au moins un client et une prestation au préalable.</p>}
  </form>;
