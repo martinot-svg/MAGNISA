@@ -199,7 +199,7 @@ export async function QuoteComposerPanel({ ctx }: { ctx: OrganizationContext }) 
   const validUntil = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
 
   return (
-    <FormDialog title="Nouveau devis" buttonLabel="Nouveau devis">
+    <FormDialog title="Nouveau devis" buttonLabel="+ Nouveau" buttonClassName="button primary commercial-create-trigger">
       <QuoteBuilder services={services ?? []} customers={customers ?? []} validUntil={validUntil} priceEntryMode={priceEntryMode} amountDisplayMode={amountDisplayMode} action={createQuoteDraft} />
     </FormDialog>
   );
