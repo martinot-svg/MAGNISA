@@ -29,18 +29,18 @@ const CATEGORY_ICONS: Record<string, LucideIcon> = {
 };
 
 const CATEGORY_SUBTITLES: Record<string, string> = {
-  "Vue générale": "Votre activité et vos indicateurs essentiels en un seul regard.",
-  "Gestion commerciale": "Pilotez vos prospects, clients, ventes et engagements commerciaux.",
-  "Finance & trésorerie": "Suivez vos flux financiers, paiements et positions de trésorerie.",
-  "Comptabilité & fiscalité": "Organisez vos écritures, obligations et états comptables.",
-  "Gestion sociale": "Centralisez le suivi social et les obligations associées.",
-  "Ressources humaines & paie": "Gérez vos équipes, leurs dossiers et les opérations de paie.",
-  "Achats & approvisionnements": "Suivez vos fournisseurs, commandes et approvisionnements.",
-  "Gestion des stocks & articles": "Maîtrisez vos articles, niveaux de stock et mouvements.",
-  "Projets & activités": "Organisez vos projets, ressources et activités opérationnelles.",
-  "Documents & identité": "Retrouvez vos documents, modèles et paramètres d’identité.",
-  "Communication & collaboration": "Retrouvez vos échanges, notifications et outils collaboratifs.",
-  "Administration & paramètres": "Configurez votre espace et gérez ses accès.",
+  "Vue générale": "Vue d'ensemble",
+  "Gestion commerciale": "Ventes et clients",
+  "Finance & trésorerie": "Flux financiers",
+  "Comptabilité & fiscalité": "Comptes et fiscalité",
+  "Gestion sociale": "Suivi social",
+  "Ressources humaines & paie": "Équipe et paie",
+  "Achats & approvisionnements": "Achats et fournisseurs",
+  "Gestion des stocks & articles": "Stocks et articles",
+  "Projets & activités": "Projets et activités",
+  "Documents & identité": "Documents et identité",
+  "Communication & collaboration": "Messages et échanges",
+  "Administration & paramètres": "Réglages et accès",
 };
 
 function activeModuleSubtitle(pathname: string, links: WorkspaceLink[]) {
