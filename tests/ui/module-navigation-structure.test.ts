@@ -226,7 +226,7 @@ describe("MAGNISA categorized module navigation", () => {
     const loader = read("src/lib/documents/load-commercial-document.ts");
     for (const detail of [quote, invoice]) {
       expect(detail).toContain("commercial_pricing_snapshot");
-      expect(detail).toContain('document_templates').toString;
+      expect(detail).toContain('.from("document_templates")');
       expect(detail).toContain('amountDisplayMode');
       expect(detail).toContain('configuration as any)?.amountDisplayMode');
     }
