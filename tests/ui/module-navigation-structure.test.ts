@@ -165,7 +165,7 @@ describe("MAGNISA categorized module navigation", () => {
     expect(workspace).toContain("aria-current");
   });
   it("styles visible nested navigation and preserves the agreed hierarchy", () => {
-    const styles = read("src/app/magnisa-neumorphism.css");
+    const styles1 = read("src/app/magnisa-neumorphism.css");
     const shell = read("src/components/app-shell.tsx");
     const workspace = read("src/components/app-workspace.tsx");
     expect(workspace).toContain("mg-category-card");
@@ -174,21 +174,21 @@ describe("MAGNISA categorized module navigation", () => {
     expect(workspace).toContain("onMouseEnter={() => { if (!narrow) activateCategory(category); }}");
     expect(workspace).not.toContain("mg-category-count");
     expect(workspace).not.toContain("mg-nav-card-icon");
-    expect(styles).toContain(".mg-app.mg-collapsed .mg-category-label{display:none}");
-    expect(styles).not.toContain(".mg-app .mg-content>.pageHead h1{display:none}");
-    expect(styles).toContain("@media(min-width:641px) and (max-width:1023px)");
-    expect(styles).toContain(".mg-app .mg-profile-trigger-copy,.mg-app .mg-profile-trigger>svg{display:none}");
+    expect(styles1).toContain(".mg-app.mg-collapsed .mg-category-label{display:none}");
+    expect(styles1).not.toContain(".mg-app .mg-content>.pageHead h1{display:none}");
+    expect(styles1).toContain("@media(min-width:641px) and (max-width:1023px)");
+    expect(styles1).toContain(".mg-app .mg-profile-trigger-copy,.mg-app .mg-profile-trigger>svg{display:none}");
     expect(workspace).toContain("mg-cascade-panel");
     expect(workspace).not.toContain('mode="wait"');
-    expect(styles).toContain(".mg-nav-subitems");
-    expect(styles).toContain(".mg-nav-sublink");
-    expect(styles).toContain(".mg-nav-nested");
+    expect(styles1).toContain(".mg-nav-subitems");
+    expect(styles1).toContain(".mg-nav-sublink");
+    expect(styles1).toContain(".mg-nav-nested");
     expect(workspace).toContain('id="mg-mobile-nav"');
     expect(workspace).toContain('initial={reducedMotion ? false : { y: "-100%" }}');
     expect(workspace).toContain('aria-controls={narrow ? "mg-mobile-nav" : "mg-nav"}');
     expect(workspace).toContain('aria-label="Rechercher un module"');
-    expect(styles).toContain("width:100%");
-    expect(styles).toContain("env(safe-area-inset-top)");
+    expect(styles1).toContain("width:100%");
+    expect(styles1).toContain("env(safe-area-inset-top)");
     expect(shell).toContain('key: "magnibox", label: "MAGNIBOX"');
   });
 
@@ -249,7 +249,7 @@ describe("MAGNISA categorized module navigation", () => {
 
   it("implements the agreed intelligent five-position mobile floating navigation", () => {
     const workspace = read("src/components/app-workspace.tsx");
-    const styles = read("src/app/magnisa-neumorphism.css");
+    const styles2 = read("src/app/magnisa-neumorphism.css");
     const shell = read("src/components/app-shell.tsx");
     for (const label of ["Accueil", "Recherche", "Créer", "Notifications", "Profil"]) {
       expect(workspace).toContain(label);
@@ -274,19 +274,19 @@ describe("MAGNISA categorized module navigation", () => {
     expect(quotesPage).toContain("<QuoteListPanel ctx={ctx} />");
     expect(invoicesPage).toContain("<InvoiceListPanel ctx={ctx} searchParams={searchParams} />");
     expect(commercialPanels).toContain('buttonLabel="+ Nouveau" buttonClassName="button primary commercial-create-trigger"');
-    expect(styles).toContain(".mg-app .commercial-create-trigger");
-    expect(styles).toContain("grid-template-columns:repeat(5,minmax(0,1fr))");
-    expect(styles).toContain("env(safe-area-inset-bottom");
-    expect(styles).toContain(".mg-mobile-floating-nav.is-compact");
-    expect(styles).toContain(".mg-mobile-create");
-    expect(styles).toContain("@media(prefers-reduced-motion:reduce)");
+    expect(styles2).toContain(".mg-app .commercial-create-trigger");
+    expect(styles2).toContain("grid-template-columns:repeat(5,minmax(0,1fr))");
+    expect(styles2).toContain("env(safe-area-inset-bottom");
+    expect(styles2).toContain(".mg-mobile-floating-nav.is-compact");
+    expect(styles2).toContain(".mg-mobile-create");
+    expect(styles2).toContain("@media(prefers-reduced-motion:reduce)");
   });
 
 
   it("provides a verified account identity through an accessible profile dropdown", () => {
     const workspace = read("src/components/app-workspace.tsx");
     const shell = read("src/components/app-shell.tsx");
-    const styles = read("src/app/magnisa-neumorphism.css");
+    const styles3 = read("src/app/magnisa-neumorphism.css");
     expect(shell).toContain('.from("profiles")');
     expect(shell).toContain('.select("full_name,username,email")');
     expect(shell).toContain("profileName={profileName}");
@@ -296,18 +296,18 @@ describe("MAGNISA categorized module navigation", () => {
     expect(workspace).toContain('href="/parametres"');
     expect(workspace).toContain("profileButtonRef.current?.focus()");
     expect(workspace).toContain("profileMenuRef.current?.contains(event.target)");
-    expect(styles).toContain(".mg-profile-dropdown");
-    expect(styles).toContain("@media(max-width:640px)");
+    expect(styles3).toContain(".mg-profile-dropdown");
+    expect(styles3).toContain("@media(max-width:640px)");
   });
 
   it("preserves contextual page headings and constrains the tablet header", () => {
     const workspace = read("src/components/app-workspace.tsx");
-    const styles = read("src/app/magnisa-neumorphism.css");
+    const styles4 = read("src/app/magnisa-neumorphism.css");
     expect(workspace).toContain("<h1>{currentModuleTitle}</h1>");
-    expect(styles).not.toMatch(/\\.mg-app\\s+\\.mg-content>\\.pageHead h1\\s*\\{\\s*display\\s*:\\s*none\\s*;?\\s*\\}/);
-    expect(styles).toContain(".mg-app:has(.mg-content>.pageHead h1) .mg-topbar-title-module h1{display:none}");
-    expect(styles).toContain("@media(min-width:641px) and (max-width:1023px)");
-    expect(styles).toContain(".mg-app .mg-profile-trigger-copy,.mg-app .mg-profile-trigger>svg{display:none}");
+    expect(styles4).not.toMatch(/\\.mg-app\\s+\\.mg-content>\\.pageHead h1\\s*\\{\\s*display\\s*:\\s*none\\s*;?\\s*\\}/);
+    expect(styles4).toContain(".mg-app:has(.mg-content>.pageHead h1) .mg-topbar-title-module h1{display:none}");
+    expect(styles4).toContain("@media(min-width:641px) and (max-width:1023px)");
+    expect(styles4).toContain(".mg-app .mg-profile-trigger-copy,.mg-app .mg-profile-trigger>svg{display:none}");
   });
 
 });
