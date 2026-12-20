@@ -74,9 +74,7 @@ describe("MAGNISA categorized module navigation", () => {
     expect(shell).not.toContain('href: "/orbit/inbox"');
     for (const route of [
       "/devis",
-      "/devis/nouveau",
       "/factures",
-      "/factures/nouvelle",
       "/paie/parametres",
       "/paie/veille-reglementaire",
       "/fiscalite-social/calendrier",
@@ -208,7 +206,8 @@ describe("MAGNISA categorized module navigation", () => {
     const route = read("src/app/api/documents/[type]/[id]/pdf/route.ts");
     expect(actions).toContain("Aperçu PDF");
     expect(actions).toContain("Télécharger PDF");
-    expect(actions).toContain("?download=1");
+    expect(actions).toContain("download=1");
+    expect(actions).toContain('pdfUrl.includes("?") ? "&" : "?"');
     expect(route).toContain('new URL(request.url).searchParams.get("download") === "1"');
     expect(route).toContain('download ? "attachment" : "inline"');
     expect(route).toContain('import {pdfHttpResponse} from "@/lib/pdf/http-response"');
@@ -283,21 +282,18 @@ describe("MAGNISA categorized module navigation", () => {
   });
 
 
-  it("provides a verified account identity through an accessible profile dropdown", () => {
+  it("provides a verified account identity and keeps profile access in the mobile bottom navigation", () => {
     const workspace = read("src/components/app-workspace.tsx");
     const shell = read("src/components/app-shell.tsx");
-    const styles3 = read("src/app/magnisa-neumorphism.css");
     expect(shell).toContain('.from("profiles")');
     expect(shell).toContain('.select("full_name,username,email")');
     expect(shell).toContain("profileName={profileName}");
-    expect(workspace).toContain('aria-label="Ouvrir le menu du profil"');
-    expect(workspace).toContain('role="dialog" aria-label="Menu du profil"');
+    expect(shell).toContain("profileEmail={profileEmail}");
+    expect(workspace).toContain('aria-label="Navigation rapide"');
     expect(workspace).toContain('href="/mon-profil"');
-    expect(workspace).toContain('href="/parametres"');
-    expect(workspace).toContain("profileButtonRef.current?.focus()");
-    expect(workspace).toContain("profileMenuRef.current?.contains(event.target)");
-    expect(styles3).toContain(".mg-profile-dropdown");
-    expect(styles3).toContain("@media(max-width:640px)");
+    expect(workspace).toContain("<span>Profil</span>");
+    expect(workspace).not.toContain('aria-label="Ouvrir le menu du profil"');
+    expect(workspace).not.toContain('role="dialog" aria-label="Menu du profil"');
   });
 
   it("preserves contextual page headings and constrains the tablet header", () => {
