@@ -1,6 +1,4 @@
--- Allow authenticated collaborators to provide their own folder-label owner.
--- RLS still requires user_id = auth.uid(), and the composite FK binds the
--- assignment to a folder owned by that same user in the same organization.
-grant insert (user_id)
-  on public.magnibox_internal_message_folders
-  to authenticated;
+-- Folder assignment is still constrained by RLS and the composite owner FK.
+-- Table-level INSERT avoids PostgREST upsert privilege gaps across the three
+-- original column grants plus the explicit user_id column grant.
+grant insert on public.magnibox_internal_message_folders to authenticated;
