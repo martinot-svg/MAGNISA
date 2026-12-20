@@ -11,7 +11,7 @@ type QuoteRow = {
   valid_until: string | null;
   subtotal: number;
   total: number;
-  customers?: { name?: string | null } | null;
+  customers?: { name?: string | null }[] | null;
 };
 
 const labels: Record<string, string> = {
@@ -42,7 +42,7 @@ export function QuoteTracker({ quotes, currency, amountDisplayMode }: {
     const needle = search.trim().toLocaleLowerCase("fr");
     const date = quote.issue_date || "";
     const amount = Number(quote.total || 0);
-    return (!needle || [quote.number, quote.customers?.name || ""].some((value) => value.toLocaleLowerCase("fr").includes(needle)))
+    return (!needle || [quote.number, quote.customers?.[0]?.name || ""].some((value) => value.toLocaleLowerCase("fr").includes(needle)))
       && (status === "all" || quote.status === status)
       && (!from || date >= from)
       && (!to || date <= to)
