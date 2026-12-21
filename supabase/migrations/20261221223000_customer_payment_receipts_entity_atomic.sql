@@ -12,6 +12,122 @@ REVOKE ALL ON private.customer_payment_receipt_sequences FROM PUBLIC, anon, auth
 ALTER TABLE public.payments
   ADD COLUMN IF NOT EXISTS payment_details jsonb NOT NULL DEFAULT '{}'::jsonb;
 
+-- Cash payments keep a payment reference from the payment sequence. REC is reserved
+-- exclusively for the independent official customer-payment receipt entity below.
+CREATE OR REPLACE FUNCTION public.record_invoice_payment(
+  p_org uuid, p_invoice uuid, p_account uuid, p_amount numeric, p_paid_at date,
+  p_method text, p_reference text DEFAULT NULL
+) RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, private, pg_temp
+AS $function$
+DECLARE
+  i public.invoices%rowtype;
+  a public.financial_accounts%rowtype;
+  v_payment uuid;
+  v_entry uuid;
+  v_new_paid numeric;
+  v_balance numeric;
+  v_status text;
+  v_number text;
+  v_reference text;
+BEGIN
+  PERFORM public.assert_org_access(p_org);
+  PERFORM public.assert_org_permission(p_org, 'payments.record');
+  IF p_amount IS NULL OR p_amount <= 0 THEN RAISE EXCEPTION 'Montant invalide'; END IF;
+  IF p_paid_at IS NULL THEN RAISE EXCEPTION 'Date de paiement obligatoire'; END IF;
+  IF p_method NOT IN ('bank_transfer','cash','mobile_money','cheque','card','other') THEN
+    RAISE EXCEPTION 'Mode de paiement invalide';
+  END IF;
+
+  SELECT * INTO i FROM public.invoices
+  WHERE id = p_invoice AND organization_id = p_org
+  FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Facture introuvable'; END IF;
+  IF i.status IN ('draft','cancelled') THEN RAISE EXCEPTION 'Paiement impossible sur cette facture'; END IF;
+  IF p_amount > i.balance_due THEN RAISE EXCEPTION 'Le paiement dépasse le solde restant'; END IF;
+
+  SELECT * INTO a FROM public.financial_accounts
+  WHERE id = p_account AND organization_id = p_org AND is_active
+  FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Compte financier invalide'; END IF;
+  IF p_method = 'cheque' AND a.type <> 'cheque_clearing' THEN
+    RAISE EXCEPTION 'Un chèque reçu doit aller dans Chèques à encaisser';
+  END IF;
+  IF p_method = 'cash' AND a.type <> 'cash' THEN
+    RAISE EXCEPTION 'Un paiement en espèces doit aller dans un compte Caisse';
+  END IF;
+
+  v_number := public.next_document_number(p_org, 'payment');
+  v_reference := CASE
+    WHEN p_method = 'cash' THEN v_number
+    ELSE coalesce(nullif(trim(p_reference), ''), v_number)
+  END;
+
+  INSERT INTO public.payments(
+    organization_id, invoice_id, customer_id, financial_account_id,
+    reference, amount, method, status, paid_at, created_by
+  )
+  VALUES (
+    p_org, i.id, i.customer_id, a.id, v_reference,
+    p_amount, p_method, 'confirmed', p_paid_at, auth.uid()
+  )
+  RETURNING id INTO v_payment;
+
+  UPDATE public.financial_accounts
+  SET balance = balance + p_amount, updated_at = now()
+  WHERE id = a.id AND organization_id = p_org;
+
+  INSERT INTO public.financial_transactions(
+    organization_id, financial_account_id, transaction_date, amount,
+    kind, source_type, source_id, reference, description
+  )
+  VALUES (
+    p_org, a.id, p_paid_at, p_amount, 'customer_payment',
+    'payment', v_payment, v_reference, 'Paiement facture ' || i.number
+  );
+
+  v_new_paid := i.paid_amount + p_amount;
+  v_balance := i.total - v_new_paid;
+  v_status := CASE
+    WHEN v_balance = 0 THEN 'paid'
+    WHEN i.due_date IS NOT NULL AND i.due_date < current_date THEN 'overdue'
+    ELSE 'partially_paid'
+  END;
+  UPDATE public.invoices
+  SET paid_amount = v_new_paid, balance_due = v_balance, status = v_status, updated_at = now()
+  WHERE id = i.id AND organization_id = p_org;
+
+  INSERT INTO public.journal_entries(
+    organization_id, entry_date, reference, description, source_type,
+    source_id, total_debit, total_credit
+  )
+  VALUES (
+    p_org, p_paid_at, v_reference, 'Encaissement ' || i.number,
+    'payment', v_payment, p_amount, p_amount
+  )
+  RETURNING id INTO v_entry;
+
+  INSERT INTO public.journal_entry_lines(
+    organization_id, journal_entry_id, account_key, account_label,
+    debit, credit, financial_account_id, customer_id
+  )
+  VALUES
+    (p_org, v_entry, 'TREASURY:' || a.id::text, a.name, p_amount, 0, a.id, i.customer_id),
+    (p_org, v_entry, 'AR', 'Créances clients', 0, p_amount, NULL, i.customer_id);
+
+  PERFORM public.audit_event(
+    p_org, 'payment.recorded', 'payment', v_payment, NULL,
+    jsonb_build_object('invoice_id', i.id, 'amount', p_amount, 'account_id', a.id, 'reference', v_reference)
+  );
+  RETURN v_payment;
+END;
+$function$;
+
+ALTER FUNCTION public.record_invoice_payment(uuid,uuid,uuid,numeric,date,text,text) OWNER TO postgres;
+REVOKE ALL ON FUNCTION public.record_invoice_payment(uuid,uuid,uuid,numeric,date,text,text) FROM PUBLIC, anon, authenticated;
+
 CREATE TABLE IF NOT EXISTS public.customer_payment_receipts (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   organization_id uuid NOT NULL REFERENCES public.organizations(id) ON DELETE CASCADE,
