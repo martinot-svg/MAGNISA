@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";\nimport { useRouter } from "next/navigation";
 import { ModalFrame } from "@/components/modal-frame";
 
 type Props = {
@@ -22,7 +22,7 @@ export function DocumentActions({
   body,
   canPrint = false,
 }: Props) {
-  const [open, setOpen] = useState(false);
+  const router = useRouter();\n  const [open, setOpen] = useState(false);
   const [to, setTo] = useState(email || "");
   const [mailSubject, setMailSubject] = useState(subject);
   const [message, setMessage] = useState(body);
