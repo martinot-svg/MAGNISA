@@ -15,7 +15,7 @@ export function roleDocumentPermission(role:string,permission:DocumentPermission
 export function roleDocumentScope(role:string,scope:DocumentScope){
  if(["owner","admin"].includes(role))return true;
  if(role==="hr")return scope==="payslip";
- if(role==="cashier")return scope==="customer_payment";
+ if(role==="cashier")return scope==="customer_payment"||["quote","invoice"].includes(scope);
  if(["finance_manager","accountant","director"].includes(role))return scope!=="payslip";
  if(role==="sales")return ["quote","invoice"].includes(scope);
  if(role==="auditor")return scope!=="payslip";
