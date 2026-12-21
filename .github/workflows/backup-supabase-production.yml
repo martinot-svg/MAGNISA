@@ -157,6 +157,453 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # The backup runner may already expose PostgreSQL on Supabase's default 54322.
+          # Move only the disposable local stack DB port to a dedicated port before start.
+          sed -i '/^port = 54322$/s/54322/54329/' supabase/config.toml
+          grep -q '^port = 54329
+          LOCAL_ENV=$(supabase status -o env)
+          LOCAL_DB_URL=$(printf '%s\n' "$LOCAL_ENV" | sed -n 's/^DB_URL=//p' | tr -d '"')
+          LOCAL_API_URL=$(printf '%s\n' "$LOCAL_ENV" | sed -n 's/^API_URL=//p' | tr -d '"')
+          LOCAL_SERVICE_ROLE_KEY=$(printf '%s\n' "$LOCAL_ENV" | sed -n 's/^SERVICE_ROLE_KEY=//p' | tr -d '"')
+          LOCAL_DB_CONTAINER=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -n 1)
+          test -n "$LOCAL_DB_URL" && test -n "$LOCAL_API_URL" && test -n "$LOCAL_SERVICE_ROLE_KEY" && test -n "$LOCAL_DB_CONTAINER"
+          docker exec "$LOCAL_DB_CONTAINER" pg_isready -U postgres -d postgres
+          echo "::add-mask::$LOCAL_SERVICE_ROLE_KEY"
+
+          # Keep the local Supabase system database untouched. Restore the
+          # production dump into a fresh database on the same PostgreSQL 17
+          # server. Keep Realtime, Vault and Cron in the encrypted dump, but
+          # exclude them from local replay: Realtime functions need a privileged
+          # log_min_messages setting, Vault contains production secrets, and the
+          # local stack does not provision the pg_cron schema. These are managed
+          # platform schemas, not application business data.
+          # Ownership is intentionally normalized to the isolated local postgres
+          # role; the encrypted archive itself is produced with pg_dump --no-owner.
+          # The encrypted dump retains all ACLs. The disposable local Supabase
+          # instance cannot assume ownership of provider-managed roles such as
+          # supabase_auth_admin, so only DEFAULT ACL TOC entries are skipped
+          # during this restore test. Ordinary table/function ACLs are restored
+          # and checked below; the production archive is never modified.
+          # Storage binary objects are restored separately through the local
+          # Storage API and verified by SHA-256.
+          POSTGRES_CREATEDB=$(docker run --rm --network host postgres:17 \
+            psql "$LOCAL_DB_URL" -v ON_ERROR_STOP=1 -At \
+              -c "select rolcreatedb from pg_roles where rolname='postgres'")
+          test "$POSTGRES_CREATEDB" = "t" || {
+            echo "::error::The isolated local postgres role cannot create the disposable restore database."
+            exit 1
+          }
+          docker run --rm --network host postgres:17 \
+            psql "$LOCAL_DB_URL" -v ON_ERROR_STOP=1 \
+              -c "CREATE DATABASE magnisa_restore"
+          RESTORE_DB_URL=$(printf '%s\n' "$LOCAL_DB_URL" | sed 's#/postgres$#/magnisa_restore#')
+          test -n "$RESTORE_DB_URL"
+
+          # A newly created PostgreSQL database contains an empty public schema.
+          # The production dump also creates public, so remove only that empty
+          # template schema before restoring without pg_restore --clean.
+          docker run --rm --network host postgres:17 \
+            psql "$RESTORE_DB_URL" -v ON_ERROR_STOP=1 \
+              -c "DROP SCHEMA IF EXISTS public CASCADE"
+
+          docker run --rm --network host -v "$PWD/backup:/backup" postgres:17 \
+            psql "$LOCAL_DB_URL" -v ON_ERROR_STOP=1 -f /backup/roles.sql
+          POSTGRES_CREATEDB_AFTER=$(docker run --rm --network host postgres:17 \
+            psql "$LOCAL_DB_URL" -v ON_ERROR_STOP=1 -At \
+              -c "select rolcreatedb from pg_roles where rolname='postgres'")
+          test "$POSTGRES_CREATEDB_AFTER" = "t" || {
+            echo "::error::The role backup changed local postgres CREATEDB privileges; refusing to continue."
+            exit 1
+          }
+
+          # Build a TOC for the disposable restore. Skip only default-privilege
+          # changes owned by provider-managed roles; keep ordinary ACL entries.
+          docker run --rm --network host -v "$PWD/backup:/backup" postgres:17 \
+            pg_restore --list /backup/magnisa-production.dump > backup/restore.list
+          DEFAULT_ACL_ENTRIES=$(grep -c 'DEFAULT ACL' backup/restore.list || true)
+          test "$DEFAULT_ACL_ENTRIES" -gt 0 || {
+            echo "::error::The production dump contains no DEFAULT ACL TOC entries to filter; refusing an unfiltered restore."
+            exit 1
+          }
+          sed -i '/DEFAULT ACL/ s/^/;/' backup/restore.list
+          echo "Disposable restore skips $DEFAULT_ACL_ENTRIES provider DEFAULT ACL TOC entries; encrypted dump remains unchanged."
+
+          docker run --rm --network host -v "$PWD/backup:/backup" postgres:17 \
+            pg_restore --dbname="$RESTORE_DB_URL" --no-owner --use-list=/backup/restore.list --exclude-schema=realtime --exclude-schema=vault --exclude-schema=cron --exit-on-error \
+              --section=pre-data /backup/magnisa-production.dump
+          # Schema-filtered pg_dump does not reliably recreate provider-installed
+          # extension metadata in a fresh database. Install both required
+          # extensions explicitly in the disposable restore database before
+          # post-data objects and the production-ledger checksum verifier run.
+          # This is isolated to magnisa_restore and never changes Production.
+          docker run --rm --network host postgres:17 \
+            psql "$RESTORE_DB_URL" -v ON_ERROR_STOP=1 \
+              -c "CREATE SCHEMA IF NOT EXISTS extensions; CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions; CREATE EXTENSION IF NOT EXISTS btree_gist WITH SCHEMA extensions"
+
+          # pg_dump may restore pgcrypto as already installed in a different
+          # schema. CREATE EXTENSION IF NOT EXISTS ... WITH SCHEMA does not
+          # relocate an existing extension, so explicitly normalize its schema
+          # before the migration-ledger checksum verifier calls extensions.digest.
+          docker run --rm --network host postgres:17 \
+            psql "$RESTORE_DB_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          DO $
+          DECLARE
+            installed_schema text;
+          BEGIN
+            SELECT n.nspname INTO installed_schema
+            FROM pg_extension e
+            JOIN pg_namespace n ON n.oid = e.extnamespace
+            WHERE e.extname = 'pgcrypto';
+
+            IF installed_schema IS NULL THEN
+              RAISE EXCEPTION 'pgcrypto is not installed in the disposable restore database';
+            ELSIF installed_schema <> 'extensions' THEN
+              EXECUTE 'ALTER EXTENSION pgcrypto SET SCHEMA extensions';
+            END IF;
+          END
+          $;
+          SQL
+
+          docker run --rm --network host postgres:17 \
+            psql "$RESTORE_DB_URL" -v ON_ERROR_STOP=1 -At \
+              -c "select 1 from pg_extension e join pg_namespace n on n.oid=e.extnamespace where e.extname='pgcrypto' and n.nspname='extensions' and to_regprocedure('extensions.digest(bytea,text)') is not null" | grep -qx '1'
+          docker run --rm --network host postgres:17 \
+            psql "$RESTORE_DB_URL" -v ON_ERROR_STOP=1 -At \
+              -c "select 1 from pg_extension e join pg_namespace n on n.oid=e.extnamespace where e.extname='btree_gist' and n.nspname='extensions'" | grep -qx '1'
+
+          docker run --rm --network host -v "$PWD/backup:/backup" postgres:17 \
+            pg_restore --dbname="$RESTORE_DB_URL" --no-owner --use-list=/backup/restore.list --exclude-schema=realtime --exclude-schema=vault --exclude-schema=cron --exit-on-error \
+              --section=data /backup/magnisa-production.dump
+          docker run --rm --network host -v "$PWD/backup:/backup" postgres:17 \
+            pg_restore --dbname="$RESTORE_DB_URL" --no-owner --use-list=/backup/restore.list --exclude-schema=realtime --exclude-schema=vault --exclude-schema=cron --exit-on-error \
+              --section=post-data /backup/magnisa-production.dump
+
+          SUPABASE_URL="$LOCAL_API_URL" SUPABASE_SERVICE_ROLE_KEY="$LOCAL_SERVICE_ROLE_KEY" \
+            node scripts/backup/restore-supabase-storage.mjs
+          SUPABASE_URL="$LOCAL_API_URL" SUPABASE_SERVICE_ROLE_KEY="$LOCAL_SERVICE_ROLE_KEY" \
+            node scripts/backup/verify-supabase-storage.mjs
+          docker run --rm --network host -v "$PWD/backup:/backup" postgres:17 \
+            psql "$RESTORE_DB_URL" -v ON_ERROR_STOP=1 -At -f /backup/counts.sql \
+            > backup/restored-counts.tsv
+          diff -u backup/production-counts.tsv backup/restored-counts.tsv
+          echo "Restore test passed: exact PostgreSQL row counts for application and restorable Supabase schemas, plus Storage binary SHA-256 hashes, match. The encrypted dump retains the platform-managed Realtime, Vault and Cron schemas."
+
+          # Tenant preservation is validated by the schema-aware baseline and
+          # assertion scripts below. The previous hand-written UNION inventory
+          # required every legacy table to exist and emitted no rows for a
+          # legitimate empty tenant snapshot; it also compared physical table
+          # names across approved MAGNIBOX renames. The reviewed SQL tests use
+          # primary keys, organization_id and approved canonical rename mapping,
+          # and compare exact tenant fingerprints even when the production snapshot has zero organizations.
+          # Capture tenant identities before applying the reviewed migration set.
+          docker run --rm --network host -i postgres:17 \
+            psql "$RESTORE_DB_URL" -v ON_ERROR_STOP=1 < tests/integration/tenant-upgrade-preservation-capture.sql
+
+          # Exercise the exact reviewed production migration set against the
+          # freshly restored production snapshot. Production remains untouched.
+          PGSSLMODE=disable SUPABASE_DB_URL="$RESTORE_DB_URL" bash scripts/ci/apply-production-allowlist.sh apply
+
+          # Assert preservation on the disposable restored snapshot.
+          docker run --rm --network host -i postgres:17 \
+            psql "$RESTORE_DB_URL" -v ON_ERROR_STOP=1 < tests/integration/tenant-upgrade-preservation-assert.sql
+
+          docker run --rm --network host postgres:17 \
+            psql "$RESTORE_DB_URL" -v ON_ERROR_STOP=1 -At <<'SQL'
+          DO $$
+          BEGIN
+            IF to_regclass('public.pcg2005_balance_sheet_rules') IS NULL
+              OR to_regclass('public.pcg2005_balance_sheet_passif_rules') IS NULL
+              OR to_regclass('public.inventory_counts') IS NULL
+              OR to_regclass('public.inventory_count_lines') IS NULL
+              OR to_regclass('public.pcg2005_supplier_invoice_mappings') IS NULL
+              OR to_regclass('public.pcg2005_expense_mappings') IS NULL THEN
+              RAISE EXCEPTION 'Required balance-sheet, inventory or source-mapping schema is missing after migration replay';
+            END IF;
+
+            IF NOT EXISTS (
+              SELECT 1 FROM pg_proc p
+              JOIN pg_namespace n ON n.oid=p.pronamespace
+              WHERE n.nspname='public' AND p.proname='get_accounting_receivable_maturity'
+            ) THEN
+              RAISE EXCEPTION 'Receivable maturity RPC is missing after migration replay';
+            END IF;
+
+            IF (
+              SELECT count(*) FROM public.pcg2005_journal_lines
+              WHERE reference IN ('FOUR-1','FOUR-9898')
+                AND pcg_code IS NULL
+                AND mapping_status='a_mapper'
+            ) <> 2 THEN
+              RAISE EXCEPTION 'Undocumented generic supplier invoices FOUR-1 and FOUR-9898 must remain unmapped, not classified as fixed assets';
+            END IF;
+            IF EXISTS (
+              SELECT 1 FROM public.journal_entries
+              WHERE status='posted' AND abs(total_debit-total_credit)>=0.01
+            ) THEN
+              RAISE EXCEPTION 'Unbalanced posted journal entry detected after migration replay';
+            END IF;
+
+            IF EXISTS (
+              SELECT organization_id
+              FROM public.pcg2005_journal_lines
+              WHERE status='posted'
+                AND source_type IN ('internal_transfer_debit','internal_transfer_credit')
+                AND account_key LIKE 'TRANSIT:%'
+                AND pcg_code='581'
+              GROUP BY organization_id
+              HAVING abs(sum(debit-credit))>=0.01
+            ) THEN
+              RAISE EXCEPTION 'Internal-transfer clearing entries do not net to zero on PCG 581';
+            END IF;
+
+            IF EXISTS (
+              SELECT sp.id
+              FROM public.supplier_payments sp
+              LEFT JOIN public.journal_entries je
+                ON je.source_id=sp.id AND je.source_type='supplier_payment'
+              GROUP BY sp.id,sp.amount
+              HAVING count(je.id)<>1
+                OR abs(COALESCE(max(je.total_debit),0)-sp.amount)>=0.01
+                OR abs(COALESCE(max(je.total_credit),0)-sp.amount)>=0.01
+            ) THEN
+              RAISE EXCEPTION 'Supplier payment does not have exactly one balanced journal entry';
+            END IF;
+
+            IF EXISTS (
+              SELECT si.id
+              FROM public.supplier_invoices si
+              LEFT JOIN public.supplier_payments sp ON sp.supplier_invoice_id=si.id
+              GROUP BY si.id,si.paid_amount
+              HAVING abs(si.paid_amount-COALESCE(sum(sp.amount),0))>=0.01
+            ) THEN
+              RAISE EXCEPTION 'Supplier invoice paid amount does not reconcile to its payment rows';
+            END IF;
+
+            IF EXISTS (
+              SELECT fa.id
+              FROM public.financial_accounts fa
+              LEFT JOIN public.financial_transactions ft
+                ON ft.organization_id=fa.organization_id
+               AND ft.financial_account_id=fa.id
+              GROUP BY fa.id,fa.balance
+              HAVING abs(fa.balance-COALESCE(sum(ft.amount),0))>=0.01
+            ) THEN
+              RAISE EXCEPTION 'Treasury subledger balance does not reconcile to its movements';
+            END IF;
+
+            IF EXISTS (
+              WITH financial_by_code AS (
+                SELECT organization_id,pcg_account_code,sum(balance) financial_balance
+                FROM public.financial_accounts
+                WHERE pcg_account_code IS NOT NULL
+                GROUP BY organization_id,pcg_account_code
+              ),
+              ledger_by_code AS (
+                SELECT organization_id,pcg_code,sum(debit-credit) ledger_balance
+                FROM public.pcg2005_journal_lines
+                WHERE status='posted'
+                  AND pcg_code ~ '^(511|512|515|517|518|53|54)$'
+                GROUP BY organization_id,pcg_code
+              ),
+              comparison AS (
+                SELECT COALESCE(f.organization_id,l.organization_id) organization_id,
+                  COALESCE(f.pcg_account_code,l.pcg_code) pcg_code,
+                  COALESCE(f.financial_balance,0)-COALESCE(l.ledger_balance,0) difference
+                FROM financial_by_code f
+                FULL OUTER JOIN ledger_by_code l
+                  ON l.organization_id=f.organization_id AND l.pcg_code=f.pcg_account_code
+              )
+              SELECT 1 FROM comparison WHERE abs(difference)>=0.01
+            ) THEN
+              RAISE EXCEPTION 'PCG class 5 balances do not reconcile to treasury accounts';
+            END IF;
+
+            IF (
+              SELECT count(*) FROM public.pcg2005_journal_lines
+              WHERE reference IN ('FOUR-2030','FOUR-2031')
+                AND organization_id IN (
+                  SELECT DISTINCT organization_id FROM public.supplier_invoices
+                  WHERE supplier_number IN ('2030','2031')
+                )
+                AND pcg_code='606'
+                AND mapping_status='manuel'
+                AND mapping_evidence_status='record_only'
+                AND mapping_requires_attachment
+            ) <> 2 THEN
+              RAISE EXCEPTION 'Computer Store invoices 2030 and 2031 must map to PCG 606 with missing-invoice evidence flags';
+            END IF;
+
+            IF (
+              SELECT count(*) FROM public.pcg2005_journal_lines
+              WHERE reference IN ('DEP-00003','DEP-00004')
+                AND organization_id IN (
+                  SELECT DISTINCT organization_id FROM public.expenses
+                  WHERE magnisa_reference IN ('DEP-00003','DEP-00004')
+                )
+                AND pcg_code='218'
+                AND mapping_status='manuel'
+                AND mapping_evidence_status='record_only'
+                AND mapping_requires_attachment
+                AND mapping_requires_asset_register
+                AND mapping_requires_useful_life
+            ) <> 2 THEN
+              RAISE EXCEPTION 'Computer acquisitions DEP-00003 and DEP-00004 must map provisionally to PCG 218';
+            END IF;
+
+            IF (
+              SELECT COALESCE(abs(sum(debit_difference)),0)
+              FROM public.fixed_asset_register_reconciliation
+              WHERE account_code='218'
+                AND organization_id IN (
+                  SELECT DISTINCT organization_id FROM public.expenses
+                  WHERE magnisa_reference IN ('DEP-00003','DEP-00004')
+                )
+            ) <> 9000000 THEN
+              RAISE EXCEPTION 'The 9,000,000 MGA computer asset register gap must remain visible';
+            END IF;
+
+            IF (
+              SELECT count(*) FROM supabase_migrations.schema_migrations
+              WHERE version IN (
+                '20261107170000','20261109170000','20261109290000','20261109300000',
+                '20261110000000','20261110090000','20261110091500','20261110093000',
+                '20261110094000','20261110095000','20261110100000',
+                '20261112090000','20261112100000',
+                '20261126110000','20261126220000','20261127000000','20261129000000'
+              )
+            ) <> 17 THEN
+              RAISE EXCEPTION 'The exact seventeen approved migration versions were not recorded';
+            END IF;
+
+
+
+
+
+            IF NOT EXISTS (
+              SELECT 1 FROM public.pcg2005_balance_sheet_rules
+              WHERE account_code='4456' AND section='current_assets'
+                AND line_key='tax_and_public_authority_balances' AND normal_side='debit'
+            ) OR NOT EXISTS (
+              SELECT 1 FROM public.pcg2005_balance_sheet_rules
+              WHERE account_code='4457' AND section='current_liabilities'
+                AND line_key='tax_payables' AND normal_side='credit'
+            ) OR NOT EXISTS (
+              SELECT 1 FROM public.pcg2005_balance_sheet_passif_rules
+              WHERE account_code='4457' AND section='current_liabilities'
+                AND line_key='tax_payables' AND normal_side='credit'
+            ) THEN
+              RAISE EXCEPTION 'PCG 4456/4457 balance-sheet classifications are incomplete';
+            END IF;
+
+            IF EXISTS (SELECT 1 FROM public.pcg2005_balance_sheet_mapping_gaps)
+               OR EXISTS (SELECT 1 FROM public.pcg2005_balance_sheet_passif_mapping_gaps) THEN
+              RAISE EXCEPTION 'Unmapped PCG balance-sheet presentation accounts remain';
+            END IF;
+            -- MAGNIBOX migration chain: canonical schema must be present after
+            -- the exact allowlist replay, with IMAP internals service-only.
+            IF to_regclass('public.magnibox_internal_namespaces') IS NULL
+              OR to_regclass('public.magnibox_internal_mailboxes') IS NULL
+              OR to_regclass('public.magnibox_internal_messages') IS NULL
+              OR to_regclass('public.magnibox_internal_mailbox_grants') IS NULL
+              OR to_regclass('public.magnibox_internal_message_reads') IS NULL
+              OR to_regclass('public.magnibox_internal_drafts') IS NULL
+              OR to_regclass('public.magnibox_internal_folders') IS NULL
+              OR to_regclass('public.magnibox_sync_outbox') IS NULL
+              OR to_regclass('public.magnibox_imap_folder_state') IS NULL
+              OR to_regclass('public.magnibox_imap_message_map') IS NULL
+              OR to_regclass('public.magnibox_imap_credentials') IS NULL THEN
+              RAISE EXCEPTION 'MAGNIBOX canonical internal/IMAP schema is incomplete after production allowlist replay';
+            END IF;
+
+            IF EXISTS (
+              SELECT 1 FROM pg_catalog.pg_class c
+              JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+              WHERE n.nspname='public' AND c.relkind IN ('r','p')
+                AND c.relname LIKE 'mgmail_internal_%'
+            ) THEN
+              RAISE EXCEPTION 'Legacy internal mail tables remain after MAGNIBOX compatibility migration';
+            END IF;
+
+            IF EXISTS (
+              SELECT 1 FROM pg_catalog.pg_class c
+              JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+              WHERE n.nspname='public'
+                AND c.relname IN (
+                  'magnibox_internal_namespaces','magnibox_internal_mailboxes',
+                  'magnibox_internal_messages','magnibox_internal_mailbox_grants',
+                  'magnibox_internal_message_reads','magnibox_internal_drafts',
+                  'magnibox_internal_folders','magnibox_sync_outbox',
+                  'magnibox_imap_folder_state','magnibox_imap_message_map',
+                  'magnibox_imap_credentials'
+                )
+                AND NOT c.relrowsecurity
+            ) THEN
+              RAISE EXCEPTION 'RLS is disabled on one or more MAGNIBOX internal/IMAP tables';
+            END IF;
+
+            IF has_table_privilege('authenticated','public.magnibox_imap_credentials','SELECT')
+              OR has_table_privilege('anon','public.magnibox_imap_credentials','SELECT')
+              OR NOT has_table_privilege('service_role','public.magnibox_imap_credentials','SELECT')
+              OR has_function_privilege('authenticated','public.magnibox_claim_sync_events(text,integer,integer)','EXECUTE')
+              OR has_function_privilege('anon','public.magnibox_claim_sync_events(text,integer,integer)','EXECUTE')
+              OR NOT has_function_privilege('service_role','public.magnibox_claim_sync_events(text,integer,integer)','EXECUTE') THEN
+              RAISE EXCEPTION 'MAGNIBOX IMAP credential or worker RPC grants are not service-role-only';
+            END IF;
+          END $;
+          SQL
+
+          docker run --rm --network host postgres:17 \
+            psql "$RESTORE_DB_URL" -X -v ON_ERROR_STOP=1 \
+              < supabase/tests/production-release-schema-contract.sql
+
+          # Connect to the local maintenance database to drop the disposable
+          # restore database; never connect to the database being dropped.
+          docker run --rm --network host postgres:17 \
+            psql "$LOCAL_DB_URL" -v ON_ERROR_STOP=1 \
+              -c "DROP DATABASE IF EXISTS magnisa_restore WITH (FORCE)"
+          echo "Disposable restore database removed after successful verification."
+
+      - name: Package, encrypt, and verify the backup archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          tar -czf backup/magnisa-production.tar.gz -C backup production-summary.tsv production-counts.tsv restored-counts.tsv roles.sql magnisa-production.dump storage-manifest.json storage -C "$GITHUB_WORKSPACE" supabase/functions
+          PASSPHRASE_FILE=$(mktemp)
+          chmod 600 "$PASSPHRASE_FILE"
+          trap 'rm -f "$PASSPHRASE_FILE"' EXIT
+          printf '%s' "$BACKUP_ENCRYPTION_PASSPHRASE" > "$PASSPHRASE_FILE"
+          gpg --batch --yes --pinentry-mode loopback \
+            --symmetric --cipher-algo AES256 --compress-algo none \
+            --s2k-mode 3 --s2k-digest-algo SHA512 --s2k-count 65011712 \
+            --passphrase-file "$PASSPHRASE_FILE" \
+            --output backup/magnisa-production.tar.gz.gpg \
+            backup/magnisa-production.tar.gz
+          gpg --batch --yes --pinentry-mode loopback \
+            --passphrase-file "$PASSPHRASE_FILE" \
+            --output backup/verified-decryption.tar.gz \
+            --decrypt backup/magnisa-production.tar.gz.gpg
+          cmp backup/magnisa-production.tar.gz backup/verified-decryption.tar.gz
+          sha256sum backup/magnisa-production.tar.gz.gpg | awk '{print $1}' > backup/magnisa-production.tar.gz.gpg.sha256
+          rm -f backup/magnisa-production.tar.gz backup/verified-decryption.tar.gz backup/magnisa-production.dump backup/roles.sql
+          rm -rf backup/storage backup/storage-manifest.json
+          echo "Encrypted archive decrypted and byte-for-byte verified; only encrypted archive and checksum will be uploaded."
+
+      - name: Upload encrypted backup only
+        uses: actions/upload-artifact@v4
+        with:
+          name: magnisa-supabase-production-encrypted-backup
+          path: |
+            backup/magnisa-production.tar.gz.gpg
+            backup/magnisa-production.tar.gz.gpg.sha256
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Stop isolated Supabase stack
+        if: always()
+        run: supabase stop --no-backup || true supabase/config.toml || {
+            echo "::error::Failed to reserve the isolated restore database port."
+            exit 1
+          }
           supabase start -x studio,edge-runtime,logflare,vector,analytics
           LOCAL_ENV=$(supabase status -o env)
           LOCAL_DB_URL=$(printf '%s\n' "$LOCAL_ENV" | sed -n 's/^DB_URL=//p' | tr -d '"')
