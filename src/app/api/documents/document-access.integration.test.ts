@@ -179,7 +179,7 @@ describe("Protection et livraison des exports documentaires", () => {
     });
     expect(response.status).toBe(500);
     const errorBody = await response.text();
-    expect(errorBody).toContain("Impossible de charger ou de générer le document PDF.");
+    expect(errorBody).toContain("Impossible de charger toutes les données nécessaires au document.");
     expect(errorBody).not.toContain("database unavailable");
     expect(response.headers.get("cache-control")).toBe("private, no-store");
   });
