@@ -32,9 +32,11 @@ export async function GET(
     (await hasPermission(ctx, type === "quote" ? "sales.view" : "billing.view"));
   if (!allowed) return new NextResponse("Accès interdit.", { status: 403 });
 
+  let stage: "loading" | "rendering" = "loading";
   try {
     const loaded = await loadCommercialDocument(supabase, organizationId, documentType, id);
     if (!loaded) return new NextResponse("Document introuvable.", { status: 404 });
+    stage = "rendering";
     const { data, filename } = await buildCommercialPdfData(supabase, loaded, documentType);
     const buffer = await renderPdf(data);
     const download = !printRequested && new URL(request.url).searchParams.get("download") === "1";
@@ -42,7 +44,9 @@ export async function GET(
   } catch (error) {
     console.error("Commercial document PDF generation failed", error);
     return new NextResponse(
-      "Impossible de charger ou de générer le document PDF. Vérifiez les données et le modèle documentaire.",
+      stage === "loading"
+        ? "Impossible de charger toutes les données nécessaires au document."
+        : "Impossible de générer le document PDF. Vérifiez le modèle documentaire.",
       { status: 500, headers: { "Cache-Control": "private, no-store" } },
     );
   }
