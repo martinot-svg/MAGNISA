@@ -5,14 +5,10 @@ import { assertPermission } from "@/lib/permissions";
 import { renderPdf } from "@/lib/pdf/document";
 import { buildMimeMessage, getGmailAccess, sendGmailRaw } from "@/lib/google/gmail";
 import { recordMailHistory } from "@/lib/magnibox/history";
-import { resolveOrganizationLogoUrl } from "@/lib/storage/organization-logo";
 import {loadCommercialDocument} from "@/lib/documents/load-commercial-document";
+import {buildCommercialPdfData} from "@/lib/documents/commercial-pdf";
 import {isValidEmailAddress} from "@/lib/email-validation";
 import {isValidPdfBuffer, sanitizePdfFilename} from "@/lib/pdf/http-response";
-
-function validEmail(value: string) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
-}
 
 export async function POST(
   request: NextRequest,
@@ -53,55 +49,16 @@ export async function POST(
       return NextResponse.json({ error: "Document introuvable." }, { status: 404 });
     }
 
-    const {doc,lines,org,settings,template,snapshot} = loaded;
-    const isQuote = type === "quote";
-    const captured = snapshot?.appearance as
-      | { company?: Record<string, any>; template?: Record<string, any> }
-      | undefined;
-    const isFinalized = String(doc.status || "").toLowerCase() !== "draft";
-    const appearance = isFinalized ? captured : undefined;
-    const visual = appearance?.company || settings;
-    const logoUrl = await resolveOrganizationLogoUrl(supabase, visual || {}, settings || {});
-    const pdfBuffer = await renderPdf({
-      type: isQuote ? "DEVIS" : "FACTURE",
-      number: doc.number,
-      company: visual?.trade_name || visual?.legal_name || org?.name || "Entreprise",
-      slogan: visual?.slogan,
-      companyAddress: visual?.address,
-      logoUrl,
-      taxId: visual?.tax_id,
-      statId: visual?.stat_id,
-      registryId: visual?.registry_id,
-      bankDetails: visual?.bank_details,
-      customer: doc.customers?.name || "Client",
-      issueDate: doc.issue_date,
-      dueDate: isQuote ? doc.valid_until : doc.due_date,
-      lines: lines.map((line: any) => ({
-        description: line.description,
-        quantity: Number(line.quantity),
-        unitPrice: Number(line.unit_price),
-        discountPct: Number(line.discount_pct),
-        taxRate: Number(line.tax_rate),
-        total: Number(line.line_total),
-      })),
-      subtotal: Number(doc.subtotal),
-      discountTotal: Number(doc.discount_total || 0),
-      taxTotal: Number(doc.tax_total),
-      total: Number(doc.total),
-      paidAmount: isQuote ? undefined : Number(doc.paid_amount || 0),
-      balanceDue: isQuote ? undefined : Number(doc.balance_due || 0),
-      currency: org?.currency || "MGA",
-      paymentTerms: visual?.payment_terms,
-      legalMentions: visual?.legal_mentions,
-      theme: visual?.document_theme || undefined,
-      template: appearance ? appearance.template : template?.configuration || undefined,
-    });
+    // Normalize this single organization-scoped load once. The attachment now
+    // consumes the exact PdfData contract used by preview, download and print.
+    const { data, filename: documentFilename } = await buildCommercialPdfData(supabase, loaded, type);
+    const pdfBuffer = await renderPdf(data);
     if (!isValidPdfBuffer(pdfBuffer)) {
       throw new Error("Le PDF généré est vide ou invalide.");
     }
 
     const { connection, accessToken } = await getGmailAccess(organizationId, user.id);
-    const filename = sanitizePdfFilename(String(doc.number || type));
+    const filename = sanitizePdfFilename(documentFilename);
     const raw = buildMimeMessage({
       from: connection.email,
       to,
@@ -113,7 +70,7 @@ export async function POST(
     const sent = await sendGmailRaw(accessToken, raw);
 
     // The database transition follows confirmed provider acceptance, never a UI click.
-    if (isQuote) {
+    if (type === "quote") {
       const { error: stateError } = await supabase.rpc("mark_quote_sent", {
         p_org: organizationId,
         p_quote: id,
@@ -131,6 +88,7 @@ export async function POST(
       }
     }
 
+    const doc = loaded.doc;
     await recordMailHistory({
       organizationId,
       connectionId: connection.id,
@@ -144,8 +102,8 @@ export async function POST(
       snippet: body.slice(0, 240),
       occurredAt: new Date().toISOString(),
       customerId: doc.customer_id || null,
-      quoteId: isQuote ? doc.id : doc.quote_id || null,
-      invoiceId: isQuote ? null : doc.id,
+      quoteId: type === "quote" ? doc.id : doc.quote_id || null,
+      invoiceId: type === "invoice" ? doc.id : null,
       attachmentNames: [filename],
       createdBy: user.id,
     });
