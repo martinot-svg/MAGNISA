@@ -10,7 +10,7 @@ const roles = [
   "owner", "admin", "director", "finance_manager", "accountant",
   "sales", "cashier", "hr", "auditor", "employee", "viewer",
 ] as const;
-const scopes = ["quote", "invoice", "payslip", "report", "supplier_invoice", "purchase_order"] as const;
+const scopes = ["quote", "invoice", "payslip", "report", "supplier_invoice", "purchase_order", "goods_receipt"] as const;
 
 function createSupabase(roleAllowed: boolean | null = null, userAllowed: boolean | null = null) {
   const calls: string[] = [];
@@ -70,6 +70,15 @@ describe("Matrice documentaire exhaustive", () => {
     expect(roleDocumentScope("sales", "purchase_order")).toBe(false);
     expect(roleDocumentScope("hr", "purchase_order")).toBe(false);
     expect(roleDocumentScope("employee", "purchase_order")).toBe(false);
+  });
+
+  it("réserve les bons de réception aux fonctions financières et aux auditeurs", () => {
+    expect(roleDocumentScope("accountant", "goods_receipt")).toBe(true);
+    expect(roleDocumentScope("finance_manager", "goods_receipt")).toBe(true);
+    expect(roleDocumentScope("auditor", "goods_receipt")).toBe(true);
+    expect(roleDocumentScope("sales", "goods_receipt")).toBe(false);
+    expect(roleDocumentScope("hr", "goods_receipt")).toBe(false);
+    expect(roleDocumentScope("employee", "goods_receipt")).toBe(false);
   });
 
   it("une exception positive ne contourne pas une interdiction du rôle", async () => {
