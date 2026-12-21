@@ -2,12 +2,17 @@ import { Suspense } from "react";
 import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { CriticalPanelSkeleton, ProcurementComposerPanel, ProcurementOrdersPanel } from "@/components/critical-progressive-panels";
 import { requireOrganization } from "@/lib/current-org";
-import { requirePermission, hasPermission } from "@/lib/permissions";\nimport { canDocumentAction } from "@/lib/document-permissions";
+import { requirePermission, hasPermission } from "@/lib/permissions";
+import { canDocumentAction } from "@/lib/document-permissions";
 
 async function ApprovisionnementsWorkspace() {
   const ctx = await requireOrganization();
   await requirePermission(ctx, "inventory.view");
-  const canManage = await hasPermission(ctx, "inventory.manage");\n  const [canExportDocument, canPrintDocument] = await Promise.all([\n    canDocumentAction(ctx, "documents.export", "purchase_order"),\n    canDocumentAction(ctx, "documents.print", "purchase_order"),\n  ]);
+  const canManage = await hasPermission(ctx, "inventory.manage");
+  const [canExportDocument, canPrintDocument] = await Promise.all([
+    canDocumentAction(ctx, "documents.export", "purchase_order"),
+    canDocumentAction(ctx, "documents.print", "purchase_order"),
+  ]);
   return (
     <>
       <div className="pageHead">
