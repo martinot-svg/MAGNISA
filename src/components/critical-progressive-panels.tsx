@@ -89,6 +89,8 @@ export async function PaymentHistoryPanel({ ctx }: { ctx: OrganizationContext })
     supabase.from("payments").select("id,magnisa_reference,reference,amount,method,paid_at,status,invoice_id,customer_id,mobile_operator,mobile_money_fee_amount,mobile_money_fee_reimbursement,mobile_money_fee_bearer,invoices(number),customers(name,email)")
       .eq("organization_id", organizationId).order("paid_at", { ascending: false }),
     supabase.from("organizations").select("currency").eq("id", organizationId).single(),
+    canDocumentAction(ctx, "documents.export", "customer_payment"),
+    canDocumentAction(ctx, "documents.print", "customer_payment"),
   ]);
   const payments = paymentsData ?? [];
   const currency = org?.currency || "MGA";
