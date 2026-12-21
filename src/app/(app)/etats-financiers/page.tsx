@@ -1,6 +1,7 @@
 import { FormDialog } from "@/components/form-dialog";
 import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
-import { requirePermission } from "@/lib/permissions";
+import { hasPermission, requirePermission } from "@/lib/permissions";
+import { canDocumentAction } from "@/lib/document-permissions";
 import { requireOrganization } from "@/lib/current-org";
 import { loadFiscalStatements } from "@/lib/accounting/fiscal-statements";
 import { money } from "@/lib/money";
@@ -21,6 +22,8 @@ async function saveFiscalNotes(formData:FormData){
 
 async function StatementsWorkspace({searchParams}:{searchParams:Promise<{year?:string}>}) {
  const params=await searchParams;const ctx=await requireOrganization();await requirePermission(ctx,"accounting.view");
+ const canExportPdf=await hasPermission(ctx,"reports.export")&&await canDocumentAction(ctx,"documents.export","report");
+ const canPrintPdf=await hasPermission(ctx,"reports.export")&&await canDocumentAction(ctx,"documents.print","report");
  const {supabase,organizationId}=ctx;
  const {data:years,error}=await supabase.from("accounting_fiscal_years").select("id,label,period_start,period_end,status")
   .eq("organization_id",organizationId).order("period_start",{ascending:false});
@@ -32,7 +35,7 @@ async function StatementsWorkspace({searchParams}:{searchParams:Promise<{year?:s
  const rows=(items:any[])=>items.length?items.map(x=><tr key={x.code}><td>{x.code}</td><td>{x.label}</td><td className="right">{fmt(x.debit)}</td><td className="right">{fmt(x.credit)}</td><td className="right">{fmt(x.balance)}</td><td className="right">{fmt(x.comparativeBalance)}</td><td>{sourceLabel(x)}</td></tr>):<tr><td colSpan={7}>Aucun mouvement comptabilisé.</td></tr>;
  return <>
   <div className="pageHead"><div><h1>États financiers</h1><p>Présentation annuelle selon le Plan Comptable Général 2005 de Madagascar.</p></div>
-   <div className="actions"><a className="button" href={`/api/accounting/fiscal-years/${selected.id}/statements/pdf`}>Exporter PDF</a><a className="button" href={`/api/accounting/fiscal-years/${selected.id}/statements/excel`}>Exporter Excel</a></div>
+   <div className="actions">{canExportPdf&&<a className="button" href={`/api/accounting/fiscal-years/${selected.id}/statements/pdf?download=1`}>Télécharger PDF</a>}{canPrintPdf&&<a className="button" href={`/api/accounting/fiscal-years/${selected.id}/statements/pdf?print=1`} target="_blank" rel="noreferrer">Imprimer PDF</a>}<a className="button" href={`/api/accounting/fiscal-years/${selected.id}/statements/excel`}>Exporter Excel</a></div>
   </div>
   <section className="card section">
    <form method="get" className="form"><div className="field"><label>Exercice comptable</label><select name="year" defaultValue={selected.id}>
