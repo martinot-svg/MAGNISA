@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { canDocumentAction } from "@/lib/document-permissions";
 import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
 import { FormDialog } from "@/components/form-dialog";
@@ -36,6 +37,8 @@ export async function ReportMetricsPanel({ ctx }: { ctx: OrganizationContext }) 
   const [{ data }, { data: org }] = await Promise.all([
     supabase.rpc("dashboard_metrics", { p_org: organizationId }),
     supabase.from("organizations").select("currency").eq("id", organizationId).single(),
+    canDocumentAction(ctx, "documents.export", "customer_payment"),
+    canDocumentAction(ctx, "documents.print", "customer_payment"),
   ]);
   const metrics = (data ?? {}) as any;
   if (!(metrics.invoice_count || metrics.payment_count || metrics.expense_count)) {
@@ -82,10 +85,12 @@ export async function ReportTopCustomersPanel({ ctx }: { ctx: OrganizationContex
 
 export async function PaymentHistoryPanel({ ctx }: { ctx: OrganizationContext }) {
   const { supabase, organizationId } = ctx;
-  const [{ data: paymentsData }, { data: org }] = await Promise.all([
+  const [{ data: paymentsData }, { data: org }, canExportReceipt, canPrintReceipt] = await Promise.all([
     supabase.from("payments").select("id,magnisa_reference,reference,amount,method,paid_at,status,invoice_id,customer_id,mobile_operator,mobile_money_fee_amount,mobile_money_fee_reimbursement,mobile_money_fee_bearer,invoices(number),customers(name,email)")
       .eq("organization_id", organizationId).order("paid_at", { ascending: false }),
     supabase.from("organizations").select("currency").eq("id", organizationId).single(),
+    canDocumentAction(ctx, "documents.export", "customer_payment"),
+    canDocumentAction(ctx, "documents.print", "customer_payment"),
   ]);
   const payments = paymentsData ?? [];
   const currency = org?.currency || "MGA";
@@ -99,6 +104,7 @@ export async function PaymentHistoryPanel({ ctx }: { ctx: OrganizationContext })
         const operator = normalizeMobileMoneyOperator(payment.mobile_operator);
         const reimbursement = Number(payment.mobile_money_fee_reimbursement || 0);
         const fee = Number(payment.mobile_money_fee_amount || 0);
+        const receiptAllowed = !["cancelled", "canceled", "reversed", "void"].includes(String(payment.status || "").toLowerCase());
         return <tr key={payment.id}>
           <td>{payment.paid_at}</td><td>{payment.invoices?.number}</td><td>{payment.customers?.name}</td>
           <td>{payment.method}</td><td>{operator ? operatorLabel(operator) : "-"}</td>
@@ -106,7 +112,7 @@ export async function PaymentHistoryPanel({ ctx }: { ctx: OrganizationContext })
           <td className="right">{money(payment.amount, currency)}</td>
           <td className="right">{reimbursement ? money(reimbursement, currency) : fee ? money(fee, currency) : "-"}</td>
           <td className="right">{money(Number(payment.amount) + reimbursement, currency)}</td>
-          <td>{payment.customers?.email && <Link className="button" href={`/orbit/magnibox?composeTo=${encodeURIComponent(payment.customers.email)}&customerId=${payment.customer_id}&templateKey=payment_confirmation&numero=${encodeURIComponent(payment.invoices?.number || payment.reference || "paiement")}&paymentId=${payment.id}&invoiceId=${payment.invoice_id || ""}`}>Confirmer par e-mail</Link>}</td>
+          <td><div className="actions">{receiptAllowed && canExportReceipt && <><Link className="button" href={`/api/payments/${payment.id}/receipt/pdf`}>Aperçu du reçu</Link><Link className="button" href={`/api/payments/${payment.id}/receipt/pdf?download=1`}>Télécharger</Link></>}{receiptAllowed && canPrintReceipt && <Link className="button" href={`/api/payments/${payment.id}/receipt/pdf?print=1`} target="_blank">Imprimer</Link>}{payment.customers?.email && <Link className="button" href={`/orbit/magnibox?composeTo=${encodeURIComponent(payment.customers.email)}&customerId=${payment.customer_id}&templateKey=payment_confirmation&numero=${encodeURIComponent(payment.invoices?.number || payment.reference || "paiement")}&paymentId=${payment.id}&invoiceId=${payment.invoice_id || ""}`}>Confirmer par e-mail</Link>}</div></td>
         </tr>;
       })}</tbody>
     </table></div>
