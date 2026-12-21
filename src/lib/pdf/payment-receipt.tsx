@@ -50,7 +50,7 @@ const methodLabels: Record<string, string> = {
   cash: "Espèces", bank_transfer: "Virement bancaire", mobile_money: "Mobile Money",
   cheque: "Chèque", card: "Carte bancaire", other: "Autre",
 };
-const money = (value: number, currency: string) => formatDocumentAmount(value, { currency, decimals: currency === "MGA" ? 0 : 2 });
+const money = (value: number, currency: string) => formatDocumentAmount(value, { currency: currency === "MGA" ? "Ar" : currency, decimals: currency === "MGA" ? 0 : 2 });
 
 function PaymentReceipt({ data }: { data: PaymentReceiptData }) {
   const theme = parseDocumentTheme(data.theme);
@@ -71,7 +71,7 @@ function PaymentReceipt({ data }: { data: PaymentReceiptData }) {
           <Text style={styles.receiptNo}>N° {data.receiptNumber}</Text>
         </View>
         <View style={styles.remitter}>
-          <Text style={styles.smallLabel}>REMMETTANT</Text>
+          <Text style={styles.smallLabel}>REMETTANT</Text>
           <Text style={styles.smallValue}>{data.remitter || "Non renseigné"}</Text>
           <Text style={[styles.smallLabel, { marginTop: mm(1.5) }]}>DATE</Text>
           <Text style={styles.smallValue}>{data.date}</Text>
