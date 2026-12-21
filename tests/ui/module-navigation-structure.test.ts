@@ -9,7 +9,7 @@ describe("MAGNISA categorized module navigation", () => {
     const categories = new Set(FEATURE_CATALOG.map(feature => feature.group));
     const keys = FEATURE_CATALOG.map(feature => feature.key);
     expect(categories.size).toBe(12);
-    expect(FEATURE_CATALOG).toHaveLength(35);
+    expect(FEATURE_CATALOG).toHaveLength(36);
     expect(new Set(keys).size).toBe(keys.length);
     for (const feature of FEATURE_CATALOG) {
       expect(
@@ -266,8 +266,8 @@ describe("MAGNISA categorized module navigation", () => {
     expect(shell).toContain('"invoice-create": "invoices.create"');
     expect(shell).toContain('key: "quote-list", label: "Devis", href: "/devis"');
     expect(shell).toContain('key: "invoice-list", label: "Factures", href: "/factures"');
-    expect(shell).toContain('key: "receipt-list", label: "Reçus", href: "/recus"');
-    expect(shell).toContain('"receipt-list": "treasury.view"');
+    expect(read("src/lib/features.ts")).toContain('key:"receipts",label:"Reçus",href:"/recus"');
+    expect(shell).toContain('receipts: "treasury.view"');
     expect(shell).not.toContain('key: "quote-create", label: "Nouveau devis"');
     expect(shell).not.toContain('key: "invoice-create", label: "Nouvelle facture"');
     const quotesPage = read("src/app/(app)/devis/page.tsx");
