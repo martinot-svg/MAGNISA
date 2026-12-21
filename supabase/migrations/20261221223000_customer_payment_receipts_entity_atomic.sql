@@ -92,7 +92,7 @@ BEGIN
   v_balance := i.total - v_new_paid;
   v_status := CASE
     WHEN v_balance = 0 THEN 'paid'
-    WHEN i.due_date IS NOT NULL AND i.due_date < current_date THEN 'overdue'
+    WHEN i.due_date IS NOT NULL AND i.due_date < public.magnisa_business_date() THEN 'overdue'
     ELSE 'partially_paid'
   END;
   UPDATE public.invoices
