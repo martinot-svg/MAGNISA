@@ -28,12 +28,19 @@ export async function recordCustomerPaymentV2(formData: FormData) {
  const bankReference=String(formData.get("bank_reference")||"").trim();
  const mobileSender=String(formData.get("mobile_sender")||"").trim();
  const mobileDestination=String(formData.get("mobile_destination")||"").trim();
- if(p.data.method==="bank_transfer"&&(!bankClientAccount||!bankReference))throw new Error("Le compte bancaire du client et la référence bancaire sont obligatoires.");
+ let companyBankAccountLabel="";
+ if(p.data.method==="bank_transfer"){
+  if(!bankClientAccount||!bankReference)throw new Error("Le compte bancaire du client et la référence bancaire sont obligatoires.");
+  const {data:companyAccount,error:companyAccountError}=await ctx.supabase.from("financial_accounts").select("id,name,type,is_active,details").eq("organization_id",ctx.organizationId).eq("id",p.data.financial_account_id).maybeSingle();
+  if(companyAccountError||!companyAccount||!companyAccount.is_active||companyAccount.type!=="bank")throw new Error("Le compte bancaire de l’entreprise est invalide.");
+  const details=companyAccount.details&&typeof companyAccount.details==="object"?companyAccount.details as Record<string,unknown>:{};
+  companyBankAccountLabel=[companyAccount.name,details.bank,details.account_number].filter(Boolean).join(" · ");
+ }
  if(p.data.method==="mobile_money"&&(!mobileSender||!mobileDestination))throw new Error("Les numéros de l’expéditeur et du destinataire Mobile Money sont obligatoires.");
  const paymentDetails:Record<string,string> = p.data.method==="mobile_money"
    ? { mobile_sender:mobileSender, mobile_destination:mobileDestination }
    : p.data.method==="bank_transfer"
-     ? { client_bank_account:bankClientAccount, company_bank_account_id:p.data.financial_account_id, bank_reference:bankReference }
+     ? { client_bank_account:bankClientAccount, company_bank_account_id:p.data.financial_account_id, company_bank_account:companyBankAccountLabel, bank_reference:bankReference }
      : p.data.method==="cheque"
        ? { cheque_number:String(formData.get("cheque_number")||"").trim(), cheque_bank:String(formData.get("cheque_bank")||"").trim() }
        : p.data.method==="card"
