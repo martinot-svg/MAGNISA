@@ -75,6 +75,7 @@ describe("MAGNISA categorized module navigation", () => {
     for (const route of [
       "/devis",
       "/factures",
+      "/recus",
       "/paie/parametres",
       "/paie/veille-reglementaire",
       "/fiscalite-social/calendrier",
@@ -265,6 +266,8 @@ describe("MAGNISA categorized module navigation", () => {
     expect(shell).toContain('"invoice-create": "invoices.create"');
     expect(shell).toContain('key: "quote-list", label: "Devis", href: "/devis"');
     expect(shell).toContain('key: "invoice-list", label: "Factures", href: "/factures"');
+    expect(shell).toContain('key: "receipt-list", label: "Reçus", href: "/recus"');
+    expect(shell).toContain('"receipt-list": "treasury.view"');
     expect(shell).not.toContain('key: "quote-create", label: "Nouveau devis"');
     expect(shell).not.toContain('key: "invoice-create", label: "Nouvelle facture"');
     const quotesPage = read("src/app/(app)/devis/page.tsx");
