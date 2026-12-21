@@ -330,3 +330,17 @@ describe("MAGNISA categorized module navigation", () => {
 
 
 });
+
+  it("connects official receipts to CRM customer profiles without duplicating payments", () => {
+    const client = read("src/app/(app)/clients/[id]/page.tsx");
+    expect(client).toContain('hasPermission(ctx, "treasury.view")');
+    expect(client).toContain('canDocumentAction(ctx, "documents.export", "customer_payment")');
+    expect(client).toContain('customer_payment_receipts(id,receipt_number)');
+    expect(client).toContain('<h2>Paiements et reçus</h2>');
+    expect(client).toContain('href={`/api/payments/${payment.id}/receipt/pdf`}');
+    expect(client).toContain('eq("customer_id", id)');
+    expect(client).not.toContain('ensureCustomerPaymentReceiptAction');
+    expect(client).not.toContain('record_customer_payment_with_receipt_v1');
+  });
+
+});
