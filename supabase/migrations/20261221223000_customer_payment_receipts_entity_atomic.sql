@@ -136,7 +136,8 @@ BEGIN
   ELSIF p_method = 'bank_transfer' THEN
     IF nullif(btrim(v_details->>'client_bank_account'), '') IS NULL
        OR nullif(btrim(v_details->>'bank_reference'), '') IS NULL
-       OR nullif(btrim(v_details->>'company_bank_account_id'), '') IS NULL THEN
+       OR v_details->>'company_bank_account_id' IS DISTINCT FROM p_account::text
+       OR nullif(btrim(v_details->>'company_bank_account'), '') IS NULL THEN
       RAISE EXCEPTION 'Le compte du client, le compte bancaire de l’entreprise et la référence bancaire sont obligatoires';
     END IF;
     IF NOT EXISTS (
