@@ -40,6 +40,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const payment = paymentResult.data as any;
   if (!payment || !organizationResult.data) return new NextResponse("Paiement introuvable.", { status: 404 });
   if (!receiptResult.data) return new NextResponse("Reçu officiel introuvable pour ce paiement.", { status: 404 });
+  if (!receiptResult.data.remitter_name) return new NextResponse("Le remettant doit être complété dans Gestion commerciale → Reçus avant l’émission du PDF officiel.", { status: 409, headers: { "Cache-Control": "private, no-store" } });
   if (["cancelled", "canceled", "reversed", "void"].includes(String(payment.status || "").toLowerCase())) {
     return new NextResponse("Un paiement annulé ou contrepassé ne peut pas produire un reçu valide.", { status: 409, headers: { "Cache-Control": "private, no-store" } });
   }
