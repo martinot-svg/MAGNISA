@@ -501,3 +501,53 @@ html body .mg-app .mg-sidebar nav .mg-nav-sublink[aria-current="page"]{
     display:none;
   }
 }
+
+
+/* MAGNISA mobile shell refresh — persistent identity, full-screen navigation and compact actions. */
+.mg-app .mg-topbar-left{flex:1 1 auto;min-width:0;gap:12px}
+.mg-app .mg-topbar-left>.brandMark{display:flex;align-items:center;flex:0 0 auto}
+.mg-app .mg-topbar-left>.brandMark .brandLogoWrap{width:38px;height:38px}
+.mg-app .mg-topbar-title-module{min-width:0;display:grid;gap:2px}
+.mg-app .mg-topbar-title-module h1{width:fit-content;max-width:100%;margin:0;color:var(--mg-text-primary);background:var(--mg-gradient-brand);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;font-weight:850;line-height:1.15;overflow-wrap:anywhere}
+.mg-app .mg-topbar-right{flex:0 0 auto;margin-left:auto}
+.mg-app .mg-mobile-nav{position:fixed!important;inset:0!important;z-index:220!important;width:100vw!important;max-width:none!important;height:100dvh!important;max-height:100dvh!important;border:0!important;border-radius:0!important;padding:max(12px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))!important;box-shadow:none!important;overflow-x:hidden!important;overflow-y:auto!important}
+.mg-app .mg-mobile-nav-header{position:sticky;top:0;z-index:2;background:var(--mg-bg-surface)}
+.mg-app .mg-mobile-nav-footer .mg-mobile-theme{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:8px 10px;border:1px solid var(--mg-border-default);border-radius:12px;background:var(--mg-bg-surface);color:var(--mg-text-primary);font-weight:700}
+.mg-app .document-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.mg-app .document-actions>.button,.mg-app .document-more-actions>.button{min-height:42px;max-width:100%;width:auto;flex:0 1 auto}
+.mg-app .document-more-actions{position:relative;flex:0 0 auto}
+.mg-app .document-more-actions>summary{display:flex;align-items:center;justify-content:center;list-style:none;cursor:pointer}
+.mg-app .document-more-actions>summary::-webkit-details-marker{display:none}
+.mg-app .document-more-actions-menu{position:absolute;z-index:80;right:0;top:calc(100% + 8px);display:grid;gap:7px;min-width:190px;max-width:min(260px,calc(100vw - 32px));padding:9px;border:1px solid var(--mg-border-default);border-radius:13px;background:var(--mg-bg-surface);box-shadow:var(--mg-shadow-popover)}
+.mg-app .document-more-actions-menu>.button{width:100%;justify-content:flex-start;white-space:normal}
+@media(max-width:640px){
+ .mg-app .mg-topbar{min-height:66px;padding:8px 12px;gap:8px}
+ .mg-app .mg-topbar-left{gap:9px}
+ .mg-app .mg-topbar-left>.brandMark .brandLogoWrap{width:36px;height:36px}
+ .mg-app .mg-topbar-title-module h1{font-size:13px;letter-spacing:-.01em}
+ .mg-app .mg-topbar-subtitle{font-size:10px;max-width:calc(100vw - 112px)}
+ .mg-app .mg-content{padding:16px 12px 108px}
+ .mg-app .document-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+ .mg-app .document-actions>.button,.mg-app .document-more-actions,.mg-app .document-more-actions>.button{width:100%;min-width:0}
+}
+
+
+/* Compact create action in commercial list headers. */
+.mg-app .commercial-create-trigger{
+  min-height:36px!important;height:36px!important;padding:0 13px!important;
+  width:auto!important;min-width:0!important;flex:0 0 auto!important;
+  display:inline-flex!important;align-items:center;justify-content:center;
+  white-space:nowrap;font-size:13px!important;line-height:1.1;
+  border-radius:10px!important;
+}
+.mg-app .pageHead:has(.commercial-create-trigger){
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+}
+.mg-app .pageHead:has(.commercial-create-trigger)>div:first-child{min-width:0;flex:1 1 auto}
+@media(max-width:640px){
+  .mg-app .pageHead:has(.commercial-create-trigger){gap:8px;align-items:center}
+  .mg-app .commercial-create-trigger{height:34px!important;min-height:34px!important;padding:0 10px!important;font-size:12px!important}
+}
+
+/* Keep the module title in the persistent header, including pages with their own page heading. */
+html body .mg-app .mg-topbar-title-module h1{display:block!important}

@@ -81,28 +81,33 @@ export function DocumentActions({
 
   return (
     <>
-      <div className="actions">
-        <a className="button" href={pdfUrl} target="_blank" rel="noreferrer">
+      <div className="actions document-actions">
+        <a className="button primary" href={pdfUrl} target="_blank" rel="noreferrer">
           Aperçu PDF
         </a>
-        {canPrint && (
-          <a
-            className="button"
-            href={`${pdfUrl}${pdfUrl.includes("?") ? "&" : "?"}print=1`}
-            target="_blank"
-            rel="noreferrer"
-          >
-            Imprimer
-          </a>
-        )}
-        <a className="button" href={`${pdfUrl}?download=1`} download>
-          Télécharger PDF
-        </a>
         {email && (
-          <button className="button primary" type="button" onClick={() => setOpen(true)}>
+          <button className="button" type="button" onClick={() => setOpen(true)}>
             Préparer l'e-mail
           </button>
         )}
+        <details className="document-more-actions">
+          <summary className="button" aria-label="Plus d'actions du document">Plus d'actions</summary>
+          <div className="document-more-actions-menu">
+            {canPrint && (
+              <a
+                className="button"
+                href={`${pdfUrl}${pdfUrl.includes("?") ? "&" : "?"}print=1`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Imprimer
+              </a>
+            )}
+            <a className="button" href={`${pdfUrl}${pdfUrl.includes("?") ? "&" : "?"}download=1`} download>
+              Télécharger PDF
+            </a>
+          </div>
+        </details>
       </div>
 
       {open && (

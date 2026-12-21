@@ -1,10 +1,9 @@
-import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
 import { FormDialog } from "@/components/form-dialog";
 import { InvoiceTracker } from "@/components/invoice-tracker";
+import { QuoteTracker } from "@/components/quote-tracker";
 import { InvoiceBuilder } from "@/components/invoice-builder";
 import { QuoteBuilder } from "@/components/quote-builder";
-import { money } from "@/lib/money";
 import { createInvoiceDraft, createQuoteDraft } from "@/server/actions/commercial";
 import type { requireOrganization } from "@/lib/current-org";
 
@@ -117,7 +116,7 @@ export async function InvoiceComposerPanel({ ctx }: { ctx: OrganizationContext }
     .toISOString().slice(0, 10);
 
   return (
-    <FormDialog title="Facture directe" buttonLabel="Facture directe">
+    <FormDialog title="Nouvelle facture" buttonLabel="+ Nouveau" buttonClassName="button primary commercial-create-trigger">
       <InvoiceBuilder
         services={serviceData ?? []}
         customers={customerData ?? []}
@@ -149,26 +148,7 @@ export async function QuoteListPanel({ ctx }: { ctx: OrganizationContext }) {
     return <EmptyState title="Aucun devis" description="Crée un devis à partir d'un client et de plusieurs prestations." />;
   }
 
-  return (
-    <div className="tableWrap">
-      <table>
-        <thead><tr><th>Numéro</th><th>Client</th><th>Statut</th><th>Date</th><th>Validité</th>{amountDisplayMode !== "ttc" && <th className="right">Total HT</th>}{amountDisplayMode !== "ht" && <th className="right">Total TTC</th>}<th /></tr></thead>
-        <tbody>
-          {rows.map((quote: any) => (
-            <tr key={quote.id}>
-              <td>{quote.number}</td>
-              <td>{quote.customers?.name}</td>
-              <td><span className="badge">{quote.status}</span></td>
-              <td>{quote.issue_date}</td>
-              <td>{quote.valid_until}</td>
-              {amountDisplayMode !== "ttc" && <td className="right">{money(quote.subtotal, org?.currency || "MGA")}</td>}{amountDisplayMode !== "ht" && <td className="right">{money(quote.total, org?.currency || "MGA")}</td>}
-              <td><Link href={`/devis/${quote.id}`}>Ouvrir</Link></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
+  return <QuoteTracker quotes={rows} currency={org?.currency || "MGA"} amountDisplayMode={amountDisplayMode} />;
 }
 
 export async function QuoteComposerPanel({ ctx }: { ctx: OrganizationContext }) {
@@ -184,7 +164,7 @@ export async function QuoteComposerPanel({ ctx }: { ctx: OrganizationContext }) 
   const validUntil = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
 
   return (
-    <FormDialog title="Nouveau devis" buttonLabel="Nouveau devis">
+    <FormDialog title="Nouveau devis" buttonLabel="+ Nouveau" buttonClassName="button primary commercial-create-trigger">
       <QuoteBuilder services={services ?? []} customers={customers ?? []} validUntil={validUntil} priceEntryMode={priceEntryMode} amountDisplayMode={amountDisplayMode} action={createQuoteDraft} />
     </FormDialog>
   );

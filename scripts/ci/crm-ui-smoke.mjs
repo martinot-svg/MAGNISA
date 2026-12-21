@@ -146,7 +146,7 @@ try {
   await interventionDialog.waitFor({ state: "hidden", timeout: 15000 });
   await page.goto(`${baseUrl}/prospects`, { waitUntil: "domcontentloaded" });
   await waitForWorkspace(page);
-  await page.getByRole("heading", { name: "Prospects" }).waitFor();
+  await page.locator(".mg-content").getByRole("heading", { name: "Prospects" }).waitFor();
   await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
 
   const prospectName = "CRM UI " + Date.now();
@@ -285,7 +285,7 @@ try {
 
   await page.goto(`${baseUrl}/prospects`, { waitUntil: "domcontentloaded" });
   await waitForWorkspace(page);
-  await page.getByRole("heading", { name: "Prospects" }).waitFor({ state: "visible", timeout: 15000 });
+  await page.locator(".mg-content").getByRole("heading", { name: "Prospects" }).waitFor({ state: "visible", timeout: 15000 });
   // The conversion trigger is a client-side FormDialog control; wait for
   // hydration before interacting with the freshly rendered prospects table.
   await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
