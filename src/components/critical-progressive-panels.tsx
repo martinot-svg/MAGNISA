@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { canDocumentAction } from "@/lib/document-permissions";
 import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
 import { FormDialog } from "@/components/form-dialog";
@@ -87,8 +86,6 @@ export async function PaymentHistoryPanel({ ctx }: { ctx: OrganizationContext })
     supabase.from("payments").select("id,magnisa_reference,reference,amount,method,paid_at,status,invoice_id,customer_id,mobile_operator,mobile_money_fee_amount,mobile_money_fee_reimbursement,mobile_money_fee_bearer,invoices(number),customers(name,email)")
       .eq("organization_id", organizationId).order("paid_at", { ascending: false }),
     supabase.from("organizations").select("currency").eq("id", organizationId).single(),
-    canDocumentAction(ctx, "documents.export", "customer_payment"),
-    canDocumentAction(ctx, "documents.print", "customer_payment"),
   ]);
   const payments = paymentsData ?? [];
   const currency = org?.currency || "MGA";
@@ -102,7 +99,6 @@ export async function PaymentHistoryPanel({ ctx }: { ctx: OrganizationContext })
         const operator = normalizeMobileMoneyOperator(payment.mobile_operator);
         const reimbursement = Number(payment.mobile_money_fee_reimbursement || 0);
         const fee = Number(payment.mobile_money_fee_amount || 0);
-        const receiptAllowed = !["cancelled", "canceled", "reversed", "void"].includes(String(payment.status || "").toLowerCase());
         return <tr key={payment.id}>
           <td>{payment.paid_at}</td><td>{payment.invoices?.number}</td><td>{payment.customers?.name}</td>
           <td>{payment.method}</td><td>{operator ? operatorLabel(operator) : "-"}</td>
