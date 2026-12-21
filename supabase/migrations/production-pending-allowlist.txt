@@ -109,3 +109,5 @@
 
 # Reviewed MAGNIBOX personal-folder assignment INSERT grant; RLS and composite owner FK remain enforced.
 20261220071000
+# Reviewed 2026-12-21: quote send/acceptance guard; tenant permission checks, row locking, idempotent sent transition, audit event, and clean-database replay contract passed.
+20261221090000
