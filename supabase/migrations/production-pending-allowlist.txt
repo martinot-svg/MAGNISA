@@ -109,7 +109,7 @@
 
 # Reviewed MAGNIBOX personal-folder assignment INSERT grant; RLS and composite owner FK remain enforced.
 20261220071000
-# Reviewed 2026-12-21: quote send/acceptance guard; tenant permission checks, row locking, idempotent sent transition, audit event, and clean-database replay contract passed.
-20261221090000
+# Quote guard and immutable snapshots are applied through forward migration 20261221140000 because their original timestamps predate the remote ledger head.
+20261221140000
 # Reviewed independent REC receipt entity, transactional payment/remitter issuance and RLS-protected register.
 20261221223000
