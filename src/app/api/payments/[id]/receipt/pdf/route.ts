@@ -48,7 +48,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     const customer = (Array.isArray(payment.customers) ? payment.customers[0] : payment.customers)
       || (Array.isArray(invoice?.customers) ? invoice.customers[0] : invoice?.customers);
     const customerName = customer?.company_name || customer?.legal_name || customer?.name || "Client";
-    const receiptNumber = payment.magnisa_reference || payment.reference || `RP-${String(payment.paid_at || "").replace(/-/g, "")}-${String(payment.id).slice(0, 8).toUpperCase()}`;
+    const receiptNumber = payment.magnisa_reference || `RP-${String(payment.paid_at || "").replace(/-/g, "")}-${String(payment.id).slice(0, 8).toUpperCase()}`;
     const buffer = await renderPaymentReceiptPdf({
       company: settings?.trade_name || settings?.legal_name || organizationResult.data.name || "Entreprise",
       logoUrl, address: settings?.address, phone: settings?.phone, email: settings?.email,
