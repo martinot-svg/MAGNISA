@@ -329,8 +329,6 @@ describe("MAGNISA categorized module navigation", () => {
   });
 
 
-});
-
   it("connects official receipts to CRM customer profiles without duplicating payments", () => {
     const client = read("src/app/(app)/clients/[id]/page.tsx");
     expect(client).toContain('hasPermission(ctx, "treasury.view")');
