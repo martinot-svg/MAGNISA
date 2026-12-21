@@ -178,7 +178,9 @@ describe("Protection et livraison des exports documentaires", () => {
       params: Promise.resolve({ type: "invoice", id: "invoice-a" }),
     });
     expect(response.status).toBe(500);
-    expect(await response.text()).toContain("Impossible de charger toutes les données");
+    const errorBody = await response.text();
+    expect(errorBody).toContain("Impossible de charger ou de générer le document PDF.");
+    expect(errorBody).not.toContain("database unavailable");
     expect(response.headers.get("cache-control")).toBe("private, no-store");
   });
 
