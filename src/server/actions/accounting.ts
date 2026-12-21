@@ -38,7 +38,7 @@ export async function recordCustomerPaymentV2(formData: FormData) {
  }
  if(p.data.method==="mobile_money"&&(!mobileSender||!mobileDestination))throw new Error("Les numéros de l’expéditeur et du destinataire Mobile Money sont obligatoires.");
  const paymentDetails:Record<string,string> = p.data.method==="mobile_money"
-   ? { mobile_sender:mobileSender, mobile_destination:mobileDestination }
+   ? { mobile_operator:operator || "", mobile_sender:mobileSender, mobile_destination:mobileDestination }
    : p.data.method==="bank_transfer"
      ? { client_bank_account:bankClientAccount, company_bank_account_id:p.data.financial_account_id, company_bank_account:companyBankAccountLabel, bank_reference:bankReference }
      : p.data.method==="cheque"
