@@ -417,7 +417,7 @@ try {
   const fiscalLabel = "UI zero-opening " + Date.now();
   const fiscalResponse = await page.goto(`${baseUrl}/exercices-comptables`, { waitUntil: "domcontentloaded" });
   assert(fiscalResponse?.ok(), `Fiscal-year route returned ${fiscalResponse?.status()}`);
-  await page.getByRole("heading", { name: "Exercices comptables" }).waitFor({ timeout: 15000 });
+  await page.locator(".mg-content").getByRole("heading", { name: "Exercices comptables" }).waitFor({ timeout: 15000 });
   await page.waitForLoadState("networkidle", { timeout: 15000 });
   const createFiscalYearButton = page.getByRole("button", { name: "Créer un exercice" });
   await createFiscalYearButton.waitFor({ state: "visible" });
