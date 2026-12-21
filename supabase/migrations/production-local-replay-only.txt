@@ -29,3 +29,8 @@
 20261215230000
 20261216120000
 20261216140000
+
+# Original quote guard and commercial snapshot migrations are retained for clean local replay;
+# production applies their idempotent combined forward equivalent at 20261221140000.
+20261221090000
+20261221110000
