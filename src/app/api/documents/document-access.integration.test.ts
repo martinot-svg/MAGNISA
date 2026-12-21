@@ -148,7 +148,7 @@ describe("Protection et livraison des exports documentaires", () => {
   });
 
   it("refuse le PDF de rapport pour un rôle lecteur", async () => {
-    const response = await reportPdf();
+    const response = await reportPdf(new Request("https://magnisa.test"));
     expect(response.status).toBe(403);
     expect(fixture.calls).toEqual([]);
   });
