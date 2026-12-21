@@ -6,6 +6,7 @@ import { hasPermission, requirePermission } from "@/lib/permissions";
 import { ensureCustomerPaymentReceiptAction } from "@/server/actions/receipts";
 import { money } from "@/lib/money";
 import { canDocumentAction } from "@/lib/document-permissions";
+import { normalizeMobileMoneyOperator, operatorLabel } from "@/lib/mobile-money-tariffs";
 
 type ReceiptPageProps = { searchParams: Promise<{ creation?: string }> };
 
@@ -16,7 +17,7 @@ export default async function ReceiptsPage({ searchParams }: ReceiptPageProps) {
   const { supabase, organizationId } = ctx;
   const [receiptResult, paymentResult, organizationResult, canCreate, canExport, canPrint] = await Promise.all([
     supabase.from("customer_payment_receipts")
-      .select("id,receipt_number,issued_at,remitter_name,payment_details,payments!inner(id,amount,method,paid_at,reference,status,customers(name),invoices(number))")
+      .select("id,receipt_number,issued_at,remitter_name,payment_details,payments!inner(id,amount,method,paid_at,reference,status,mobile_operator,customers(name),invoices(number))")
       .eq("organization_id", organizationId)
       .order("issued_at", { ascending: false }),
     supabase.from("payments")
@@ -79,7 +80,7 @@ export default async function ReceiptsPage({ searchParams }: ReceiptPageProps) {
                 <td>{invoice?.number || "—"}</td>
                 <td>{customer?.name || "—"}</td>
                 <td>{receipt.remitter_name || "À compléter"}</td>
-                <td>{payment?.method || "—"}</td>
+                <td>{payment?.method === "mobile_money" ? `Mobile Money · ${operatorLabel(normalizeMobileMoneyOperator(payment.mobile_operator))}` : payment?.method || "—"}</td>
                 <td className="right">{money(payment?.amount || 0, currency)}</td>
                 <td><div className="actions">
                   {canExport && <><Link className="button" href={`/api/payments/${payment.id}/receipt/pdf`}>Aperçu</Link><Link className="button" href={`/api/payments/${payment.id}/receipt/pdf?download=1`}>Télécharger</Link></>}
