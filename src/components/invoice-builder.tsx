@@ -68,6 +68,16 @@ export function InvoiceBuilder({services,customers,initialLines,initialCustomerI
     <div className="grid2">{amountDisplayMode!=="ttc"&&<div><span className="muted">Taux de taxe : {c.tax_rate}%</span><div>Montant HT : <strong>{fmt(c.ht)} Ar</strong></div></div>}{amountDisplayMode==="both"&&<div><span className="muted">Taxe : {fmt(c.tax)} Ar</span></div>}{amountDisplayMode!=="ht"&&<div><span className="muted">Montant TTC</span><div><strong>{fmt(c.ttc)} Ar</strong></div></div>}</div>
    </div>})}
   </div>
+  <section className="card" aria-live="polite" aria-label="Aperçu actualisé de la facture">
+   <p className="eyebrow">Aperçu en direct</p><h3>Facture — contenu provisoire</h3>
+   <p><strong>Client :</strong> {customers.find(c=>c.id===customerId)?.name||"À sélectionner"}</p>
+   <p><strong>Échéance :</strong> {dueDate||"À définir"}</p>
+   <div className="table-wrap"><table><thead><tr><th>Désignation</th><th>Qté</th><th>Prix unitaire</th><th>Total TTC</th></tr></thead><tbody>
+   {calculated.map((line,index)=><tr key={index}><td>{line.service?.name||line.description||"Ligne à compléter"}</td><td>{fmt(line.quantity)}</td><td>{fmt(line.unit_price)} {line.sourcePriced?"HT":priceEntryMode?.toUpperCase()||""}</td><td>{fmt(line.ttc)} Ar</td></tr>)}
+   </tbody></table></div>
+   <p><strong>Total estimatif TTC : {fmt(totals.ttc)} Ar</strong></p>
+   <p className="muted">Cet aperçu se met à jour pendant la saisie. La facture reste un brouillon jusqu'à son émission explicite.</p>
+  </section>
   <div className="card"><h3>Récapitulatif de la facture</h3>{amountDisplayMode!=="ttc"&&<div className="row" style={{justifyContent:"space-between"}}><span>Total HT</span><strong>{fmt(totals.ht)} Ar</strong></div>}{amountDisplayMode==="both"&&<div className="row" style={{justifyContent:"space-between"}}><span>Taxes</span><strong>{fmt(totals.tax)} Ar</strong></div>}{amountDisplayMode!=="ht"&&<div className="row" style={{justifyContent:"space-between"}}><span>Total TTC</span><strong>{fmt(totals.ttc)} Ar</strong></div>}</div>
   <button className="button primary" disabled={!valid||!customers.length}>Créer la facture brouillon</button>
  </form>;
