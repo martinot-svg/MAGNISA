@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useFormDialogAction } from "@/components/form-dialog";
-import { reserveCashReceiptReference } from "@/server/actions/core";
 import { MOBILE_MONEY_OPERATORS, normalizeMobileMoneyOperator, operatorLabel } from "@/lib/mobile-money-tariffs";
 import { estimateMvolaFee } from "@/lib/mvola-tariffs";
 import { estimateOrangeMoneyFee, orangeMoneyMerchantPaymentNotice } from "@/lib/mobile-money-tariffs";
@@ -17,8 +16,7 @@ export function PaymentEntryForm({ invoices, accounts, currency, requestKey, act
  const dialogAction=useFormDialogAction(action);
  const [invoiceId,setInvoiceId]=useState(""); const [amount,setAmount]=useState(""); const [method,setMethod]=useState(""); const [paidAt,setPaidAt]=useState("");
  const [mobileOperator,setMobileOperator]=useState(""); const [feeOption,setFeeOption]=useState<FeeOption|"">(""); const [feeAmount,setFeeAmount]=useState(""); const [accountId,setAccountId]=useState("");
- const [requestId,setRequestId]=useState(requestKey); const [cashReference,setCashReference]=useState(""); const [cashReferenceLoading,setCashReferenceLoading]=useState(false); const [cashReferenceError,setCashReferenceError]=useState("");
- useEffect(()=>{ if(method!=="cash"||!paidAt){setCashReference("");setCashReferenceLoading(false);setCashReferenceError("");return;} let current=true;setCashReference("");setCashReferenceLoading(true);setCashReferenceError("");reserveCashReceiptReference(requestId,paidAt).then(r=>{if(current)setCashReference(r)}).catch(()=>{if(current)setCashReferenceError("Impossible de réserver un numéro de reçu. Réessaie.")}).finally(()=>{if(current)setCashReferenceLoading(false)});return()=>{current=false}},[method,paidAt,requestId]);
+ const [requestId,setRequestId]=useState(requestKey);
  const invoice=invoices.find(i=>i.id===invoiceId); const due=invoice?.balance_due??0; const received=amount.trim()===""?NaN:Number(amount); const valid=!!invoice&&Number.isFinite(received)&&received>0&&received<=due;
  const operator=normalizeMobileMoneyOperator(mobileOperator); const showMobile=method==="mobile_money"&&!!operator; const fee=Number(feeAmount); const feeNeedsAmount=feeOption==="client_reimbursed"||feeOption==="company_pays"; const feeValid=!showMobile||feeOption==="without_fees"||feeOption==="client_direct"||(feeNeedsAmount&&Number.isInteger(fee)&&fee>0);
  const fmt=new Intl.NumberFormat("fr-FR",{style:"currency",currency,minimumFractionDigits:currency==="MGA"?0:2,maximumFractionDigits:2});
@@ -48,7 +46,7 @@ export function PaymentEntryForm({ invoices, accounts, currency, requestKey, act
   {operatorMismatch&&<p className="error" role="alert">Le compte sélectionné doit être un compte {feeLabel} actif et sa catégorie doit être Particulier, Entreprise ou Marchand.</p>}
   {invoice&&<section className="card" aria-live="polite"><h3>Récapitulatif du paiement</h3><p>Paiement : <strong>{!valid?"À vérifier":remaining===0?"Intégral":"Partiel"}</strong></p><p>Montant facture : <strong>{valid?fmt.format(received):"-"}</strong></p><p>Nouveau solde : <strong>{remaining===null?"-":fmt.format(remaining)}</strong></p>{showMobile&&<><p>Opérateur : <strong>{feeLabel}</strong></p><p>Frais estimés : <strong>{feeEstimateLabel}</strong></p><p>Frais réellement déclarés : <strong>{declaredFeeLabel}</strong></p></>}</section>}
   <div className="field"><label htmlFor="payment-date">Date</label><input id="payment-date" name="paid_at" type="date" value={paidAt} onChange={e=>{setPaidAt(e.target.value);setRequestId(crypto.randomUUID())}} required/></div>
-  <div className="field"><label htmlFor="payment-reference">{method==="cash"?"Référence automatique du reçu de caisse":method==="bank_transfer"?"Référence du virement (saisie ci-dessus)":"Référence réelle de transaction"}</label>{method==="cash"?<><input id="payment-reference" name="reference" value={cashReference} readOnly required placeholder={cashReferenceLoading?"Réservation en cours…":"Choisir une date"}/>{cashReferenceError&&<p className="error">{cashReferenceError}</p>}</>:method==="bank_transfer"?<input id="payment-reference" name="reference" value="" readOnly placeholder="Utiliser le champ Référence bancaire ci-dessus"/>:<input id="payment-reference" name="reference" key={method} required placeholder="Référence figurant sur le justificatif..."/>}</div>
+  {method==="cash"?<p className="muted">La référence interne du paiement sera générée automatiquement. Le reçu officiel recevra un numéro REC indépendant dans Gestion commerciale → Reçus.</p>:<div className="field"><label htmlFor="payment-reference">{method==="bank_transfer"?"Référence du virement (saisie ci-dessus)":"Référence réelle de transaction"}</label>{method==="bank_transfer"?<input id="payment-reference" name="reference" value="" readOnly placeholder="Utiliser le champ Référence bancaire ci-dessus"/>:<input id="payment-reference" name="reference" key={method} required placeholder="Référence figurant sur le justificatif..."/>}</div>}
   <button type="submit" className="button primary" disabled={!valid||!accountId||operatorMismatch||(showMobile&&(!feeOption||!feeValid))}>Enregistrer le paiement</button>
  </form>;
 }
