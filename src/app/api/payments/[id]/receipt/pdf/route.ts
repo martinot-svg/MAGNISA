@@ -21,7 +21,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const { supabase, organizationId } = ctx;
   const [paymentResult, organizationResult, settingsResult] = await Promise.all([
     supabase.from("payments")
-      .select("id,magnisa_reference,reference,amount,method,paid_at,status,invoice_id,customer_id,created_by,invoices(number,customers(*)),customers(*)")
+      .select("id,magnisa_reference,reference,amount,method,paid_at,status,invoice_id,customer_id,remitter_name,invoices(number,customers(*)),customers(*)")
       .eq("organization_id", organizationId).eq("id", id).maybeSingle(),
     supabase.from("organizations").select("name,currency").eq("id", organizationId).single(),
     supabase.from("company_settings_member_view")
@@ -61,7 +61,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       customerStatId: customer?.stat_id || customer?.stat || null,
       customerIsBusiness: ["business", "company", "professional", "b2b"].includes(String(customer?.customer_type || customer?.type || "").toLowerCase())
         || Boolean(customer?.company_name || customer?.legal_name),
-      remitter: customer?.payment_remitter || customer?.representative_name || null,
+      remitter: payment.remitter_name || customer?.contact_name || customer?.representative_name || null,
       invoiceNumber: invoice?.number || undefined, method: payment.method || "other",
       externalReference: payment.reference || undefined,
     });
