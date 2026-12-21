@@ -1,7 +1,7 @@
 /** Document access is separate from payment, validation and payroll calculation rights. */
 export const DOCUMENT_PERMISSIONS=["templates.view","templates.create","templates.edit_own","templates.edit_shared","templates.publish","templates.archive","templates.delete","templates.set_default","branding.view","branding.edit","branding.logo_manage","documents.preview","documents.generate","documents.export","documents.print","documents.history.view","permissions.manage"] as const;
 export type DocumentPermission=typeof DOCUMENT_PERMISSIONS[number];
-export type DocumentScope="quote"|"invoice"|"payslip"|"report"|"supplier_invoice"|"purchase_order";
+export type DocumentScope="quote"|"invoice"|"payslip"|"report"|"supplier_invoice"|"purchase_order"|"goods_receipt";
 const all=new Set<DocumentPermission>(DOCUMENT_PERMISSIONS);
 const templateViewer=["templates.view","branding.view","documents.preview"] as const;
 const maker=[...templateViewer,"templates.create","templates.edit_own","documents.generate","documents.export","documents.print","documents.history.view"] as const;
