@@ -10,7 +10,7 @@ export type PaymentReceiptData = {
   receiptNumber: string; date: string; currency: string; amount: number; remaining: number;
   customerName: string; customerTaxId?: string | null; customerStatId?: string | null;
   customerIsBusiness?: boolean; remitter?: string | null; invoiceNumber?: string | null;
-  method: string; externalReference?: string | null; signatureUrl?: string | null; stampUrl?: string | null;
+  method: string; externalReference?: string | null; paymentDetails?: Record<string, string | null | undefined>; signatureUrl?: string | null; stampUrl?: string | null;
 };
 
 const mm = (value: number) => value * 72 / 25.4;
@@ -55,6 +55,8 @@ const money = (value: number, currency: string) => formatDocumentAmount(value, {
 function PaymentReceipt({ data }: { data: PaymentReceiptData }) {
   const theme = parseDocumentTheme(data.theme);
   const business = Boolean(data.customerIsBusiness || data.customerTaxId || data.customerStatId);
+  const detailLabels: Record<string, string> = { mobile_operator: "Opérateur", mobile_sender: "Expéditeur", mobile_destination: "Destinataire", client_bank_account: "Compte client", company_bank_account: "Compte entreprise", bank_reference: "Réf. bancaire", cheque_number: "N° chèque", cheque_bank: "Banque", card_reference: "Réf. carte", card_last4: "Carte ••••", other_payment_details: "Précisions" };
+  const detailLines = Object.entries(data.paymentDetails || {}).filter(([key, value]) => Boolean(detailLabels[key] && value)).map(([key, value]) => detailLabels[key] + " : " + String(value));
   return <Document>
     <Page size={[mm(100), mm(60)]} style={[styles.page, { fontFamily: theme.fontFamily, color: theme.textColor, backgroundColor: theme.backgroundColor }]}>
       <View style={[styles.top, { borderBottomColor: theme.primaryColor }]}>
@@ -93,6 +95,7 @@ function PaymentReceipt({ data }: { data: PaymentReceiptData }) {
           <Text style={styles.label}>RÈGLEMENT : </Text>
           <Text style={styles.value}>{methodLabels[data.method] || data.method}</Text>
         </View>
+        {detailLines.length > 0 && <View style={styles.row}><Text style={styles.value}>{detailLines.join(" · ")}</Text></View>}
         <View style={styles.amountBox}>
           <Text style={[styles.label, { color: theme.primaryColor }]}>SOMME VERSÉE</Text>
           <Text style={styles.amountWords}>{amountInWords(data.amount, data.currency)} ({money(data.amount, data.currency)})</Text>

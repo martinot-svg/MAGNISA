@@ -111,3 +111,5 @@
 20261220071000
 # Reviewed 2026-12-21: quote send/acceptance guard; tenant permission checks, row locking, idempotent sent transition, audit event, and clean-database replay contract passed.
 20261221090000
+# Reviewed independent REC receipt entity, transactional payment/remitter issuance and RLS-protected register.
+20261221223000

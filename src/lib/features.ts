@@ -12,6 +12,7 @@ export const FEATURE_CATALOG=[
   {key:"projects",label:"Projets & missions",href:"/projets",required:false,group:"Projets & activités",description:"Relie ventes, coûts directs et rentabilité par mission."},
   {key:"recurring_services",label:"Prestations récurrentes",href:"/prestations-recurrentes",required:false,group:"Projets & activités",description:"Contrats périodiques, échéances et factures en brouillon."},
   {key:"invoices",label:"Factures clients",href:"/factures",required:false,group:"Gestion commerciale",description:"Facturation directe ou issue d'un devis/commande."},
+  {key:"receipts",label:"Reçus",href:"/recus",required:false,group:"Gestion commerciale",description:"Reçus officiels des paiements, numérotation REC et réimpression."},
   {key:"payments",label:"Paiements clients",href:"/paiements",required:false,group:"Gestion commerciale",description:"Encaissements et règlement des créances."},
   {key:"orbit",label:"ORBIT",href:"/orbit",required:true,group:"Communication & collaboration",description:"Espace central de communication, collaboration et productivité."},
   {key:"suppliers",label:"Fournisseurs & achats",href:"/fournisseurs",required:false,group:"Achats & approvisionnements",description:"Fournisseurs, sous-traitants et factures fournisseurs."},

@@ -19,24 +19,28 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   if (!businessAllowed || !documentAllowed) return new NextResponse("Accès interdit.", { status: 403 });
 
   const { supabase, organizationId } = ctx;
-  const [paymentResult, organizationResult, settingsResult] = await Promise.all([
+  const [paymentResult, organizationResult, settingsResult, receiptResult] = await Promise.all([
     supabase.from("payments")
-      .select("id,magnisa_reference,reference,amount,method,paid_at,status,invoice_id,customer_id,remitter_name,invoices(number,customers(*)),customers(*)")
+      .select("id,magnisa_reference,reference,amount,method,paid_at,status,invoice_id,customer_id,remitter_name,payment_details,invoices(number,customers(*)),customers(*)")
       .eq("organization_id", organizationId).eq("id", id).maybeSingle(),
     supabase.from("organizations").select("name,currency").eq("id", organizationId).single(),
     supabase.from("company_settings_member_view")
       .select("legal_name,trade_name,logo_url,logo_storage_path,address,phone,email,tax_id,stat_id,signature_url,stamp_url,document_theme")
       .eq("organization_id", organizationId).maybeSingle(),
+    supabase.from("customer_payment_receipts").select("receipt_number,remitter_name,payment_details")
+      .eq("organization_id", organizationId).eq("payment_id", id).maybeSingle(),
   ]);
-  if (paymentResult.error || organizationResult.error || settingsResult.error) {
+  if (paymentResult.error || organizationResult.error || settingsResult.error || receiptResult.error) {
     console.error("Payment receipt data loading failed", {
       payment: paymentResult.error?.message, organization: organizationResult.error?.message,
-      settings: settingsResult.error?.message,
+      settings: settingsResult.error?.message, receipt: receiptResult.error?.message,
     });
     return new NextResponse("Impossible de charger les données du reçu.", { status: 500, headers: { "Cache-Control": "private, no-store" } });
   }
   const payment = paymentResult.data as any;
   if (!payment || !organizationResult.data) return new NextResponse("Paiement introuvable.", { status: 404 });
+  if (!receiptResult.data) return new NextResponse("Reçu officiel introuvable pour ce paiement.", { status: 404 });
+  if (!receiptResult.data.remitter_name) return new NextResponse("Le remettant doit être complété dans Gestion commerciale → Reçus avant l’émission du PDF officiel.", { status: 409, headers: { "Cache-Control": "private, no-store" } });
   if (["cancelled", "canceled", "reversed", "void"].includes(String(payment.status || "").toLowerCase())) {
     return new NextResponse("Un paiement annulé ou contrepassé ne peut pas produire un reçu valide.", { status: 409, headers: { "Cache-Control": "private, no-store" } });
   }
@@ -48,7 +52,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     const customer = (Array.isArray(payment.customers) ? payment.customers[0] : payment.customers)
       || (Array.isArray(invoice?.customers) ? invoice.customers[0] : invoice?.customers);
     const customerName = customer?.company_name || customer?.legal_name || customer?.name || "Client";
-    const receiptNumber = payment.magnisa_reference || `RP-${String(payment.paid_at || "").replace(/-/g, "")}-${String(payment.id).slice(0, 8).toUpperCase()}`;
+    const receiptNumber = receiptResult.data.receipt_number;
     const buffer = await renderPaymentReceiptPdf({
       company: settings?.trade_name || settings?.legal_name || organizationResult.data.name || "Entreprise",
       logoUrl, address: settings?.address, phone: settings?.phone, email: settings?.email,
@@ -61,9 +65,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       customerStatId: customer?.stat_id || customer?.stat || null,
       customerIsBusiness: ["business", "company", "professional", "b2b"].includes(String(customer?.customer_type || customer?.type || "").toLowerCase())
         || Boolean(customer?.company_name || customer?.legal_name),
-      remitter: payment.remitter_name || customer?.contact_name || customer?.representative_name || null,
+      remitter: receiptResult.data.remitter_name || payment.remitter_name || customer?.contact_name || customer?.representative_name || null,
+      paymentDetails: receiptResult.data.payment_details || payment.payment_details || {},
       invoiceNumber: invoice?.number || undefined, method: payment.method || "other",
-      externalReference: payment.reference || undefined,
+      externalReference: payment.method === "bank_transfer" ? undefined : payment.reference || undefined,
     });
     const download = !printRequested && url.searchParams.get("download") === "1";
     return pdfHttpResponse(buffer, `recu-paiement-${receiptNumber}`, download ? "attachment" : "inline");

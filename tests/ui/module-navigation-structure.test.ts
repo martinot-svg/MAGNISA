@@ -9,7 +9,7 @@ describe("MAGNISA categorized module navigation", () => {
     const categories = new Set(FEATURE_CATALOG.map(feature => feature.group));
     const keys = FEATURE_CATALOG.map(feature => feature.key);
     expect(categories.size).toBe(12);
-    expect(FEATURE_CATALOG).toHaveLength(35);
+    expect(FEATURE_CATALOG).toHaveLength(36);
     expect(new Set(keys).size).toBe(keys.length);
     for (const feature of FEATURE_CATALOG) {
       expect(
@@ -75,6 +75,7 @@ describe("MAGNISA categorized module navigation", () => {
     for (const route of [
       "/devis",
       "/factures",
+      "/recus",
       "/paie/parametres",
       "/paie/veille-reglementaire",
       "/fiscalite-social/calendrier",
@@ -265,6 +266,8 @@ describe("MAGNISA categorized module navigation", () => {
     expect(shell).toContain('"invoice-create": "invoices.create"');
     expect(shell).toContain('key: "quote-list", label: "Devis", href: "/devis"');
     expect(shell).toContain('key: "invoice-list", label: "Factures", href: "/factures"');
+    expect(read("src/lib/features.ts")).toContain('key:"receipts",label:"Reçus",href:"/recus"');
+    expect(shell).toContain('receipts: "treasury.view"');
     expect(shell).not.toContain('key: "quote-create", label: "Nouveau devis"');
     expect(shell).not.toContain('key: "invoice-create", label: "Nouvelle facture"');
     const quotesPage = read("src/app/(app)/devis/page.tsx");
@@ -325,5 +328,17 @@ describe("MAGNISA categorized module navigation", () => {
     expect(migration).toContain("quote.sent");
   });
 
+
+  it("connects official receipts to CRM customer profiles without duplicating payments", () => {
+    const client = read("src/app/(app)/clients/[id]/page.tsx");
+    expect(client).toContain('hasPermission(ctx, "treasury.view")');
+    expect(client).toContain('canDocumentAction(ctx, "documents.export", "customer_payment")');
+    expect(client).toContain('customer_payment_receipts(id,receipt_number)');
+    expect(client).toContain('<h2>Paiements et reçus</h2>');
+    expect(client).toContain('href={`/api/payments/${payment.id}/receipt/pdf`}');
+    expect(client).toContain('eq("customer_id", id)');
+    expect(client).not.toContain('ensureCustomerPaymentReceiptAction');
+    expect(client).not.toContain('record_customer_payment_with_receipt_v1');
+  });
 
 });

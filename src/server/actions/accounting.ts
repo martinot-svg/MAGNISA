@@ -24,7 +24,30 @@ export async function recordCustomerPaymentV2(formData: FormData) {
   const selected=wallet.name.trim().toLowerCase(); const matches=operator==="mvola"?selected.includes("mvola"):operator==="orange_money"?selected.includes("orange"):selected.includes("airtel"); if(!matches)throw new Error("Le compte sélectionné ne correspond pas à l’opérateur Mobile Money choisi.");
  }
  const remitter=String(formData.get("remitter_name")||"").trim(); if(!remitter||remitter.length>120)throw new Error("Le nom du remettant est obligatoire (120 caractères maximum).");
- const {data:paymentId,error}=await ctx.supabase.rpc("record_customer_payment_with_fee_v3",{p_org:ctx.organizationId,p_invoice:p.data.invoice_id,p_account:p.data.financial_account_id,p_amount:p.data.amount,p_paid_at:p.data.paid_at,p_method:p.data.method,p_reference:p.data.reference||null,p_request_key:p.data.idempotency_key,p_mobile_operator:operator||null,p_fee_amount:fee,p_fee_bearer:option==="company_pays"?"company":option==="client_reimbursed"?"client_reimbursed":option==="client_direct"?"client_direct":"none"}); if(error)throw new Error(error.message);
- const {error:remitterError}=await ctx.supabase.rpc("set_customer_payment_remitter",{p_org:ctx.organizationId,p_payment:paymentId,p_remitter:remitter}); if(remitterError)throw new Error("Paiement enregistré, mais le remettant n’a pas pu être conservé : "+remitterError.message);
- for(const path of ["/factures","/paiements","/tresorerie","/comptabilite","/dashboard"])revalidatePath(path);
+ const bankClientAccount=String(formData.get("client_bank_account")||"").trim();
+ const bankReference=String(formData.get("bank_reference")||"").trim();
+ const mobileSender=String(formData.get("mobile_sender")||"").trim();
+ const mobileDestination=String(formData.get("mobile_destination")||"").trim();
+ let companyBankAccountLabel="";
+ if(p.data.method==="bank_transfer"){
+  if(!bankClientAccount||!bankReference)throw new Error("Le compte bancaire du client et la référence bancaire sont obligatoires.");
+  const {data:companyAccount,error:companyAccountError}=await ctx.supabase.from("financial_accounts").select("id,name,type,is_active,details").eq("organization_id",ctx.organizationId).eq("id",p.data.financial_account_id).maybeSingle();
+  if(companyAccountError||!companyAccount||!companyAccount.is_active||companyAccount.type!=="bank")throw new Error("Le compte bancaire de l’entreprise est invalide.");
+  const details=companyAccount.details&&typeof companyAccount.details==="object"?companyAccount.details as Record<string,unknown>:{};
+  companyBankAccountLabel=[companyAccount.name,details.bank,details.account_number].filter(Boolean).join(" · ");
+ }
+ if(p.data.method==="mobile_money"&&(!mobileSender||!mobileDestination))throw new Error("Les numéros de l’expéditeur et du destinataire Mobile Money sont obligatoires.");
+ const paymentDetails:Record<string,string> = p.data.method==="mobile_money"
+   ? { mobile_operator:operator || "", mobile_sender:mobileSender, mobile_destination:mobileDestination }
+   : p.data.method==="bank_transfer"
+     ? { client_bank_account:bankClientAccount, company_bank_account_id:p.data.financial_account_id, company_bank_account:companyBankAccountLabel, bank_reference:bankReference }
+     : p.data.method==="cheque"
+       ? { cheque_number:String(formData.get("cheque_number")||"").trim(), cheque_bank:String(formData.get("cheque_bank")||"").trim() }
+       : p.data.method==="card"
+         ? { card_reference:String(formData.get("card_reference")||"").trim(), card_last4:String(formData.get("card_last4")||"").trim() }
+         : { other_payment_details:String(formData.get("other_payment_details")||"").trim() };
+ const paymentReference=p.data.method==="bank_transfer"?bankReference:(p.data.reference||null);
+ const {data:receiptResult,error}=await ctx.supabase.rpc("record_customer_payment_with_receipt_v1",{p_org:ctx.organizationId,p_invoice:p.data.invoice_id,p_account:p.data.financial_account_id,p_amount:p.data.amount,p_paid_at:p.data.paid_at,p_method:p.data.method,p_reference:paymentReference,p_request_key:p.data.idempotency_key,p_mobile_operator:operator||null,p_fee_amount:fee,p_fee_bearer:option==="company_pays"?"company":option==="client_reimbursed"?"client_reimbursed":option==="client_direct"?"client_direct":"none",p_remitter:remitter,p_payment_details:paymentDetails}); if(error)throw new Error(error.message);
+ if(!receiptResult)throw new Error("Le paiement a été enregistré sans confirmation du reçu officiel.");
+ for(const path of ["/factures","/paiements","/recus","/tresorerie","/comptabilite","/dashboard"])revalidatePath(path);
 }

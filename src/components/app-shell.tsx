@@ -17,6 +17,7 @@ const featurePermission: Partial<Record<FeatureKey, Permission>> = {
   orders: "sales.view",
   recurring_services: "sales.view",
   invoices: "billing.view",
+  receipts: "treasury.view",
   payments: "treasury.view",
   expenses: "treasury.view",
   treasury: "treasury.view",
