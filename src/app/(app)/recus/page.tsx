@@ -74,13 +74,14 @@ export default async function ReceiptsPage({ searchParams }: ReceiptPageProps) {
               const payment = Array.isArray(receipt.payments) ? receipt.payments[0] : receipt.payments;
               const invoice = Array.isArray(payment?.invoices) ? payment.invoices[0] : payment?.invoices;
               const customer = Array.isArray(payment?.customers) ? payment.customers[0] : payment?.customers;
+              const operator = normalizeMobileMoneyOperator(payment?.mobile_operator);
               return <tr key={receipt.id}>
                 <td><strong>{receipt.receipt_number}</strong></td>
                 <td>{payment?.paid_at || new Date(receipt.issued_at).toLocaleDateString("fr-FR")}</td>
                 <td>{invoice?.number || "—"}</td>
                 <td>{customer?.name || "—"}</td>
                 <td>{receipt.remitter_name || "À compléter"}</td>
-                <td>{payment?.method === "mobile_money" ? `Mobile Money · ${operatorLabel(normalizeMobileMoneyOperator(payment.mobile_operator))}` : payment?.method || "—"}</td>
+                <td>{payment?.method === "mobile_money" ? `Mobile Money · ${operator ? operatorLabel(operator) : "Opérateur non renseigné"}` : payment?.method || "—"}</td>
                 <td className="right">{money(payment?.amount || 0, currency)}</td>
                 <td><div className="actions">
                   {canExport && <><Link className="button" href={`/api/payments/${payment.id}/receipt/pdf`}>Aperçu</Link><Link className="button" href={`/api/payments/${payment.id}/receipt/pdf?download=1`}>Télécharger</Link></>}
