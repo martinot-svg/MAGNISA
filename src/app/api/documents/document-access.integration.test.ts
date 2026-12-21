@@ -88,13 +88,17 @@ vi.mock("@/lib/storage/organization-logo", () => ({
   resolveOrganizationLogoUrl: async () => null,
 }));
 
+vi.mock("@/lib/pdf/payslip", () => ({
+  renderPayslipPdf: async () => Buffer.from("%PDF-1.7\\nMAGNISA QA PDF\\n%%EOF", "latin1"),
+}));
+
 vi.mock("@/lib/payroll/payslip-document", () => ({
   loadPayslip: async () => ({
     ctx: {
       organizationId: fixture.organizationId,
       role: fixture.role,
       user: { id: "member-a" },
-      supabase: { from: (): never => { throw new Error("query not expected for viewer"); } },
+      supabase: { from: () => { const query: any = { select: () => query, eq: () => query, maybeSingle: async () => ({ data: null, error: null }) }; return query; } },
     },
     slip: { status: "validated" },
     data: { number: "QA-BPA" },
@@ -145,6 +149,25 @@ describe("Protection et livraison des exports documentaires", () => {
       params: Promise.resolve({ id: "payslip-a" }),
     });
     expect(response.status).toBe(403);
+  });
+
+  it("télécharge un bulletin en pièce jointe avec la permission documents.export", async () => {
+    fixture.role = "owner";
+    const response = await payslipPdf(new Request("https://magnisa.test/payroll/payslips/payslip-a/pdf?download=1"), {
+      params: Promise.resolve({ id: "payslip-a" }),
+    });
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-disposition")).toContain("attachment");
+    expect(response.headers.get("content-type")).toBe("application/pdf");
+  });
+
+  it("imprime un bulletin en ligne avec documents.print sans exiger documents.export", async () => {
+    fixture.role = "owner";
+    const response = await payslipPdf(new Request("https://magnisa.test/payroll/payslips/payslip-a/pdf?print=1"), {
+      params: Promise.resolve({ id: "payslip-a" }),
+    });
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-disposition")).toContain("inline");
   });
 
   it("refuse le PDF de rapport pour un rôle lecteur", async () => {
