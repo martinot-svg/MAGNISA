@@ -7,6 +7,7 @@ import { requireOrganization } from "@/lib/current-org";
 import { hasPermission, requirePermission } from "@/lib/permissions";
 import { setCustomerActive, updateCustomer } from "@/server/actions/core";
 import { ScopedBusinessAddressFields } from "@/components/scoped-business-address-fields";
+import { canDocumentAction } from "@/lib/document-permissions";
 
 async function ClientDetailWorkspace({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -14,6 +15,7 @@ async function ClientDetailWorkspace({ params }: { params: Promise<{ id: string 
   await requirePermission(ctx, "billing.view");
   const canManageCustomers = await hasPermission(ctx, "customers.create");
   const canViewReceipts = await hasPermission(ctx, "treasury.view");
+  const canExportReceipts = canViewReceipts && await canDocumentAction(ctx, "documents.export", "customer_payment");
   const { supabase, organizationId } = ctx;
 
   const [
@@ -247,7 +249,7 @@ async function ClientDetailWorkspace({ params }: { params: Promise<{ id: string 
                     <td>{({bank_transfer:"Virement",cash:"Espèces",mobile_money:"Mobile money",cheque:"Chèque",card:"Carte",other:"Autre"} as Record<string,string>)[payment.method] || payment.method}</td>
                     <td>{payment.reference || "—"}</td>
                     <td>{({pending_verification:"À vérifier",confirmed:"Confirmé",reconciled:"Rapproché",cancelled:"Annulé"} as Record<string,string>)[payment.status] || payment.status}</td>
-                    <td>{(() => { const receipt = Array.isArray(payment.customer_payment_receipts) ? payment.customer_payment_receipts[0] : payment.customer_payment_receipts; return canViewReceipts && receipt ? <Link href={`/api/payments/${payment.id}/receipt/pdf`} target="_blank">{receipt.receipt_number}</Link> : receipt?.receipt_number || "—"; })()}</td>
+                    <td>{(() => { const receipt = Array.isArray(payment.customer_payment_receipts) ? payment.customer_payment_receipts[0] : payment.customer_payment_receipts; return canExportReceipts && receipt ? <Link href={`/api/payments/${payment.id}/receipt/pdf`} target="_blank">{receipt.receipt_number}</Link> : receipt?.receipt_number || "—"; })()}</td>
                     <td className="right">{Number(payment.amount).toLocaleString("fr-FR")}</td>
                   </tr>;
                 })}</tbody>
