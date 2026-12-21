@@ -95,6 +95,7 @@ function PaymentReceipt({ data }: { data: PaymentReceiptData }) {
           <Text style={styles.label}>RÈGLEMENT : </Text>
           <Text style={styles.value}>{methodLabels[data.method] || data.method}</Text>
         </View>
+        {detailLines.length > 0 && <View style={styles.row}><Text style={styles.value}>{detailLines.join(" · ")}</Text></View>}
         <View style={styles.amountBox}>
           <Text style={[styles.label, { color: theme.primaryColor }]}>SOMME VERSÉE</Text>
           <Text style={styles.amountWords}>{amountInWords(data.amount, data.currency)} ({money(data.amount, data.currency)})</Text>
