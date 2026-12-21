@@ -32,6 +32,15 @@ BEGIN
     RAISE EXCEPTION 'Receipt uniqueness must be enforced per organization and per payment';
   END IF;
 
+
+  SELECT pg_get_functiondef(
+    'public.record_invoice_payment(uuid,uuid,uuid,numeric,date,text,text)'::regprocedure
+  ) INTO v_definition;
+  IF v_definition NOT LIKE '%p_method = ''cash'' THEN v_number%'
+     OR v_definition LIKE '%cash_receipt_sequences%' THEN
+    RAISE EXCEPTION 'Cash payment references must use the payment sequence; REC is reserved for official receipts';
+  END IF;
+
   SELECT pg_get_functiondef(
     'public.record_customer_payment_with_receipt_v1(uuid,uuid,uuid,numeric,date,text,text,uuid,text,numeric,text,text,jsonb)'::regprocedure
   ) INTO v_definition;
