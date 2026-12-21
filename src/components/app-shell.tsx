@@ -17,6 +17,7 @@ const featurePermission: Partial<Record<FeatureKey, Permission>> = {
   orders: "sales.view",
   recurring_services: "sales.view",
   invoices: "billing.view",
+  receipts: "treasury.view",
   payments: "treasury.view",
   expenses: "treasury.view",
   treasury: "treasury.view",
@@ -129,7 +130,6 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
     ],
     invoices: [
       { key: "invoice-list", label: "Factures", href: "/factures" },
-      { key: "receipt-list", label: "Reçus", href: "/recus" },
     ],
     payroll: [
       { key: "payroll-settings", label: "Paramètres de paie", href: "/paie/parametres" },
@@ -157,7 +157,6 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
     "magnibox-config": "users.manage",
     "quote-create": "quotes.create",
     "invoice-create": "invoices.create",
-    "receipt-list": "treasury.view",
     "prospect-settings": "commissions.policy.manage",
     "document-identity": "settings.manage",
   };
