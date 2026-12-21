@@ -54,7 +54,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       logoUrl, address: settings?.address, phone: settings?.phone, email: settings?.email,
       taxId: settings?.tax_id, statId: settings?.stat_id, signatureUrl: settings?.signature_url,
       stampUrl: settings?.stamp_url, theme: settings?.document_theme,
-      receiptNumber, date: payment.paid_at || "",
+      receiptNumber, date: String(payment.paid_at || "").slice(0, 10).split("-").reverse().join("/"),
       currency: organizationResult.data.currency || "MGA", amount: Number(payment.amount || 0),
       remaining: Math.max(0, Number(invoice?.balance_due || 0)),
       customerName, customerTaxId: customer?.tax_id || customer?.nif || null,
