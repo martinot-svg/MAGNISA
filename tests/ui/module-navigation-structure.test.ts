@@ -297,4 +297,24 @@ describe("MAGNISA categorized module navigation", () => {
     expect(styles).toContain(".mg-app .mg-profile-trigger-copy,.mg-app .mg-profile-trigger>svg{display:none}");
   });
 
+
+  it("marks a quote sent only after Gmail accepts delivery and blocks draft acceptance", () => {
+    const route = read("src/app/api/documents/[type]/[id]/email/route.ts");
+    const detail = read("src/app/(app)/devis/[id]/page.tsx");
+    const actions = read("src/components/document-actions.tsx");
+    const migration = read("supabase/migrations/20261221090000_quote_send_acceptance_state_guard.sql");
+
+    expect(route).toContain('rpc("mark_quote_sent"');
+    expect(route.indexOf("sendGmailRaw(accessToken, raw)")).toBeLessThan(route.indexOf('rpc("mark_quote_sent"'));
+    expect(route).toContain("providerMessageId: sent.id");
+    expect(detail).toContain('const canAccept=["sent","negotiating"].includes(q.status)');
+    expect(detail).toContain('{canAccept&&<FormDialog title="Accepter le devis"');
+    expect(actions).toContain('if (documentType === "quote") router.refresh()');
+    expect(migration).toContain("CREATE OR REPLACE FUNCTION public.mark_quote_sent");
+    expect(migration).toContain("IF v_status NOT IN ('sent', 'negotiating')");
+    expect(migration).toContain("Un devis doit être envoyé avant son acceptation");
+    expect(migration).toContain("quote.sent");
+  });
+
+
 });

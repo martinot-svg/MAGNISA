@@ -112,6 +112,25 @@ export async function POST(
     });
     const sent = await sendGmailRaw(accessToken, raw);
 
+    // The database transition follows confirmed provider acceptance, never a UI click.
+    if (isQuote) {
+      const { error: stateError } = await supabase.rpc("mark_quote_sent", {
+        p_org: organizationId,
+        p_quote: id,
+      });
+      if (stateError) {
+        console.error("Quote was accepted by Gmail but its sent state could not be persisted", {
+          quoteId: id,
+          providerMessageId: sent.id,
+          error: stateError.message,
+        });
+        return NextResponse.json(
+          { error: "E-mail envoyé, mais le statut du devis n'a pas pu être actualisé. Vérifiez le devis avant tout nouvel envoi." },
+          { status: 409 },
+        );
+      }
+    }
+
     await recordMailHistory({
       organizationId,
       connectionId: connection.id,
