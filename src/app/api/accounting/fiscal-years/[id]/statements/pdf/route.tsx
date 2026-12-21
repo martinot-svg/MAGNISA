@@ -3,6 +3,7 @@ import React from "react";
 import { Document, Page, Text, View, Image, StyleSheet, renderToBuffer } from "@react-pdf/renderer";
 import { requireOrganization } from "@/lib/current-org";
 import { requirePermission } from "@/lib/permissions";
+import { canDocumentAction } from "@/lib/document-permissions";
 import { loadFiscalStatements } from "@/lib/accounting/fiscal-statements";
 import { buildFiscalExportIdentity } from "@/lib/accounting/fiscal-export-identity";
 import { resolveOrganizationLogoUrl } from "@/lib/storage/organization-logo";
@@ -28,11 +29,15 @@ function Table({title,rows,currency}:{title:string;rows:any[];currency:string}){
   {!rows.length&&<Text style={styles.note}>Aucun mouvement comptabilisé sur cette rubrique.</Text>}
  </View>;
 }
-export async function GET(_:Request,{params}:{params:Promise<{id:string}>}){
+export async function GET(request:Request,{params}:{params:Promise<{id:string}>}){
  const {id}=await params;
  const ctx=await requireOrganization();
  await requirePermission(ctx,"accounting.view");
  await requirePermission(ctx,"reports.export");
+ const search=new URL(request.url).searchParams;
+ const printRequested=search.get("print")==="1";
+ const documentPermission=printRequested?"documents.print":"documents.export";
+ if(!(await canDocumentAction(ctx,documentPermission,"report")))return new Response("Accès interdit",{status:403});
  const s=await loadFiscalStatements(ctx,id);
  const generatedAt=new Date().toISOString();
  const identity=buildFiscalExportIdentity(s.organization,s.currency,generatedAt);
@@ -98,5 +103,5 @@ export async function GET(_:Request,{params}:{params:Promise<{id:string}>}){
   </Page>
  </Document>;
  const buffer=await renderToBuffer(doc);
- return pdfHttpResponse(buffer, "etats-financiers-" + String(s.year.label), "attachment");
+ return pdfHttpResponse(buffer, "etats-financiers-" + String(s.year.label), printRequested?"inline":"attachment");
 }
