@@ -17,7 +17,7 @@ describe("reçu de paiement 100 × 60 mm", () => {
       company: "MAGNISA", receiptNumber: "RP-2026-0002", date: "2026-12-21",
       currency: "MGA", amount: 100000, remaining: 50000, customerName: "Entreprise cliente SARL",
       customerTaxId: "2000012345", customerStatId: "12345-6-2025-1", customerIsBusiness: true,
-      remitter: "Jean Rakoto", invoiceNumber: "FA-2026-015", method: "bank_transfer",
+      remitter: "Jean Rakoto", invoiceNumber: "FA-2026-015", method: "bank_transfer",\n      paymentDetails: { client_bank_account: "BOA · 000123", company_bank_account: "BNI · 000456", bank_reference: "VIR-2026-0015" },
     });
     expect(pdf.subarray(0, 5).toString("latin1")).toBe("%PDF-");
     expect(pdf.byteLength).toBeGreaterThan(500);
