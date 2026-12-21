@@ -94,7 +94,7 @@ export async function PaymentHistoryPanel({ ctx }: { ctx: OrganizationContext })
   }
   return (
     <div className="tableWrap"><table>
-      <thead><tr><th>Date</th><th>Facture</th><th>Client</th><th>Mode</th><th>Opérateur</th><th>Référence MAGNISA</th><th>Référence externe / reçu</th><th className="right">Facture réglée</th><th className="right">Frais Mobile Money</th><th className="right">Total reçu</th><th>Action</th></tr></thead>
+      <thead><tr><th>Date</th><th>Facture</th><th>Client</th><th>Mode</th><th>Opérateur</th><th>Référence MAGNISA</th><th>Référence de paiement</th><th className="right">Facture réglée</th><th className="right">Frais Mobile Money</th><th className="right">Total reçu</th><th>Action</th></tr></thead>
       <tbody>{payments.map((payment: any) => {
         const operator = normalizeMobileMoneyOperator(payment.mobile_operator);
         const reimbursement = Number(payment.mobile_money_fee_reimbursement || 0);
