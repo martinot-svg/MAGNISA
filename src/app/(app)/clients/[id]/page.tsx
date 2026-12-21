@@ -13,6 +13,7 @@ async function ClientDetailWorkspace({ params }: { params: Promise<{ id: string 
   const ctx = await requireOrganization();
   await requirePermission(ctx, "billing.view");
   const canManageCustomers = await hasPermission(ctx, "customers.create");
+  const canViewReceipts = await hasPermission(ctx, "treasury.view");
   const { supabase, organizationId } = ctx;
 
   const [
@@ -75,7 +76,9 @@ async function ClientDetailWorkspace({ params }: { params: Promise<{ id: string 
       .limit(30),
     supabase
       .from("payments")
-      .select("id,invoice_id,reference,amount,method,status,paid_at,invoices(number)")
+      .select(canViewReceipts
+        ? "id,invoice_id,reference,amount,method,status,paid_at,invoices(number),customer_payment_receipts(id,receipt_number)"
+        : "id,invoice_id,reference,amount,method,status,paid_at,invoices(number)")
       .eq("organization_id", organizationId)
       .eq("customer_id", id)
       .order("paid_at", { ascending: false })
@@ -231,10 +234,11 @@ async function ClientDetailWorkspace({ params }: { params: Promise<{ id: string 
             ))}
           </div>
           <div className="card">
-            <h2>Paiements reçus</h2>
+            <h2>Paiements et reçus</h2>
+            <p className="muted">Historique des encaissements du client et accès aux reçus officiels émis dans le module Reçus.</p>
             {!paymentRows.length ? <p className="muted">Aucun paiement enregistré.</p> : (
               <div className="tableWrap"><table>
-                <thead><tr><th>Date</th><th>Facture</th><th>Mode</th><th>Référence</th><th>Statut</th><th className="right">Montant</th></tr></thead>
+                <thead><tr><th>Date</th><th>Facture</th><th>Mode</th><th>Référence</th><th>Statut</th><th>Reçu officiel</th><th className="right">Montant</th></tr></thead>
                 <tbody>{paymentRows.map((payment: any) => {
                   const invoice = Array.isArray(payment.invoices) ? payment.invoices[0] : payment.invoices;
                   return <tr key={payment.id}>
@@ -243,6 +247,7 @@ async function ClientDetailWorkspace({ params }: { params: Promise<{ id: string 
                     <td>{({bank_transfer:"Virement",cash:"Espèces",mobile_money:"Mobile money",cheque:"Chèque",card:"Carte",other:"Autre"} as Record<string,string>)[payment.method] || payment.method}</td>
                     <td>{payment.reference || "—"}</td>
                     <td>{({pending_verification:"À vérifier",confirmed:"Confirmé",reconciled:"Rapproché",cancelled:"Annulé"} as Record<string,string>)[payment.status] || payment.status}</td>
+                    <td>{(() => { const receipt = Array.isArray(payment.customer_payment_receipts) ? payment.customer_payment_receipts[0] : payment.customer_payment_receipts; return canViewReceipts && receipt ? <Link href={`/api/payments/${payment.id}/receipt/pdf`} target="_blank">{receipt.receipt_number}</Link> : receipt?.receipt_number || "—"; })()}</td>
                     <td className="right">{Number(payment.amount).toLocaleString("fr-FR")}</td>
                   </tr>;
                 })}</tbody>
