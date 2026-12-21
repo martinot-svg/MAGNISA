@@ -5,6 +5,7 @@ import { requireOrganization } from "@/lib/current-org";
 import { hasPermission, requirePermission } from "@/lib/permissions";
 import { ensureCustomerPaymentReceiptAction } from "@/server/actions/receipts";
 import { money } from "@/lib/money";
+import { canDocumentAction } from "@/lib/document-permissions";
 
 type ReceiptPageProps = { searchParams: Promise<{ creation?: string }> };
 
@@ -13,7 +14,7 @@ export default async function ReceiptsPage({ searchParams }: ReceiptPageProps) {
   await requirePermission(ctx, "treasury.view");
   const query = await searchParams;
   const { supabase, organizationId } = ctx;
-  const [receiptResult, paymentResult, organizationResult, canCreate] = await Promise.all([
+  const [receiptResult, paymentResult, organizationResult, canCreate, canExport, canPrint] = await Promise.all([
     supabase.from("customer_payment_receipts")
       .select("id,receipt_number,issued_at,remitter_name,payment_details,payments!inner(id,amount,method,paid_at,reference,status,customers(name),invoices(number))")
       .eq("organization_id", organizationId)
@@ -25,6 +26,8 @@ export default async function ReceiptsPage({ searchParams }: ReceiptPageProps) {
       .order("paid_at", { ascending: false }),
     supabase.from("organizations").select("currency").eq("id", organizationId).single(),
     hasPermission(ctx, "payments.record"),
+    canDocumentAction(ctx, "documents.export", "customer_payment"),
+    canDocumentAction(ctx, "documents.print", "customer_payment"),
   ]);
   if (receiptResult.error) throw new Error("Impossible de charger les reçus : " + receiptResult.error.message);
   if (paymentResult.error) throw new Error("Impossible de charger les paiements disponibles : " + paymentResult.error.message);
@@ -79,9 +82,8 @@ export default async function ReceiptsPage({ searchParams }: ReceiptPageProps) {
                 <td>{payment?.method || "—"}</td>
                 <td className="right">{money(payment?.amount || 0, currency)}</td>
                 <td><div className="actions">
-                  <Link className="button" href={`/api/payments/${payment.id}/receipt/pdf`}>Aperçu</Link>
-                  <Link className="button" href={`/api/payments/${payment.id}/receipt/pdf?download=1`}>Télécharger</Link>
-                  <Link className="button" href={`/api/payments/${payment.id}/receipt/pdf?print=1`} target="_blank">Imprimer</Link>
+                  {canExport && <><Link className="button" href={`/api/payments/${payment.id}/receipt/pdf`}>Aperçu</Link><Link className="button" href={`/api/payments/${payment.id}/receipt/pdf?download=1`}>Télécharger</Link></>}
+                  {canPrint && <Link className="button" href={`/api/payments/${payment.id}/receipt/pdf?print=1`} target="_blank">Imprimer</Link>}
                 </div></td>
               </tr>;
             })}</tbody>
