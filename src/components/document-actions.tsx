@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { ModalFrame } from "@/components/modal-frame";
 
 type Props = {
@@ -22,6 +23,7 @@ export function DocumentActions({
   body,
   canPrint = false,
 }: Props) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [to, setTo] = useState(email || "");
   const [mailSubject, setMailSubject] = useState(subject);
@@ -61,6 +63,7 @@ export function DocumentActions({
         throw new Error(result?.error || "Impossible d'envoyer l'e-mail.");
       }
 
+      if (documentType === "quote") router.refresh();
       setFeedback({
         type: "success",
         text: "E-mail envoyé avec succès depuis MAGNISA. Le PDF a été joint automatiquement.",
