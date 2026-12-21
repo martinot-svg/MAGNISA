@@ -7,9 +7,13 @@ import {hasPermission} from "@/lib/permissions";
 import {resolveOrganizationLogoUrl} from "@/lib/storage/organization-logo";
 import {pdfHttpResponse} from "@/lib/pdf/http-response";
 
-export async function GET() {
+export async function GET(request: Request) {
   const ctx = await requireOrganization();
-  if (!(await hasPermission(ctx, "reports.export")) || !(await canDocumentAction(ctx, "documents.export", "report"))) {
+  const search = new URL(request.url).searchParams;
+  const printRequested = search.get("print") === "1";
+  const downloadRequested = !printRequested && search.get("download") === "1";
+  const documentPermission = printRequested ? "documents.print" : "documents.export";
+  if (!(await hasPermission(ctx, "reports.export")) || !(await canDocumentAction(ctx, documentPermission, "report"))) {
     return new NextResponse("Accès interdit", { status: 403 });
   }
 
@@ -64,5 +68,5 @@ export async function GET() {
     });
   }
 
-  return pdfHttpResponse(buffer, "rapport-magnisa", "inline");
+  return pdfHttpResponse(buffer, "rapport-magnisa", downloadRequested ? "attachment" : "inline");
 }

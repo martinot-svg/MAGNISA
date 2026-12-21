@@ -389,6 +389,11 @@ try {
     await employeeMessageCard.waitFor({state:"visible",timeout:15000});
   }
   console.log("MAGNIBOX UI: message réceptionné par le collaborateur");
+  // Mark the received message as read before replying; the read action is a
+  // one-time transition, so it must not be expected again after the reply.
+  await openDialog(b.page,/Marquer comme lu/);
+  await b.page.getByRole("button",{name:"Confirmer"}).click();
+  await b.page.getByRole("heading",{name:/Boîte de réception interne \(0 non lus affichés\)/}).waitFor({timeout:20000});
   // Reply must return to the original sender using the employee's authorized mailbox.
   await openDialog(b.page,/Répondre/);
   const replySubject="Re : "+subject;
@@ -417,9 +422,6 @@ try {
   await c.page.getByRole("heading",{name:"Brouillons (0)"}).waitFor({timeout:20000});
   await c.context.close();
 
-  await openDialog(b.page,/Marquer comme lu/);
-  await b.page.getByRole("button",{name:"Confirmer"}).click();
-  await b.page.getByRole("heading",{name:/Boîte de réception interne \(0 non lus affichés\)/}).waitFor({timeout:20000});
   if(await b.page.getByRole("button",{name:/Créer une boîte/}).count()>0)
     throw new Error("Un employé ne doit pas créer une boîte sans permission");
   const {data:reads,error:readError}=await admin.from("magnibox_internal_message_reads")
