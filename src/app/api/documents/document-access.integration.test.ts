@@ -84,6 +84,12 @@ vi.mock("@/lib/pdf/document", () => ({
   renderPdf: async () => Buffer.from("%PDF-1.7\\nMAGNISA QA PDF\\n%%EOF", "latin1"),
 }));
 
+vi.mock("@react-pdf/renderer", () => ({
+  Document: "Document", Page: "Page", Text: "Text", View: "View", Image: "Image",
+  StyleSheet: { create: (styles: unknown) => styles },
+  renderToBuffer: async () => Buffer.from("%PDF-1.7\\nMAGNISA QA PDF\\n%%EOF", "latin1"),
+}));
+
 vi.mock("@/lib/storage/organization-logo", () => ({
   resolveOrganizationLogoUrl: async () => null,
 }));
@@ -151,6 +157,23 @@ describe("Protection et livraison des exports documentaires", () => {
     const response = await reportPdf(new Request("https://magnisa.test"));
     expect(response.status).toBe(403);
     expect(fixture.calls).toEqual([]);
+  });
+
+  it("télécharge le rapport en pièce jointe avec les droits d'export", async () => {
+    fixture.role = "owner";
+    fixture.permissionOverrides["reports.export"] = true;
+    const response = await reportPdf(new Request("https://magnisa.test/reports/summary/pdf?download=1"));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-disposition")).toContain("attachment");
+    expect(response.headers.get("content-type")).toBe("application/pdf");
+  });
+
+  it("imprime le rapport en ligne avec documents.print", async () => {
+    fixture.role = "owner";
+    fixture.permissionOverrides["reports.export"] = true;
+    const response = await reportPdf(new Request("https://magnisa.test/reports/summary/pdf?print=1"));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-disposition")).toContain("inline");
   });
 
   it("ne révèle pas une facture appartenant à une autre organisation", async () => {
