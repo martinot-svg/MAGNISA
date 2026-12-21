@@ -68,7 +68,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       remitter: receiptResult.data.remitter_name || payment.remitter_name || customer?.contact_name || customer?.representative_name || null,
       paymentDetails: receiptResult.data.payment_details || payment.payment_details || {},
       invoiceNumber: invoice?.number || undefined, method: payment.method || "other",
-      externalReference: payment.reference || undefined,
+      externalReference: payment.method === "bank_transfer" ? undefined : payment.reference || undefined,
     });
     const download = !printRequested && url.searchParams.get("download") === "1";
     return pdfHttpResponse(buffer, `recu-paiement-${receiptNumber}`, download ? "attachment" : "inline");
