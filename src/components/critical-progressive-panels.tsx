@@ -244,10 +244,10 @@ export async function ExpenseComposerPanel({ ctx }: { ctx: OrganizationContext }
   );
 }
 
-export async function ProcurementOrdersPanel({ ctx, canManage }: { ctx: OrganizationContext; canManage: boolean }) {
+export async function ProcurementOrdersPanel({ ctx, canManage, canExportDocument, canPrintDocument }: { ctx: OrganizationContext; canManage: boolean; canExportDocument: boolean; canPrintDocument: boolean }) {
   const { supabase, organizationId } = ctx;
   const [{ data: orders }, { data: locations }, { data: org }] = await Promise.all([
-    supabase.from("purchase_orders").select("id,number,status,order_date,expected_date,currency,total,supplier_id,notes,suppliers(name),purchase_order_lines(id,item_id,description,purchase_purpose,quantity_ordered,quantity_received,unit,unit_price,tax_rate,mandate_confirmed,supplier_document_names_customer,company_bears_goods_risk,exact_cost_supported,mandate_supplier_document_reference,catalog_items(name,sku,tracking_mode))")
+    supabase.from("purchase_orders").select("id,number,status,order_date,expected_date,currency,total,supplier_id,notes,suppliers(name),purchase_order_lines(id,item_id,description,purchase_purpose,quantity_ordered,quantity_received,unit,unit_price,discount_amount,additional_cost_amount,tax_rate,line_total,beneficiary_customer_id,mandate_confirmed,supplier_document_names_customer,company_bears_goods_risk,exact_cost_supported,mandate_supplier_document_reference,catalog_items(name,sku,tracking_mode),customers(name))")
       .eq("organization_id", organizationId).order("created_at", { ascending: false }),
     supabase.from("stock_locations").select("id,code,name").eq("organization_id", organizationId).eq("is_active", true),
     supabase.from("organizations").select("currency").eq("id", organizationId).single(),
@@ -257,11 +257,11 @@ export async function ProcurementOrdersPanel({ ctx, canManage }: { ctx: Organiza
   const currency = org?.currency || "MGA";
   if (!orderRows.length) return <EmptyState title="Aucune commande fournisseur" description="Crée une commande à partir du catalogue général. La commande ne modifie pas le stock physique." />;
   return (
-    <div className="tableWrap"><table><thead><tr><th>Commande</th><th>Fournisseur</th><th>État</th><th>Date</th><th className="right">Total</th><th>Lignes / réception</th></tr></thead>
+    <div className="tableWrap"><table><thead><tr><th>Commande</th><th>Fournisseur</th><th>État</th><th>Date</th><th className="right">Total</th><th>Lignes / réception</th><th>Document</th></tr></thead>
       <tbody>{(orderRows as any[]).map((order) => <tr key={order.id}><td><strong>{order.number}</strong></td><td>{order.suppliers?.name || "—"}</td><td>{({ draft: "Brouillon", submitted: "En attente", partially_received: "Partiellement reçue", received: "Reçue", cancelled: "Annulée" } as any)[order.status] || order.status}</td><td>{order.order_date}</td><td className="right">{money(Number(order.total), order.currency || currency)}</td>
         <td><div className="stack">{(order.purchase_order_lines || []).map((line: any) => <div key={line.id}><strong>{line.catalog_items?.name || line.description}</strong> · {Number(line.quantity_received)} / {Number(line.quantity_ordered)} {line.unit}
           {canManage && ["submitted", "partially_received"].includes(order.status) && <FormDialog title={"Réception · " + line.description} buttonLabel="Réceptionner"><form action={postPurchaseReceipt} className="form"><input type="hidden" name="purchase_order_id" value={order.id}/><input type="hidden" name="purchase_order_line_id" value={line.id}/><input type="hidden" name="receipt_request_key" value={randomUUID()}/><div className="field"><label>Quantité reçue maintenant</label><input name="quantity_received" type="number" min="0.0001" max={Number(line.quantity_ordered)-Number(line.quantity_received)} step="0.0001" required/></div><div className="field"><label>Coût unitaire réel</label><input name="unit_cost" type="number" min="0" step="0.01" defaultValue={line.unit_price} required/></div>{line.purchase_purpose !== "customer_mandate" && line.catalog_items?.tracking_mode === "quantity" && <div className="field"><label>Emplacement</label><select name="stock_location_id" defaultValue={locationRows[0]?.id || ""} required>{locationRows.map((location: any) => <option key={location.id} value={location.id}>{location.code} · {location.name}</option>)}</select></div>}<div className="field"><label>Référence bon de livraison fournisseur</label><input name="supplier_delivery_reference" maxLength={160}/></div><button className="button primary" type="submit">Valider la réception</button></form></FormDialog>}
-        </div>)}</div></td></tr>)}</tbody>
+        </div>)}</div></td><td><div className="stack">{canExportDocument && <Link className="button small" href={`/api/purchase-orders/${order.id}/pdf`}>Aperçu PDF</Link>}{canExportDocument && <Link className="button small" href={`/api/purchase-orders/${order.id}/pdf?download=1`}>Télécharger</Link>}{canPrintDocument && <Link className="button small" href={`/api/purchase-orders/${order.id}/pdf?print=1`} target="_blank">Imprimer</Link>}</div></td></tr>)}</tbody>
     </table></div>
   );
 }
