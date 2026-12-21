@@ -63,7 +63,16 @@ describe("Matrice documentaire exhaustive", () => {
     expect(roleDocumentScope("employee", "supplier_invoice")).toBe(false);
   });
 
-  it("réserve les bons de commande aux fonctions financières et aux auditeurs", () => {\n    expect(roleDocumentScope("accountant", "purchase_order")).toBe(true);\n    expect(roleDocumentScope("finance_manager", "purchase_order")).toBe(true);\n    expect(roleDocumentScope("auditor", "purchase_order")).toBe(true);\n    expect(roleDocumentScope("sales", "purchase_order")).toBe(false);\n    expect(roleDocumentScope("hr", "purchase_order")).toBe(false);\n    expect(roleDocumentScope("employee", "purchase_order")).toBe(false);\n  });\n\n  it("une exception positive ne contourne pas une interdiction du rôle", async () => {
+  it("réserve les bons de commande aux fonctions financières et aux auditeurs", () => {
+    expect(roleDocumentScope("accountant", "purchase_order")).toBe(true);
+    expect(roleDocumentScope("finance_manager", "purchase_order")).toBe(true);
+    expect(roleDocumentScope("auditor", "purchase_order")).toBe(true);
+    expect(roleDocumentScope("sales", "purchase_order")).toBe(false);
+    expect(roleDocumentScope("hr", "purchase_order")).toBe(false);
+    expect(roleDocumentScope("employee", "purchase_order")).toBe(false);
+  });
+
+  it("une exception positive ne contourne pas une interdiction du rôle", async () => {
     const supabase = createSupabase(null, true);
     const allowed = await canDocumentAction(
       { organizationId: "org_A", role: "viewer", user: { id: "user_A" }, supabase },
