@@ -40,3 +40,6 @@
 # Exact SQL payloads recovered read-only from the production ledger on 2026-12-21; hashes match stored migration payloads.
 20261221133329|quote_send_acceptance_state_guard|archive_20261221133329_quote_send_acceptance_state_guard.sql|recovered|Read-only Supabase production ledger extraction 2026-12-21; exact stored SQL recovered from schema_migrations and SHA-256 verified|38464dcd03e8e1a3fed741a9bf2f587f0f166c13e139598b1e41170971b35316
 20261221133340|immutable_commercial_document_snapshots|archive_20261221133340_immutable_commercial_document_snapshots.sql|recovered|Read-only Supabase production ledger extraction 2026-12-21; exact stored SQL recovered from schema_migrations and SHA-256 verified|14b3e967c7e531b35747d301caffa481a42f575191a6192f4a69bcfd4ef231e5
+
+# Exact production currency migration mapped to its identical local SQL payload; digest read-only verified from production ledger.
+20261222033324|currency_display_preferences_and_rates|20261222100000_currency_display_preferences_and_rates.sql|renamed|Read-only Supabase production ledger SQL SHA-256 verified 2026-12-22|5d4d29d60b3b69af526b91b9258577df9c84f07aca4b4dbff12ec3ac60514241
