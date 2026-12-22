@@ -1,16 +1,24 @@
 "use server";
 
+import { createClient } from "@/lib/supabase/server";
 import { requireOrganization } from "@/lib/current-org";
 import type { DisplayCurrency } from "@/lib/currency-display";
 
 const SUPPORTED_CURRENCIES = new Set<DisplayCurrency>(["MGA", "EUR", "USD"]);
 
-export async function setDisplayCurrencyAction(currency: DisplayCurrency) {
-  if (!SUPPORTED_CURRENCIES.has(currency)) {
+function assertSupportedCurrency(currency: unknown): asserts currency is DisplayCurrency {
+  if (typeof currency !== "string" || !SUPPORTED_CURRENCIES.has(currency as DisplayCurrency)) {
     throw new Error("Devise d’affichage non prise en charge.");
   }
+}
 
-  const { supabase, user } = await requireOrganization();
+/** Personal preference: available in personal space and organization workspaces. */
+export async function setDisplayCurrencyAction(currency: DisplayCurrency) {
+  assertSupportedCurrency(currency);
+  const supabase = await createClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) throw new Error("Authentification requise.");
+
   const { error } = await supabase.from("user_display_preferences").upsert({
     user_id: user.id,
     display_currency: currency,
@@ -21,13 +29,11 @@ export async function setDisplayCurrencyAction(currency: DisplayCurrency) {
   return { scope: "user" as const, currency };
 }
 
+/** Organization default: restricted by the settings.manage permission in the RPC. */
 export async function setOrganizationDisplayCurrencyAction(
   currency: DisplayCurrency | null,
 ) {
-  if (currency !== null && !SUPPORTED_CURRENCIES.has(currency)) {
-    throw new Error("Devise d’affichage non prise en charge.");
-  }
-
+  if (currency !== null) assertSupportedCurrency(currency);
   const { supabase, organizationId } = await requireOrganization();
   const { error } = await supabase.rpc("set_organization_currency_display_preferences", {
     p_org: organizationId,
