@@ -1,3 +1,4 @@
+import { DisplayAmount } from "@/components/currency-display-context";
 import Link from "next/link";
 import { FormDialog } from "@/components/form-dialog";
 import { EmptyState } from "@/components/empty-state";
@@ -53,7 +54,7 @@ export default async function ReceiptsPage({ searchParams }: ReceiptPageProps) {
                 {payments.map((payment: any) => {
                   const invoice = Array.isArray(payment.invoices) ? payment.invoices[0] : payment.invoices;
                   const customer = Array.isArray(payment.customers) ? payment.customers[0] : payment.customers;
-                  return <option key={payment.id} value={payment.id}>{payment.paid_at} · {invoice?.number || "Sans facture"} · {customer?.name || "Client"} · {money(payment.amount, currency)}</option>;
+                  return <option key={payment.id} value={payment.id}>{payment.paid_at} · {invoice?.number || "Sans facture"} · {customer?.name || "Client"} · {<DisplayAmount amount={payment.amount} sourceCurrency={currency} />}</option>;
                 })}
               </select>
             </div>
@@ -82,7 +83,7 @@ export default async function ReceiptsPage({ searchParams }: ReceiptPageProps) {
                 <td>{customer?.name || "—"}</td>
                 <td>{receipt.remitter_name || "À compléter"}</td>
                 <td>{payment?.method === "mobile_money" ? `Mobile Money · ${operator ? operatorLabel(operator) : "Opérateur non renseigné"}` : payment?.method || "—"}</td>
-                <td className="right">{money(payment?.amount || 0, currency)}</td>
+                <td className="right">{<DisplayAmount amount={payment?.amount || 0} sourceCurrency={currency} />}</td>
                 <td><div className="actions">
                   {canExport && <><Link className="button" href={`/api/payments/${payment.id}/receipt/pdf`}>Aperçu</Link><Link className="button" href={`/api/payments/${payment.id}/receipt/pdf?download=1`}>Télécharger</Link></>}
                   {canPrint && <Link className="button" href={`/api/payments/${payment.id}/receipt/pdf?print=1`} target="_blank">Imprimer</Link>}
