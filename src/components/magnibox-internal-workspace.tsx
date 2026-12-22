@@ -662,7 +662,7 @@ export async function MagniboxInternalContent({ embedded = false, searchQuery = 
           )}
           <div className="card section">
             <h2>Messages internes</h2>
-            <form method="get" action={searchAction} className="form" style={{ marginBottom: 16 }}>
+            <form method="get" action={searchAction} className="form" data-unsaved-changes="ignore" style={{ marginBottom: 16 }}>
               <div className="field">
                 <label htmlFor="magnibox-internal-search">Rechercher dans les messages et brouillons</label>
                 <input id="magnibox-internal-search" type="search" name="q" maxLength={80}
