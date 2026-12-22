@@ -333,12 +333,24 @@ try {
 
   // Search is tenant-scoped and includes both message bodies and private drafts.
   await a.page.locator('input[name="q"]').fill(subject);
+  const firstSearchRequest = a.page.waitForRequest(request => {
+    const target = new URL(request.url());
+    return request.method() === "GET" && target.pathname === "/orbit/magnibox/messagerie"
+      && target.searchParams.get("q") === subject;
+  }, { timeout: 20000 });
   await a.page.getByRole("button",{name:"Rechercher"}).click();
-  await a.page.waitForURL(url=>url.searchParams.get("q")===subject,{timeout:20000,waitUntil:"domcontentloaded"});
+  await firstSearchRequest;
+  await a.page.waitForFunction(expected => new URL(window.location.href).searchParams.get("q") === expected, subject, { timeout: 20000 });
   await a.page.getByText(subject).first().waitFor({timeout:20000});
   await a.page.locator('input[name="q"]').fill(privateDraft);
+  const privateSearchRequest = a.page.waitForRequest(request => {
+    const target = new URL(request.url());
+    return request.method() === "GET" && target.pathname === "/orbit/magnibox/messagerie"
+      && target.searchParams.get("q") === privateDraft;
+  }, { timeout: 20000 });
   await a.page.getByRole("button",{name:"Rechercher"}).click();
-  await a.page.waitForURL(url=>url.searchParams.get("q")===privateDraft,{timeout:20000,waitUntil:"domcontentloaded"});
+  await privateSearchRequest;
+  await a.page.waitForFunction(expected => new URL(window.location.href).searchParams.get("q") === expected, privateDraft, { timeout: 20000 });
   await a.page.getByRole("heading",{name:"Brouillons (1)"}).waitFor({timeout:20000});
   await a.page.getByText(privateDraft,{exact:true}).waitFor({timeout:15000});
   await a.page.goto(base+"/orbit/magnibox/messagerie",{waitUntil:"domcontentloaded"});
