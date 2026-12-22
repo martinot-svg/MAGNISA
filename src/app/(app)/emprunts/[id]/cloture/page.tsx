@@ -1,3 +1,4 @@
+import { DisplayAmount } from "@/components/currency-display-context";
 import { randomUUID } from "crypto";
 import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import Link from "next/link";
@@ -97,7 +98,7 @@ async function EarlyClosurePageWorkspace({ params }: { params: Promise<{ id: str
       </div>
       <div className="card section">
         <p className="eyebrow">Capital à rembourser</p>
-        <h2>{money(Number(loan.outstanding_principal), currency)}</h2>
+        <h2>{<DisplayAmount amount={Number(loan.outstanding_principal)} sourceCurrency={currency} />}</h2>
         <p className="muted">Le capital restant dû est complété par les intérêts courus, frais, indemnités et pénalités saisis à partir du décompte du prêteur. MAGNISA ne les estime pas automatiquement.</p>
         <p>Statut du contrat : <strong>{loan.status}</strong></p>
       </div>
@@ -114,7 +115,7 @@ async function EarlyClosurePageWorkspace({ params }: { params: Promise<{ id: str
             <div className="field"><label>Frais et indemnités contractuelles</label><input name="fees_amount" type="number" min="0" step="0.01" defaultValue="0" required /><p className="muted">Compte configuré sur le contrat : {loan.fee_account_code || "non configuré"}. Si le montant est positif, un compte de frais doit être défini.</p></div>
             <div className="field"><label>Pénalités éventuelles</label><input name="penalty_amount" type="number" min="0" step="0.01" defaultValue="0" required /><p className="muted">Compte configuré sur le contrat : {loan.penalty_account_code || "non configuré"}.</p></div>
             <div className="field"><label>Date réelle du paiement</label><input name="payment_date" type="date" defaultValue={today} max={today} min={loan.start_date} required /></div>
-            <div className="field"><label>Compte bancaire ou de trésorerie</label><select name="financial_account_id" required defaultValue=""><option value="" disabled>Choisir un compte</option>{accountRows.map((account: any) => <option key={account.id} value={account.id}>{account.name} · {account.type} · Solde {money(Number(account.balance), currency)}</option>)}</select></div>
+            <div className="field"><label>Compte bancaire ou de trésorerie</label><select name="financial_account_id" required defaultValue=""><option value="" disabled>Choisir un compte</option>{accountRows.map((account: any) => <option key={account.id} value={account.id}>{account.name} · {account.type} · Solde {<DisplayAmount amount={Number(account.balance)} sourceCurrency={currency} />}</option>)}</select></div>
             <div className="field"><label>Référence bancaire (facultatif)</label><input name="payment_reference" maxLength={120} /></div>
             <div className="field"><label>Notes et référence du décompte prêteur</label><textarea name="notes" maxLength={1000} /></div>
             <p className="muted">Cette validation comptabilise séparément le capital, les intérêts courus, les frais/indemnités et les pénalités, puis crée le mouvement de trésorerie et l’écriture équilibrée. Les échéances futures planifiées sont annulées. L’opération est irréversible depuis cet écran : toute correction devra passer par une opération comptable inverse.</p>
