@@ -9,7 +9,6 @@ import { requireOrganization } from "@/lib/current-org";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {assertPermission, hasPermission, requirePermission } from "@/lib/permissions";
 import { EmptyState } from "@/components/empty-state";
-import { money } from "@/lib/money";
 import { TreasuryNavigation } from "@/components/treasury-navigation";
 import { TreasuryDashboardChart } from "@/components/treasury-dashboard-chart";
 import { applyBankStatementLineCorrections, parseBankStatementCsv, parseBankStatementDate, validateBankStatementBalances } from "@/lib/treasury/bank-statement-csv";
