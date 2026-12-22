@@ -149,12 +149,12 @@ describe("Trésorerie: intégrité des devises", () => {
     expect(currencyMigration).toContain("v_source_currency <> v_destination_currency");
   });
 
-  it("affiche les mouvements, soldes et rapprochements dans la devise de chaque compte", () => {
+  it("préserve la devise source des mouvements et applique la conversion uniquement à l’affichage", () => {
     expect(page).toContain("const accountCurrency");
     expect(page).toContain("const transactionCurrency");
     expect(page).toContain("totalsByCurrency");
-    expect(page).toContain("money(t.amount,transactionCurrency(t))");
-    expect(page).toContain("money(a.balance,accountCurrency(a))");
+    expect(page).toContain("sourceCurrency={transactionCurrency(t)}");
+    expect(page).toContain("sourceCurrency={accountCurrency(a)}");
   });
 });
 
