@@ -106,8 +106,10 @@ try {
   await openOrganizationSession(a.page,owner,organizationName);
   await a.page.goto(base+"/orbit",{waitUntil:"domcontentloaded"});
   await a.page.locator(".mg-topbar-title-module").getByRole("heading",{name:"ORBIT",exact:true}).waitFor({timeout:20000});
-  for(const moduleName of ["MAGNIBOX","Planner","Gestion du temps","Tâches et actions"]) {
-    await a.page.getByRole("link",{name:moduleName,exact:true}).first().waitFor({timeout:15000});
+  // Orbit's persistent module links use the product names rendered by the layout.
+  // Keep exact accessible-name checks so this smoke test follows the real navigation.
+  for(const moduleName of ["Magnibox","Magnisa Planner","Magnisa Time","Magnisa Action"]) {
+    await a.page.getByRole("link",{name:moduleName,exact:true}).waitFor({state:"visible",timeout:15000});
   }
   for(const [path,heading] of [
     ["/orbit/planner","Planner"],
