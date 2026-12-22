@@ -646,3 +646,8 @@ html body .mg-app .mg-topbar-title-module h1{display:block!important}
  .mg-app .magnisa-dashboard-settings-panel{padding:10px}
  .mg-app .mg-topbar-subtitle{max-width:calc(100vw - 205px)}
 }
+
+
+/* Les titres des fiches CRM restent visibles malgré la réduction des en-têtes de module. */
+html body .mg-app .mg-content>.pageHead.pageHead--record{display:flex!important;visibility:visible!important;opacity:1!important}
+html body .mg-app .mg-content>.pageHead.pageHead--record h1{display:block!important;visibility:visible!important;opacity:1!important}
