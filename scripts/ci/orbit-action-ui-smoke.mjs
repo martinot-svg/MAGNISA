@@ -41,7 +41,7 @@ try {
   await page.waitForURL(u=>u.pathname==="/dashboard",{timeout:30000});
   await page.goto(base+"/orbit/action/taches",{waitUntil:"domcontentloaded"});
   await page.locator('.mg-app[data-mg-hydrated="true"]').waitFor({timeout:25000});
-  await page.getByRole("heading",{name:"Tâches et responsabilités"}).waitFor({timeout:20000});
+  await page.locator(".mg-topbar-title").getByRole("heading",{name:"Tâches"}).waitFor({timeout:20000});
   if((await page.locator('main [role="alert"]').allTextContents()).some(v=>v.trim())){
     throw Error("Action UI blocked despite local migration");
   }
