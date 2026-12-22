@@ -12,8 +12,8 @@ import {
 
 const OPTIONS: Array<{ value: DisplayCurrency; label: string }> = [
   { value: "MGA", label: "MGA" },
-  { value: "EUR", label: "EUR" },
-  { value: "USD", label: "USD" },
+  { value: "EUR", label: "€" },
+  { value: "USD", label: "$" },
 ];
 
 export function DisplayCurrencySelector({
@@ -61,7 +61,7 @@ export function DisplayCurrencySelector({
     <div className="mg-currency-control" style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
       <select
         id="mg-display-currency"
-        aria-label="Devise d’affichage : MGA ariary, EUR euro, USD dollar américain"
+        aria-label="Devise d’affichage : MGA ariary, euro ou dollar américain"
         value={currency}
         disabled={pending}
         style={{ minHeight: 34, maxWidth: 170, border: "1px solid var(--border, #d5dbe7)", borderRadius: 9, padding: "5px 9px", background: "var(--surface, #fff)", color: "inherit", font: "inherit", fontSize: 12 }}
