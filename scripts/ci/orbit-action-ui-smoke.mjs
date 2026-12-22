@@ -68,7 +68,10 @@ try {
     // Use the real submit button and let Next.js dispatch the Server Action.
     // The following scenario-specific database assertions are the completion
     // contract; do not couple the smoke test to Next's internal action URL.
-    await button.click({ noWaitAfter: true });
+    // The dialog closes and removes its submit button as soon as the
+    // Server Action succeeds. Force the actual browser click to avoid a
+    // Playwright stability retry racing that intentional unmount.
+    await button.click({ force: true, noWaitAfter: true });
     await page.getByRole("dialog").waitFor({state:"detached",timeout:20000});
   }
   const title=`Tâche UI ${fixture}`;
