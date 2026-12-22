@@ -7,7 +7,6 @@ import { assertPermission, hasPermission, requirePermission } from "@/lib/permis
 import { revalidatePath } from "next/cache";
 import { requireOrganization } from "@/lib/current-org";
 import { EmptyState } from "@/components/empty-state";
-import { money } from "@/lib/money";
 import { isPcgMappingAllowed, suggestPcgCode } from "@/lib/accounting/pcg-mapping";
 
 type AccountingSearchParams = { [key: string]: string | undefined; ledger_page?: string; ledger_account?: string; reversal_id?: string; journal_page?: string; integrity_page?: string };
