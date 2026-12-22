@@ -335,10 +335,12 @@ try {
   if (regulatoryInsertError) throw regulatoryInsertError;
   const regulatoryResponse = await page.goto(`${baseUrl}/paie/veille-reglementaire`, { waitUntil: "domcontentloaded" });
   assert(regulatoryResponse?.ok(), `Regulatory-watch route returned ${regulatoryResponse?.status()}`);
-  await page.getByRole("heading", { name: "Veille réglementaire automatique", exact: true }).waitFor({ state: "visible", timeout: 15000 });
-  // The route can render its server HTML before client event handlers hydrate in next dev.
-  // Wait for the page to become network-idle before exercising the client-side modal trigger.
-  await page.waitForLoadState("networkidle", { timeout: 15000 });
+  // The mobile-first shell intentionally hides the legacy pageHead. Wait for
+  // the hydrated app shell and assert its persistent module heading instead.
+  await page.locator('.mg-app[data-mg-hydrated="true"]').waitFor({ state: "visible", timeout: 25000 });
+  await page.locator(".mg-topbar-title")
+    .getByRole("heading", { name: "Paie Veille Reglementaire", exact: true })
+    .waitFor({ state: "visible", timeout: 15000 });
   const regulatoryRow = page.locator("tbody tr").filter({ hasText: "UI TEST regulatory event" }).first();
   await regulatoryRow.getByRole("button", { name: "Examiner" }).click();
   const regulatoryDialog = page.getByRole("dialog");
