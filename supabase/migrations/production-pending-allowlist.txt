@@ -109,8 +109,7 @@
 
 # Reviewed MAGNIBOX personal-folder assignment INSERT grant; RLS and composite owner FK remain enforced.
 20261220071000
-# Quote guard and immutable snapshots are applied through forward migration 20261221140000 because their original timestamps predate the remote ledger head.
-20261221140000
+# Quote guard and immutable snapshots are already represented by the checksum-reconciled production ledger versions 20261221133329 and 20261221133340; the older local forward file is replay-only and must not be deployed.
 # Reviewed independent REC receipt entity, transactional payment/remitter issuance and RLS-protected register.
 # Reviewed required customer payment remitter field and tenant-authorized setter for official receipt issuance.
 # Display-only currency preferences and trusted official-rate history; no accounting source values are rewritten.
