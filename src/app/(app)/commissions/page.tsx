@@ -13,9 +13,6 @@ import {
   saveCommissionPolicy,
 } from "@/server/actions/commissions";
 
-function <DisplayAmount amount={value: number} sourceCurrency={currency: string} /> {
-  return new Intl.NumberFormat("fr-FR", { style: "currency", currency, maximumFractionDigits: 2 }).format(value);
-}
 const roleLabels: Record<string, string> = {
   originator: "Apporteur", qualifier: "Qualificateur", negotiator: "Négociateur", closer: "Convertisseur",
 };
