@@ -1,3 +1,4 @@
+import { DisplayAmount } from "@/components/currency-display-context";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
@@ -44,10 +45,10 @@ export async function ReportMetricsPanel({ ctx }: { ctx: OrganizationContext }) 
   const currency = org?.currency || "MGA";
   return (
     <div className="grid4 section">
-      <div className="card"><div className="muted">CA facturé</div><div className="metric">{money(metrics.revenue, currency)}</div></div>
-      <div className="card"><div className="muted">Encaissements</div><div className="metric">{money(metrics.receipts, currency)}</div></div>
-      <div className="card"><div className="muted">Charges</div><div className="metric">{money(metrics.expenses, currency)}</div></div>
-      <div className="card"><div className="muted">Créances</div><div className="metric">{money(metrics.receivables, currency)}</div></div>
+      <div className="card"><div className="muted">CA facturé</div><div className="metric">{<DisplayAmount amount={metrics.revenue} sourceCurrency={currency} />}</div></div>
+      <div className="card"><div className="muted">Encaissements</div><div className="metric">{<DisplayAmount amount={metrics.receipts} sourceCurrency={currency} />}</div></div>
+      <div className="card"><div className="muted">Charges</div><div className="metric">{<DisplayAmount amount={metrics.expenses} sourceCurrency={currency} />}</div></div>
+      <div className="card"><div className="muted">Créances</div><div className="metric">{<DisplayAmount amount={metrics.receivables} sourceCurrency={currency} />}</div></div>
     </div>
   );
 }
@@ -73,7 +74,7 @@ export async function ReportTopCustomersPanel({ ctx }: { ctx: OrganizationContex
       {!rows.length ? <EmptyState title="Aucun chiffre d'affaires client" description="Les données seront affichées après l'émission de factures." /> : (
         <div className="tableWrap"><table>
           <thead><tr><th>Client</th><th className="right">CA</th></tr></thead>
-          <tbody>{rows.map((row, index) => <tr key={index}><td>{row.name}</td><td className="right">{money(row.amount, org?.currency || "MGA")}</td></tr>)}</tbody>
+          <tbody>{rows.map((row, index) => <tr key={index}><td>{row.name}</td><td className="right">{<DisplayAmount amount={row.amount} sourceCurrency={org?.currency || "MGA"} />}</td></tr>)}</tbody>
         </table></div>
       )}
     </section>
@@ -103,9 +104,9 @@ export async function PaymentHistoryPanel({ ctx }: { ctx: OrganizationContext })
           <td>{payment.paid_at}</td><td>{payment.invoices?.number}</td><td>{payment.customers?.name}</td>
           <td>{payment.method}</td><td>{operator ? operatorLabel(operator) : "-"}</td>
           <td><code>{payment.magnisa_reference || "-"}</code></td><td>{payment.reference || "-"}</td>
-          <td className="right">{money(payment.amount, currency)}</td>
-          <td className="right">{reimbursement ? money(reimbursement, currency) : fee ? money(fee, currency) : "-"}</td>
-          <td className="right">{money(Number(payment.amount) + reimbursement, currency)}</td>
+          <td className="right">{<DisplayAmount amount={payment.amount} sourceCurrency={currency} />}</td>
+          <td className="right">{reimbursement ? <DisplayAmount amount={reimbursement} sourceCurrency={currency} /> : fee ? <DisplayAmount amount={fee} sourceCurrency={currency} /> : "-"}</td>
+          <td className="right">{<DisplayAmount amount={Number(payment.amount) + reimbursement} sourceCurrency={currency} />}</td>
           <td><div className="actions">{payment.customers?.email && <Link className="button" href={`/orbit/magnibox?composeTo=${encodeURIComponent(payment.customers.email)}&customerId=${payment.customer_id}&templateKey=payment_confirmation&numero=${encodeURIComponent(payment.invoices?.number || payment.reference || "paiement")}&paymentId=${payment.id}&invoiceId=${payment.invoice_id || ""}`}>Confirmer par e-mail</Link>}</div></td>
         </tr>;
       })}</tbody>
@@ -168,7 +169,7 @@ export async function AccountingLedgerPanel({ ctx, ledgerPage, ledgerAccount, pa
         <div className="tableWrap"><table>
           <thead><tr><th>Date</th><th>Pièce</th><th>Compte</th><th>Libellé</th><th className="right">Débit</th><th className="right">Crédit</th></tr></thead>
           <tbody>{(rows as any[]).map((line) => { const entry = Array.isArray(line.journal_entries) ? line.journal_entries[0] : line.journal_entries; return <tr key={line.id}>
-            <td>{entry?.entry_date || ""}</td><td>{entry?.reference || ""}</td><td>{line.account_key}</td><td>{line.account_label || entry?.description || ""}</td><td className="right">{money(line.debit, currency)}</td><td className="right">{money(line.credit, currency)}</td>
+            <td>{entry?.entry_date || ""}</td><td>{entry?.reference || ""}</td><td>{line.account_key}</td><td>{line.account_label || entry?.description || ""}</td><td className="right">{<DisplayAmount amount={line.debit} sourceCurrency={currency} />}</td><td className="right">{<DisplayAmount amount={line.credit} sourceCurrency={currency} />}</td>
           </tr>; })}</tbody>
         </table></div>
       )}
@@ -209,7 +210,7 @@ export async function ExpenseHistoryPanel({ ctx }: { ctx: OrganizationContext })
   const currency = org?.currency || "MGA";
   return !rows.length ? <EmptyState title="Aucune dépense" description="Aucune opération comptable n'a encore été enregistrée." /> : (
     <div className="tableWrap"><table><thead><tr><th>Date</th><th>Compte</th><th>Nature</th><th>Description</th><th>Frais entreprise</th><th className="right">Montant</th></tr></thead>
-      <tbody>{rows.map((expense: any) => <tr key={expense.id}><td>{expense.expense_date}</td><td>{expense.expense_account_code || expense.category}</td><td>{expense.expense_nature || "expense"}</td><td>{expense.description}</td><td>{Number(expense.fee_company_amount || 0) ? money(expense.fee_company_amount, currency) : "-"}</td><td className="right">{money(expense.amount, currency)}</td></tr>)}</tbody>
+      <tbody>{rows.map((expense: any) => <tr key={expense.id}><td>{expense.expense_date}</td><td>{expense.expense_account_code || expense.category}</td><td>{expense.expense_nature || "expense"}</td><td>{expense.description}</td><td>{Number(expense.fee_company_amount || 0) ? <DisplayAmount amount={expense.fee_company_amount} sourceCurrency={currency} /> : "-"}</td><td className="right">{<DisplayAmount amount={expense.amount} sourceCurrency={currency} />}</td></tr>)}</tbody>
     </table></div>
   );
 }
@@ -258,7 +259,7 @@ export async function ProcurementOrdersPanel({ ctx, canManage, canExportDocument
   if (!orderRows.length) return <EmptyState title="Aucune commande fournisseur" description="Crée une commande à partir du catalogue général. La commande ne modifie pas le stock physique." />;
   return (
     <div className="tableWrap"><table><thead><tr><th>Commande</th><th>Fournisseur</th><th>État</th><th>Date</th><th className="right">Total</th><th>Lignes / réception</th><th>Document</th></tr></thead>
-      <tbody>{(orderRows as any[]).map((order) => <tr key={order.id}><td><strong>{order.number}</strong></td><td>{order.suppliers?.name || "—"}</td><td>{({ draft: "Brouillon", submitted: "En attente", partially_received: "Partiellement reçue", received: "Reçue", cancelled: "Annulée" } as any)[order.status] || order.status}</td><td>{order.order_date}</td><td className="right">{money(Number(order.total), order.currency || currency)}</td>
+      <tbody>{(orderRows as any[]).map((order) => <tr key={order.id}><td><strong>{order.number}</strong></td><td>{order.suppliers?.name || "—"}</td><td>{({ draft: "Brouillon", submitted: "En attente", partially_received: "Partiellement reçue", received: "Reçue", cancelled: "Annulée" } as any)[order.status] || order.status}</td><td>{order.order_date}</td><td className="right">{<DisplayAmount amount={Number(order.total)} sourceCurrency={order.currency || currency} />}</td>
         <td><div className="stack">{(order.purchase_order_lines || []).map((line: any) => <div key={line.id}><strong>{line.catalog_items?.name || line.description}</strong> · {Number(line.quantity_received)} / {Number(line.quantity_ordered)} {line.unit}
           {canManage && ["submitted", "partially_received"].includes(order.status) && <FormDialog title={"Réception · " + line.description} buttonLabel="Réceptionner"><form action={postPurchaseReceipt} className="form"><input type="hidden" name="purchase_order_id" value={order.id}/><input type="hidden" name="purchase_order_line_id" value={line.id}/><input type="hidden" name="receipt_request_key" value={randomUUID()}/><div className="field"><label>Quantité reçue maintenant</label><input name="quantity_received" type="number" min="0.0001" max={Number(line.quantity_ordered)-Number(line.quantity_received)} step="0.0001" required/></div><div className="field"><label>Coût unitaire réel</label><input name="unit_cost" type="number" min="0" step="0.01" defaultValue={line.unit_price} required/></div>{line.purchase_purpose !== "customer_mandate" && line.catalog_items?.tracking_mode === "quantity" && <div className="field"><label>Emplacement</label><select name="stock_location_id" defaultValue={locationRows[0]?.id || ""} required>{locationRows.map((location: any) => <option key={location.id} value={location.id}>{location.code} · {location.name}</option>)}</select></div>}<div className="field"><label>Référence bon de livraison fournisseur</label><input name="supplier_delivery_reference" maxLength={160}/></div><button className="button primary" type="submit">Valider la réception</button></form></FormDialog>}
         </div>)}</div></td><td><div className="stack">{canExportDocument && <Link className="button small" href={`/api/purchase-orders/${order.id}/pdf`}>Aperçu PDF</Link>}{canExportDocument && <Link className="button small" href={`/api/purchase-orders/${order.id}/pdf?download=1`}>Télécharger</Link>}{canPrintDocument && <Link className="button small" href={`/api/purchase-orders/${order.id}/pdf?print=1`} target="_blank">Imprimer</Link>}</div></td></tr>)}</tbody>
@@ -350,11 +351,11 @@ export async function AccountingReconciliationPanel({ ctx, currency }: { ctx: Or
       {reconciliationCount > 0 && <div role="alert">
         <p><strong>{reconciliationCount} anomalie(s) à investiguer avant validation comptable.</strong></p>
         <ul>
-          {invoiceGaps.map((row: any) => <li key={row.invoice_id}>Facture {row.number} : {row.reconciliation_status} ; écart règlements {money(row.payment_difference, currency)} ; écart solde {money(row.allocation_difference, currency)}</li>)}
-          {supplierGaps.map((row: any) => <li key={"payment-" + row.supplier_invoice_id}>Fournisseur {row.supplier_number} : {row.reconciliation_status} ; écart règlements {money(row.payment_difference, currency)}</li>)}
-          {supplierMatchGaps.map((row: any) => <li key={"match-" + row.supplier_invoice_id}>Facture fournisseur {row.supplier_number} : {row.match_status} ; commande {row.purchase_order_number || "non liée"} ; reste non rapproché {money(row.unmatched_subtotal, currency)}{row.variance_reason ? " ; motif : " + row.variance_reason : ""}</li>)}
-          {accountGaps.map((row: any) => <li key={row.financial_account_id}>Compte {row.name} : {row.reconciliation_status} ; écart {money(row.balance_difference, currency)}</li>)}
-          {payrollGaps.map((row: any) => <li key={row.payslip_id}>Bulletin de paie {row.payslip_id} : {row.reconciliation_status} ; écart {money(row.payment_difference, currency)}</li>)}
+          {invoiceGaps.map((row: any) => <li key={row.invoice_id}>Facture {row.number} : {row.reconciliation_status} ; écart règlements {<DisplayAmount amount={row.payment_difference} sourceCurrency={currency} />} ; écart solde {<DisplayAmount amount={row.allocation_difference} sourceCurrency={currency} />}</li>)}
+          {supplierGaps.map((row: any) => <li key={"payment-" + row.supplier_invoice_id}>Fournisseur {row.supplier_number} : {row.reconciliation_status} ; écart règlements {<DisplayAmount amount={row.payment_difference} sourceCurrency={currency} />}</li>)}
+          {supplierMatchGaps.map((row: any) => <li key={"match-" + row.supplier_invoice_id}>Facture fournisseur {row.supplier_number} : {row.match_status} ; commande {row.purchase_order_number || "non liée"} ; reste non rapproché {<DisplayAmount amount={row.unmatched_subtotal} sourceCurrency={currency} />}{row.variance_reason ? " ; motif : " + row.variance_reason : ""}</li>)}
+          {accountGaps.map((row: any) => <li key={row.financial_account_id}>Compte {row.name} : {row.reconciliation_status} ; écart {<DisplayAmount amount={row.balance_difference} sourceCurrency={currency} />}</li>)}
+          {payrollGaps.map((row: any) => <li key={row.payslip_id}>Bulletin de paie {row.payslip_id} : {row.reconciliation_status} ; écart {<DisplayAmount amount={row.payment_difference} sourceCurrency={currency} />}</li>)}
         </ul>
       </div>}
     </section>
