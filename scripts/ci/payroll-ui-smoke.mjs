@@ -91,10 +91,12 @@ const clickAction = async (page, button, prepareForm) => {
   ]);
 };
 const openHistory = async (page) => {
-  await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
+  // Wait for the client shell to hydrate; network-idle is unreliable in Next.js
+  // because telemetry and development requests can keep the connection active.
+  await page.locator('.mg-app[data-mg-hydrated="true"]')
+    .waitFor({ state: "visible", timeout: 25000 });
   const button = page.getByRole("button", { name: "Historique des règles" });
-  await button.waitFor({ state: "visible" });
-  await page.waitForTimeout(1200);
+  await button.waitFor({ state: "visible", timeout: 10000 });
   if (await button.getAttribute("aria-expanded") !== "true") {
     await button.click();
   }
@@ -227,7 +229,9 @@ try {
   await page.getByRole("heading", { name: "Registre des immobilisations" }).waitFor({ timeout: 15000 });
   await page.getByRole("heading", { name: "Planifier et comptabiliser les dotations" }).waitFor({ timeout: 10000 });
   await page.getByRole("heading", { name: "Mise en service des immobilisations en cours" }).waitFor({ timeout: 10000 });
-  await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
+  // The modal trigger is interactive only after the mobile-first shell hydrates.
+  await page.locator('.mg-app[data-mg-hydrated="true"]')
+    .waitFor({ state: "visible", timeout: 25000 });
   await page.getByRole("button", { name: "Nouvelle immobilisation" }).click();
   let registrationDialog = page.getByRole("dialog").last();
   await registrationDialog.waitFor({ state: "visible", timeout: 10000 });
