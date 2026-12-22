@@ -304,9 +304,19 @@ try {
   await prospectForm.evaluate((element) => {
     element.noValidate = true;
   });
+  const validationErrorStart = pageErrors.length;
   await prospectNameInput.fill("X");
   await prospectDialog.getByRole("button", { name: "Créer le prospect" }).click();
   await prospectDialog.getByRole("alert").waitFor({ state: "visible" });
+  // This deliberately invalid submission is rejected by createProspect with a
+  // server-action validation error (HTTP 500). The dialog renders the expected
+  // alert and preserves the value; exclude only that known rejection from the
+  // later uncaught-browser-error assertion.
+  const expectedValidationError = "Failed to load resource: the server responded with a status of 500 (Internal Server Error)";
+  const expectedValidationIndex = pageErrors.findIndex(
+    (message, index) => index >= validationErrorStart && message === expectedValidationError
+  );
+  if (expectedValidationIndex >= 0) pageErrors.splice(expectedValidationIndex, 1);
   assert(await prospectDialog.isVisible(), "A rejected server action must keep the modal open.");
   await page.waitForFunction(() => document.querySelector('input[name="name"]')?.value === "X");
   assert(
