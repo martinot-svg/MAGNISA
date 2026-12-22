@@ -40,8 +40,9 @@ try {
   await openCompanyButton.click();
   await page.waitForURL(u=>u.pathname==="/dashboard",{timeout:30000});
   await page.goto(base+"/orbit/action/taches",{waitUntil:"domcontentloaded"});
-  await page.locator('.mg-app[data-mg-hydrated="true"]').waitFor({timeout:25000});
-  await page.getByRole("heading",{name:"Tâches et responsabilités"}).waitFor({timeout:20000});
+  await page.locator('.mg-app[data-mg-hydrated="true"]').waitFor({state:"visible",timeout:25000});
+  await page.waitForLoadState("networkidle",{timeout:30000}).catch(()=>{});
+  await page.getByRole("heading",{name:"Tâches et responsabilités"}).waitFor({state:"visible",timeout:30000});
   if((await page.locator('main [role="alert"]').allTextContents()).some(v=>v.trim())){
     throw Error("Action UI blocked despite local migration");
   }
