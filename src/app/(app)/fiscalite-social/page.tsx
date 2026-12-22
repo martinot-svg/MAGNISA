@@ -1,3 +1,4 @@
+import { DisplayAmount } from "@/components/currency-display-context";
 import { FormDialog } from "@/components/form-dialog";
 import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import Link from "next/link";
@@ -173,7 +174,7 @@ async function TaxSocialWorkspace({
                       <tr key={`${item.rule_code || item.type}-${index}`}>
                         <td>{item.type || "Impôt"}</td>
                         <td>{formatDate(item.due_date)}</td>
-                        <td className="right">{money(Number(item.amount_proposed || 0), currency)}</td>
+                        <td className="right">{<DisplayAmount amount={Number(item.amount_proposed || 0)} sourceCurrency={currency} />}</td>
                         <td>{item.requires_review ? "Oui" : "À confirmer"}</td>
                       </tr>
                     ))}
@@ -182,9 +183,9 @@ async function TaxSocialWorkspace({
               </div>
               {taxPreview.map((item, index) => item.type === "TVA" ? (
                 <div key={`vat-details-${index}`}>
-                  <p>TVA collectée identifiée : <strong>{money(Number(item.vat_collected || 0), currency)}</strong></p>
-                  <p>TVA déductible identifiée : <strong>{money(Number(item.vat_input_identified || 0), currency)}</strong></p>
-                  <p>Solde avant report de crédit : <strong>{money(Number(item.net_before_carryforward || 0), currency)}</strong></p>
+                  <p>TVA collectée identifiée : <strong>{<DisplayAmount amount={Number(item.vat_collected || 0)} sourceCurrency={currency} />}</strong></p>
+                  <p>TVA déductible identifiée : <strong>{<DisplayAmount amount={Number(item.vat_input_identified || 0)} sourceCurrency={currency} />}</strong></p>
+                  <p>Solde avant report de crédit : <strong>{<DisplayAmount amount={Number(item.net_before_carryforward || 0)} sourceCurrency={currency} />}</strong></p>
                 </div>
               ) : null)}
             </>
@@ -201,7 +202,7 @@ async function TaxSocialWorkspace({
                       <tr key={`${item.rule_code || item.type}-${index}`}>
                         <td>{item.type || "Organisme social"}</td>
                         <td>{formatDate(item.due_date)}</td>
-                        <td className="right">{money(Number(item.amount_proposed || 0), currency)}</td>
+                        <td className="right">{<DisplayAmount amount={Number(item.amount_proposed || 0)} sourceCurrency={currency} />}</td>
                         <td>{item.requires_review ? "Oui" : "À confirmer"}</td>
                       </tr>
                     ))}
@@ -219,7 +220,7 @@ async function TaxSocialWorkspace({
           <h2>Dettes fiscales enregistrées</h2>
           {!tax.length ? <EmptyState title="Aucune obligation fiscale" description="Aucune dette fiscale enregistrée pour cette entreprise." /> : (
             <div className="tableWrap"><table><thead><tr><th>Type</th><th>Période</th><th>Échéance</th><th>Statut</th><th className="right">Montant</th></tr></thead>
-              <tbody>{tax.map((x: any) => <tr key={x.id}><td>{x.obligation_type}</td><td>{formatDate(x.period_start)} - {formatDate(x.period_end)}</td><td>{formatDate(x.due_date)}</td><td>{x.status}</td><td className="right">{money(x.amount, currency)}</td></tr>)}</tbody>
+              <tbody>{tax.map((x: any) => <tr key={x.id}><td>{x.obligation_type}</td><td>{formatDate(x.period_start)} - {formatDate(x.period_end)}</td><td>{formatDate(x.due_date)}</td><td>{x.status}</td><td className="right">{<DisplayAmount amount={x.amount} sourceCurrency={currency} />}</td></tr>)}</tbody>
             </table></div>
           )}
         </section>
@@ -227,7 +228,7 @@ async function TaxSocialWorkspace({
           <h2>Dettes sociales enregistrées</h2>
           {!social.length ? <EmptyState title="Aucune obligation sociale" description="Aucune dette sociale enregistrée pour cette entreprise." /> : (
             <div className="tableWrap"><table><thead><tr><th>Organisme</th><th>Période</th><th>Échéance</th><th>Statut</th><th className="right">Montant</th></tr></thead>
-              <tbody>{social.map((x: any) => <tr key={x.id}><td>{x.organization_name || "Organisme social"}</td><td>{formatDate(x.period_start)} - {formatDate(x.period_end)}</td><td>{formatDate(x.due_date)}</td><td>{x.status}</td><td className="right">{money(x.amount, currency)}</td></tr>)}</tbody>
+              <tbody>{social.map((x: any) => <tr key={x.id}><td>{x.organization_name || "Organisme social"}</td><td>{formatDate(x.period_start)} - {formatDate(x.period_end)}</td><td>{formatDate(x.due_date)}</td><td>{x.status}</td><td className="right">{<DisplayAmount amount={x.amount} sourceCurrency={currency} />}</td></tr>)}</tbody>
             </table></div>
           )}
         </section>
