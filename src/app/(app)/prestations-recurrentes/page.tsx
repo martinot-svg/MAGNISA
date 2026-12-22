@@ -1,3 +1,4 @@
+import { DisplayAmount } from "@/components/currency-display-context";
 import { FormDialog } from "@/components/form-dialog";
 import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import Link from "next/link";
@@ -151,12 +152,9 @@ async function RecurringServicesWorkspace() {
                     )}
                   </td>
                   <td className="right">
-                    {money(
-                      Number(c.quantity) *
+                    {<DisplayAmount amount={Number(c.quantity) *
                         Number(c.unit_price) *
-                        (1 + Number(c.tax_rate) / 100),
-                      currency
-                    )}
+                        (1 + Number(c.tax_rate) / 100)} sourceCurrency={currency} />}
                   </td>
                   {canManage && (
                     <td>
