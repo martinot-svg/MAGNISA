@@ -8,6 +8,8 @@ import { BrandMark } from "@/components/brand-mark";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { motionTiming, motionVariants } from "@/lib/motion-config";
 import { confirmUnsavedChangesBeforeNavigation } from "@/components/form-validity-guard";
+import { DisplayCurrencySelector } from "@/components/display-currency-selector";
+import type { DisplayCurrency, OfficialCurrencyRate } from "@/lib/currency-display";
 
 export type WorkspaceSubLink = { key: string; label: string; href: string; children?: WorkspaceSubLink[] };
 export type WorkspaceLink = { key: string; label: string; href: string; group: string; children?: WorkspaceSubLink[] };
@@ -91,7 +93,7 @@ function activeModuleLabel(pathname: string, links: WorkspaceLink[]) {
 }
 
 /** Navigation hiérarchique : données et autorisations fournies par le serveur. */
-export function AppWorkspace({ links, categories, notifications, notificationCount = 0, profileName, profileEmail, profileUsername, signOut, leaveSpace, children }: {
+export function AppWorkspace({ links, categories, notifications, notificationCount = 0, profileName, profileEmail, profileUsername, displayCurrency, currencyRates, currencyToday, signOut, leaveSpace, children }: {
   links: WorkspaceLink[];
   categories: string[];
   notifications: ReactNode;
@@ -99,6 +101,9 @@ export function AppWorkspace({ links, categories, notifications, notificationCou
   profileName: string;
   profileEmail: string;
   profileUsername?: string;
+  displayCurrency: DisplayCurrency;
+  currencyRates: OfficialCurrencyRate[];
+  currencyToday: string;
   signOut: ReactNode;
   leaveSpace: ReactNode;
   children: ReactNode;
@@ -392,6 +397,7 @@ export function AppWorkspace({ links, categories, notifications, notificationCou
               </div>
             </div>
             <div className="mg-topbar-right">
+              <DisplayCurrencySelector initialCurrency={displayCurrency} rates={currencyRates} today={currencyToday} />
               <button type="button" className="mg-icon-button mg-menu-trigger" ref={menuButton} aria-label="Ouvrir le menu des catégories"
                 aria-controls={narrow ? "mg-mobile-nav" : "mg-nav"} aria-expanded={open} onClick={() => setOpen(true)}><Menu size={21} /></button>
             </div>
