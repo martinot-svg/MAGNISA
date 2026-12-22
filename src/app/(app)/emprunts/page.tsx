@@ -191,7 +191,7 @@ async function LoansWorkspace() {
               <td>{loan.repayment_method === "equal_principal" ? "Capital constant" : loan.repayment_method === "bullet" ? "In fine" : "Annuités constantes"}</td>
               <td>{<DisplayAmount amount={Number(loan.principal)} sourceCurrency={currency} />}</td>
               <td><b>{<DisplayAmount amount={Number(loan.outstanding_principal)} sourceCurrency={currency} />}</b></td>
-              <td>{loan.next_due_date || "-"}{loan.next_due_amount ? ` · ${money(Number(loan.next_due_amount), currency)}` : ""}</td>
+              <td>{loan.next_due_date || "-"}{loan.next_due_amount ? <> · <DisplayAmount amount={Number(loan.next_due_amount)} sourceCurrency={currency}/></> : ""}</td>
               <td><span className="badge">{loan.status}</span></td>
             </tr>)}</tbody>
           </table></div>
