@@ -306,7 +306,11 @@ try {
 
   await page.goto(`${baseUrl}/clients/${converted.converted_customer_id}/contributions`, { waitUntil: "domcontentloaded" });
   await waitForWorkspace(page);
-  await page.getByText("Client · Journal collaboratif").waitFor();
+  // The former pageHead intro is intentionally absent in the authenticated
+  // workspace. The persistent module header is the visible source of truth.
+  await page.locator(".mg-topbar-title-module")
+    .getByRole("heading", { name: "Clients", exact: true })
+    .waitFor({ state: "visible", timeout: 20000 });
   await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
   await page.getByText(contributionDescription).waitFor();
 
