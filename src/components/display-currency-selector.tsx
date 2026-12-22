@@ -1,0 +1,78 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { setDisplayCurrencyAction } from "@/server/actions/currency-display";
+import {
+  buildCurrencyRateMap,
+  getCurrencyRateFreshness,
+  type DisplayCurrency,
+  type OfficialCurrencyRate,
+} from "@/lib/currency-display";
+
+const OPTIONS: Array<{ value: DisplayCurrency; label: string }> = [
+  { value: "MGA", label: "MGA · Ariary" },
+  { value: "EUR", label: "EUR · Euro" },
+  { value: "USD", label: "USD · Dollar US" },
+];
+
+export function DisplayCurrencySelector({
+  initialCurrency,
+  rates,
+  today,
+}: {
+  initialCurrency: DisplayCurrency;
+  rates: OfficialCurrencyRate[];
+  today: string;
+}) {
+  const [currency, setCurrency] = useState(initialCurrency);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  const router = useRouter();
+  const rateMap = buildCurrencyRateMap(rates);
+  const latestRateDate = rates.reduce<string | null>(
+    (latest, rate) => !latest || rate.rate_date > latest ? rate.rate_date : latest,
+    null,
+  );
+  const freshness = getCurrencyRateFreshness(latestRateDate, today, 3);
+  const hasRequiredRates = currency === "MGA" || Boolean(rateMap.EUR && rateMap.USD);
+
+  function changeCurrency(next: DisplayCurrency) {
+    if (next === currency || pending) return;
+    setError(null);
+    startTransition(async () => {
+      try {
+        await setDisplayCurrencyAction(next);
+        setCurrency(next);
+        router.refresh();
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : "Impossible d’enregistrer la devise.");
+      }
+    });
+  }
+
+  return (
+    <div className="mg-currency-control">
+      <label className="sr-only" htmlFor="mg-display-currency">Devise d’affichage</label>
+      <select
+        id="mg-display-currency"
+        aria-label="Devise d’affichage"
+        value={currency}
+        disabled={pending}
+        onChange={(event) => changeCurrency(event.target.value as DisplayCurrency)}
+      >
+        {OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+      </select>
+      <span className="mg-currency-status" role="status" aria-live="polite">
+        {pending ? "Enregistrement…" :
+          freshness === "stale" ? "Taux BFM ancien" :
+          freshness === "unknown" ? "Taux BFM indisponible" :
+          latestRateDate ? `BFM · ${latestRateDate}` : "Taux BFM indisponible"}
+      </span>
+      {currency !== "MGA" && !hasRequiredRates ? (
+        <span className="mg-currency-warning" role="status">Conversion indisponible : taux EUR/USD manquant.</span>
+      ) : null}
+      {error ? <span className="mg-currency-error" role="alert">{error}</span> : null}
+    </div>
+  );
+}
