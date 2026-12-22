@@ -42,7 +42,7 @@ describe("display currency conversion", () => {
       source_label: "Douanes", source_url: "https://www.douanes.gov.mg/cours-de-change/",
     }];
     expect(buildCurrencyRateMap(mixed).EUR).toBe(5000);
-    expect(buildCurrencyRateMap([mixed[1]])).toEqual({});
+    expect(buildCurrencyRateMap([mixed[2]])).toEqual({});
   });
 
   it("warns when the official effective date is older than the freshness threshold", () => {
