@@ -1,3 +1,4 @@
+import { DisplayAmount } from "@/components/currency-display-context";
 import { Suspense } from "react";
 import { TreasuryWorkspaceSkeleton, TreasuryPanelSkeleton, TreasuryForecastPanel, TreasuryReconciliationPanel, TreasuryStatementsPanel, TreasuryTransfersPanel, TreasuryAccountCatalogPanel } from "@/components/treasury-progressive-panels";
 import { createHash } from "node:crypto";
@@ -382,7 +383,7 @@ async function TreasuryContent(){const ctx=await requireOrganization();await req
   const renderTransactionTable = (items:any[],emptyTitle:string,emptyDescription:string) => !items.length
     ? <EmptyState title={emptyTitle} description={emptyDescription}/>
     : <div className={`card ${treasuryStyles.tableWrap}`}><table className={treasuryStyles.table}><thead><tr><th>Date</th><th>Réf. MAGNISA</th><th>Compte</th><th>Opération</th><th>Référence source</th><th>Montant</th></tr></thead><tbody>
-        {items.map((t:any)=><tr key={t.id}><td data-label="Date">{t.transaction_date}</td><td data-label="Réf. MAGNISA"><code>{t.magnisa_reference||"-"}</code></td><td data-label="Compte">{accounts.find((a:any)=>a.id===t.financial_account_id)?.name||"Compte indisponible"}</td><td data-label="Opération">{t.description||t.kind}</td><td data-label="Référence source">{t.reference||"-"}</td><td data-label="Montant">{money(t.amount,transactionCurrency(t))}</td></tr>)}
+        {items.map((t:any)=><tr key={t.id}><td data-label="Date">{t.transaction_date}</td><td data-label="Réf. MAGNISA"><code>{t.magnisa_reference||"-"}</code></td><td data-label="Compte">{accounts.find((a:any)=>a.id===t.financial_account_id)?.name||"Compte indisponible"}</td><td data-label="Opération">{t.description||t.kind}</td><td data-label="Référence source">{t.reference||"-"}</td><td data-label="Montant">{<DisplayAmount amount={t.amount} sourceCurrency={transactionCurrency(t)} />}</td></tr>)}
       </tbody></table></div>;
 
 
@@ -396,7 +397,7 @@ async function TreasuryContent(){const ctx=await requireOrganization();await req
 
       <TreasuryNavigation
         activities={<div className={treasuryStyles.activitySummary}>
-          {!dashboardActivity.length ? <p className="muted">Aucun mouvement réel enregistré.</p> : <table className={treasuryStyles.activityTable}><thead><tr><th>Date</th><th>Opération</th><th>Montant</th></tr></thead><tbody>{dashboardActivity.map((item:any)=><tr key={item.id}><td data-label="Date">{item.date}</td><td data-label="Opération"><span>{item.description}</span>{item.reference&&<small>{item.reference}</small>}</td><td data-label="Montant">{money(item.amount,item.currency)}</td></tr>)}</tbody></table>}
+          {!dashboardActivity.length ? <p className="muted">Aucun mouvement réel enregistré.</p> : <table className={treasuryStyles.activityTable}><thead><tr><th>Date</th><th>Opération</th><th>Montant</th></tr></thead><tbody>{dashboardActivity.map((item:any)=><tr key={item.id}><td data-label="Date">{item.date}</td><td data-label="Opération"><span>{item.description}</span>{item.reference&&<small>{item.reference}</small>}</td><td data-label="Montant">{<DisplayAmount amount={item.amount} sourceCurrency={item.currency} />}</td></tr>)}</tbody></table>}
         </div>}
         dashboard={<section className="section">
           <TreasuryDashboardChart
@@ -418,7 +419,7 @@ async function TreasuryContent(){const ctx=await requireOrganization();await req
           {!accounts.length?<EmptyState title="Aucun compte financier" description="Crée ton premier compte bancaire, de microfinance, de caisse, Mobile Money, de chèques ou autre compte pour commencer."/>:
           <div className="grid2">{accounts.map((a:any)=><div className="card" key={a.id}>
             <div className="muted">{a.type==="bank"?(a.details?.institution_category==="microfinance"?"Microfinance":"Banque"):a.type==="cash"?"Caisse":a.type==="mobile_money"?"Mobile Money":a.type==="cheque_clearing"?"Chèques à encaisser":a.type==="other"?"Autre compte":a.details?.institution_category==="microfinance"?"Microfinance":"Banque"}</div>
-            <h3>{a.name}</h3><p className="muted"><code>{a.magnisa_reference || "-"}</code></p><div className="metric">{money(a.balance,accountCurrency(a))}</div>
+            <h3>{a.name}</h3><p className="muted"><code>{a.magnisa_reference || "-"}</code></p><div className="metric">{<DisplayAmount amount={a.balance} sourceCurrency={accountCurrency(a)} />}</div>
             {!a.is_active&&<p className="muted">Compte inactif</p>}
             <Link className="button" href={`/tresorerie/comptes/${a.id}`}>Voir les mouvements</Link>
           </div>)}</div>}
@@ -426,13 +427,13 @@ async function TreasuryContent(){const ctx=await requireOrganization();await req
         receipts={<section className="section">
           
           <p className="muted">Entrées enregistrées dans les comptes de trésorerie, hors transferts entre comptes. Vue limitée aux 100 derniers mouvements chargés.</p>
-          <div className="grid2">{totalsByCurrency(receiptTransactions).map(([currency,total])=><div className="card" key={currency}><div className="muted">Total {currency}</div><div className="metric">{money(total,currency)}</div></div>)}</div>
+          <div className="grid2">{totalsByCurrency(receiptTransactions).map(([currency,total])=><div className="card" key={currency}><div className="muted">Total {currency}</div><div className="metric">{<DisplayAmount amount={total} sourceCurrency={currency} />}</div></div>)}</div>
           {renderTransactionTable(receiptTransactions,"Aucun encaissement","Les paiements clients et autres entrées validées apparaîtront ici.")}
         </section>}
         disbursements={<section className="section">
           
           <p className="muted">Sorties enregistrées, frais et règlements, hors transferts entre comptes. Vue limitée aux 100 derniers mouvements chargés.</p>
-          <div className="grid2">{totalsByCurrency(disbursementTransactions).map(([currency,total])=><div className="card" key={currency}><div className="muted">Total {currency}</div><div className="metric">{money(Math.abs(total),currency)}</div></div>)}</div>
+          <div className="grid2">{totalsByCurrency(disbursementTransactions).map(([currency,total])=><div className="card" key={currency}><div className="muted">Total {currency}</div><div className="metric">{<DisplayAmount amount={Math.abs(total)} sourceCurrency={currency} />}</div></div>)}</div>
           {renderTransactionTable(disbursementTransactions,"Aucun décaissement","Les dépenses, règlements fournisseurs, salaires et remboursements apparaîtront ici.")}
         </section>}
         cashJournal={<section className="section">
@@ -458,7 +459,7 @@ async function TreasuryContent(){const ctx=await requireOrganization();await req
           
           <p className="muted">Situation des soldes par devise et contrôle des rapprochements disponibles. Les flux ci-dessous restent limités aux 100 derniers mouvements chargés ; les états réglementaires complets sont accessibles dans les rapports et états financiers généraux.</p>
           <h3>Soldes des comptes actifs par devise</h3>
-          <div className="grid2">{accountBalancesByCurrency.map(([currency,balance])=><div className="card" key={currency}><div className="muted">Solde total {currency}</div><div className="metric">{money(balance,currency)}</div></div>)}</div>
+          <div className="grid2">{accountBalancesByCurrency.map(([currency,balance])=><div className="card" key={currency}><div className="muted">Solde total {currency}</div><div className="metric">{<DisplayAmount amount={balance} sourceCurrency={currency} />}</div></div>)}</div>
           <h3>Contrôle des rapprochements de comptes</h3>
           <Suspense fallback={<TreasuryPanelSkeleton rows={4} />}>
             <TreasuryReconciliationPanel accounts={accounts} organizationCurrency={organizationCurrency} />
