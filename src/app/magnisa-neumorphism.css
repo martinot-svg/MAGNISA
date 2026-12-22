@@ -623,9 +623,9 @@ html body .mg-app .mg-topbar-title-module h1{display:block!important}
 
 
 /* Refonte mobile-first : les introductions de page sont remplacées par le titre persistant du header. */
-.mg-app .mg-content .pageHead{display:none!important}
-.mg-app .mg-content .pageHead:has(a,button,[role="button"]){display:flex!important;align-items:center;justify-content:flex-end;gap:8px;min-height:0;margin:0 0 12px;padding:0;border:0;background:transparent;box-shadow:none}
-.mg-app .mg-content .pageHead :is(h1,h2,p,.eyebrow,.badge){display:none!important}
+.mg-app .mg-content>.pageHead:not(.pageHead--record){display:none!important}
+.mg-app .mg-content>.pageHead:not(.pageHead--record):has(a,button,[role="button"]){display:flex!important;align-items:center;justify-content:flex-end;gap:8px;min-height:0;margin:0 0 12px;padding:0;border:0;background:transparent;box-shadow:none}
+.mg-app .mg-content>.pageHead:not(.pageHead--record) :is(h1,h2,p,.eyebrow,.badge){display:none!important}
 
 /* Panneau unique des préférences KPI : fermé par défaut, résumé toujours visible. */
 .mg-app .magnisa-dashboard-settings{display:block;min-width:0;padding:0;background:transparent!important;border:0!important;box-shadow:none!important}
