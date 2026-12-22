@@ -334,11 +334,11 @@ try {
   // Search is tenant-scoped and includes both message bodies and private drafts.
   await a.page.locator('input[name="q"]').fill(subject);
   await a.page.getByRole("button",{name:"Rechercher"}).click();
-  await a.page.waitForURL(url=>url.searchParams.get("q")===subject,{timeout:20000});
+  await a.page.waitForURL(url=>url.searchParams.get("q")===subject,{timeout:20000,waitUntil:"domcontentloaded"});
   await a.page.getByText(subject).first().waitFor({timeout:20000});
   await a.page.locator('input[name="q"]').fill(privateDraft);
   await a.page.getByRole("button",{name:"Rechercher"}).click();
-  await a.page.waitForURL(url=>url.searchParams.get("q")===privateDraft,{timeout:20000});
+  await a.page.waitForURL(url=>url.searchParams.get("q")===privateDraft,{timeout:20000,waitUntil:"domcontentloaded"});
   await a.page.getByRole("heading",{name:"Brouillons (1)"}).waitFor({timeout:20000});
   await a.page.getByText(privateDraft,{exact:true}).waitFor({timeout:15000});
   await a.page.goto(base+"/orbit/magnibox/messagerie",{waitUntil:"domcontentloaded"});
