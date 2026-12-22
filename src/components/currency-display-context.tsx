@@ -33,6 +33,10 @@ export function CurrencyDisplayProvider({
   );
 }
 
+export function useCurrencyDisplay() {
+  return useContext(CurrencyDisplayContext);
+}
+
 export function DisplayAmount({
   amount,
   sourceCurrency = "MGA",
