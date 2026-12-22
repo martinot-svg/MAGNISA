@@ -129,7 +129,7 @@ try {
 
   await page.goto(`${baseUrl}/mouvements-stock`, { waitUntil: "domcontentloaded" });
   await page.locator(".mg-topbar-title").getByRole("heading", { name: "Mouvements de stock" }).waitFor();
-  await page.getByText("Quantités par emplacement").waitFor();
+  await page.locator("h2:visible").filter({ hasText: "Quantités par emplacement" }).waitFor({ state: "visible", timeout: 20000 });
   assert(pageErrors.length === 0, "Browser runtime errors: " + pageErrors.join(" | "));
   process.stdout.write("PASS browser stock workflow: authenticated order screen -> persisted reservation -> persisted partial delivery -> append-only stock issue -> stock ledger screen\n");
 } finally {
