@@ -1,3 +1,4 @@
+import { DisplayAmount } from "@/components/currency-display-context";
 import { formatDateDisplay } from "@/lib/date-format";
 import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import Link from "next/link";
@@ -462,7 +463,7 @@ async function PayrollWorkspace({searchParams}:{searchParams:Promise<{draft?:str
         {!employees.length ? <p className="muted">Aucun salarié enregistré. Utilisez le formulaire ci-dessous pour commencer.</p> :
         <div className="tableWrap"><table><thead><tr><th>Salarié</th><th>Réf. MAGNISA</th><th>Matricule saisi</th><th>Poste</th><th>Statut</th><th>Gestion</th></tr></thead><tbody>
           {employees.map((e:any)=><tr key={e.id}><td><strong>{e.first_name} {e.last_name}</strong></td><td><code>{e.magnisa_reference||"-"}</code></td><td>{e.employee_number||"Non renseigné"}</td><td>{e.job_title||"Non renseigné"}</td><td>{e.status==="active"?"Actif":e.status}</td><td>
-            <FormDialog title={`IRSA - ${e.first_name} ${e.last_name}`} buttonLabel="Modifier IRSA"><div className="field"><p className="muted">Salaire de base : {money(e.base_salary,c)}. Personnes à charge : {e.irsa_dependants??0}.</p>
+            <FormDialog title={`IRSA - ${e.first_name} ${e.last_name}`} buttonLabel="Modifier IRSA"><div className="field"><p className="muted">Salaire de base : {<DisplayAmount amount={e.base_salary} sourceCurrency={c} />}. Personnes à charge : {e.irsa_dependants??0}.</p>
               <form action={updateEmployeeDependants} className="form"><input type="hidden" name="employee_id" value={e.id}/><label>Personnes à charge IRSA éligibles</label><input aria-label={`Personnes à charge de ${e.first_name} ${e.last_name}`} type="number" name="irsa_dependants" min="0" max="30" step="1" defaultValue={e.irsa_dependants??0} required/><label style={{display:"flex",alignItems:"center",gap:8}}><input type="checkbox" name="irsa_deduction_authorized" defaultChecked={e.irsa_deduction_authorized===true} style={{width:"auto"}}/> Notification écrite du service fiscal reçue et valide</label><label>Référence de la notification</label><input name="irsa_deduction_authorization_reference" defaultValue={e.irsa_deduction_authorization_reference||""} placeholder="N° de notification / référence DGI"/><div className="grid2"><div className="field"><label>Valable à partir du</label><input type="date" name="irsa_deduction_authorized_from" defaultValue={e.irsa_deduction_authorized_from||""}/></div><div className="field"><label>Valable jusqu'au</label><input type="date" name="irsa_deduction_authorized_to" defaultValue={e.irsa_deduction_authorized_to||""}/></div></div><p className="muted">Sans notification écrite couvrant toute la période de paie, les cotisations restent retenues mais ne sont pas déduites de l'assiette IRSA.</p><button className="button">Enregistrer</button></form>
             </div></FormDialog>
           </td></tr>)}
@@ -548,7 +549,7 @@ async function PayrollWorkspace({searchParams}:{searchParams:Promise<{draft?:str
         {variableDrafts.length>0 && <div className="tableWrap"><table><thead><tr><th>Salarié</th><th>Période</th><th>Primes</th><th>Heures</th><th>Autres gains</th><th>Retraite patronale</th><th>Retraite salariale</th><th>Retenues et avances</th><th>Action</th></tr></thead><tbody>{variableDrafts.map((d:any)=>{
           const e=employees.find((x:any)=>x.id===d.employee_id);
           const r=runs.find((x:any)=>x.id===d.payroll_run_id);
-          return <tr key={d.id}><td>{e?`${e.first_name} ${e.last_name}`:"Salarié indisponible"}</td><td>{r?`${r.period_start} au ${r.period_end}`:"Période indisponible"}</td><td>{money(d.bonuses,c)}</td><td>{money(d.overtime,c)}</td><td>{money(d.other_earnings,c)}</td><td>{money(d.taxable_supplementary_pension,c)}</td><td>{money(d.employee_supplementary_pension,c)}</td><td>{money(Number(d.advances_recovered)+Number(d.other_deductions),c)}</td><td><Link href={`/paie?draft=${d.id}`}>Reprendre dans le calcul</Link></td></tr>;
+          return <tr key={d.id}><td>{e?`${e.first_name} ${e.last_name}`:"Salarié indisponible"}</td><td>{r?`${r.period_start} au ${r.period_end}`:"Période indisponible"}</td><td>{<DisplayAmount amount={d.bonuses} sourceCurrency={c} />}</td><td>{<DisplayAmount amount={d.overtime} sourceCurrency={c} />}</td><td>{<DisplayAmount amount={d.other_earnings} sourceCurrency={c} />}</td><td>{<DisplayAmount amount={d.taxable_supplementary_pension} sourceCurrency={c} />}</td><td>{<DisplayAmount amount={d.employee_supplementary_pension} sourceCurrency={c} />}</td><td>{<DisplayAmount amount={Number(d.advances_recovered)+Number(d.other_deductions)} sourceCurrency={c} />}</td><td><Link href={`/paie?draft=${d.id}`}>Reprendre dans le calcul</Link></td></tr>;
         })}</tbody></table></div>}
       </section>
 
@@ -635,11 +636,11 @@ async function PayrollWorkspace({searchParams}:{searchParams:Promise<{draft?:str
                       <td>
                         {s.payroll_runs?.period_start} → {s.payroll_runs?.period_end}
                       </td>
-                      <td>{money(Number(s.gross_pay), c)}</td>
+                      <td>{<DisplayAmount amount={Number(s.gross_pay)} sourceCurrency={c} />}</td>
                       <td>
-                        <b>{money(Number(s.net_pay), c)}</b>
+                        <b>{<DisplayAmount amount={Number(s.net_pay)} sourceCurrency={c} />}</b>
                       </td>
-                      <td>{money(Number(s.paid_amount), c)}</td>
+                      <td>{<DisplayAmount amount={Number(s.paid_amount)} sourceCurrency={c} />}</td>
                       <td>
                         <span className="badge">{s.status}</span>
                       </td>
