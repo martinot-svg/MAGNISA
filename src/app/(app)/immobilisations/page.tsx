@@ -30,7 +30,7 @@ async function FixedAssetsWorkspace() {
     { data: assetsData, error },
     { data: organization },
     { data: assetAccountsData, error: assetAccountsError },
-    { data: canManage },
+    { data: canManage, error: canManageError },
     { data: depreciationEntriesData },
     { data: postedDepreciationEntriesData },
     { data: impairmentEntriesData },
@@ -69,6 +69,7 @@ async function FixedAssetsWorkspace() {
   ]);
   if (error) throw new Error("Impossible de charger le registre des immobilisations : " + error.message);
   if (assetAccountsError) throw new Error("Impossible de charger le plan comptable PCG : " + assetAccountsError.message);
+  if (canManageError) throw new Error("Impossible de vérifier les droits de gestion des immobilisations : " + canManageError.message);
   if (reconciliationError) throw new Error("Impossible de charger le rapprochement registre / grand livre : " + reconciliationError.message);
   if (commissioningError) throw new Error("Impossible de charger l’historique des mises en service : " + commissioningError.message);
   // Supabase peut renvoyer data=null ; les valeurs par défaut du destructuring
