@@ -620,3 +620,29 @@ html body .mg-app .mg-topbar-title-module h1{display:block!important}
     overflow-wrap:anywhere;
   }
 }
+
+
+/* Refonte mobile-first : les introductions de page sont remplacées par le titre persistant du header. */
+.mg-app .mg-content .pageHead{display:none!important}
+.mg-app .mg-content .pageHead:has(a,button,[role="button"]){display:flex!important;align-items:center;justify-content:flex-end;gap:8px;min-height:0;margin:0 0 12px;padding:0;border:0;background:transparent;box-shadow:none}
+.mg-app .mg-content .pageHead :is(h1,h2,p,.eyebrow,.badge){display:none!important}
+
+/* Panneau unique des préférences KPI : fermé par défaut, résumé toujours visible. */
+.mg-app .magnisa-dashboard-settings{display:block;min-width:0;padding:0;background:transparent!important;border:0!important;box-shadow:none!important}
+.mg-app .magnisa-dashboard-settings-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;list-style:none;cursor:pointer;color:var(--mg-text-primary)}
+.mg-app .magnisa-dashboard-settings-summary::-webkit-details-marker{display:none}
+.mg-app .magnisa-dashboard-settings-summary>strong{min-width:0;font-size:clamp(14px,2vw,17px);font-weight:800;letter-spacing:-.02em}
+.mg-app .magnisa-dashboard-settings-trigger{display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:0 0 auto;min-height:34px;padding:0 10px;border:1px solid var(--mg-border-default);border-radius:10px;background:var(--mg-bg-surface);color:var(--mg-text-secondary);font-size:11px;font-weight:700;white-space:nowrap}
+.mg-app .magnisa-dashboard-settings[open] .magnisa-dashboard-settings-trigger{color:var(--mg-action-primary-bg);border-color:color-mix(in srgb,var(--mg-action-primary-bg) 35%,var(--mg-border-default))}
+.mg-app .magnisa-dashboard-settings-panel{margin-top:8px;padding:12px;border:1px solid var(--mg-border-default);border-radius:14px;background:var(--mg-bg-surface);box-shadow:var(--mg-soft)}
+.mg-app .magnisa-dashboard-settings-panel .magnisa-toolbar-fields{gap:10px!important}
+.mg-app .magnisa-dashboard-settings-panel .magnisa-toolbar-fields>label{min-width:0;flex:1 1 150px!important;font-size:12px;font-weight:650}
+.mg-app .magnisa-dashboard-settings-panel .magnisa-toolbar-fields select{width:100%;min-height:40px}
+.mg-app .magnisa-dashboard-customize-title{margin:14px 0 9px;font-size:12px;font-weight:800;color:var(--mg-text-primary)}
+@media(max-width:420px){
+ .mg-app .magnisa-dashboard-settings-summary{gap:6px}
+ .mg-app .magnisa-dashboard-settings-summary>strong{font-size:13px}
+ .mg-app .magnisa-dashboard-settings-trigger{min-height:32px;padding-inline:8px;font-size:10px}
+ .mg-app .magnisa-dashboard-settings-panel{padding:10px}
+ .mg-app .mg-topbar-subtitle{max-width:calc(100vw - 205px)}
+}
