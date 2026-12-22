@@ -69,14 +69,14 @@ async function reloadForFreshRender(page){
   let reloadError=null;
   try{
     await page.reload({waitUntil:"domcontentloaded",timeout:30000});
-    await page.locator(".pageHead").getByRole("heading",{name:"Messagerie",exact:true}).first().waitFor({state:"visible",timeout:12000});
+    await page.locator(".mg-topbar-title").getByRole("heading",{name:"Messagerie",exact:true}).waitFor({state:"visible",timeout:12000});
     return;
   }catch(error){
     reloadError=String(error);
   }
   await page.goto(base+"/orbit/magnibox/messagerie",{waitUntil:"domcontentloaded",timeout:30000});
   try{
-    await page.locator(".pageHead").getByRole("heading",{name:"Messagerie",exact:true}).first().waitFor({state:"visible",timeout:20000});
+    await page.locator(".mg-topbar-title").getByRole("heading",{name:"Messagerie",exact:true}).waitFor({state:"visible",timeout:20000});
   }catch(error){
     throw new Error("MAGNIBOX : impossible de réafficher la messagerie après rechargement. URL="+
       page.url()+"; reload="+reloadError+"; render="+String(error)+
@@ -105,24 +105,24 @@ try {
   // Both owner and collaborator must explicitly select and unlock the tenant.
   await openOrganizationSession(a.page,owner,organizationName);
   await a.page.goto(base+"/orbit",{waitUntil:"domcontentloaded"});
-  await a.page.getByRole("heading",{name:"Magnisa Orbit",exact:true}).waitFor({timeout:20000});
+  await a.page.locator(".mg-topbar-title").getByRole("heading",{name:"ORBIT",exact:true}).waitFor({timeout:20000});
   for(const moduleName of ["Magnibox","Magnisa Planner","Magnisa Time","Magnisa Action"]) {
     await a.page.getByRole("link",{name:moduleName,exact:true}).first().waitFor({timeout:15000});
   }
   for(const [path,heading] of [
-    ["/orbit/planner","Magnisa Planner"],
-    ["/orbit/time","Magnisa Time"],
-    ["/orbit/action","Magnisa Action"],
+    ["/orbit/planner","Planner"],
+    ["/orbit/time","Gestion du temps"],
+    ["/orbit/action","Tâches et actions"],
   ]) {
     await a.page.goto(base+path,{waitUntil:"domcontentloaded"});
-    await a.page.getByRole("heading",{name:heading}).waitFor({timeout:20000});
+    await a.page.locator(".mg-topbar-title").getByRole("heading",{name:heading,exact:true}).waitFor({timeout:20000});
   }
   // Use only the MAGNIBOX workspace; legacy messaging routes are not browser-test targets.
   await a.page.goto(base+"/orbit/magnibox",{waitUntil:"domcontentloaded"});
-  await a.page.getByRole("heading",{name:"Vue d’ensemble de MAGNIBOX",exact:true}).waitFor({state:"visible",timeout:20000});
+  await a.page.locator(".mg-topbar-title").getByRole("heading",{name:"MAGNIBOX",exact:true}).waitFor({state:"visible",timeout:20000});
   await a.page.getByRole("link",{name:"Ouvrir la messagerie"}).waitFor({timeout:15000});
   await a.page.goto(base+"/orbit/magnibox/boites",{waitUntil:"domcontentloaded"});
-  await a.page.getByRole("heading",{name:"Boîtes et collaborateurs"}).waitFor({timeout:20000});
+  await a.page.locator(".mg-topbar-title").getByRole("heading",{name:"Boîtes & collaborateurs",exact:true}).waitFor({timeout:20000});
   console.log("SCENARIO 1/7: navigation MAGNIBOX et espace des boîtes");
   await a.page.getByRole("button",{name:"Configurer la messagerie interne"}).waitFor({timeout:20000});
   if(await a.page.getByRole("link",{name:"Ouvrir la messagerie interne"}).count())
@@ -191,7 +191,7 @@ try {
   if(!sender||!recipient||!archive)throw new Error("Boîtes collaborateur non enregistrées");
   // The organization controls its own professional requests inside Magnibox.
   await a.page.goto(base+"/orbit/magnibox/domaines",{waitUntil:"domcontentloaded"});
-  await a.page.getByRole("heading",{name:"Domaines et adresses professionnelles"}).waitFor({timeout:20000});
+  await a.page.locator(".mg-topbar-title").getByRole("heading",{name:"Domaines professionnels",exact:true}).waitFor({timeout:20000});
   if(new URL(a.page.url()).pathname!=="/orbit/magnibox/domaines")
     throw Error("Professional domains must open inside Magnibox");
   await openDialog(a.page,"+ Demander un domaine");
@@ -205,7 +205,7 @@ try {
   if(domainError||!domainRequest)throw domainError||Error("DNS challenge missing");
   if(domainRequest.status!=="pending")throw Error("Domain must not auto-activate");
   await a.page.getByRole("link",{name:"Vérifier le domaine et les DNS"}).click();
-  await a.page.getByRole("heading",{name:"Vérifier "+requestedDomain}).first().waitFor({state:"visible",timeout:30000});
+  await a.page.locator(".mg-topbar-title").getByRole("heading",{name:"Domaines professionnels",exact:true}).waitFor({state:"visible",timeout:30000});
   await a.page.getByText("magnisa-orbit="+domainRequest.verification_token).first().waitFor({state:"visible",timeout:30000});
   if(await a.page.getByRole("button",{name:"Valider le domaine"}).count())
     throw Error("Domain may not be validated without real DNS proof");
@@ -219,7 +219,7 @@ try {
   console.log("SCENARIO 3/7: demandes de domaine et d’adresse avec validation DNS");
   // Domain administration is a separate route; return to the inbox and wait for hydration.
   await a.page.goto(base+"/orbit/magnibox/messagerie",{waitUntil:"domcontentloaded"});
-  await a.page.locator(".pageHead").getByRole("heading",{name:"Messagerie",exact:true}).first().waitFor({timeout:20000});
+  await a.page.locator(".mg-topbar-title").getByRole("heading",{name:"Messagerie",exact:true}).waitFor({timeout:20000});
   await openDialog(a.page,/Nouveau message/);
   await a.page.locator('select[name="senderId"]').selectOption(sender);
   // Drafts are allowed to be incomplete: the submitter's formNoValidate must
@@ -349,7 +349,7 @@ try {
   if(await b.page.getByText("magnisa-orbit="+domainRequest.verification_token).count())
     throw Error("Collaborator can read a domain ownership challenge");
   await b.page.goto(base+"/orbit/magnibox/messagerie",{waitUntil:"domcontentloaded"});
-  await b.page.locator(".pageHead").getByRole("heading",{name:"Messagerie",exact:true}).first().waitFor({timeout:20000});
+  await b.page.locator(".mg-topbar-title").getByRole("heading",{name:"Messagerie",exact:true}).waitFor({timeout:20000});
   await b.page.getByRole("heading",{name:"Brouillons (0)"}).waitFor({timeout:20000});
   const employeeProbe=createClient(url,anon,{auth:{persistSession:false,autoRefreshToken:false}});
   const employeeLogin=await employeeProbe.auth.signInWithPassword({email:employee.email,password:employee.password});
@@ -385,7 +385,7 @@ try {
     await employeeMessageCard.waitFor({state:"visible",timeout:8000});
   } catch {
     await b.page.reload({waitUntil:"domcontentloaded"});
-    await b.page.locator(".pageHead").getByRole("heading",{name:"Messagerie",exact:true}).first().waitFor({timeout:20000});
+    await b.page.locator(".mg-topbar-title").getByRole("heading",{name:"Messagerie",exact:true}).waitFor({timeout:20000});
     await employeeMessageCard.waitFor({state:"visible",timeout:15000});
   }
   console.log("MAGNIBOX UI: message réceptionné par le collaborateur");
