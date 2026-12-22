@@ -5,7 +5,6 @@ import {Activity,AlertTriangle,CheckCircle2,ShieldAlert} from "lucide-react";
 import {requireOrganization} from "@/lib/current-org";
 import {analyze,Health} from "@/lib/analysis";
 import {EmptyState} from "@/components/empty-state";
-import {money} from "@/lib/money";
 const labels:Record<Health,string>={healthy:"Sain",watch:"À surveiller",attention:"Attention",critical:"Critique"};
 function HealthIcon({h}:{h:Health}){if(h==="healthy")return <CheckCircle2 size={18}/>;if(h==="critical")return <ShieldAlert size={18}/>;if(h==="attention")return <AlertTriangle size={18}/>;return <Activity size={18}/>}
 async function AnalysisWorkspace() {const ctx=await requireOrganization();await requirePermission(ctx,"finance.view");const {supabase,organizationId}=ctx;const [{data:m},{data:org}]=await Promise.all([supabase.rpc("analysis_metrics",{p_org:organizationId}),supabase.from("organizations").select("currency").eq("id",organizationId).single()]);const metrics=(m??{}) as any;
