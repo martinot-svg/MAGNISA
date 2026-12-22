@@ -21,7 +21,7 @@ export function getCurrencyRateFreshness(
   today: string,
   maxAgeDays = 3,
 ): CurrencyRateFreshness {
-  if (!rateDate || !/^\\d{4}-\\d{2}-\\d{2}$/.test(rateDate) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(today)) return "unknown";
+  if (!rateDate || !/^\d{4}-\d{2}-\d{2}$/.test(rateDate) || !/^\d{4}-\d{2}-\d{2}$/.test(today)) return "unknown";
   const rateTime = Date.parse(`${rateDate}T00:00:00.000Z`);
   const todayTime = Date.parse(`${today}T00:00:00.000Z`);
   if (!Number.isFinite(rateTime) || !Number.isFinite(todayTime) || rateTime > todayTime || !Number.isFinite(maxAgeDays) || maxAgeDays < 0) return "unknown";
@@ -36,7 +36,7 @@ export function buildCurrencyRateMap(
   const result: CurrencyRateMap = {};
   for (const currency of ["EUR", "USD"] as const) {
     const candidates = rates
-      .filter((rate) => rate.base_currency === currency && rate.quote_currency === "MGA")
+      .filter((rate) => rate.base_currency === currency && rate.quote_currency === "MGA" && rate.source_code === preferredSource)
       .sort((a, b) => {
         const sourceA = a.source_code === preferredSource ? 1 : 0;
         const sourceB = b.source_code === preferredSource ? 1 : 0;
