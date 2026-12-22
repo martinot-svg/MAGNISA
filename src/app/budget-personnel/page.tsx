@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { DisplayAmount, CurrencyDisplayProvider } from "@/components/currency-display-context";
+import { DisplayCurrencySelector } from "@/components/display-currency-selector";
+import type { DisplayCurrency, OfficialCurrencyRate } from "@/lib/currency-display";
 import { cookies } from "next/headers";
 import { requireUser } from "@/lib/current-org";
 import { PendingSubmitButton } from "@/components/pending-submit-button";
@@ -13,9 +16,6 @@ import {
   unlockPersonalBudgetAction,
 } from "@/server/actions/personal-budget";
 
-const money = (value: number, currency: string) => new Intl.NumberFormat("fr-FR", {
-  style: "currency", currency, maximumFractionDigits: 2,
-}).format(value);
 const dateLabel = (value: string) => new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium" }).format(new Date(value + (value.length === 10 ? "T12:00:00" : "")));
 
 export default async function PersonalBudgetPage() {
@@ -34,12 +34,14 @@ export default async function PersonalBudgetPage() {
       <Link href="/espace-personnel" className="button">Annuler et revenir à Mon espace</Link>
     </main>;
   }
-  const [accountsResult, categoriesResult, transactionsResult, goalsResult, reportsResult] = await Promise.all([
+  const [accountsResult, categoriesResult, transactionsResult, goalsResult, reportsResult, userCurrencyResult, ratesResult] = await Promise.all([
     (supabase as any).from("personal_budget_account_balances").select("*").eq("user_id", user.id).order("account_name"),
     (supabase as any).from("personal_budget_categories").select("id,name,kind").eq("user_id", user.id).order("name"),
     (supabase as any).from("personal_budget_transactions").select("id,kind,amount,currency,transaction_date,description,notes,category_id,account_id").eq("user_id", user.id).order("transaction_date", { ascending: false }).order("created_at", { ascending: false }).limit(50),
     (supabase as any).from("personal_budget_goals").select("id,title,target_amount,current_amount,currency,target_date,status").eq("user_id", user.id).order("created_at", { ascending: false }),
     (supabase as any).from("personal_budget_monthly_reports").select("month,currency,total_income,total_expenses,net_total,transaction_count").eq("user_id", user.id).order("month", { ascending: false }).limit(12),
+    (supabase as any).from("user_display_preferences").select("display_currency").eq("user_id", user.id).maybeSingle(),
+    (supabase as any).from("currency_exchange_rates").select("base_currency,quote_currency,rate,rate_date,checked_at,source_code,source_label,source_url").eq("source_code","BFM_REFERENCE").order("rate_date",{ascending:false}).order("checked_at",{ascending:false}).limit(10),
   ]);
   if ([accountsResult,categoriesResult,transactionsResult,goalsResult,reportsResult].some(result => result.error)) {
     throw new Error("Impossible de charger le budget personnel.");
@@ -52,19 +54,23 @@ export default async function PersonalBudgetPage() {
   const categoryNames = new Map<string, string>(categories.map((item: any) => [String(item.id), String(item.name)]));
   const accountNames = new Map<string, string>(accounts.map((item: any) => [String(item.account_id), String(item.account_name)]));
   const accountCurrencies = [...new Set(accounts.map((item: any) => item.currency))] as string[];
+  const storedCurrency = userCurrencyResult.data?.display_currency;
+  const displayCurrency: DisplayCurrency = storedCurrency === "EUR" || storedCurrency === "USD" ? storedCurrency : "MGA";
+  const currencyRates = (ratesResult.data ?? []) as OfficialCurrencyRate[];
+  const currencyToday = new Intl.DateTimeFormat("en-CA", { timeZone: "Indian/Antananarivo" }).format(new Date());
 
-  return <main className="auth authPremium" style={{maxWidth:1120,margin:"0 auto",paddingBottom:40}}>
+  return <CurrencyDisplayProvider currency={displayCurrency} rates={currencyRates}><main className="auth authPremium" style={{maxWidth:1120,margin:"0 auto",paddingBottom:40}}>
     <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}>
       <div><p className="eyebrow">MAGNISA — Compte personnel</p><h1>Mon budget personnel</h1><p className="muted">Revenus, dépenses et épargne personnels.</p></div>
-      <form action={returnToPersonalSpaceAction}><PendingSubmitButton className="button" pendingLabel="Retour en cours…">Quitter cet espace</PendingSubmitButton></form>
+      <div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}}><DisplayCurrencySelector initialCurrency={displayCurrency} rates={currencyRates} today={currencyToday}/><form action={returnToPersonalSpaceAction}><PendingSubmitButton className="button" pendingLabel="Retour en cours…">Quitter cet espace</PendingSubmitButton></form></div>
     </div>
 
     <section className="card section">
       <h2>Mes soldes</h2>
       {!accounts.length ? <p className="muted">Crée un compte personnel pour commencer à suivre tes soldes.</p> : <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,220px),1fr))",gap:12}}>
         {accounts.map((account:any)=><article className="card" key={account.account_id} style={{padding:16}}>
-          <p className="muted">{account.account_name}</p><h2>{money(Number(account.current_balance),account.currency)}</h2>
-          <small className="muted">Solde initial : {money(Number(account.opening_balance),account.currency)}</small>
+          <p className="muted">{account.account_name}</p><h2>{<DisplayAmount amount={Number(account.current_balance)} sourceCurrency={account.currency}/>}</h2>
+          <small className="muted">Solde initial : {<DisplayAmount amount={Number(account.opening_balance)} sourceCurrency={account.currency}/>}</small>
         </article>)}
       </div>}
       <form action={createPersonalBudgetAccount} className="form" style={{marginTop:16}}>
@@ -99,7 +105,7 @@ export default async function PersonalBudgetPage() {
     <section className="card section">
       <h2>Historique des opérations</h2>
       {!transactions.length ? <p className="muted">Aucune opération enregistrée.</p> : <div className="tableWrap"><table><thead><tr><th>Date</th><th>Libellé</th><th>Compte</th><th>Catégorie</th><th>Type</th><th>Montant</th></tr></thead><tbody>
-        {transactions.map((t:any)=><tr key={t.id}><td>{dateLabel(t.transaction_date)}</td><td>{t.description}</td><td>{accountNames.get(t.account_id)||"Compte"}</td><td>{categoryNames.get(t.category_id)||"—"}</td><td>{t.kind==="income"?"Revenu":"Dépense"}</td><td>{t.kind==="income"?"+":"−"}{money(Number(t.amount),t.currency)}</td></tr>)}
+        {transactions.map((t:any)=><tr key={t.id}><td>{dateLabel(t.transaction_date)}</td><td>{t.description}</td><td>{accountNames.get(t.account_id)||"Compte"}</td><td>{categoryNames.get(t.category_id)||"—"}</td><td>{t.kind==="income"?"Revenu":"Dépense"}</td><td>{t.kind==="income"?"+":"−"}{<DisplayAmount amount={Number(t.amount)} sourceCurrency={t.currency}/>}</td></tr>)}
       </tbody></table></div>}
     </section>
 
@@ -113,7 +119,7 @@ export default async function PersonalBudgetPage() {
         <PendingSubmitButton pendingLabel="Création en cours…">Créer l'objectif</PendingSubmitButton>
       </form>
       {!goals.length ? <p className="muted">Aucun objectif d'épargne pour le moment.</p> : goals.map((goal:any)=><article className="card" key={goal.id} style={{padding:14,marginTop:12}}>
-        <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><strong>{goal.title}</strong><span>{money(Number(goal.current_amount),goal.currency)} / {money(Number(goal.target_amount),goal.currency)}</span></div>
+        <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><strong>{goal.title}</strong><span>{<DisplayAmount amount={Number(goal.current_amount)} sourceCurrency={goal.currency}/>} / {<DisplayAmount amount={Number(goal.target_amount)} sourceCurrency={goal.currency}/>}</span></div>
         <progress value={Number(goal.current_amount)} max={Number(goal.target_amount)} style={{width:"100%",margin:"10px 0"}}/>
         <small className="muted">{goal.target_date ? "Échéance : " + dateLabel(goal.target_date) : "Sans échéance"} · {goal.status==="completed"?"Atteint":goal.status==="paused"?"En pause":"En cours"}</small>
         <form action={updatePersonalBudgetGoal} className="form" style={{marginTop:10}}>
@@ -127,8 +133,8 @@ export default async function PersonalBudgetPage() {
     <section className="card section">
       <h2>Rapports mensuels</h2>
       {!reports.length ? <p className="muted">Les rapports apparaîtront dès l'enregistrement de tes premières opérations.</p> : <div className="tableWrap"><table><thead><tr><th>Mois</th><th>Revenus</th><th>Dépenses</th><th>Solde net</th><th>Opérations</th></tr></thead><tbody>
-        {reports.map((r:any)=><tr key={r.month+r.currency}><td>{new Intl.DateTimeFormat("fr-FR",{month:"long",year:"numeric",timeZone:"UTC"}).format(new Date(r.month))} · {r.currency}</td><td>{money(Number(r.total_income),r.currency)}</td><td>{money(Number(r.total_expenses),r.currency)}</td><td>{money(Number(r.net_total),r.currency)}</td><td>{r.transaction_count}</td></tr>)}
+        {reports.map((r:any)=><tr key={r.month+r.currency}><td>{new Intl.DateTimeFormat("fr-FR",{month:"long",year:"numeric",timeZone:"UTC"}).format(new Date(r.month))} · {r.currency}</td><td>{<DisplayAmount amount={Number(r.total_income)} sourceCurrency={r.currency}/>}</td><td>{<DisplayAmount amount={Number(r.total_expenses)} sourceCurrency={r.currency}/>}</td><td>{<DisplayAmount amount={Number(r.net_total)} sourceCurrency={r.currency}/>}</td><td>{r.transaction_count}</td></tr>)}
       </tbody></table></div>}
     </section>
-  </main>;
+  </main></CurrencyDisplayProvider>;
 }
