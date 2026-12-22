@@ -337,14 +337,14 @@ try {
   await internalSearchForm.locator('input[name="q"]').fill(subject);
   await Promise.all([
     a.page.waitForURL(target => target.pathname === "/orbit/magnibox/messagerie"
-      && target.searchParams.get("q") === subject, { timeout: 20000 }),
+      && target.searchParams.get("q") === subject, { timeout: 20000, waitUntil: "commit" }),
     internalSearchForm.getByRole("button", { name: "Rechercher", exact: true }).click(),
   ]);
   await a.page.getByText(subject).first().waitFor({timeout:20000});
   await internalSearchForm.locator('input[name="q"]').fill(privateDraft);
   await Promise.all([
     a.page.waitForURL(target => target.pathname === "/orbit/magnibox/messagerie"
-      && target.searchParams.get("q") === privateDraft, { timeout: 20000 }),
+      && target.searchParams.get("q") === privateDraft, { timeout: 20000, waitUntil: "commit" }),
     internalSearchForm.getByRole("button", { name: "Rechercher", exact: true }).click(),
   ]);
   await a.page.getByRole("heading",{name:"Brouillons (1)"}).waitFor({timeout:20000});
