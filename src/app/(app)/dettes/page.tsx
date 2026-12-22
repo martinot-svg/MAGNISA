@@ -1,3 +1,4 @@
+import { DisplayAmount } from "@/components/currency-display-context";
 import { requirePermission } from "@/lib/permissions";
 import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { requireOrganization } from "@/lib/current-org";
@@ -78,20 +79,20 @@ async function DebtsWorkspace() {
         </div>
       </div>
       <div className="grid4">
-        <div className="card"><div className="muted">Dettes fournisseurs</div><div className="metric">{money(supplierTotal, currency)}</div></div>
-        <div className="card"><div className="muted">Fiscal & social</div><div className="metric">{money(taxTotal + socialTotal, currency)}</div></div>
-        <div className="card"><div className="muted">Emprunts</div><div className="metric">{money(loanTotal, currency)}</div></div>
-        <div className="card"><div className="muted">Dû aux associés</div><div className="metric">{money(partnerPayables, currency)}</div></div>
+        <div className="card"><div className="muted">Dettes fournisseurs</div><div className="metric">{<DisplayAmount amount={supplierTotal} sourceCurrency={currency} />}</div></div>
+        <div className="card"><div className="muted">Fiscal & social</div><div className="metric">{<DisplayAmount amount={taxTotal + socialTotal} sourceCurrency={currency} />}</div></div>
+        <div className="card"><div className="muted">Emprunts</div><div className="metric">{<DisplayAmount amount={loanTotal} sourceCurrency={currency} />}</div></div>
+        <div className="card"><div className="muted">Dû aux associés</div><div className="metric">{<DisplayAmount amount={partnerPayables} sourceCurrency={currency} />}</div></div>
       </div>
       <section className="card section">
         <h2>Échéances en retard</h2>
         <p>Calculé à partir des dates d'échéance et des soldes encore dus, à la date du jour.</p>
-        <div className="metric">{money(overdueTotal, currency)}</div>
+        <div className="metric">{<DisplayAmount amount={overdueTotal} sourceCurrency={currency} />}</div>
         <div className="tableWrap">
           <table>
             <thead><tr><th>Catégorie</th><th>Éléments en retard</th><th className="right">Montant en retard</th></tr></thead>
             <tbody>
-              {overdueRows.map(row => <tr key={row.name}><td>{row.name}</td><td>{row.count}</td><td className="right"><b>{money(row.value, currency)}</b></td></tr>)}
+              {overdueRows.map(row => <tr key={row.name}><td>{row.name}</td><td>{row.count}</td><td className="right"><b>{<DisplayAmount amount={row.value} sourceCurrency={currency} />}</b></td></tr>)}
             </tbody>
           </table>
         </div>
@@ -99,14 +100,14 @@ async function DebtsWorkspace() {
       </section>
       <section className="card section">
         <h2>Position des associés - non compensée</h2>
-        <p>Sommes dues aux associés : {money(partnerPayables, currency)}. Sommes dues par les associés : {money(partnerReceivables, currency)}. Les créances ne réduisent pas artificiellement les dettes présentées.</p>
+        <p>Sommes dues aux associés : {<DisplayAmount amount={partnerPayables} sourceCurrency={currency} />}. Sommes dues par les associés : {<DisplayAmount amount={partnerReceivables} sourceCurrency={currency} />}. Les créances ne réduisent pas artificiellement les dettes présentées.</p>
       </section>
       <section className="card section">
         <h2>Composition</h2>
         <div className="tableWrap">
           <table>
             <thead><tr><th>Nature</th><th className="right">Montant</th></tr></thead>
-            <tbody>{rows.map(row => <tr key={row.name}><td>{row.name}</td><td className="right"><b>{money(row.value, currency)}</b></td></tr>)}</tbody>
+            <tbody>{rows.map(row => <tr key={row.name}><td>{row.name}</td><td className="right"><b>{<DisplayAmount amount={row.value} sourceCurrency={currency} />}</b></td></tr>)}</tbody>
           </table>
         </div>
       </section>
