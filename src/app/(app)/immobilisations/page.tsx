@@ -1,3 +1,4 @@
+import { DisplayAmount } from "@/components/currency-display-context";
 import { formatDateDisplay } from "@/lib/date-format";
 import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { requireOrganization } from "@/lib/current-org";
@@ -98,8 +99,8 @@ async function FixedAssetsWorkspace() {
     </div>
     <div className="grid3">
       <section className="card"><div className="muted">Nombre de biens</div><div className="metric">{assets.length}</div></section>
-      <section className="card"><div className="muted">Valeur brute enregistrée</div><div className="metric">{money(totalCost, currency)}</div></section>
-      <section className="card"><div className="muted">Valeur nette enregistrée</div><div className="metric">{money(totalNet, currency)}</div><div className="muted">Amortissements cumulés : {money(totalAccumulated, currency)}</div></section>
+      <section className="card"><div className="muted">Valeur brute enregistrée</div><div className="metric">{<DisplayAmount amount={totalCost} sourceCurrency={currency} />}</div></section>
+      <section className="card"><div className="muted">Valeur nette enregistrée</div><div className="metric">{<DisplayAmount amount={totalNet} sourceCurrency={currency} />}</div><div className="muted">Amortissements cumulés : {<DisplayAmount amount={totalAccumulated} sourceCurrency={currency} />}</div></section>
     </div>
     {canManage === true && <>
     <section className="card section">
@@ -148,11 +149,11 @@ async function FixedAssetsWorkspace() {
           return <tr key={asset.id}>
             <td>{asset.asset_code || asset.magnisa_reference || "—"}</td><td>{asset.name}<div className="muted">{asset.parent_asset_id ? "Composant de " + (assets.find((p: any) => p.id === asset.parent_asset_id)?.name || "immobilisation mère") : asset.component_reference === "componentized_parent" ? "Regroupement de composants" : asset.category || "À préciser"}</div></td>
             <td>{asset.pcg_asset_account_code || "À mapper"}</td><td>{asset.in_service_date || (asset.pcg_asset_account_code?.startsWith("23") ? "En cours" : asset.acquisition_date)}</td>
-            <td className="right">{money(gross, currency)}</td><td>{life > 0 ? `${life} mois` : "Non amortissable / à définir"}</td>
-            <td className="right">{money(Number(asset.accumulated_depreciation || 0), currency)}</td>
-            <td className="right">{money(Number(asset.impairment_loss || 0), currency)}</td>
-            <td className="right">{money(Number(asset.net_book_value || 0), currency)}</td><td>{asset.status}</td>
-            <td>{asset.acquisition_journal_entry_id ? (asset.source_supplier_invoice_id ? "Facture fournisseur reclassée" : "Comptabilisée") : asset.parent_asset_id ? "Composant reclassé" : asset.legacy_accounting_origin ? "Historique à rapprocher" : canManage === true ? (()=>{const candidates=(supplierInvoices as any[]).filter(inv=>inv.supplier_number===asset.invoice_reference&&String(Array.isArray(inv.suppliers)?inv.suppliers[0]?.name:inv.suppliers?.name||"").trim().toLowerCase()===String(asset.supplier_name||"").trim().toLowerCase());return candidates.length>0?<FormDialog title="Rattacher une facture fournisseur" buttonLabel="Rattacher et reclasser"><form action={reclassifySupplierInvoiceToFixedAssetAction} className="stack"><input type="hidden" name="asset_id" value={asset.id}/><select name="supplier_invoice_id" required defaultValue=""><option value="" disabled>Facture fournisseur correspondante</option>{candidates.map(inv=><option key={inv.id} value={inv.id}>{inv.supplier_number} · {inv.invoice_date} · {money(Number(inv.total||0),currency)}</option>)}</select><button className="button" type="submit">Rattacher et reclasser</button></form></FormDialog>:<FormDialog title="Comptabiliser une acquisition" buttonLabel="Comptabiliser l’acquisition"><form action={postFixedAssetAcquisition}><input type="hidden" name="asset_id" value={asset.id}/><button className="button" type="submit">Comptabiliser l’acquisition</button></form></FormDialog>;})() : "En attente"}</td>
+            <td className="right">{<DisplayAmount amount={gross} sourceCurrency={currency} />}</td><td>{life > 0 ? `${life} mois` : "Non amortissable / à définir"}</td>
+            <td className="right">{<DisplayAmount amount={Number(asset.accumulated_depreciation || 0)} sourceCurrency={currency} />}</td>
+            <td className="right">{<DisplayAmount amount={Number(asset.impairment_loss || 0)} sourceCurrency={currency} />}</td>
+            <td className="right">{<DisplayAmount amount={Number(asset.net_book_value || 0)} sourceCurrency={currency} />}</td><td>{asset.status}</td>
+            <td>{asset.acquisition_journal_entry_id ? (asset.source_supplier_invoice_id ? "Facture fournisseur reclassée" : "Comptabilisée") : asset.parent_asset_id ? "Composant reclassé" : asset.legacy_accounting_origin ? "Historique à rapprocher" : canManage === true ? (()=>{const candidates=(supplierInvoices as any[]).filter(inv=>inv.supplier_number===asset.invoice_reference&&String(Array.isArray(inv.suppliers)?inv.suppliers[0]?.name:inv.suppliers?.name||"").trim().toLowerCase()===String(asset.supplier_name||"").trim().toLowerCase());return candidates.length>0?<FormDialog title="Rattacher une facture fournisseur" buttonLabel="Rattacher et reclasser"><form action={reclassifySupplierInvoiceToFixedAssetAction} className="stack"><input type="hidden" name="asset_id" value={asset.id}/><select name="supplier_invoice_id" required defaultValue=""><option value="" disabled>Facture fournisseur correspondante</option>{candidates.map(inv=><option key={inv.id} value={inv.id}>{inv.supplier_number} · {inv.invoice_date} · {<DisplayAmount amount={Number(inv.total||0)} sourceCurrency={currency} />}</option>)}</select><button className="button" type="submit">Rattacher et reclasser</button></form></FormDialog>:<FormDialog title="Comptabiliser une acquisition" buttonLabel="Comptabiliser l’acquisition"><form action={postFixedAssetAcquisition}><input type="hidden" name="asset_id" value={asset.id}/><button className="button" type="submit">Comptabiliser l’acquisition</button></form></FormDialog>;})() : "En attente"}</td>
           </tr>;
         })}</tbody></table></div>}
     </section>
@@ -163,12 +164,12 @@ async function FixedAssetsWorkspace() {
         <div className="tableWrap"><table><thead><tr><th>Compte PCG</th><th className="right">Registre débit</th><th className="right">Grand livre débit</th><th className="right">Écart débit</th><th className="right">Registre crédit</th><th className="right">Grand livre crédit</th><th className="right">Écart crédit</th><th>État</th></tr></thead><tbody>
           {reconciliation.map((r: any) => <tr key={r.account_code}>
             <td>{r.account_code}</td>
-            <td className="right">{money(Number(r.register_debit), currency)}</td>
-            <td className="right">{money(Number(r.ledger_debit), currency)}</td>
-            <td className="right">{money(Number(r.debit_difference), currency)}</td>
-            <td className="right">{money(Number(r.register_credit), currency)}</td>
-            <td className="right">{money(Number(r.ledger_credit), currency)}</td>
-            <td className="right">{money(Number(r.credit_difference), currency)}</td>
+            <td className="right">{<DisplayAmount amount={Number(r.register_debit)} sourceCurrency={currency} />}</td>
+            <td className="right">{<DisplayAmount amount={Number(r.ledger_debit)} sourceCurrency={currency} />}</td>
+            <td className="right">{<DisplayAmount amount={Number(r.debit_difference)} sourceCurrency={currency} />}</td>
+            <td className="right">{<DisplayAmount amount={Number(r.register_credit)} sourceCurrency={currency} />}</td>
+            <td className="right">{<DisplayAmount amount={Number(r.ledger_credit)} sourceCurrency={currency} />}</td>
+            <td className="right">{<DisplayAmount amount={Number(r.credit_difference)} sourceCurrency={currency} />}</td>
             <td>{r.reconciliation_status === "reconciled" ? "Rapproché" : "Écart à analyser"}</td>
           </tr>)}
         </tbody></table></div>}
@@ -194,7 +195,7 @@ async function FixedAssetsWorkspace() {
       </form></FormDialog>}
       {!commissionableAssets.length && <p className="muted">Aucune immobilisation en cours à mettre en service actuellement.</p>}
       {commissionings.length > 0 && <div className="tableWrap"><table><thead><tr><th>Date</th><th>Immobilisation</th><th>Reclassement PCG</th><th>Coût reclassé</th><th>Dépréciation transférée</th><th>Méthode / durée</th><th>Journal</th></tr></thead><tbody>
-        {commissionings.map((entry: any) => <tr key={entry.id}><td>{entry.event_date}</td><td>{assets.find((a: any) => a.id === entry.fixed_asset_id)?.name || entry.fixed_asset_id}</td><td>{entry.old_asset_account_code} → {entry.new_asset_account_code}</td><td>{money(Number(entry.gross_cost_reclassified), currency)}</td><td>{money(Number(entry.impairment_reclassified), currency)}</td><td>{entry.depreciation_method === "straight_line" ? `Linéaire · ${entry.useful_life_months} mois` : "Sans amortissement"}</td><td>{entry.journal_entry_id}</td></tr>)}
+        {commissionings.map((entry: any) => <tr key={entry.id}><td>{entry.event_date}</td><td>{assets.find((a: any) => a.id === entry.fixed_asset_id)?.name || entry.fixed_asset_id}</td><td>{entry.old_asset_account_code} → {entry.new_asset_account_code}</td><td>{<DisplayAmount amount={Number(entry.gross_cost_reclassified)} sourceCurrency={currency} />}</td><td>{<DisplayAmount amount={Number(entry.impairment_reclassified)} sourceCurrency={currency} />}</td><td>{entry.depreciation_method === "straight_line" ? `Linéaire · ${entry.useful_life_months} mois` : "Sans amortissement"}</td><td>{entry.journal_entry_id}</td></tr>)}
       </tbody></table></div>}
     </section>
 
@@ -213,7 +214,7 @@ async function FixedAssetsWorkspace() {
         <div className="tableWrap"><table><thead><tr><th>Bien</th><th>Période</th><th className="right">Dotation</th><th className="right">VNC après dotation</th><th>Action</th></tr></thead><tbody>
           {depreciationEntries.map((entry: any) => {
             const asset = assets.find((a: any) => a.id === entry.fixed_asset_id);
-            return <tr key={entry.id}><td>{asset?.asset_code || asset?.name || entry.fixed_asset_id}</td><td>{formatDateDisplay(entry.period_start)} au {formatDateDisplay(entry.period_end)}</td><td className="right">{money(Number(entry.depreciation_charge), currency)}</td><td className="right">{money(Number(entry.closing_net_book_value), currency)}</td><td><FormDialog title="Comptabiliser une dotation aux amortissements" buttonLabel="Comptabiliser"><form action={postFixedAssetDepreciation}><input type="hidden" name="depreciation_entry_id" value={entry.id}/><button className="button primary" type="submit">Comptabiliser</button></form></FormDialog></td></tr>;
+            return <tr key={entry.id}><td>{asset?.asset_code || asset?.name || entry.fixed_asset_id}</td><td>{formatDateDisplay(entry.period_start)} au {formatDateDisplay(entry.period_end)}</td><td className="right">{<DisplayAmount amount={Number(entry.depreciation_charge)} sourceCurrency={currency} />}</td><td className="right">{<DisplayAmount amount={Number(entry.closing_net_book_value)} sourceCurrency={currency} />}</td><td><FormDialog title="Comptabiliser une dotation aux amortissements" buttonLabel="Comptabiliser"><form action={postFixedAssetDepreciation}><input type="hidden" name="depreciation_entry_id" value={entry.id}/><button className="button primary" type="submit">Comptabiliser</button></form></FormDialog></td></tr>;
           })}
         </tbody></table></div>}
       {postedDepreciationEntries.length > 0 && <>
@@ -222,7 +223,7 @@ async function FixedAssetsWorkspace() {
           {postedDepreciationEntries.map((entry: any) => <tr key={entry.id}>
             <td>{assets.find((a: any) => a.id === entry.fixed_asset_id)?.asset_code || assets.find((a: any) => a.id === entry.fixed_asset_id)?.name || entry.fixed_asset_id}</td>
             <td>{entry.period_start} au {entry.period_end}</td>
-            <td className="right">{money(Number(entry.depreciation_charge), currency)}</td>
+            <td className="right">{<DisplayAmount amount={Number(entry.depreciation_charge)} sourceCurrency={currency} />}</td>
             <td>{entry.journal_entry_id}</td>
             <td><FormDialog title="Contrepasser une dotation aux amortissements" buttonLabel="Contrepasser"><form action={reverseFixedAssetDepreciation} className="form">
               <input type="hidden" name="depreciation_entry_id" value={entry.id}/>
@@ -240,14 +241,14 @@ async function FixedAssetsWorkspace() {
       <p className="muted">Une dépréciation compare la valeur nette comptable à la valeur recouvrable documentée. La reprise est plafonnée au montant de la dépréciation cumulée et passe par une écriture distincte.</p>
       <FormDialog title="Enregistrer une dépréciation" buttonLabel="Comptabiliser la dépréciation"><form action={recordFixedAssetImpairment} className="form">
         <div className="grid3">
-          <div className="field"><label>Immobilisation</label><select name="asset_id" required defaultValue=""><option value="" disabled>Choisir un bien</option>{assets.filter((a: any) => a.status === "active").map((a: any) => <option key={a.id} value={a.id}>{a.asset_code || a.name} · VNC {money(Number(a.net_book_value || 0), currency)}</option>)}</select></div>
+          <div className="field"><label>Immobilisation</label><select name="asset_id" required defaultValue=""><option value="" disabled>Choisir un bien</option>{assets.filter((a: any) => a.status === "active").map((a: any) => <option key={a.id} value={a.id}>{a.asset_code || a.name} · VNC {<DisplayAmount amount={Number(a.net_book_value || 0)} sourceCurrency={currency} />}</option>)}</select></div>
           <div className="field"><label>Date</label><input name="event_date" type="date" required/></div>
           <div className="field"><label>Valeur recouvrable</label><input name="recoverable_amount" type="number" min="0" step="0.01" required/></div>
         </div>
         <div className="field"><label>Justification et référence de l'évaluation</label><textarea name="reason" minLength={10} required rows={2}/></div>
         <button className="button" type="submit">Comptabiliser la dépréciation</button>
       </form></FormDialog>
-      {impairmentEntries.length > 0 && <div className="tableWrap"><table><thead><tr><th>Bien</th><th>Date</th><th className="right">Dépréciation</th><th>Reprise</th></tr></thead><tbody>{impairmentEntries.map((entry: any) => <tr key={entry.id}><td>{assets.find((a: any) => a.id === entry.fixed_asset_id)?.name || entry.fixed_asset_id}</td><td>{entry.event_date}</td><td className="right">{money(Number(entry.amount), currency)}</td><td><FormDialog title="Reprendre une dépréciation" buttonLabel="Reprendre"><form action={reverseFixedAssetImpairment}><input type="hidden" name="impairment_id" value={entry.id}/><input type="hidden" name="event_date" value={new Date().toISOString().slice(0,10)}/><input type="hidden" name="reason" value={"Reprise après nouvelle évaluation documentée de la valeur recouvrable."}/><button className="button" type="submit">Reprendre</button></form></FormDialog></td></tr>)}</tbody></table></div>}
+      {impairmentEntries.length > 0 && <div className="tableWrap"><table><thead><tr><th>Bien</th><th>Date</th><th className="right">Dépréciation</th><th>Reprise</th></tr></thead><tbody>{impairmentEntries.map((entry: any) => <tr key={entry.id}><td>{assets.find((a: any) => a.id === entry.fixed_asset_id)?.name || entry.fixed_asset_id}</td><td>{entry.event_date}</td><td className="right">{<DisplayAmount amount={Number(entry.amount)} sourceCurrency={currency} />}</td><td><FormDialog title="Reprendre une dépréciation" buttonLabel="Reprendre"><form action={reverseFixedAssetImpairment}><input type="hidden" name="impairment_id" value={entry.id}/><input type="hidden" name="event_date" value={new Date().toISOString().slice(0,10)}/><input type="hidden" name="reason" value={"Reprise après nouvelle évaluation documentée de la valeur recouvrable."}/><button className="button" type="submit">Reprendre</button></form></FormDialog></td></tr>)}</tbody></table></div>}
     </section>
 
     <section className="card section">
@@ -309,7 +310,7 @@ async function FixedAssetsWorkspace() {
       </form></FormDialog>
       {!ifrsAdjustments.length ? <p className="muted">Aucun ajustement IFRS enregistré.</p> :
         <div className="tableWrap"><table><thead><tr><th>Bien</th><th>Norme</th><th>Nature</th><th className="right">PCG</th><th className="right">IFRS</th><th className="right">Écart</th><th>Statut</th><th>Action</th></tr></thead><tbody>
-          {ifrsAdjustments.map((entry: any) => <tr key={entry.id}><td>{assets.find((a: any) => a.id === entry.fixed_asset_id)?.name || entry.fixed_asset_id}</td><td>{entry.standard_reference}</td><td>{entry.adjustment_type}</td><td className="right">{money(Number(entry.statutory_carrying_amount), currency)}</td><td className="right">{money(Number(entry.ifrs_carrying_amount), currency)}</td><td className="right">{money(Number(entry.adjustment_amount), currency)}</td><td>{entry.status}</td><td>{entry.status === "draft" ? <FormDialog title="Approuver un ajustement IFRS" buttonLabel="Approuver"><form action={approveFixedAssetIfrsAdjustment}><input type="hidden" name="adjustment_id" value={entry.id}/><button className="button" type="submit">Approuver</button></form></FormDialog> : entry.status === "approved" ? <FormDialog title="Contrepasser un ajustement IFRS" buttonLabel="Contrepasser"><form action={reverseFixedAssetIfrsAdjustment} className="form"><input type="hidden" name="adjustment_id" value={entry.id}/><input name="reason" minLength={10} required placeholder="Motif d'annulation"/><button className="button" type="submit">Contrepasser</button></form></FormDialog> : "Contrepassé"}</td></tr>)}
+          {ifrsAdjustments.map((entry: any) => <tr key={entry.id}><td>{assets.find((a: any) => a.id === entry.fixed_asset_id)?.name || entry.fixed_asset_id}</td><td>{entry.standard_reference}</td><td>{entry.adjustment_type}</td><td className="right">{<DisplayAmount amount={Number(entry.statutory_carrying_amount)} sourceCurrency={currency} />}</td><td className="right">{<DisplayAmount amount={Number(entry.ifrs_carrying_amount)} sourceCurrency={currency} />}</td><td className="right">{<DisplayAmount amount={Number(entry.adjustment_amount)} sourceCurrency={currency} />}</td><td>{entry.status}</td><td>{entry.status === "draft" ? <FormDialog title="Approuver un ajustement IFRS" buttonLabel="Approuver"><form action={approveFixedAssetIfrsAdjustment}><input type="hidden" name="adjustment_id" value={entry.id}/><button className="button" type="submit">Approuver</button></form></FormDialog> : entry.status === "approved" ? <FormDialog title="Contrepasser un ajustement IFRS" buttonLabel="Contrepasser"><form action={reverseFixedAssetIfrsAdjustment} className="form"><input type="hidden" name="adjustment_id" value={entry.id}/><input name="reason" minLength={10} required placeholder="Motif d'annulation"/><button className="button" type="submit">Contrepasser</button></form></FormDialog> : "Contrepassé"}</td></tr>)}
         </tbody></table></div>}
     </section>
     </>}
