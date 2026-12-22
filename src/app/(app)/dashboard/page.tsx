@@ -5,7 +5,6 @@ import { ProgressiveModuleBoundary } from "@/components/progressive-module-bound
 import { CriticalPanelSkeleton } from "@/components/critical-progressive-panels";
 import { EmptyState } from "@/components/empty-state";
 import { DashboardView } from "@/components/dashboard-view";
-import { money } from "@/lib/money";
 import { sumOverdueBalance } from "@/lib/magnisa-next/analytics";
 
 type DashboardSupabase = any;
