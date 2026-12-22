@@ -63,7 +63,7 @@ try {
   await page.waitForURL((target) => target.pathname === "/dashboard", { timeout: 30000 });
 
   await page.goto(`${baseUrl}/commandes`, { waitUntil: "domcontentloaded" });
-  await page.locator(".mg-content").getByRole("heading", { name: "Commandes" }).waitFor();
+  await page.locator(".mg-topbar-title-module").getByRole("heading", { name: "Commandes" }).waitFor();
   // Wait for client hydration before clicking FormDialog triggers.
   await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
   const orderNumber = freeOrderId.endsWith("134") ? "CI-RACE-ORDER-A" : "CI-RACE-ORDER-B";
@@ -94,7 +94,7 @@ try {
     .eq("quantity_reserved", 1).maybeSingle(), "persisted reservation");
   assert(Number(newReservation.quantity_reserved) === 1, "UI reservation quantity was not persisted.");
 
-  await page.locator(".mg-content").getByRole("heading", { name: "Commandes" }).waitFor();
+  await page.locator(".mg-topbar-title-module").getByRole("heading", { name: "Commandes" }).waitFor();
   await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
   orderRow = page.locator("tr").filter({ hasText: orderNumber });
   stockDetails = orderRow.locator("details").filter({ hasText: "Stock & livraisons" });
