@@ -1,3 +1,4 @@
+import { DisplayAmount } from "@/components/currency-display-context";
 import { requireOrganization } from "@/lib/current-org";
 import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { hasPermission, requirePermission } from "@/lib/permissions";
@@ -67,8 +68,8 @@ async function InventoryCountsWorkspace({searchParams}:any) {
     </div>
     <div className="grid3">
       <section className="card"><div className="muted">Articles comptés</div><div className="metric">{lines.length}</div></section>
-      <section className="card"><div className="muted">Valeur brute</div><div className="metric">{money(totalGross,currency)}</div></section>
-      <section className="card"><div className="muted">Valeur nette</div><div className="metric">{money(totalNet,currency)}</div><div className="muted">Dépréciations : {money(totalImpairment,currency)}</div></section>
+      <section className="card"><div className="muted">Valeur brute</div><div className="metric">{<DisplayAmount amount={totalGross} sourceCurrency={currency} />}</div></section>
+      <section className="card"><div className="muted">Valeur nette</div><div className="metric">{<DisplayAmount amount={totalNet} sourceCurrency={currency} />}</div><div className="muted">Dépréciations : {<DisplayAmount amount={totalImpairment} sourceCurrency={currency} />}</div></section>
     </div>
 
     {!years.length?<section className="card section"><EmptyState title="Aucun exercice comptable" description="Un inventaire de clôture doit être rattaché à un exercice comptable et daté de sa date de clôture. Aucun exercice n'est actuellement disponible."/></section>:null}
@@ -121,8 +122,8 @@ async function InventoryCountsWorkspace({searchParams}:any) {
         <table><thead><tr><th>Référence</th><th>Désignation</th><th>Compte</th><th className="right">Quantité</th><th className="right">Coût unitaire</th><th className="right">Brut</th><th className="right">Dépréciation</th><th className="right">Net</th><th>Action</th></tr></thead><tbody>
           {lines.length?lines.map((line:any)=><tr key={line.id}>
             <td>{line.item_reference}</td><td>{line.description}<div className="muted">{line.unit}</div></td><td>{line.account_code}</td>
-            <td className="right">{Number(line.quantity).toLocaleString("fr-FR")}</td><td className="right">{money(Number(line.unit_cost),currency)}</td>
-            <td className="right">{money(Number(line.gross_value),currency)}</td><td className="right">{money(Number(line.impairment_amount),currency)}</td><td className="right">{money(Number(line.net_value),currency)}</td>
+            <td className="right">{Number(line.quantity).toLocaleString("fr-FR")}</td><td className="right">{<DisplayAmount amount={Number(line.unit_cost)} sourceCurrency={currency} />}</td>
+            <td className="right">{<DisplayAmount amount={Number(line.gross_value)} sourceCurrency={currency} />}</td><td className="right">{<DisplayAmount amount={Number(line.impairment_amount)} sourceCurrency={currency} />}</td><td className="right">{<DisplayAmount amount={Number(line.net_value)} sourceCurrency={currency} />}</td>
             <td>{count.status==="draft"&&canManage===true?<FormDialog title="Supprimer une ligne de comptage" buttonLabel="Supprimer" buttonClassName="button"><form action={deleteInventoryCountLine}><input type="hidden" name="line_id" value={line.id}/><button className="button" type="submit">Supprimer</button></form></FormDialog>:"Verrouillée"}</td>
           </tr>):<tr><td colSpan={9}>Aucune ligne. Un inventaire vide peut confirmer un stock nul.</td></tr>}
         </tbody></table>
