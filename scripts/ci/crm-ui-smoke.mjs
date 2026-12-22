@@ -306,9 +306,10 @@ try {
 
   await page.goto(`${baseUrl}/clients/${converted.converted_customer_id}/contributions`, { waitUntil: "domcontentloaded" });
   await waitForWorkspace(page);
-  await page.getByText("Client · Journal collaboratif").waitFor();
   await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
-  await page.getByText(contributionDescription).waitFor();
+  // The legacy pageHead eyebrow is hidden by the mobile-first shell. The
+  // persisted contribution is the visible, data-backed readiness contract.
+  await page.getByText(contributionDescription, { exact: true }).waitFor({ state: "visible", timeout: 15000 });
 
   const followUpDescription = "Suivi client CRM UI " + Date.now();
   await page.getByRole("button", { name: /Enregistrer l.intervention/ }).first().click();
