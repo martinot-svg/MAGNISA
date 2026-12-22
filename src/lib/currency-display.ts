@@ -6,16 +6,32 @@ export type OfficialCurrencyRate = {
   rate: number | string;
   rate_date: string;
   checked_at: string;
-  source_code: "BFM_MID" | "DOUANES_WEEKLY";
+  source_code: "BFM_REFERENCE" | "DOUANES_WEEKLY";
   source_label: string;
   source_url: string;
 };
 
 export type CurrencyRateMap = Partial<Record<"EUR" | "USD", number>>;
 
+export type CurrencyRateFreshness = "fresh" | "stale" | "unknown";
+
+/** Uses the official effective date, not the hourly check timestamp. */
+export function getCurrencyRateFreshness(
+  rateDate: string | null | undefined,
+  today: string,
+  maxAgeDays = 3,
+): CurrencyRateFreshness {
+  if (!rateDate || !/^\\d{4}-\\d{2}-\\d{2}$/.test(rateDate) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(today)) return "unknown";
+  const rateTime = Date.parse(`${rateDate}T00:00:00.000Z`);
+  const todayTime = Date.parse(`${today}T00:00:00.000Z`);
+  if (!Number.isFinite(rateTime) || !Number.isFinite(todayTime) || rateTime > todayTime || !Number.isFinite(maxAgeDays) || maxAgeDays < 0) return "unknown";
+  const ageDays = Math.floor((todayTime - rateTime) / 86_400_000);
+  return ageDays > maxAgeDays ? "stale" : "fresh";
+}
+
 export function buildCurrencyRateMap(
   rates: OfficialCurrencyRate[],
-  preferredSource: OfficialCurrencyRate["source_code"] = "BFM_MID",
+  preferredSource: OfficialCurrencyRate["source_code"] = "BFM_REFERENCE",
 ): CurrencyRateMap {
   const result: CurrencyRateMap = {};
   for (const currency of ["EUR", "USD"] as const) {
