@@ -5,7 +5,6 @@ import { EmptyState } from "@/components/empty-state";
 import { requireOrganization } from "@/lib/current-org";
 import { hasPermission, requirePermission } from "@/lib/permissions";
 import { ensureCustomerPaymentReceiptAction } from "@/server/actions/receipts";
-import { money } from "@/lib/money";
 import { canDocumentAction } from "@/lib/document-permissions";
 import { normalizeMobileMoneyOperator, operatorLabel } from "@/lib/mobile-money-tariffs";
 
