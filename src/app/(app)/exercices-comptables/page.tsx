@@ -1,9 +1,9 @@
+import { DisplayAmount } from "@/components/currency-display-context";
 import { formatDateDisplay } from "@/lib/date-format";
 import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { revalidatePath } from "next/cache";
 import { requireOrganization } from "@/lib/current-org";
 import { assertPermission, requirePermission } from "@/lib/permissions";
-import { money } from "@/lib/money";
 import { FormDialog } from "@/components/form-dialog";
 
 async function createFiscalYear(formData: FormData) {
@@ -146,22 +146,22 @@ async function FiscalYearsWorkspace({ searchParams }: { searchParams: Promise<{ 
     </section>
     {selected && <>
       <section className="grid3">
-        <div className="card"><div className="muted">Total actif (comptes 2 à 5)</div><div className="metric">{money(totalAssets, currency)}</div></div>
-        <div className="card"><div className="muted">Capitaux propres et passifs</div><div className="metric">{money(totalEquityLiabilities, currency)}</div></div>
-        <div className="card"><div className="muted">Résultat de l'exercice</div><div className="metric">{money(profit, currency)}</div></div>
+        <div className="card"><div className="muted">Total actif (comptes 2 à 5)</div><div className="metric">{<DisplayAmount amount={totalAssets} sourceCurrency={currency} />}</div></div>
+        <div className="card"><div className="muted">Capitaux propres et passifs</div><div className="metric">{<DisplayAmount amount={totalEquityLiabilities} sourceCurrency={currency} />}</div></div>
+        <div className="card"><div className="muted">Résultat de l'exercice</div><div className="metric">{<DisplayAmount amount={profit} sourceCurrency={currency} />}</div></div>
       </section>
       <section className="section">
         <h2>Bilan à la date du {selected.period_end}</h2>
         <p className="muted">Soldes cumulés depuis les à-nouveaux jusqu'à la date de clôture. Les comptes 1 à 5 sont présentés avant clôture ou après report selon le statut de l'exercice.</p>
         <div className="tableWrap"><table><thead><tr><th>Compte PCG</th><th>Intitulé</th><th className="right">Solde débiteur</th><th className="right">Solde créditeur</th></tr></thead>
-          <tbody>{balanceRows.map((r) => <tr key={r.code}><td>{r.code}</td><td>{labels.get(r.code) || "Compte PCG"}</td><td className="right">{money(Math.max(r.balance,0),currency)}</td><td className="right">{money(Math.max(-r.balance,0),currency)}</td></tr>)}</tbody>
+          <tbody>{balanceRows.map((r) => <tr key={r.code}><td>{r.code}</td><td>{labels.get(r.code) || "Compte PCG"}</td><td className="right">{<DisplayAmount amount={Math.max(r.balance,0)} sourceCurrency={currency} />}</td><td className="right">{<DisplayAmount amount={Math.max(-r.balance,0)} sourceCurrency={currency} />}</td></tr>)}</tbody>
         </table></div>
-        <p><strong>Actif : {money(totalAssets,currency)} | Capitaux propres et passifs : {money(totalEquityLiabilities,currency)} | Écart de bilan : {money(totalAssets-totalEquityLiabilities-(selected.status === "closed" ? 0 : profit),currency)}</strong></p>
+        <p><strong>Actif : {<DisplayAmount amount={totalAssets} sourceCurrency={currency} />} | Capitaux propres et passifs : {<DisplayAmount amount={totalEquityLiabilities} sourceCurrency={currency} />} | Écart de bilan : {<DisplayAmount amount={totalAssets-totalEquityLiabilities-(selected.status === "closed" ? 0 : profit)} sourceCurrency={currency} />}</strong></p>
       </section>
       <section className="section">
         <h2>Compte de résultat</h2>
         <div className="tableWrap"><table><thead><tr><th>Compte PCG</th><th>Intitulé</th><th className="right">Débit</th><th className="right">Crédit</th><th className="right">Solde</th></tr></thead>
-          <tbody>{resultRows.map((r) => <tr key={r.code}><td>{r.code}</td><td>{labels.get(r.code) || "Compte PCG"}</td><td className="right">{money(r.debit,currency)}</td><td className="right">{money(r.credit,currency)}</td><td className="right">{money(-r.balance,currency)}</td></tr>)}</tbody>
+          <tbody>{resultRows.map((r) => <tr key={r.code}><td>{r.code}</td><td>{labels.get(r.code) || "Compte PCG"}</td><td className="right">{<DisplayAmount amount={r.debit} sourceCurrency={currency} />}</td><td className="right">{<DisplayAmount amount={r.credit} sourceCurrency={currency} />}</td><td className="right">{<DisplayAmount amount={-r.balance} sourceCurrency={currency} />}</td></tr>)}</tbody>
         </table></div>
       </section>
     </>}

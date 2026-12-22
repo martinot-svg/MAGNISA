@@ -49,6 +49,8 @@ describe("display currency conversion", () => {
     expect(getCurrencyRateFreshness("2026-12-18", "2026-12-22", 3)).toBe("stale");
     expect(getCurrencyRateFreshness("2026-12-19", "2026-12-22", 3)).toBe("fresh");
     expect(getCurrencyRateFreshness(null, "2026-12-22")).toBe("unknown");
+    expect(getCurrencyRateFreshness("2026-02-31", "2026-03-02")).toBe("unknown");
+    expect(getCurrencyRateFreshness("2026-12-23", "2026-12-22")).toBe("unknown");
   });
 
   it("formats display values using the selected currency", () => {

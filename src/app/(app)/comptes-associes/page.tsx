@@ -1,8 +1,8 @@
+import { DisplayAmount } from "@/components/currency-display-context";
 import { requirePermission } from "@/lib/permissions";
 import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { revalidatePath } from "next/cache";
 import { requireOrganization } from "@/lib/current-org";
-import { money } from "@/lib/money";
 import { EmptyState } from "@/components/empty-state";
 import { FormDialog } from "@/components/form-dialog";
 
@@ -252,7 +252,7 @@ async function PartnerAccountsWorkspace() {
                             ? "Dû par l'associé"
                             : "Soldé"}
                       </td>
-                      <td className="right">{money(Math.abs(b), c)}</td>
+                      <td className="right">{<DisplayAmount amount={Math.abs(b)} sourceCurrency={c} />}</td>
                     </tr>
                   );
                 })}

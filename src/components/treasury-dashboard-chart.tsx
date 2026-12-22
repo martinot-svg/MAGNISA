@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import styles from "./treasury-dashboard-chart.module.css";
+import { useCurrencyDisplay } from "@/components/currency-display-context";
+import { convertDisplayAmount, formatDisplayAmount, type DisplayCurrency } from "@/lib/currency-display";
 
 type ChartType = "line" | "bars" | "donut";
 type TrendPoint = { label: string; inflows: number; outflows: number };
@@ -25,15 +27,15 @@ type Props = {
   activity: ActivityItem[];
 };
 
-function formatMoney(amount: number, currency: string) {
-  return new Intl.NumberFormat("fr-FR", {
-    style: "currency",
-    currency,
-    maximumFractionDigits: currency === "MGA" ? 0 : 2,
-  }).format(amount);
+function formatMoney(amount: number, sourceCurrency: string, display?: { currency: DisplayCurrency; rates: Partial<Record<"EUR" | "USD", number>> } | null) {
+  const source = sourceCurrency === "EUR" || sourceCurrency === "USD" || sourceCurrency === "MGA" ? sourceCurrency : "MGA";
+  if (!display || source === display.currency) return formatDisplayAmount(amount, source);
+  const converted = convertDisplayAmount(amount, source, display.currency, display.rates);
+  return converted === null ? formatDisplayAmount(amount, source) : formatDisplayAmount(converted, display.currency);
 }
 
 function TreasuryTrend({ type, data, currency }: { type: ChartType; data: TrendPoint[]; currency: string }) {
+  const display = useCurrencyDisplay();
   if (!data.length) {
     return <p className={styles.empty}>Aucun mouvement daté disponible pour représenter une tendance.</p>;
   }
@@ -77,8 +79,8 @@ function TreasuryTrend({ type, data, currency }: { type: ChartType; data: TrendP
           <text x="50" y="59" className={styles.donutCaption}>des flux</text>
         </svg>
         <div className={styles.legend}>
-          <span><i className={styles.inflowDot} /> Entrées <strong>{formatMoney(inflowTotal, currency)}</strong></span>
-          <span><i className={styles.outflowDot} /> Sorties <strong>{formatMoney(outflowTotal, currency)}</strong></span>
+          <span><i className={styles.inflowDot} /> Entrées <strong>{formatMoney(inflowTotal, currency, display)}</strong></span>
+          <span><i className={styles.outflowDot} /> Sorties <strong>{formatMoney(outflowTotal, currency, display)}</strong></span>
         </div>
       </div>
     );
@@ -114,15 +116,16 @@ function TreasuryTrend({ type, data, currency }: { type: ChartType; data: TrendP
 }
 
 export function TreasuryDashboardChart({ active, total, balance, inflows, outflows, currency, trend, activity }: Props) {
+  const display = useCurrencyDisplay();
   const [chartType, setChartType] = useState<ChartType>("line");
   const [showActivity, setShowActivity] = useState(true);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const inactive = Math.max(0, total - active);
   const cards = [
     { label: "Comptes actifs", value: `${active} / ${total}`, detail: `${inactive} inactif(s)`, kind: "accounts" },
-    { label: "Solde disponible", value: formatMoney(balance, currency), detail: "Comptes actifs · devise de référence", kind: "balance" },
-    { label: "Entrées récentes", value: formatMoney(inflows, currency), detail: "Mouvements hors transferts internes", kind: "inflows" },
-    { label: "Sorties récentes", value: formatMoney(outflows, currency), detail: "Mouvements hors transferts internes", kind: "outflows" },
+    { label: "Solde disponible", value: formatMoney(balance, currency, display), detail: "Comptes actifs · devise de référence", kind: "balance" },
+    { label: "Entrées récentes", value: formatMoney(inflows, currency, display), detail: "Mouvements hors transferts internes", kind: "inflows" },
+    { label: "Sorties récentes", value: formatMoney(outflows, currency, display), detail: "Mouvements hors transferts internes", kind: "outflows" },
   ];
 
   useEffect(() => {
@@ -215,7 +218,7 @@ export function TreasuryDashboardChart({ active, total, balance, inflows, outflo
                       <td data-label="Date">{item.date}</td>
                       <td data-label="Opération"><span className={styles.operationName}>{item.description}</span>{item.reference && <small>{item.reference}</small>}</td>
                       <td data-label="Montant" className={styles.amount}>
-                        {formatMoney(item.amount, item.currency)}
+                        {formatMoney(item.amount, item.currency, display)}
                       </td>
                     </tr>
                   ))}</tbody>

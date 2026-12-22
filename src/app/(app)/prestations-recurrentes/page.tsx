@@ -1,10 +1,10 @@
+import { DisplayAmount } from "@/components/currency-display-context";
 import { FormDialog } from "@/components/form-dialog";
 import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import Link from "next/link";
 import { requireOrganization } from "@/lib/current-org";
 import { requirePermission, hasPermission } from "@/lib/permissions";
 import { EmptyState } from "@/components/empty-state";
-import { money } from "@/lib/money";
 import { setRecurringServiceStatusAction } from "@/server/actions/commercial";
 
 const frequencyLabel: Record<string, string> = {
@@ -151,12 +151,9 @@ async function RecurringServicesWorkspace() {
                     )}
                   </td>
                   <td className="right">
-                    {money(
-                      Number(c.quantity) *
+                    {<DisplayAmount amount={Number(c.quantity) *
                         Number(c.unit_price) *
-                        (1 + Number(c.tax_rate) / 100),
-                      currency
-                    )}
+                        (1 + Number(c.tax_rate) / 100)} sourceCurrency={currency} />}
                   </td>
                   {canManage && (
                     <td>

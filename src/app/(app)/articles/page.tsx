@@ -1,3 +1,4 @@
+import { DisplayAmount } from "@/components/currency-display-context";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
@@ -5,7 +6,6 @@ import { requireOrganization } from "@/lib/current-org";
 import { requirePermission, hasPermission } from "@/lib/permissions";
 import { EmptyState } from "@/components/empty-state";
 import { FormDialog } from "@/components/form-dialog";
-import { money } from "@/lib/money";
 import {
   createCatalogItem,
   setCatalogItemActive,
@@ -108,8 +108,8 @@ async function ArticlesWorkspace({
                 <td>{KIND_LABELS[item.item_kind] || item.item_kind}</td>
                 <td>{item.tracking_mode === "quantity" ? "Quantité" : item.tracking_mode === "serial" ? "Série (à activer)" : "Non suivi"}</td>
                 
-                <td className="right">{money(Number(item.default_purchase_price),currency)}</td>
-                <td className="right">{money(Number(item.default_sale_price),currency)}</td><td>{item.item_kind==="equipment"?"Immobilisation":item.internal_expense_account_code||"Non défini"}{canManage&&item.item_kind!=="equipment"&&<FormDialog title="Compte de charge interne de l'article" buttonLabel="Enregistrer"><form action={setCatalogItemInternalExpenseAccountAction} className="actions"><input type="hidden" name="id" value={item.id}/><select name="internal_expense_account_code" defaultValue={item.internal_expense_account_code||""} required><option value="" disabled>Choisir</option>{(expenseAccounts as any[]).map((a:any)=><option key={a.code} value={a.code}>{a.code}</option>)}</select><button className="button small">Enregistrer</button></form></FormDialog>}</td>
+                <td className="right">{<DisplayAmount amount={Number(item.default_purchase_price)} sourceCurrency={currency} />}</td>
+                <td className="right">{<DisplayAmount amount={Number(item.default_sale_price)} sourceCurrency={currency} />}</td><td>{item.item_kind==="equipment"?"Immobilisation":item.internal_expense_account_code||"Non défini"}{canManage&&item.item_kind!=="equipment"&&<FormDialog title="Compte de charge interne de l'article" buttonLabel="Enregistrer"><form action={setCatalogItemInternalExpenseAccountAction} className="actions"><input type="hidden" name="id" value={item.id}/><select name="internal_expense_account_code" defaultValue={item.internal_expense_account_code||""} required><option value="" disabled>Choisir</option>{(expenseAccounts as any[]).map((a:any)=><option key={a.code} value={a.code}>{a.code}</option>)}</select><button className="button small">Enregistrer</button></form></FormDialog>}</td>
                 {canManage && <td><FormDialog title="Archiver ou réactiver l'article" buttonLabel={archived ? "Réactiver" : "Archiver"}><form action={setCatalogItemActive}><input type="hidden" name="id" value={item.id}/><input type="hidden" name="is_active" value={archived ? "true" : "false"}/><button className="button small" type="submit">{archived ? "Réactiver" : "Archiver"}</button></form></FormDialog></td>}
               </tr>
             ))}</tbody>

@@ -49,7 +49,7 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
   const ctx = await requireOrganization();
   const { supabase, organizationId, user } = ctx;
 
-  const [{ data: rowsData, error: featuresError }, permissions, { count: unreadCount = 0 }, { data: profileData }] =
+  const [{ data: rowsData, error: featuresError }, permissions, { count: unreadCount = 0 }, { data: profileData }, { data: userCurrencyData }, { data: orgCurrencyData }, { data: currencyRateRows }] =
     await Promise.all([
       supabase
         .from("organization_features")
@@ -68,10 +68,23 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
         .select("full_name,username,email")
         .eq("id", user.id)
         .maybeSingle(),
+      supabase.from("user_display_preferences").select("display_currency").eq("user_id", user.id).maybeSingle(),
+      supabase.from("organization_display_preferences").select("display_currency").eq("organization_id", organizationId).maybeSingle(),
+      supabase.from("currency_exchange_rates")
+        .select("base_currency,quote_currency,rate,rate_date,checked_at,source_code,source_label,source_url")
+        .eq("source_code", "BFM_REFERENCE")
+        .order("rate_date", { ascending: false })
+        .order("checked_at", { ascending: false })
+        .limit(10),
     ]);
   const profileName = profileData?.full_name?.trim() || String(user.user_metadata?.full_name ?? "").trim() || "Mon compte";
   const profileEmail = profileData?.email || user.email || "";
   const profileUsername = profileData?.username || undefined;
+  const supportedCurrencies = new Set(["MGA", "EUR", "USD"]);
+  const savedCurrency = userCurrencyData?.display_currency ?? orgCurrencyData?.display_currency ?? "MGA";
+  const displayCurrency = supportedCurrencies.has(savedCurrency) ? savedCurrency as "MGA" | "EUR" | "USD" : "MGA";
+  const currencyRates = (currencyRateRows ?? []) as import("@/lib/currency-display").OfficialCurrencyRate[];
+  const currencyToday = new Intl.DateTimeFormat("en-CA", { timeZone: "Indian/Antananarivo" }).format(new Date());
 
   if (featuresError) {
     throw new Error("Impossible de charger les fonctionnalités de l’organisation : " + featuresError.message);
@@ -217,6 +230,9 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
       profileName={profileName}
       profileEmail={profileEmail}
       profileUsername={profileUsername}
+      displayCurrency={displayCurrency}
+      currencyRates={currencyRates}
+      currencyToday={currencyToday}
       notifications={<NotificationBell
         userId={user.id} organizationId={organizationId} initialUnread={unreadCount ?? 0}
       />}

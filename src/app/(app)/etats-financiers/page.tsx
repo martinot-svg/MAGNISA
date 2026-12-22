@@ -1,10 +1,10 @@
+import { DisplayAmount } from "@/components/currency-display-context";
 import { FormDialog } from "@/components/form-dialog";
 import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { hasPermission, requirePermission } from "@/lib/permissions";
 import { canDocumentAction } from "@/lib/document-permissions";
 import { requireOrganization } from "@/lib/current-org";
 import { loadFiscalStatements } from "@/lib/accounting/fiscal-statements";
-import { money } from "@/lib/money";
 import { revalidatePath } from "next/cache";
 import { EmptyState } from "@/components/empty-state";
 import { formatDateDisplay } from "@/lib/date-format";
@@ -30,7 +30,7 @@ async function StatementsWorkspace({searchParams}:{searchParams:Promise<{year?:s
  if(error)throw new Error(error.message);
  const selected=(years||[]).find((y:any)=>y.id===params.year)||(years||[])[0];
  if(!selected)return <><div className="pageHead"><div><h1>États financiers</h1><p>États annuels selon le PCG 2005 de Madagascar.</p></div></div><EmptyState title="Aucun exercice comptable" description="Crée d'abord un exercice et génère ses à-nouveaux dans le module Exercices comptables."/></>;
- const s=await loadFiscalStatements(ctx,selected.id);const fmt=(v:number)=>money(v,s.currency);
+ const s=await loadFiscalStatements(ctx,selected.id);const fmt=(v:number)=><DisplayAmount amount={v} sourceCurrency={s.currency}/>;
  const sourceLabel=(x:any)=>x.sourceEntries?.length?x.sourceEntries.map((entry:any)=>entry.reference||entry.entryId).join(", ")+(x.sourceEntryCount>x.sourceEntries.length?" … ("+x.sourceEntryCount+" lignes)":""):"Sous-grand-livre / détail source";
  const rows=(items:any[])=>items.length?items.map(x=><tr key={x.code}><td>{x.code}</td><td>{x.label}</td><td className="right">{fmt(x.debit)}</td><td className="right">{fmt(x.credit)}</td><td className="right">{fmt(x.balance)}</td><td className="right">{fmt(x.comparativeBalance)}</td><td>{sourceLabel(x)}</td></tr>):<tr><td colSpan={7}>Aucun mouvement comptabilisé.</td></tr>;
  return <>

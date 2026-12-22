@@ -5,7 +5,6 @@ import { ProgressiveModuleBoundary } from "@/components/progressive-module-bound
 import { CriticalPanelSkeleton } from "@/components/critical-progressive-panels";
 import { EmptyState } from "@/components/empty-state";
 import { DashboardView } from "@/components/dashboard-view";
-import { money } from "@/lib/money";
 import { sumOverdueBalance } from "@/lib/magnisa-next/analytics";
 
 type DashboardSupabase = any;
@@ -53,9 +52,9 @@ async function DashboardCommercialPanel() {
   const overdueCount = agingInvoices.filter((invoice: any) => invoice.due_date && invoice.due_date < today).length;
   const items = [
     ...(canBilling ? [
-      { id: "receivables", label: "Créances clients", value: money(receivables, currency) },
+      { id: "receivables", label: "Créances clients", amount: receivables },
       { id: "overdue", label: "Factures en retard", value: String(overdueCount) },
-      { id: "overdue_amount", label: "Montant restant en retard", value: money(overdue, currency) },
+      { id: "overdue_amount", label: "Montant restant en retard", amount: overdue },
     ] : []),
     ...(canSales ? [{ id: "quotes", label: "Devis acceptés", value: String(quotesResult.count ?? 0) }] : []),
   ];
@@ -87,10 +86,10 @@ async function DashboardTreasuryPanel() {
   }));
   const mixedCurrencyAccounts = accounts.some((account: any) => (account.details?.currency || currency) !== currency);
   const items = [
-    ...(canBilling ? [{ id: "revenue", label: "Chiffre d'affaires facturé", value: money(Number(m.revenue || 0), currency) }] : []),
-    { id: "receipts", label: "Encaissements confirmés", value: money(Number(m.receipts || 0), currency) },
-    { id: "expenses", label: "Charges payées", value: money(Number(m.expenses || 0), currency) },
-    { id: "cash", label: "Trésorerie disponible", value: money(Number(m.cash_available || 0), currency) },
+    ...(canBilling ? [{ id: "revenue", label: "Chiffre d'affaires facturé", amount: Number(m.revenue || 0) }] : []),
+    { id: "receipts", label: "Encaissements confirmés", amount: Number(m.receipts || 0) },
+    { id: "expenses", label: "Charges payées", amount: Number(m.expenses || 0) },
+    { id: "cash", label: "Trésorerie disponible", amount: Number(m.cash_available || 0) },
   ];
   if (!Number(m.invoice_count || 0) && !Number(m.payment_count || 0) && !Number(m.expense_count || 0) && !accounts.length) return <EmptyState title="Aucune donnée financière" description="Les flux et soldes apparaîtront après les premières opérations." />;
   return <>{accountsError && <p role="status" className="notice">Les soldes des comptes financiers ne sont pas disponibles actuellement ; les autres indicateurs restent affichés.</p>}<DashboardView scope="treasury" organizationId={organizationId} items={items} months={months} age={[]} cashByType={cashByType} debtBreakdown={[]} currency={currency} mixedCurrencyAccounts={mixedCurrencyAccounts} /></>;
@@ -128,7 +127,7 @@ async function DashboardCommitmentsPanel() {
   ];
   const total = debtBreakdown.reduce((sum, row) => sum + row.value, 0);
   if (!total) return <EmptyState title="Aucun engagement enregistré" description="Les dettes fournisseurs, fiscales, sociales et financières apparaîtront ici." />;
-  return <DashboardView scope="commitments" organizationId={organizationId} items={[{ id: "debts", label: "Dettes et engagements", value: money(total, currency) }]} months={[]} age={[]} cashByType={[]} debtBreakdown={debtBreakdown} currency={currency} mixedCurrencyAccounts={false} />;
+  return <DashboardView scope="commitments" organizationId={organizationId} items={[{ id: "debts", label: "Dettes et engagements", amount: total }]} months={[]} age={[]} cashByType={[]} debtBreakdown={debtBreakdown} currency={currency} mixedCurrencyAccounts={false} />;
 }
 
 async function DashboardWorkspace() {

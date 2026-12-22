@@ -1,3 +1,4 @@
+import { DisplayAmount } from "@/components/currency-display-context";
 import { randomUUID } from "crypto";
 import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import Link from "next/link";
@@ -188,9 +189,9 @@ async function LoansWorkspace() {
               <td><Link href={`/emprunts/${loan.id}`}><code>{loan.magnisa_reference || loan.contract_reference || "Voir le détail"}</code></Link></td>
               <td>{loan.lender_name}{loan.lender_city ? <span className="muted"> · {loan.lender_city}{loan.lender_branch_name ? " · " + loan.lender_branch_name : ""}</span> : null}</td>
               <td>{loan.repayment_method === "equal_principal" ? "Capital constant" : loan.repayment_method === "bullet" ? "In fine" : "Annuités constantes"}</td>
-              <td>{money(Number(loan.principal), currency)}</td>
-              <td><b>{money(Number(loan.outstanding_principal), currency)}</b></td>
-              <td>{loan.next_due_date || "-"}{loan.next_due_amount ? ` · ${money(Number(loan.next_due_amount), currency)}` : ""}</td>
+              <td>{<DisplayAmount amount={Number(loan.principal)} sourceCurrency={currency} />}</td>
+              <td><b>{<DisplayAmount amount={Number(loan.outstanding_principal)} sourceCurrency={currency} />}</b></td>
+              <td>{loan.next_due_date || "-"}{loan.next_due_amount ? <> · <DisplayAmount amount={Number(loan.next_due_amount)} sourceCurrency={currency}/></> : ""}</td>
               <td><span className="badge">{loan.status}</span></td>
             </tr>)}</tbody>
           </table></div>

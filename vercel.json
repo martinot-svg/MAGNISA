@@ -1,4 +1,13 @@
 {
+  "installCommand": "npm ci",
+  "schedules": {
+    "currency-rates-hourly": {
+      "path": "/api/cron/currency-rates",
+      "schedule": "0 * * * *",
+      "requestMethod": "GET",
+      "timezone": "Indian/Antananarivo"
+    }
+  },
   "crons": [
     {
       "path": "/api/cron/notifications",
@@ -8,6 +17,5 @@
       "path": "/api/cron/regulatory-watch",
       "schedule": "15 5 * * *"
     }
-  ],
-  "installCommand": "npm ci"
+  ]
 }

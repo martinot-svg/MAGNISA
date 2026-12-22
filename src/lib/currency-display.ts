@@ -24,7 +24,12 @@ export function getCurrencyRateFreshness(
   if (!rateDate || !/^\d{4}-\d{2}-\d{2}$/.test(rateDate) || !/^\d{4}-\d{2}-\d{2}$/.test(today)) return "unknown";
   const rateTime = Date.parse(`${rateDate}T00:00:00.000Z`);
   const todayTime = Date.parse(`${today}T00:00:00.000Z`);
-  if (!Number.isFinite(rateTime) || !Number.isFinite(todayTime) || rateTime > todayTime || !Number.isFinite(maxAgeDays) || maxAgeDays < 0) return "unknown";
+  if (
+    !Number.isFinite(rateTime) || !Number.isFinite(todayTime) ||
+    new Date(rateTime).toISOString().slice(0, 10) !== rateDate ||
+    new Date(todayTime).toISOString().slice(0, 10) !== today ||
+    rateTime > todayTime || !Number.isFinite(maxAgeDays) || maxAgeDays < 0
+  ) return "unknown";
   const ageDays = Math.floor((todayTime - rateTime) / 86_400_000);
   return ageDays > maxAgeDays ? "stale" : "fresh";
 }
