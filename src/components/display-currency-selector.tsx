@@ -32,14 +32,15 @@ export function DisplayCurrencySelector({
   const [pending, startTransition] = useTransition();
   const router = useRouter();
   const rateMap = buildCurrencyRateMap(rates);
-  const selectedRate = currency === "EUR" || currency === "USD"
-    ? rates.filter((rate) => rate.base_currency === currency).sort((a, b) => b.rate_date.localeCompare(a.rate_date))[0]
-    : null;
+  const latestDateFor = (code: "EUR" | "USD") =>
+    rates.filter((rate) => rate.base_currency === code).map((rate) => rate.rate_date).sort().at(-1) ?? null;
+  const euroDate = latestDateFor("EUR");
+  const dollarDate = latestDateFor("USD");
   const latestRateDate = currency === "MGA"
-    ? rates.map((rate) => rate.rate_date).sort()[0] ?? null
-    : selectedRate?.rate_date ?? null;
+    ? [euroDate, dollarDate].filter((date): date is string => Boolean(date)).sort().at(-1) ?? null
+    : [euroDate, dollarDate].filter((date): date is string => Boolean(date)).sort()[0] ?? null;
   const freshness = getCurrencyRateFreshness(latestRateDate, today, 3);
-  const hasRequiredRates = currency === "MGA" || (currency === "EUR" ? Boolean(rateMap.EUR) : Boolean(rateMap.USD));
+  const hasRequiredRates = currency === "MGA" || Boolean(rateMap.EUR && rateMap.USD);
 
   function changeCurrency(next: DisplayCurrency) {
     if (next === currency || pending) return;
