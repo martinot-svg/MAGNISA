@@ -91,10 +91,12 @@ const clickAction = async (page, button, prepareForm) => {
   ]);
 };
 const openHistory = async (page) => {
-  await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
+  // Wait for the client shell to hydrate; network-idle is unreliable in Next.js
+  // because telemetry and development requests can keep the connection active.
+  await page.locator('.mg-app[data-mg-hydrated="true"]')
+    .waitFor({ state: "visible", timeout: 25000 });
   const button = page.getByRole("button", { name: "Historique des règles" });
-  await button.waitFor({ state: "visible" });
-  await page.waitForTimeout(1200);
+  await button.waitFor({ state: "visible", timeout: 10000 });
   if (await button.getAttribute("aria-expanded") !== "true") {
     await button.click();
   }
@@ -107,10 +109,19 @@ const openHistory = async (page) => {
   await page.getByRole("heading", { name: "Historique des règles" }).first().waitFor({ state: "visible", timeout: 10000 });
 };
 
+const waitForPayrollSettings = async (page) => {
+  // The mobile-first shell owns the persistent module title. The former
+  // pageHead heading is intentionally not the route readiness contract.
+  const landmark = page.locator("#bareme-irsa");
+  await landmark.waitFor({ state: "visible", timeout: 15000 });
+  await landmark.getByRole("heading", { name: "Barème IRSA configurable", exact: true })
+    .waitFor({ state: "visible", timeout: 10000 });
+};
+
 const resetPage = async (page) => {
   const response = await page.goto(`${baseUrl}/paie/parametres`, { waitUntil: "domcontentloaded" });
   try {
-    await page.getByRole("heading", { name: /Paramètres de paie/ }).waitFor({ timeout: 15000 });
+    await waitForPayrollSettings(page);
     await openHistory(page);
   } catch (error) {
     process.stdout.write("RESET PAGE URL " + page.url() + " STATUS " + response?.status() + "\n");
@@ -151,7 +162,7 @@ try {
 
   const payrollResponse = await page.goto(`${baseUrl}/paie/parametres`, { waitUntil: "domcontentloaded" });
   try {
-    await page.getByRole("heading", { name: /Paramètres de paie/ }).waitFor({ timeout: 15000 });
+    await waitForPayrollSettings(page);
     await openHistory(page);
   } catch (error) {
     process.stdout.write("PAYROLL PAGE URL " + page.url() + " STATUS " + payrollResponse?.status() + "\n");
@@ -218,7 +229,9 @@ try {
   await page.getByRole("heading", { name: "Registre des immobilisations" }).waitFor({ timeout: 15000 });
   await page.getByRole("heading", { name: "Planifier et comptabiliser les dotations" }).waitFor({ timeout: 10000 });
   await page.getByRole("heading", { name: "Mise en service des immobilisations en cours" }).waitFor({ timeout: 10000 });
-  await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
+  // The modal trigger is interactive only after the mobile-first shell hydrates.
+  await page.locator('.mg-app[data-mg-hydrated="true"]')
+    .waitFor({ state: "visible", timeout: 25000 });
   await page.getByRole("button", { name: "Nouvelle immobilisation" }).click();
   let registrationDialog = page.getByRole("dialog").last();
   await registrationDialog.waitFor({ state: "visible", timeout: 10000 });
@@ -326,10 +339,12 @@ try {
   if (regulatoryInsertError) throw regulatoryInsertError;
   const regulatoryResponse = await page.goto(`${baseUrl}/paie/veille-reglementaire`, { waitUntil: "domcontentloaded" });
   assert(regulatoryResponse?.ok(), `Regulatory-watch route returned ${regulatoryResponse?.status()}`);
-  await page.getByRole("heading", { name: "Veille réglementaire automatique" }).waitFor({ timeout: 15000 });
-  // The route can render its server HTML before client event handlers hydrate in next dev.
-  // Wait for the page to become network-idle before exercising the client-side modal trigger.
-  await page.waitForLoadState("networkidle", { timeout: 15000 });
+  // The mobile-first shell's module label is derived from the navigation tree
+  // and can differ from a route's own title. Assert the route-specific content
+  // landmark after hydration instead of coupling readiness to navigation copy.
+  await page.locator('.mg-app[data-mg-hydrated="true"]').waitFor({ state: "visible", timeout: 25000 });
+  await page.getByRole("heading", { name: "État général de la surveillance", exact: true })
+    .waitFor({ state: "visible", timeout: 15000 });
   const regulatoryRow = page.locator("tbody tr").filter({ hasText: "UI TEST regulatory event" }).first();
   await regulatoryRow.getByRole("button", { name: "Examiner" }).click();
   const regulatoryDialog = page.getByRole("dialog");
@@ -417,8 +432,10 @@ try {
   const fiscalLabel = "UI zero-opening " + Date.now();
   const fiscalResponse = await page.goto(`${baseUrl}/exercices-comptables`, { waitUntil: "domcontentloaded" });
   assert(fiscalResponse?.ok(), `Fiscal-year route returned ${fiscalResponse?.status()}`);
-  await page.locator(".mg-content").getByRole("heading", { name: "Exercices comptables" }).waitFor({ timeout: 15000 });
-  await page.waitForLoadState("networkidle", { timeout: 15000 });
+  await page.locator('.mg-app[data-mg-hydrated="true"]').waitFor({ state: "visible", timeout: 25000 });
+  await page.locator(".mg-topbar-title")
+    .getByRole("heading", { name: "Exercices comptables", exact: true })
+    .waitFor({ state: "visible", timeout: 15000 });
   const createFiscalYearButton = page.getByRole("button", { name: "Créer un exercice" });
   await createFiscalYearButton.waitFor({ state: "visible" });
   // FormDialog binds its opener after hydration; wait for the listener before clicking

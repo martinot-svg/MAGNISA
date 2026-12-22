@@ -20,12 +20,12 @@ const assetSchema = z.object({
     pcg_acquisition_counterpart_account_code: z.string().trim().regex(/^(10|4|5|72)\d{0,4}$/),
   pcg_accumulated_depreciation_account_code: z.string().trim().optional(),
   pcg_depreciation_expense_account_code: z.string().trim().optional(),
-  pcg_impairment_account_code: z.string().trim().regex(/^29\d{0,4}$/),
-  pcg_impairment_expense_account_code: z.string().trim().regex(/^68\d{0,4}$/),
-  pcg_impairment_reversal_income_account_code: z.string().trim().regex(/^78\d{0,4}$/),
-  pcg_disposal_receivable_account_code: z.string().trim().regex(/^46\d{0,4}$/),
-  pcg_disposal_expense_account_code: z.string().trim().regex(/^65\d{0,4}$/),
-  pcg_disposal_income_account_code: z.string().trim().regex(/^75\d{0,4}$/),
+  pcg_impairment_account_code: z.preprocess((value) => value === "" || value == null ? undefined : value, z.string().trim().regex(/^29\d{0,4}$/).optional()),
+  pcg_impairment_expense_account_code: z.preprocess((value) => value === "" || value == null ? undefined : value, z.string().trim().regex(/^68\d{0,4}$/).optional()),
+  pcg_impairment_reversal_income_account_code: z.preprocess((value) => value === "" || value == null ? undefined : value, z.string().trim().regex(/^78\d{0,4}$/).optional()),
+  pcg_disposal_receivable_account_code: z.preprocess((value) => value === "" || value == null ? undefined : value, z.string().trim().regex(/^46\d{0,4}$/).optional()),
+  pcg_disposal_expense_account_code: z.preprocess((value) => value === "" || value == null ? undefined : value, z.string().trim().regex(/^65\d{0,4}$/).optional()),
+  pcg_disposal_income_account_code: z.preprocess((value) => value === "" || value == null ? undefined : value, z.string().trim().regex(/^75\d{0,4}$/).optional()),
   supplier_name: z.string().trim().max(180).optional(),
   invoice_reference: z.string().trim().max(100).optional(),
   serial_number: z.string().trim().max(120).optional(),
@@ -46,7 +46,7 @@ const assetSchema = z.object({
   }
   const assetFamily = value.pcg_asset_account_code.slice(0, 2);
   const impairmentFamily: Record<string, string> = { "20": "290", "21": "291", "22": "292", "23": "293", "26": "296", "27": "297" };
-  if (!value.pcg_impairment_account_code.startsWith(impairmentFamily[assetFamily] || "invalid")) {
+  if (value.pcg_impairment_account_code && !value.pcg_impairment_account_code.startsWith(impairmentFamily[assetFamily] || "invalid")) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["pcg_impairment_account_code"], message: "Le compte 29 doit correspondre à la famille de l'immobilisation." });
   }
   const isWorkInProgress = value.pcg_asset_account_code.startsWith("23");

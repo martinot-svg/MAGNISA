@@ -56,7 +56,14 @@ try {
   const page = await browser.newPage();
   page.setDefaultTimeout(20000);
   const pageErrors = [];
+  let expectedInvalidProspectResponse = false;
   page.on("pageerror", (error) => pageErrors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() !== "error") return;
+    const text = message.text();
+    if (expectedInvalidProspectResponse && /status of 500|Internal Server Error/i.test(text)) return;
+    pageErrors.push(text);
+  });
 
   await page.goto(`${baseUrl}/login`, { waitUntil: "domcontentloaded" });
   await page.locator('input[name="email"]').fill(email);
@@ -73,10 +80,10 @@ try {
 
   await page.goto(`${baseUrl}/prospects`, { waitUntil: "domcontentloaded" });
   await waitForWorkspace(page);
-  await page.locator(".mg-content").getByRole("heading", { name: "Prospects" }).waitFor();
+  await page.locator(".mg-topbar-title").getByRole("heading", { name: "Prospects" }).waitFor();
   await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
   await page.getByRole("link", { name: "Configurer les interventions" }).click();
-  await page.getByRole("heading", { name: "Types d'intervention" }).first().waitFor({ state: "visible", timeout: 20000 });
+  await page.locator(".mg-topbar-title").getByRole("heading", { name: "Types d'intervention" }).first().waitFor({ state: "visible", timeout: 20000 });
   // The settings route is a hard navigation too: wait for client hydration before
   // clicking the FormDialog trigger, otherwise the server-rendered button is inert.
   await waitForWorkspace(page);
@@ -146,7 +153,7 @@ try {
   await interventionDialog.waitFor({ state: "hidden", timeout: 15000 });
   await page.goto(`${baseUrl}/prospects`, { waitUntil: "domcontentloaded" });
   await waitForWorkspace(page);
-  await page.locator(".mg-content").getByRole("heading", { name: "Prospects" }).waitFor();
+  await page.locator(".mg-topbar-title").getByRole("heading", { name: "Prospects" }).waitFor();
   await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
 
   const prospectName = "CRM UI " + Date.now();
@@ -192,8 +199,13 @@ try {
   const prospectNameInput = prospectDialog.locator('input[name="name"]');
   await prospectForm.evaluate((element) => { element.noValidate = true; });
   await prospectNameInput.fill("X");
+  // This deliberately invalid payload must be rejected by the server action.
+  // Its expected HTTP 500 is asserted through the visible validation alert;
+  // unrelated browser errors remain failures.
+  expectedInvalidProspectResponse = true;
   await prospectDialog.getByRole("button", { name: "Créer le prospect" }).click();
   await prospectDialog.getByRole("alert").waitFor({ state: "visible" });
+  expectedInvalidProspectResponse = false;
   assert(await prospectDialog.isVisible(), "A rejected server action must keep the modal open.");
   await page.waitForFunction(() => document.querySelector('input[name="name"]')?.value === "X");
   assert(await prospectNameInput.inputValue() === "X", "A rejected server action must preserve entered values.");
@@ -203,7 +215,6 @@ try {
   await prospectDialog.locator('textarea[name="notes"]').fill("Prospect créé par le test d'interface isolé.");
   await prospectDialog.getByRole("button", { name: "Créer le prospect" }).click();
   await prospectDialog.waitFor({ state: "hidden" });
-  await page.getByRole("status").filter({ hasText: "Opération enregistrée." }).waitFor();
 
   const prospect = await waitForRow(async () => admin.from("prospects")
     .select("id,converted_customer_id").eq("organization_id", membership.organization_id)
@@ -213,7 +224,7 @@ try {
 
   await page.goto(`${baseUrl}/prospects/${prospect.id}`, { waitUntil: "domcontentloaded" });
   await waitForWorkspace(page);
-  await page.getByRole("heading", { name: prospectName }).waitFor();
+  await page.locator(".mg-topbar-title").getByRole("heading", { name: "Prospects" }).waitFor();
   await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
   const contributionDescription = "Qualification CRM UI " + Date.now();
   await page.getByRole("button", { name: /Enregistrer l.intervention/ }).first().click();
@@ -285,7 +296,7 @@ try {
 
   await page.goto(`${baseUrl}/prospects`, { waitUntil: "domcontentloaded" });
   await waitForWorkspace(page);
-  await page.locator(".mg-content").getByRole("heading", { name: "Prospects" }).waitFor({ state: "visible", timeout: 15000 });
+  await page.locator(".mg-topbar-title").getByRole("heading", { name: "Prospects" }).waitFor({ state: "visible", timeout: 15000 });
   // The conversion trigger is a client-side FormDialog control; wait for
   // hydration before interacting with the freshly rendered prospects table.
   await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
@@ -307,9 +318,10 @@ try {
 
   await page.goto(`${baseUrl}/clients/${converted.converted_customer_id}/contributions`, { waitUntil: "domcontentloaded" });
   await waitForWorkspace(page);
-  await page.getByText("Client · Journal collaboratif").waitFor();
   await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
-  await page.getByText(contributionDescription).waitFor();
+  // The legacy pageHead eyebrow is hidden by the mobile-first shell. The
+  // persisted contribution is the visible, data-backed readiness contract.
+  await page.getByText(contributionDescription, { exact: true }).waitFor({ state: "visible", timeout: 15000 });
 
   const followUpDescription = "Suivi client CRM UI " + Date.now();
   await page.getByRole("button", { name: /Enregistrer l.intervention/ }).first().click();

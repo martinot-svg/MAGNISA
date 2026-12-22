@@ -41,7 +41,7 @@ try {
   await page.waitForURL(u=>u.pathname==="/dashboard",{timeout:30000});
   await page.goto(base+"/orbit/action/taches",{waitUntil:"domcontentloaded"});
   await page.locator('.mg-app[data-mg-hydrated="true"]').waitFor({timeout:25000});
-  await page.getByRole("heading",{name:"Tâches et responsabilités"}).waitFor({timeout:20000});
+  await page.locator(".mg-topbar-title").getByRole("heading",{name:"Tâches"}).waitFor({timeout:20000});
   if((await page.locator('main [role="alert"]').allTextContents()).some(v=>v.trim())){
     throw Error("Action UI blocked despite local migration");
   }
@@ -65,19 +65,13 @@ try {
     await button.waitFor({state:"visible",timeout:20000});
     const form=button.locator("xpath=ancestor::form");
     await form.waitFor({state:"visible",timeout:10000});
-    // Trigger the actual form submit event. A synthetic button click can close
-    // a client dialog during a concurrent router refresh without dispatching
-    // the Server Action request; requestSubmit preserves native validation and
-    // the submitter semantics used by Next.js.
-    const requestPromise=page.waitForRequest(request=>
-      request.method()==="POST" &&
-      new URL(request.url()).pathname==="/orbit/action/taches",
-      {timeout:15000}
-    );
-    await form.evaluate((element,submitter)=>element.requestSubmit(submitter),await button.elementHandle());
-    const request=await requestPromise;
-    const response=await page.waitForResponse(response=>response.request()===request,{timeout:20000});
-    if(!response.ok()) throw Error(`Task form Server Action returned HTTP ${response.status()}`);
+    // Use the real submit button and let Next.js dispatch the Server Action.
+    // The following scenario-specific database assertions are the completion
+    // contract; do not couple the smoke test to Next's internal action URL.
+    // The dialog closes and removes its submit button as soon as the
+    // Server Action succeeds. Force the actual browser click to avoid a
+    // Playwright stability retry racing that intentional unmount.
+    await button.click({ force: true, noWaitAfter: true });
     await page.getByRole("dialog").waitFor({state:"detached",timeout:20000});
   }
   const title=`Tâche UI ${fixture}`;
