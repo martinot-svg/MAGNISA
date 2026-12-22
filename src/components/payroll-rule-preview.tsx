@@ -59,7 +59,7 @@ export function PayrollRulePreview({rules,currency,companyName,defaultSmie}:{rul
      error=cause instanceof Error?cause.message:"Calcul de paie invalide.";
    }
  }
- const fmt=(n:number)=>Number.isFinite(n)?<DisplayAmount amount={n} sourceCurrency={currency}/ >:"-";
+ const fmt=(n:number)=>Number.isFinite(n)?<DisplayAmount amount={n} sourceCurrency={currency}/>:"-";
  return <div className="card" style={{marginTop:18}}>
  <h2>Simulateur de paie</h2><p className="muted">Estimation basée sur le référentiel daté et les paramètres saisis. Sans avances, primes supplémentaires ni autres retenues. Aucun bulletin ni écriture n'est créé.</p>
  <div className="grid2">
