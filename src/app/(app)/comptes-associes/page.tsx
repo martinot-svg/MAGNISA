@@ -3,7 +3,6 @@ import { requirePermission } from "@/lib/permissions";
 import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { revalidatePath } from "next/cache";
 import { requireOrganization } from "@/lib/current-org";
-import { money } from "@/lib/money";
 import { EmptyState } from "@/components/empty-state";
 import { FormDialog } from "@/components/form-dialog";
 
