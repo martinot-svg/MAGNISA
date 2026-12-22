@@ -1,3 +1,4 @@
+import { DisplayAmount } from "@/components/currency-display-context";
 import { formatDateDisplay } from "@/lib/date-format";
 import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { randomUUID } from "crypto";
@@ -339,10 +340,10 @@ async function LoanDetailsWorkspace({ params }: { params: Promise<{ id: string }
       </div>
 
       <div className="grid2 section">
-        <div className="card"><p className="eyebrow">Capital initial</p><h2>{money(Number(loan.principal), currency)}</h2></div>
-        <div className="card"><p className="eyebrow">Capital restant dû</p><h2>{money(Number(loan.outstanding_principal), currency)}</h2></div>
-        <div className="card"><p className="eyebrow">Intérêts de l’échéancier</p><h2>{money(totalInterest, currency)}</h2></div>
-        <div className="card"><p className="eyebrow">Remboursements validés</p><h2>{money(paidTotal, currency)}</h2></div>
+        <div className="card"><p className="eyebrow">Capital initial</p><h2>{<DisplayAmount amount={Number(loan.principal)} sourceCurrency={currency} />}</h2></div>
+        <div className="card"><p className="eyebrow">Capital restant dû</p><h2>{<DisplayAmount amount={Number(loan.outstanding_principal)} sourceCurrency={currency} />}</h2></div>
+        <div className="card"><p className="eyebrow">Intérêts de l’échéancier</p><h2>{<DisplayAmount amount={totalInterest} sourceCurrency={currency} />}</h2></div>
+        <div className="card"><p className="eyebrow">Remboursements validés</p><h2>{<DisplayAmount amount={paidTotal} sourceCurrency={currency} />}</h2></div>
       </div>
 
       <section className="section" id="informations">
@@ -351,7 +352,7 @@ async function LoanDetailsWorkspace({ params }: { params: Promise<{ id: string }
           <tr><th>Prêteur</th><td>{loan.lender_name}</td><th>Référence contrat</th><td>{loan.contract_reference || "-"}</td></tr>
           <tr><th>Ville</th><td>{loan.lender_city || "-"}</td><th>Agence</th><td>{loan.lender_branch_name || "-"}</td></tr>
           <tr><th>Région</th><td>{loan.lender_region || "-"}</td><th>Adresse</th><td>{loan.lender_address || "-"}</td></tr>
-          <tr><th>Capital</th><td>{money(Number(loan.principal), currency)}</td><th>Taux annuel nominal</th><td>{loan.interest_rate ?? 0} %</td></tr>
+          <tr><th>Capital</th><td>{<DisplayAmount amount={Number(loan.principal)} sourceCurrency={currency} />}</td><th>Taux annuel nominal</th><td>{loan.interest_rate ?? 0} %</td></tr>
           <tr><th>Méthode</th><td>{method}</td><th>Type d’intérêt</th><td>{loan.interest_type === "compound" ? "Composé (taux annuel effectif)" : "Simple (taux nominal annuel)"}</td></tr>
           <tr><th>Base des intérêts</th><td>{loan.interest_calculation_method === "original_principal" ? "Capital initial" : "Capital restant dû"}</td><th>Périodicité</th><td>{loan.payment_frequency} fois par an</td></tr>
           <tr><th>Périodicité</th><td>{loan.payment_frequency} fois par an</td><th>Nombre d'échéances</th><td>{loan.total_installments ?? "-"}</td></tr>
@@ -458,10 +459,10 @@ async function LoanDetailsWorkspace({ params }: { params: Promise<{ id: string }
           <div className="tableWrap"><table>
             <thead><tr><th>N°</th><th>Date</th><th>Capital début</th><th>Amortissement</th><th>Intérêts</th><th>Frais</th><th>Pénalités</th><th>Échéance</th><th>Capital restant</th><th>Statut</th></tr></thead>
             <tbody>{activeInstallments.map((row: any) => <tr key={row.id}>
-              <td>{row.installment_number}</td><td>{row.due_date}</td><td>{money(Number(row.opening_principal), currency)}</td>
-              <td>{money(Number(row.principal_due), currency)}</td><td>{money(Number(row.interest_due), currency)}</td>
-              <td>{money(Number(row.fees_due), currency)}</td><td>{money(Number(row.penalty_due || 0), currency)}</td>
-              <td><b>{money(Number(row.total_due), currency)}</b></td><td>{money(Number(row.closing_principal), currency)}</td><td>{installmentStatusLabel(row)}</td>
+              <td>{row.installment_number}</td><td>{row.due_date}</td><td>{<DisplayAmount amount={Number(row.opening_principal)} sourceCurrency={currency} />}</td>
+              <td>{<DisplayAmount amount={Number(row.principal_due)} sourceCurrency={currency} />}</td><td>{<DisplayAmount amount={Number(row.interest_due)} sourceCurrency={currency} />}</td>
+              <td>{<DisplayAmount amount={Number(row.fees_due)} sourceCurrency={currency} />}</td><td>{<DisplayAmount amount={Number(row.penalty_due || 0)} sourceCurrency={currency} />}</td>
+              <td><b>{<DisplayAmount amount={Number(row.total_due)} sourceCurrency={currency} />}</b></td><td>{<DisplayAmount amount={Number(row.closing_principal)} sourceCurrency={currency} />}</td><td>{installmentStatusLabel(row)}</td>
             </tr>)}</tbody>
           </table></div>
         )}
@@ -479,7 +480,7 @@ async function LoanDetailsWorkspace({ params }: { params: Promise<{ id: string }
                   <label>Type de remboursement</label>
                   <select name="installment_id" required defaultValue="">
                     <option value="" disabled>Choisir une échéance</option>
-                    {openInstallments.slice(0, 1).map((row: any) => <option key={row.id} value={row.id}>Échéance {row.installment_number} · {row.due_date} · {money(remainingInstallmentAmount(row), currency)} restant</option>)}
+                    {openInstallments.slice(0, 1).map((row: any) => <option key={row.id} value={row.id}>Échéance {row.installment_number} · {row.due_date} · {<DisplayAmount amount={remainingInstallmentAmount(row)} sourceCurrency={currency} />} restant</option>)}
                     <option value="__early__">Réduction anticipée partielle du capital</option>
                   </select>
                 </div>
@@ -490,7 +491,7 @@ async function LoanDetailsWorkspace({ params }: { params: Promise<{ id: string }
                 <div className="field">
                   <label>Compte bancaire ou de trésorerie</label>
                   <select name="financial_account_id" required defaultValue=""><option value="" disabled>Choisir un compte</option>
-                    {accountRows.map((account: any) => <option key={account.id} value={account.id}>{account.name} · {account.type} · Solde {money(Number(account.balance), currency)}</option>)}
+                    {accountRows.map((account: any) => <option key={account.id} value={account.id}>{account.name} · {account.type} · Solde {<DisplayAmount amount={Number(account.balance)} sourceCurrency={currency} />}</option>)}
                   </select>
                 </div>
                 <div className="field"><label>Référence bancaire (facultatif)</label><input name="payment_reference" maxLength={120} /></div>
@@ -506,8 +507,8 @@ async function LoanDetailsWorkspace({ params }: { params: Promise<{ id: string }
           <div className="tableWrap"><table>
             <thead><tr><th>Date</th><th>Montant</th><th>Capital</th><th>Intérêts</th><th>Frais</th><th>Pénalités</th><th>Statut</th><th>Référence</th><th>Écriture</th><th>Trésorerie</th><th>Action</th></tr></thead>
             <tbody>{repaymentRows.map((row: any) => <tr key={row.id}>
-              <td>{row.payment_date}</td><td>{money(Number(row.amount), currency)}</td><td>{money(Number(row.principal_paid), currency)}</td>
-              <td>{money(Number(row.interest_paid), currency)}</td><td>{money(Number(row.fees_paid), currency)}</td><td>{money(Number(row.penalty_paid), currency)}</td>
+              <td>{row.payment_date}</td><td>{<DisplayAmount amount={Number(row.amount)} sourceCurrency={currency} />}</td><td>{<DisplayAmount amount={Number(row.principal_paid)} sourceCurrency={currency} />}</td>
+              <td>{<DisplayAmount amount={Number(row.interest_paid)} sourceCurrency={currency} />}</td><td>{<DisplayAmount amount={Number(row.fees_paid)} sourceCurrency={currency} />}</td><td>{<DisplayAmount amount={Number(row.penalty_paid)} sourceCurrency={currency} />}</td>
               <td>{row.status}</td><td>{row.payment_reference || "-"}</td><td><code>{row.journal_entry_id || "-"}</code></td><td><code>{row.financial_transaction_id || "-"}</code></td><td>{row.status === "posted" && canRepay ? <Link className="button secondary" href={`/emprunts/${loan.id}/remboursements/${row.id}/contrepassation`}>Contrepasser</Link> : row.status === "reversed" ? "Contrepassé" : "—"}</td>
             </tr>)}</tbody>
           </table></div>
