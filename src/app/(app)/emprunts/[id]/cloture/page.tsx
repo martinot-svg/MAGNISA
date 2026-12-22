@@ -110,7 +110,7 @@ async function EarlyClosurePageWorkspace({ params }: { params: Promise<{ id: str
           <form action={closeLoanEarly} className="form">
             <input type="hidden" name="loan_id" value={loan.id} />
             <input type="hidden" name="request_key" value={requestKey} />
-            <div className="field"><label>Montant de clôture (capital restant dû)</label><input value={money(Number(loan.outstanding_principal), currency)} readOnly /></div>
+            <div className="field"><label>Montant de clôture (capital restant dû)</label><DisplayAmount amount={Number(loan.outstanding_principal)} sourceCurrency={currency}/> </div>
             <div className="field"><label>Intérêts courus selon le décompte du prêteur</label><input name="interest_amount" type="number" min="0" step="0.01" defaultValue="0" required /><p className="muted">Imputation au compte 661 · Charges d’intérêts.</p></div>
             <div className="field"><label>Frais et indemnités contractuelles</label><input name="fees_amount" type="number" min="0" step="0.01" defaultValue="0" required /><p className="muted">Compte configuré sur le contrat : {loan.fee_account_code || "non configuré"}. Si le montant est positif, un compte de frais doit être défini.</p></div>
             <div className="field"><label>Pénalités éventuelles</label><input name="penalty_amount" type="number" min="0" step="0.01" defaultValue="0" required /><p className="muted">Compte configuré sur le contrat : {loan.penalty_account_code || "non configuré"}.</p></div>
