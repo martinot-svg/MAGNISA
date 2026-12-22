@@ -20,10 +20,12 @@ export function DisplayCurrencySelector({
   initialCurrency,
   rates,
   today,
+  onCurrencyChange,
 }: {
   initialCurrency: DisplayCurrency;
   rates: OfficialCurrencyRate[];
   today: string;
+  onCurrencyChange?: (currency: DisplayCurrency) => void;
 }) {
   const [currency, setCurrency] = useState(initialCurrency);
   const [error, setError] = useState<string | null>(null);
@@ -44,6 +46,7 @@ export function DisplayCurrencySelector({
       try {
         await setDisplayCurrencyAction(next);
         setCurrency(next);
+        onCurrencyChange?.(next);
         router.refresh();
       } catch (cause) {
         setError(cause instanceof Error ? cause.message : "Impossible d’enregistrer la devise.");
