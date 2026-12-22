@@ -73,10 +73,10 @@ try {
 
   await page.goto(`${baseUrl}/prospects`, { waitUntil: "domcontentloaded" });
   await waitForWorkspace(page);
-  await page.locator(".mg-content").getByRole("heading", { name: "Prospects" }).waitFor();
+  await page.locator(".mg-topbar-title").getByRole("heading", { name: "Prospects" }).waitFor();
   await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
   await page.getByRole("link", { name: "Configurer les interventions" }).click();
-  await page.getByRole("heading", { name: "Types d'intervention" }).first().waitFor({ state: "visible", timeout: 20000 });
+  await page.locator(".mg-topbar-title").getByRole("heading", { name: "Types d'intervention" }).first().waitFor({ state: "visible", timeout: 20000 });
   // The settings route is a hard navigation too: wait for client hydration before
   // clicking the FormDialog trigger, otherwise the server-rendered button is inert.
   await waitForWorkspace(page);
@@ -146,7 +146,7 @@ try {
   await interventionDialog.waitFor({ state: "hidden", timeout: 15000 });
   await page.goto(`${baseUrl}/prospects`, { waitUntil: "domcontentloaded" });
   await waitForWorkspace(page);
-  await page.locator(".mg-content").getByRole("heading", { name: "Prospects" }).waitFor();
+  await page.locator(".mg-topbar-title").getByRole("heading", { name: "Prospects" }).waitFor();
   await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
 
   const prospectName = "CRM UI " + Date.now();
@@ -213,7 +213,7 @@ try {
 
   await page.goto(`${baseUrl}/prospects/${prospect.id}`, { waitUntil: "domcontentloaded" });
   await waitForWorkspace(page);
-  await page.getByRole("heading", { name: prospectName }).waitFor();
+  await page.locator(".mg-topbar-title").getByRole("heading", { name: "Prospects" }).waitFor();
   await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
   const contributionDescription = "Qualification CRM UI " + Date.now();
   await page.getByRole("button", { name: /Enregistrer l.intervention/ }).first().click();
@@ -285,7 +285,7 @@ try {
 
   await page.goto(`${baseUrl}/prospects`, { waitUntil: "domcontentloaded" });
   await waitForWorkspace(page);
-  await page.locator(".mg-content").getByRole("heading", { name: "Prospects" }).waitFor({ state: "visible", timeout: 15000 });
+  await page.locator(".mg-topbar-title").getByRole("heading", { name: "Prospects" }).waitFor({ state: "visible", timeout: 15000 });
   // The conversion trigger is a client-side FormDialog control; wait for
   // hydration before interacting with the freshly rendered prospects table.
   await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
