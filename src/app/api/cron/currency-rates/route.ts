@@ -5,7 +5,7 @@ import { getCronAuthorizationError } from "@/lib/cron-auth";
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
-const BFM_PROVIDER_RATES_URL = "https://api.frankfurter.dev/v2/providers/bfm/rates";
+const BFM_PROVIDER_RATES_URL = "https://api.frankfurter.dev/v2/providers/bfm/rates?base=MGA&quotes=EUR,USD";
 const BFM_SOURCE_URL = "https://www.banky-foibe.mg/";
 
 type ProviderRate = {
@@ -60,8 +60,8 @@ export async function GET(request: Request) {
 
     const rows = payload as ProviderRate[];
     const selected = rows.filter((row) =>
-      row.quote === "MGA" &&
-      (row.base === "EUR" || row.base === "USD") &&
+      row.base === "MGA" &&
+      (row.quote === "EUR" || row.quote === "USD") &&
       validIsoDate(row.date) &&
       typeof row.rate === "number" &&
       Number.isFinite(row.rate) &&
@@ -95,11 +95,11 @@ export async function GET(request: Request) {
     const rates = selected
       .filter((row) => row.date === newestDate)
       .map((row) => ({
-        base_currency: row.base as "EUR" | "USD",
+        base_currency: row.quote as "EUR" | "USD",
         quote_currency: "MGA",
-        rate: row.rate as number,
+        rate: 1 / (row.rate as number),
         source_code: "BFM_REFERENCE",
-        source_label: "Banky Foiben’i Madagasikara (BFM) · via Frankfurter provider BFM",
+        source_label: "Banky Foiben’i Madagasikara (BFM) · Frankfurter provider BFM",
         source_url: BFM_SOURCE_URL,
         rate_date: newestDate,
         checked_at: new Date().toISOString(),
