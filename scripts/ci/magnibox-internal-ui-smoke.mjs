@@ -105,7 +105,7 @@ try {
   // Both owner and collaborator must explicitly select and unlock the tenant.
   await openOrganizationSession(a.page,owner,organizationName);
   await a.page.goto(base+"/orbit",{waitUntil:"domcontentloaded"});
-  await a.page.getByRole("heading",{name:"Magnisa Orbit",exact:true}).waitFor({timeout:20000});
+  await a.page.locator(".mg-topbar-title-module").getByRole("heading",{name:"ORBIT",exact:true}).waitFor({timeout:20000});
   for(const moduleName of ["Magnibox","Magnisa Planner","Magnisa Time","Magnisa Action"]) {
     await a.page.getByRole("link",{name:moduleName,exact:true}).first().waitFor({timeout:15000});
   }
