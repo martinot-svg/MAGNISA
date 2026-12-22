@@ -3,6 +3,7 @@ import {useEffect,useMemo,useState} from "react";
 import Link from "next/link";
 import {FinanceChart,VisualizationType} from "@/components/finance-chart";
 import { DisplayAmount } from "@/components/currency-display-context";
+import { Settings2 } from "lucide-react";
 
 type Month={key:string;label:string;revenue:number;receipts:number;expenses:number};
 type Age={label:string;value:number};
@@ -34,8 +35,14 @@ export function DashboardView({organizationId,items,months,age,cashByType,debtBr
  const windowMonths=months.slice(-period);
  const chartOptions:[VisualizationType,string][]=[["bar","Colonnes groupées"],["horizontal","Barres horizontales"],["line","Courbes"],["donut","Anneau"],["stacked","Colonnes empilées"],["area","Aires"]];
  const showKpi=mode!=="charts",showCharts=mode!=="kpi";
+ const sectionTitle=scope==="commercial"?"Indicateurs commerciaux":scope==="treasury"?"Indicateurs de trésorerie":"Indicateurs";
  return <div className="section magnisa-dashboard">
-  <div className="card magnisa-dashboard-toolbar" style={{marginBottom:16}}>
+  <details className="magnisa-dashboard-toolbar magnisa-dashboard-settings" style={{marginBottom:16}}>
+   <summary className="magnisa-dashboard-settings-summary">
+    <strong>{sectionTitle}</strong>
+    <span className="magnisa-dashboard-settings-trigger"><Settings2 size={15} aria-hidden="true"/><span>{period} mois · {arrangement==="standard"?"Standard":"Compact"}</span></span>
+   </summary>
+   <div className="magnisa-dashboard-settings-panel">
    <div className="magnisa-toolbar-fields" style={{display:"flex",gap:16,flexWrap:"wrap",alignItems:"end"}}>
     <label style={{display:"grid",gap:6,flex:"1 1 200px"}}>Mode de visualisation
      <select className="input" aria-label="Mode de visualisation" value={mode} onChange={e=>setMode(e.target.value as Mode)}>
@@ -50,7 +57,7 @@ export function DashboardView({organizationId,items,months,age,cashByType,debtBr
     <label style={{display:"grid",gap:6,flex:"1 1 130px"}}>Période des flux<select className="input" value={period} onChange={e=>setPeriod(Number(e.target.value) as 3|6|12)}><option value={3}>3 derniers mois</option><option value={6}>6 derniers mois</option><option value={12}>12 derniers mois</option></select></label>
     <button className="btn" type="button" onClick={()=>{setPeriod(6);setChartTypes({activity:"bar",aging:"horizontal",cash:"donut",debts:"stacked",commercial:"bar"});setMode("mixed");setArrangement("standard");setSelected(scopedInitial);setOrder(scopedInitial);setSizes({});setGraphOrder(["activity","aging","cash","commercial","debts"])}}>Réinitialiser la vue</button>
    </div>
-   <details className="magnisa-dashboard-customize" style={{marginTop:14}}><summary style={{cursor:"pointer",fontWeight:600}}>Personnaliser les indicateurs ({selected.length}/{items.length})</summary>
+   <div className="magnisa-dashboard-customize" style={{marginTop:14}}><div className="magnisa-dashboard-customize-title">Personnaliser les indicateurs ({selected.length}/{items.length})</div>
     
     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:8}}>
      {order.map(id=>{const item=items.find(x=>x.id===id);if(!item)return null;return <div key={id} style={{display:"flex",gap:8,alignItems:"center",padding:"8px",border:"1px solid var(--border, #ddd)",borderRadius:8}}>
@@ -59,8 +66,9 @@ export function DashboardView({organizationId,items,months,age,cashByType,debtBr
       <button type="button" aria-label={"Descendre "+item.label} title="Descendre" onClick={()=>move(id,1)}>↓</button>
      </div>})}
     </div>
-   </details>
-  </div>
+   </div>
+   </div>
+  </details>
   
   <style>{`@media(max-width:750px){.magnisa-tile{grid-column:span 12!important}} .magnisa-tile[draggable="true"]{cursor:grab}.magnisa-tile:focus-within{outline-offset:2px}`}</style>
   {showKpi&&(ordered.length?<div className="magnisa-dashboard-kpis" style={{display:"grid",gridTemplateColumns:"repeat(12,minmax(0,1fr))",gap:12,marginBottom:16}}>{ordered.map(item=><div className={`card magnisa-tile magnisa-kpi-card magnisa-kpi-${item.id}`} key={item.id} style={{gridColumn:`span ${widthOf(item.id)}`,minWidth:0}} draggable onDragStart={()=>setDragging("kpi:"+item.id)} onDragEnd={()=>setDragging(null)} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();dropCard(item.id,"kpi")}}><div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}><div className="muted magnisa-kpi-label">{item.label}</div>{resizeControl(item.id)}</div><div className="metric magnisa-kpi-value" style={{overflowWrap:"anywhere"}}>{item.amount !== undefined ? <DisplayAmount amount={item.amount} sourceCurrency={currency}/> : <AnimatedValue value={item.value ?? "-"}/>}</div><div className="magnisa-kpi-foot">{item.id==="receivables"||item.id==="overdue"||item.id==="overdue_amount"?<Link className="magnisa-kpi-link" href={item.id==="receivables"?"/factures?filtre=unpaid":"/factures?filtre=overdue"}>Voir les factures <span aria-hidden="true">↗</span></Link>:<span>Position enregistrée</span>}<span className="magnisa-kpi-spark" aria-hidden="true"/></div></div>)}</div>:<div className="card muted">Aucun indicateur KPI sélectionné.</div>)}
