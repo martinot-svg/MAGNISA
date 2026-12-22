@@ -1,3 +1,4 @@
+import { DisplayAmount } from "@/components/currency-display-context";
 import { randomUUID } from "crypto";
 import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import Link from "next/link";
@@ -61,11 +62,11 @@ async function LoanRepaymentReversalPageWorkspace({ params }: { params: Promise<
       <p>{loan.lender_name}</p>
       <div className="card section">
         <p>Date d’origine : <strong>{repayment.payment_date}</strong></p>
-        <p>Montant : <strong>{money(Number(repayment.amount), currency)}</strong></p>
-        <p>Capital imputé : {money(Number(repayment.principal_paid), currency)}</p>
-        <p>Intérêts : {money(Number(repayment.interest_paid), currency)}</p>
-        <p>Frais : {money(Number(repayment.fees_paid), currency)}</p>
-        <p>Pénalités : {money(Number(repayment.penalty_paid), currency)}</p>
+        <p>Montant : <strong>{<DisplayAmount amount={Number(repayment.amount)} sourceCurrency={currency} />}</strong></p>
+        <p>Capital imputé : {<DisplayAmount amount={Number(repayment.principal_paid)} sourceCurrency={currency} />}</p>
+        <p>Intérêts : {<DisplayAmount amount={Number(repayment.interest_paid)} sourceCurrency={currency} />}</p>
+        <p>Frais : {<DisplayAmount amount={Number(repayment.fees_paid)} sourceCurrency={currency} />}</p>
+        <p>Pénalités : {<DisplayAmount amount={Number(repayment.penalty_paid)} sourceCurrency={currency} />}</p>
         <p>Statut : <strong>{repayment.status}</strong></p>
       </div>
       {repayment.status === "posted" && canReverse ? (
