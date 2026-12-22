@@ -115,3 +115,5 @@
 20261221223000
 # Reviewed required customer payment remitter field and tenant-authorized setter for official receipt issuance.
 20261221210000
+# Display-only currency preferences and trusted official-rate history; no accounting source values are rewritten.
+20261222100000
