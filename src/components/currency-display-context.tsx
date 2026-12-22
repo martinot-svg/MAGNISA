@@ -47,17 +47,30 @@ export function DisplayAmount({
   className?: string;
 }) {
   const context = useContext(CurrencyDisplayContext);
-  const numericAmount = Number(amount ?? 0);
-  const source = sourceCurrency === "EUR" || sourceCurrency === "USD" || sourceCurrency === "MGA"
-    ? sourceCurrency
-    : "MGA";
-  if (!context || source === context.currency) {
-    return <span className={className}>{formatDisplayAmount(numericAmount, source)}</span>;
+  const numericAmount = amount === null || amount === undefined ? NaN : Number(amount);
+  if (!Number.isFinite(numericAmount)) return <span className={className}>—</span>;
+  const sourceCode = sourceCurrency ?? "MGA";
+  const isSupportedSource = sourceCode === "EUR" || sourceCode === "USD" || sourceCode === "MGA";
+  const source = isSupportedSource ? sourceCode : null;
+  const formatOriginal = () => {
+    try {
+      return new Intl.NumberFormat("fr-FR", {
+        style: "currency",
+        currency: sourceCode,
+        minimumFractionDigits: sourceCode === "MGA" ? 0 : 2,
+        maximumFractionDigits: sourceCode === "MGA" ? 0 : 2,
+      }).format(numericAmount);
+    } catch {
+      return `${numericAmount.toLocaleString("fr-FR")} ${sourceCode}`;
+    }
+  };
+  if (!context || !source || source === context.currency) {
+    return <span className={className}>{formatOriginal()}</span>;
   }
   const converted = convertDisplayAmount(numericAmount, source, context.currency, context.rates);
   if (converted === null) {
     return <span className={className} title="Taux BFM indisponible — montant présenté dans sa devise d’origine">
-      {formatDisplayAmount(numericAmount, source)}
+      {formatOriginal()}
     </span>;
   }
   return <span className={className} title={`Valeur convertie à titre d’affichage depuis ${source}`}>
