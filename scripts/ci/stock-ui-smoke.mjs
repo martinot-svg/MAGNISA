@@ -63,9 +63,10 @@ try {
   await page.waitForURL((target) => target.pathname === "/dashboard", { timeout: 30000 });
 
   await page.goto(`${baseUrl}/commandes`, { waitUntil: "domcontentloaded" });
-  await page.locator(".mg-content").getByRole("heading", { name: "Commandes" }).waitFor();
+  await page.locator('.mg-app[data-mg-hydrated="true"]').waitFor({ state: "visible", timeout: 25000 });
+  await page.waitForLoadState("networkidle", { timeout: 30000 }).catch(() => {});
+  await page.locator(".mg-content").getByRole("heading", { name: "Commandes" }).waitFor({ state: "visible", timeout: 30000 });
   // Wait for client hydration before clicking FormDialog triggers.
-  await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
   const orderNumber = freeOrderId.endsWith("134") ? "CI-RACE-ORDER-A" : "CI-RACE-ORDER-B";
   let orderRow = page.locator("tr").filter({ hasText: orderNumber });
   await orderRow.waitFor({ state: "visible" });
