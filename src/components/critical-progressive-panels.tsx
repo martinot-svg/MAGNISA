@@ -7,7 +7,6 @@ import { PaymentEntryForm } from "@/components/payment-entry-form";
 import { PurchaseOrderForm } from "@/components/purchase-order-form";
 import { createExpenseV2 as createExpense } from "@/server/actions/accounting";
 import { postPurchaseReceipt } from "@/server/actions/procurement";
-import { money } from "@/lib/money";
 import { operatorLabel, normalizeMobileMoneyOperator } from "@/lib/mobile-money-tariffs";
 import { recordCustomerPaymentV2 } from "@/server/actions/accounting";
 import type { requireOrganization } from "@/lib/current-org";
