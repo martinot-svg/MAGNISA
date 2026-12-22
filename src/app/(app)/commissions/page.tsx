@@ -1,3 +1,4 @@
+import { DisplayAmount } from "@/components/currency-display-context";
 import { FormDialog } from "@/components/form-dialog";
 import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { randomUUID } from "node:crypto";
@@ -12,7 +13,7 @@ import {
   saveCommissionPolicy,
 } from "@/server/actions/commissions";
 
-function money(value: number, currency: string) {
+function <DisplayAmount amount={value: number} sourceCurrency={currency: string} /> {
   return new Intl.NumberFormat("fr-FR", { style: "currency", currency, maximumFractionDigits: 2 }).format(value);
 }
 const roleLabels: Record<string, string> = {
@@ -178,12 +179,12 @@ async function CommissionsPageWorkspace() {
             <option value="">Aucune pièce · base fixe</option>
             <optgroup label="Commandes confirmées">
               {eligibleOrders.map((order: any) => <option key={order.id} value={`order:${order.id}`}>
-                Commande {order.number} · {prospectNameByCustomer.get(order.customer_id) ?? "Client"} · HT {money(Number(order.subtotal), organization?.currency ?? "MGA")} · TTC {money(Number(order.total), organization?.currency ?? "MGA")}
+                Commande {order.number} · {prospectNameByCustomer.get(order.customer_id) ?? "Client"} · HT {<DisplayAmount amount={Number(order.subtotal)} sourceCurrency={organization?.currency ?? "MGA"} />} · TTC {<DisplayAmount amount={Number(order.total)} sourceCurrency={organization?.currency ?? "MGA"} />}
               </option>)}
             </optgroup>
             <optgroup label="Factures entièrement soldées">
               {eligibleInvoices.map((invoice: any) => <option key={invoice.id} value={`invoice:${invoice.id}`}>
-                Facture {invoice.number} · {prospectNameByCustomer.get(invoice.customer_id) ?? "Client"} · HT {money(Math.max(Number(invoice.subtotal) - Number(invoice.discount_total), 0), organization?.currency ?? "MGA")} · TTC {money(Number(invoice.paid_amount), organization?.currency ?? "MGA")}
+                Facture {invoice.number} · {prospectNameByCustomer.get(invoice.customer_id) ?? "Client"} · HT {<DisplayAmount amount={Math.max(Number(invoice.subtotal) - Number(invoice.discount_total), 0)} sourceCurrency={organization?.currency ?? "MGA"} />} · TTC {<DisplayAmount amount={Number(invoice.paid_amount)} sourceCurrency={organization?.currency ?? "MGA"} />}
               </option>)}
             </optgroup>
           </select><small className="muted">La pièce doit appartenir au client du prospect sélectionné. Les commandes annulées et factures non soldées sont exclues.</small></div>
@@ -197,15 +198,15 @@ async function CommissionsPageWorkspace() {
           <thead><tr><th>Prospect</th><th>Base</th><th>Prime</th><th>État</th><th>Contributeurs et paiements</th><th>Action</th></tr></thead>
           <tbody>{calculationRows.map((item: any) => <tr key={item.id}>
             <td><strong>{item.prospect_id}</strong><div className="muted">Client : {item.customer_id}</div></td>
-            <td>{money(Number(item.basis_amount), item.currency)}</td>
-            <td>{money(Number(item.commission_total), item.currency)}</td>
+            <td>{<DisplayAmount amount={Number(item.basis_amount)} sourceCurrency={item.currency} />}</td>
+            <td>{<DisplayAmount amount={Number(item.commission_total)} sourceCurrency={item.currency} />}</td>
             <td><span className="badge">{item.status === "calculated" ? "En attente finance" : item.status === "approved" ? "Validée, à payer" : item.status === "partially_paid" ? "Partiellement payée" : item.status === "paid" ? "Payée" : "Rejetée"}</span></td>
             <td>{(item.commission_allocations || []).filter((a: any) => canTeam || a.user_id === ctx.user.id).map((allocation: any) => {
               const paid = (allocation.commission_payments || []).reduce((sum: number, payment: any) => sum + Number(payment.amount), 0);
               const balance = Number(allocation.amount) - paid;
               return <div key={allocation.id} style={{ marginBottom: 10 }}>
                 <strong>{roleLabels[allocation.contribution_type]}</strong> · {allocation.user_id.slice(0, 8)} · {allocation.share_percentage} %
-                <div>{money(Number(allocation.amount), item.currency)} · payé {money(paid, item.currency)} · reste {money(balance, item.currency)}</div>
+                <div>{<DisplayAmount amount={Number(allocation.amount)} sourceCurrency={item.currency} />} · payé {<DisplayAmount amount={paid} sourceCurrency={item.currency} />} · reste {<DisplayAmount amount={balance} sourceCurrency={item.currency} />}</div>
                 {(allocation.commission_payments || []).map((payment: any) => <div className="muted" key={payment.id}>
                   {payment.paid_at} · {payment.payment_reference} · pièce MAGNISA {payment.expense_reference}
                 </div>)}
