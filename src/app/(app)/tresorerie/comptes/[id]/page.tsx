@@ -1,3 +1,4 @@
+import { DisplayAmount } from "@/components/currency-display-context";
 import Link from "next/link";
 import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { notFound } from "next/navigation";
@@ -160,17 +161,17 @@ async function AccountStatementWorkspace({
             <span className="muted">{account.is_active ? "Compte actif" : "Compte inactif"}</span>
           </div>
           <div className="grid2">
-            <div className="card"><h3>Solde disponible</h3><div className="metric">{money(account.balance, accountCurrency)}</div></div>
-            <div className="card"><h3>Total encaissé</h3><div className="metric">{money(mobileCredits, accountCurrency)}</div></div>
-            <div className="card"><h3>Total décaissé</h3><div className="metric">{money(mobileDebits, accountCurrency)}</div></div>
-            <div className="card"><h3>Frais Mobile Money perçus</h3><div className="metric">{money(mobileReimbursements, accountCurrency)}</div>
+            <div className="card"><h3>Solde disponible</h3><div className="metric">{<DisplayAmount amount={account.balance} sourceCurrency={accountCurrency} />}</div></div>
+            <div className="card"><h3>Total encaissé</h3><div className="metric">{<DisplayAmount amount={mobileCredits} sourceCurrency={accountCurrency} />}</div></div>
+            <div className="card"><h3>Total décaissé</h3><div className="metric">{<DisplayAmount amount={mobileDebits} sourceCurrency={accountCurrency} />}</div></div>
+            <div className="card"><h3>Frais Mobile Money perçus</h3><div className="metric">{<DisplayAmount amount={mobileReimbursements} sourceCurrency={accountCurrency} />}</div>
               <p className="muted">Remboursements réellement encaissés des clients, indépendamment de tout retrait.</p>
             </div>
           </div>
           <section className="card">
             <h3>Suivi des frais et remboursements</h3>
-            <div className="field"><span className="muted">Remboursements clients encaissés ({mobileReimbursementCount} opération(s))</span><strong>{money(mobileReimbursements, accountCurrency)}</strong></div>
-            <div className="field"><span className="muted">Frais opérateur effectivement enregistrés ({mobileFeeCount} opération(s))</span><strong>{money(mobileFees, accountCurrency)}</strong></div>
+            <div className="field"><span className="muted">Remboursements clients encaissés ({mobileReimbursementCount} opération(s))</span><strong>{<DisplayAmount amount={mobileReimbursements} sourceCurrency={accountCurrency} />}</strong></div>
+            <div className="field"><span className="muted">Frais opérateur effectivement enregistrés ({mobileFeeCount} opération(s))</span><strong>{<DisplayAmount amount={mobileFees} sourceCurrency={accountCurrency} />}</strong></div>
             <p className="muted">Les remboursements encaissés ne constituent pas des charges MVola. Sans frais de retrait constatés et opérations rapprochées, ils restent à justifier et à affecter comptablement ; MAGNISA ne crée aucun retrait automatiquement.</p>
           </section>
           <p className="muted">Indicateurs calculés automatiquement sur tous les mouvements du compte. Les frais remboursés par les clients ne sont pas comptés comme frais opérateur.</p>
@@ -180,13 +181,13 @@ async function AccountStatementWorkspace({
       {account.type !== "mobile_money" && <div className="grid2">
         <section className="card">
           <h2>Solde du compte</h2>
-          <div className="metric">{money(account.balance, currency)}</div>
+          <div className="metric">{<DisplayAmount amount={account.balance} sourceCurrency={currency} />}</div>
           <p className="muted">{account.type === "mobile_money" ? "Mobile Money" : account.type} - {account.is_active ? "Actif" : "Inactif"}</p>
         </section>
         <section className="card">
           <h2>Mouvements affichés</h2>
-          <div className="field"><span className="muted">Entrées</span><strong>{money(credits, currency)}</strong></div>
-          <div className="field"><span className="muted">Sorties</span><strong>{money(debits, currency)}</strong></div>
+          <div className="field"><span className="muted">Entrées</span><strong>{<DisplayAmount amount={credits} sourceCurrency={currency} />}</strong></div>
+          <div className="field"><span className="muted">Sorties</span><strong>{<DisplayAmount amount={debits} sourceCurrency={currency} />}</strong></div>
           <small>Totaux calculés sur les {movements.length} derniers mouvements affichés, pas nécessairement sur toute la vie du compte.</small>
         </section>
       </div>}
@@ -235,7 +236,7 @@ async function AccountStatementWorkspace({
                       <td data-label="Facture / client">{detail || "-"}</td>
                       <td data-label="Frais MVola">{feeLabel}</td>
                       <td data-label="Référence">{payment?.reference || entry.reference || "-"}</td>
-                      <td data-label="Entrée" className="right">{amount > 0 ? money(amount, currency) : "-"}</td>
+                      <td data-label="Entrée" className="right">{amount > 0 ? <DisplayAmount amount={amount} sourceCurrency={currency} /> : "-"}</td>
                       <td data-label="Sortie" className="right">{amount < 0 ? money(-amount, currency) : "-"}</td>
                     </tr>
                   );
