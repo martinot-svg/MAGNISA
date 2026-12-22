@@ -4,7 +4,6 @@ import { ProgressiveModuleBoundary } from "@/components/progressive-module-bound
 import { notFound } from "next/navigation";
 import { requireOrganization } from "@/lib/current-org";
 import { requirePermission } from "@/lib/permissions";
-import { money } from "@/lib/money";
 import { estimateMvolaFee, MVOLA_RATE_VERSION } from "@/lib/mvola-tariffs";
 import treasuryStyles from "../../treasury-responsive.module.css";
 
@@ -223,7 +222,7 @@ async function AccountStatementWorkspace({
                     ? entry.source_type === "mvola_fee_contribution"
                       ? "Remboursement encaissé (sans retrait constaté)"
                       : payment.mvola_withdrawal_fee_option === "with_fees"
-                        ? `Client : ${money(payment.mvola_fee_reimbursement ?? 0, accountCurrency)} remboursés · Tarif retrait estimé : ${(() => { const fee=estimateMvolaFee("withdrawal",Number(entry.amount)); return fee===null?"non disponible":money(fee,accountCurrency); })()} (${MVOLA_RATE_VERSION})`
+                        ? <>Client : <DisplayAmount amount={payment.mvola_fee_reimbursement ?? 0} sourceCurrency={accountCurrency} /> remboursés · Tarif retrait estimé : {(() => { const fee=estimateMvolaFee("withdrawal",Number(entry.amount)); return fee===null?"non disponible":<DisplayAmount amount={fee} sourceCurrency={accountCurrency}/>; })()} ({MVOLA_RATE_VERSION})</>
                         : payment.mvola_withdrawal_fee_option === "without_fees"
                           ? "Sans remboursement du client"
                           : "Non renseigné"
