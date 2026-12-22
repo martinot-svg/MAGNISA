@@ -373,7 +373,7 @@ async function LoanDetailsWorkspace({ params }: { params: Promise<{ id: string }
               <form action={configureExistingLoan} className="form">
                 <input type="hidden" name="loan_id" value={loan.id} />
                 <div className="grid2">
-                  <div className="field"><label>Capital restant à amortir</label><input value={money(Number(loan.outstanding_principal), currency)} readOnly /></div>
+                  <div className="field"><label>Capital restant à amortir</label><DisplayAmount amount={Number(loan.outstanding_principal)} sourceCurrency={currency}/> </div>
                   <div className="field"><label>Taux annuel nominal (%)</label><input value={loan.interest_rate ?? 0} readOnly /></div>
                   <div className="field"><label>Nombre d'échéances restantes selon le contrat</label><input name="total_installments" type="number" min="1" max="1200" step="1" required /></div>
                   <div className="field"><label>Première échéance à venir</label><input name="first_due_date" type="date" defaultValue={loan.next_due_date || ""} required /></div>
