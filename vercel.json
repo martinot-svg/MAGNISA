@@ -10,7 +10,7 @@
     },
     {
       "path": "/api/cron/currency-rates",
-      "schedule": "0 * * * *"
+      "schedule": "30 5 * * *"
     }
   ],
   "installCommand": "npm ci"
