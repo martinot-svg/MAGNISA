@@ -113,7 +113,7 @@ CREATE TABLE IF NOT EXISTS public.currency_exchange_rates (
   base_currency text NOT NULL CHECK (base_currency IN ('EUR','USD')),
   quote_currency text NOT NULL DEFAULT 'MGA' CHECK (quote_currency = 'MGA'),
   rate numeric(24,10) NOT NULL CHECK (rate > 0),
-  source_code text NOT NULL CHECK (source_code IN ('BFM_MID','DOUANES_WEEKLY')),
+  source_code text NOT NULL CHECK (source_code IN ('BFM_REFERENCE','DOUANES_WEEKLY')),
   source_label text NOT NULL,
   source_url text NOT NULL,
   rate_date date NOT NULL,
