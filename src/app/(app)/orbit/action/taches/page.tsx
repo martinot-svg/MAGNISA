@@ -212,4 +212,4 @@ async function OrbitActionTasksPageWorkspace() {
 }
 
 
-export default function OrbitActionTasksPagePage(props: any) { return <ProgressiveModuleBoundary title="Orbit Action Taches" description="Chargement progressif de cette vue."><OrbitActionTasksPageWorkspace {...props} /></ProgressiveModuleBoundary>; }
+export default function OrbitActionTasksPagePage(props: any) { return <ProgressiveModuleBoundary title="Tâches et responsabilités" description="Chargement progressif de cette vue."><OrbitActionTasksPageWorkspace {...props} /></ProgressiveModuleBoundary>; }
