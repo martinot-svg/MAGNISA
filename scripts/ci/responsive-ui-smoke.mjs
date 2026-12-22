@@ -63,6 +63,16 @@ try {
         buttonVisible: !!document.querySelector(".mg-menu-trigger") && getComputedStyle(document.querySelector(".mg-menu-trigger")).display !== "none",
         kpiWrapped: kpis.some(el => getComputedStyle(el).whiteSpace !== "nowrap"),
         chartWidth: chart?.getBoundingClientRect().width ?? 0,
+        currencyControl: (() => {
+          const control = document.querySelector(".mg-currency-control");
+          const select = control?.querySelector("select");
+          const rect = select?.getBoundingClientRect();
+          const parent = control?.getBoundingClientRect();
+          return rect && parent ? {
+            left: Math.round(rect.left), right: Math.round(rect.right),
+            parentLeft: Math.round(parent.left), parentRight: Math.round(parent.right),
+          } : null;
+        })(),
       };
     });
     if (state.documentWidth > state.viewportWidth + 3) {
