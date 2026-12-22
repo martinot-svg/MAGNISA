@@ -112,8 +112,8 @@
 # Quote guard and immutable snapshots are applied through forward migration 20261221140000 because their original timestamps predate the remote ledger head.
 20261221140000
 # Reviewed independent REC receipt entity, transactional payment/remitter issuance and RLS-protected register.
-20261221223000
 # Reviewed required customer payment remitter field and tenant-authorized setter for official receipt issuance.
-20261221210000
 # Display-only currency preferences and trusted official-rate history; no accounting source values are rewritten.
 20261222100000
+
+20261222040000
