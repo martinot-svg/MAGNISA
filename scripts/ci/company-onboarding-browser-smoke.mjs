@@ -144,7 +144,7 @@ try{
   await openCompanyButton.click();
   await page.waitForURL(u=>u.pathname==="/dashboard",{timeout:30000});
   await page.goto(baseUrl+"/parametres",{waitUntil:"domcontentloaded"});
-  await page.locator(".mg-content").getByRole("heading",{name:"Paramètres de l'entreprise"}).waitFor({timeout:20000});
+  await page.locator(".mg-topbar-title").getByRole("heading",{name:"Paramètres de l'entreprise"}).waitFor({timeout:20000});
   if(errors.length)throw new Error("Browser errors: "+errors.join(" | "));
   console.log("PASS BROWSER: mobile five-step creation, real locality, declared IS/TVA, company settings");
 }finally{await browser.close();}
