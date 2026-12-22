@@ -2,7 +2,6 @@ import { DisplayAmount } from "@/components/currency-display-context";
 import { requirePermission } from "@/lib/permissions";
 import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { requireOrganization } from "@/lib/current-org";
-import { money } from "@/lib/money";
 
 type Obligation = { due_date?: string | null; amount?: number | string | null; paid_amount?: number | string | null; balance_due?: number | string | null; status?: string | null };
 
