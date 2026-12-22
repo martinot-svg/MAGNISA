@@ -237,7 +237,7 @@ async function AccountStatementWorkspace({
                       <td data-label="Frais MVola">{feeLabel}</td>
                       <td data-label="Référence">{payment?.reference || entry.reference || "-"}</td>
                       <td data-label="Entrée" className="right">{amount > 0 ? <DisplayAmount amount={amount} sourceCurrency={currency} /> : "-"}</td>
-                      <td data-label="Sortie" className="right">{amount < 0 ? money(-amount, currency) : "-"}</td>
+                      <td data-label="Sortie" className="right">{amount < 0 ? <DisplayAmount amount={-amount} sourceCurrency={currency} /> : "-"}</td>
                     </tr>
                   );
                 })}
