@@ -1,17 +1,23 @@
 {
-  "crons": [
-    {
+  "installCommand": "npm ci",
+  "schedules": {
+    "notifications-daily": {
       "path": "/api/cron/notifications",
-      "schedule": "0 5 * * *"
+      "schedule": "0 5 * * *",
+      "requestMethod": "GET",
+      "timezone": "Indian/Antananarivo"
     },
-    {
+    "regulatory-watch-daily": {
       "path": "/api/cron/regulatory-watch",
-      "schedule": "15 5 * * *"
+      "schedule": "15 5 * * *",
+      "requestMethod": "GET",
+      "timezone": "Indian/Antananarivo"
     },
-    {
+    "currency-rates-hourly": {
       "path": "/api/cron/currency-rates",
-      "schedule": "0 * * * *"
+      "schedule": "0 * * * *",
+      "requestMethod": "GET",
+      "timezone": "Indian/Antananarivo"
     }
-  ],
-  "installCommand": "npm ci"
+  }
 }
