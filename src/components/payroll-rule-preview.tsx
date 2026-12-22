@@ -1,5 +1,5 @@
 "use client";
-import {formatDocumentAmount} from "@/lib/format-document-amount";
+import { DisplayAmount } from "@/components/currency-display-context";
 import {calculatePayrollAmounts} from "@/lib/payroll/calculate-payroll";
 import {useState} from "react";
 
@@ -12,7 +12,7 @@ export function PayrollRulePreview({rules,currency,companyName,defaultSmie}:{rul
  const [irsaDeductionAuthorized,setIrsaDeductionAuthorized]=useState(false);
  const [confirm,setConfirm]=useState(false);
  const applicable=rules.filter(r=>r.effective_from<=date&&(!r.effective_to||r.effective_to>=date)).sort((a,b)=>b.effective_from.localeCompare(a.effective_from))[0];
- const money=(v:number)=>formatDocumentAmount(v,{currency});
+
  const brut=Number(gross);
  const valid=gross.trim()!==""&&Number.isFinite(brut)&&brut>=0;
  const people=Number(dependants);
@@ -59,7 +59,7 @@ export function PayrollRulePreview({rules,currency,companyName,defaultSmie}:{rul
      error=cause instanceof Error?cause.message:"Calcul de paie invalide.";
    }
  }
- const fmt=(n:number)=>Number.isFinite(n)?money(n):"-";
+ const fmt=(n:number)=>Number.isFinite(n)?<DisplayAmount amount={n} sourceCurrency={currency}/ >:"-";
  return <div className="card" style={{marginTop:18}}>
  <h2>Simulateur de paie</h2><p className="muted">Estimation basée sur le référentiel daté et les paramètres saisis. Sans avances, primes supplémentaires ni autres retenues. Aucun bulletin ni écriture n'est créé.</p>
  <div className="grid2">
