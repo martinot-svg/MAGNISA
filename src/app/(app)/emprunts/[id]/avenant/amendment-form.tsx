@@ -3,7 +3,7 @@
 import { FormDialog } from "@/components/form-dialog";
 import { useMemo, useState } from "react";
 import { buildLoanSchedule, type LoanRepaymentMethod, type LoanInterestCalculationMethod } from "@/lib/loan-finance";
-import { money } from "@/lib/money";
+import { DisplayAmount } from "@/components/currency-display-context";
 
 type Props = {
   loanId: string;
@@ -83,12 +83,12 @@ export function AmendmentForm({ loanId, principal, annualRatePercent, currentFre
         {!schedule ? <p className="muted">Renseigne une première échéance valide pour générer l'aperçu.</p> : (
           <>
             <div className="grid2">
-              <div className="card"><p className="eyebrow">Intérêts totaux</p><h2>{money(schedule.totalInterest, "MGA")}</h2></div>
-              <div className="card"><p className="eyebrow">Total à payer</p><h2>{money(schedule.totalPayments, "MGA")}</h2></div>
+              <div className="card"><p className="eyebrow">Intérêts totaux</p><h2>{<DisplayAmount amount={schedule.totalInterest} sourceCurrency="MGA" />}</h2></div>
+              <div className="card"><p className="eyebrow">Total à payer</p><h2>{<DisplayAmount amount={schedule.totalPayments} sourceCurrency="MGA" />}</h2></div>
             </div>
             <div className="tableWrap"><table>
               <thead><tr><th>N°</th><th>Date</th><th>Capital</th><th>Intérêts</th><th>Total</th><th>Capital restant</th></tr></thead>
-              <tbody>{schedule.installments.map((row) => <tr key={row.number}><td>{row.number}</td><td>{row.dueDate}</td><td>{money(row.principal, "MGA")}</td><td>{money(row.interest, "MGA")}</td><td><b>{money(row.payment, "MGA")}</b></td><td>{money(row.closingPrincipal, "MGA")}</td></tr>)}</tbody>
+              <tbody>{schedule.installments.map((row) => <tr key={row.number}><td>{row.number}</td><td>{row.dueDate}</td><td>{<DisplayAmount amount={row.principal} sourceCurrency="MGA" />}</td><td>{<DisplayAmount amount={row.interest} sourceCurrency="MGA" />}</td><td><b>{<DisplayAmount amount={row.payment} sourceCurrency="MGA" />}</b></td><td>{<DisplayAmount amount={row.closingPrincipal} sourceCurrency="MGA" />}</td></tr>)}</tbody>
             </table></div>
           </>
         )}
