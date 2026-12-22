@@ -73,8 +73,8 @@ try {
 
   await page.goto(`${baseUrl}/prospects`, { waitUntil: "domcontentloaded" });
   await waitForWorkspace(page);
-  await page.locator(".mg-content").getByRole("heading", { name: "Prospects" }).waitFor();
-  await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
+  await page.waitForLoadState("networkidle", { timeout: 30000 }).catch(() => {});
+  await page.locator(".mg-content").getByRole("heading", { name: "Prospects" }).waitFor({ state: "visible", timeout: 30000 });
   await page.getByRole("link", { name: "Configurer les interventions" }).click();
   await page.getByRole("heading", { name: "Types d'intervention" }).first().waitFor({ state: "visible", timeout: 20000 });
   // The settings route is a hard navigation too: wait for client hydration before
