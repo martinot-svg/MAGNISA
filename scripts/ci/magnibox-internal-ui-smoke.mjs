@@ -106,16 +106,16 @@ try {
   await openOrganizationSession(a.page,owner,organizationName);
   await a.page.goto(base+"/orbit",{waitUntil:"domcontentloaded"});
   await a.page.locator(".mg-topbar-title-module").getByRole("heading",{name:"ORBIT",exact:true}).waitFor({timeout:20000});
-  for(const moduleName of ["Magnibox","Magnisa Planner","Magnisa Time","Magnisa Action"]) {
+  for(const moduleName of ["MAGNIBOX","Planner","Gestion du temps","Tâches et actions"]) {
     await a.page.getByRole("link",{name:moduleName,exact:true}).first().waitFor({timeout:15000});
   }
   for(const [path,heading] of [
-    ["/orbit/planner","Magnisa Planner"],
-    ["/orbit/time","Magnisa Time"],
-    ["/orbit/action","Magnisa Action"],
+    ["/orbit/planner","Planner"],
+    ["/orbit/time","Gestion du temps"],
+    ["/orbit/action","Tâches et actions"],
   ]) {
     await a.page.goto(base+path,{waitUntil:"domcontentloaded"});
-    await a.page.getByRole("heading",{name:heading}).waitFor({timeout:20000});
+    await a.page.locator(".mg-topbar-title-module").getByRole("heading",{name:heading,exact:true}).waitFor({state:"visible",timeout:20000});
   }
   // Use only the MAGNIBOX workspace; legacy messaging routes are not browser-test targets.
   await a.page.goto(base+"/orbit/magnibox",{waitUntil:"domcontentloaded"});
