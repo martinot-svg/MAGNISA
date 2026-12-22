@@ -73,37 +73,48 @@ export async function GET(request: Request) {
     }
 
     const today = antananarivoDate();
-    const newestDate = selected.reduce((latest, row) =>
-      String(row.date) > latest ? String(row.date) : latest, "0000-00-00");
-    if (newestDate > today) {
-      return NextResponse.json({ error: "BFM provider returned a future publication date" }, { status: 502 });
+    const latestByCurrency = new Map<"EUR" | "USD", ProviderRate>();
+    for (const row of selected) {
+      const currency = row.quote as "EUR" | "USD";
+      const previous = latestByCurrency.get(currency);
+      if (!previous || String(row.date) > String(previous.date)) latestByCurrency.set(currency, row);
     }
 
-    const ageDays = Math.floor(
-      (Date.parse(`${today}T00:00:00.000Z`) - Date.parse(`${newestDate}T00:00:00.000Z`)) / 86_400_000,
-    );
-    if (ageDays > 3) {
+    const rates = (["EUR", "USD"] as const).flatMap((currency) => {
+      const row = latestByCurrency.get(currency);
+      if (!row || !validIsoDate(row.date)) return [];
+      const rateDate = row.date;
+      if (rateDate > today) throw new Error("BFM provider returned a future publication date");
+      const ageDays = Math.floor(
+        (Date.parse(`${today}T00:00:00.000Z`) - Date.parse(`${rateDate}T00:00:00.000Z`)) / 86_400_000,
+      );
+      if (ageDays > 3) return [];
+      const foreignPerMGA = Number(row.rate);
+      if (!Number.isFinite(foreignPerMGA) || foreignPerMGA <= 0) return [];
+      return [{
+        base_currency: currency,
+        quote_currency: "MGA",
+        rate: 1 / foreignPerMGA,
+        source_code: "BFM_REFERENCE",
+        source_label: "Banky Foiben’i Madagasikara (BFM) · Frankfurter provider BFM",
+        source_url: BFM_SOURCE_URL,
+        rate_date: rateDate,
+        checked_at: new Date().toISOString(),
+      }];
+    });
+
+    if (!rates.length) {
+      const newestDate = [...latestByCurrency.values()]
+        .map((row) => String(row.date))
+        .sort()
+        .at(-1) ?? null;
       return NextResponse.json({
         ok: false,
         stale: true,
         rateDate: newestDate,
-        ageDays,
-        message: "The latest BFM publication is too old; no new rates were stored.",
+        message: "No fresh EUR/USD BFM reference rate was available; no new rates were stored.",
       }, { status: 200 });
     }
-
-    const rates = selected
-      .filter((row) => row.date === newestDate)
-      .map((row) => ({
-        base_currency: row.quote as "EUR" | "USD",
-        quote_currency: "MGA",
-        rate: 1 / (row.rate as number),
-        source_code: "BFM_REFERENCE",
-        source_label: "Banky Foiben’i Madagasikara (BFM) · Frankfurter provider BFM",
-        source_url: BFM_SOURCE_URL,
-        rate_date: newestDate,
-        checked_at: new Date().toISOString(),
-      }));
 
     const supabase = createAdminClient();
     const { error } = await supabase
@@ -120,8 +131,9 @@ export async function GET(request: Request) {
     return NextResponse.json({
       ok: true,
       source: "BFM_REFERENCE",
-      rateDate: newestDate,
+      rateDates: rates.map(({ base_currency, rate_date }) => ({ currency: base_currency, date: rate_date })),
       checkedAt: new Date().toISOString(),
+      partial: rates.length !== 2,
       stored: rates.map(({ base_currency, rate }) => ({ currency: base_currency, rate })),
     });
   } catch (error) {
