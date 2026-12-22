@@ -127,10 +127,29 @@ async function createInternalFolder(form: FormData) {
   const ctx = await requireOrganization();
   const name = String(form.get("name") || "").trim().replace(/\s+/g, " ").slice(0, 60);
   if (!name) throw new Error("Le nom du dossier est obligatoire.");
-  const { error } = await ctx.supabase.from("magnibox_internal_folders").insert({
-    organization_id: ctx.organizationId, name,
-  });
-  if (error) throw new Error("Ce dossier existe déjà ou ne peut pas être créé.");
+  const { data: createdFolder, error } = await ctx.supabase
+    .from("magnibox_internal_folders")
+    .insert({
+      organization_id: ctx.organizationId,
+      owner_user_id: ctx.user.id,
+      name,
+    })
+    .select("id,owner_user_id")
+    .single();
+  if (error) {
+    console.error("[MAGNIBOX] Échec de création du dossier personnel", {
+      code: error.code,
+      message: error.message,
+      details: error.details,
+      hint: error.hint,
+      organizationId: ctx.organizationId,
+      userId: ctx.user.id,
+    });
+    throw new Error("Ce dossier existe déjà ou ne peut pas être créé.");
+  }
+  if (!createdFolder || createdFolder.owner_user_id !== ctx.user.id) {
+    throw new Error("Le dossier créé n'appartient pas à l'utilisateur connecté.");
+  }
   revalidatePath(PATH);
   revalidatePath("/orbit/magnibox");
 }
