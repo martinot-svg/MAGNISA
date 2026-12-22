@@ -56,7 +56,14 @@ try {
   const page = await browser.newPage();
   page.setDefaultTimeout(20000);
   const pageErrors = [];
+  let expectedInvalidProspectResponse = false;
   page.on("pageerror", (error) => pageErrors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() !== "error") return;
+    const text = message.text();
+    if (expectedInvalidProspectResponse && /status of 500|Internal Server Error/i.test(text)) return;
+    pageErrors.push(text);
+  });
 
   await page.goto(`${baseUrl}/login`, { waitUntil: "domcontentloaded" });
   await page.locator('input[name="email"]').fill(email);
@@ -192,8 +199,13 @@ try {
   const prospectNameInput = prospectDialog.locator('input[name="name"]');
   await prospectForm.evaluate((element) => { element.noValidate = true; });
   await prospectNameInput.fill("X");
+  // This deliberately invalid payload must be rejected by the server action.
+  // Its expected HTTP 500 is asserted through the visible validation alert;
+  // unrelated browser errors remain failures.
+  expectedInvalidProspectResponse = true;
   await prospectDialog.getByRole("button", { name: "Créer le prospect" }).click();
   await prospectDialog.getByRole("alert").waitFor({ state: "visible" });
+  expectedInvalidProspectResponse = false;
   assert(await prospectDialog.isVisible(), "A rejected server action must keep the modal open.");
   await page.waitForFunction(() => document.querySelector('input[name="name"]')?.value === "X");
   assert(await prospectNameInput.inputValue() === "X", "A rejected server action must preserve entered values.");
