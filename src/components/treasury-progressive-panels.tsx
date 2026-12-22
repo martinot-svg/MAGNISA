@@ -64,7 +64,7 @@ export async function TreasuryForecastPanel({ accounts, organizationCurrency }: 
 
   return (
     <section className="section">
-      <p className="muted">Échéances des 90 prochains jours et retards connus, calculés à partir des factures et échéanciers enregistrés. Montants dans la devise de référence de l'organisation, sans conversion de devises.</p>
+      <p className="muted">Échéances des 90 prochains jours et retards connus, calculés à partir des factures et échéanciers enregistrés. Les montants sont convertis uniquement pour l'affichage selon le sélecteur global ; les écritures et soldes enregistrés restent inchangés.</p>
       <div className="grid2">
         <div className="card"><div className="muted">Créances clients ouvertes</div><div className="metric">{<DisplayAmount amount={inflows} sourceCurrency={currency} />}</div></div>
         <div className="card"><div className="muted">Sorties fournisseurs et emprunts</div><div className="metric">{<DisplayAmount amount={outflows} sourceCurrency={currency} />}</div></div>
@@ -72,7 +72,7 @@ export async function TreasuryForecastPanel({ accounts, organizationCurrency }: 
       {Object.values(sources).some((allowed: any) => allowed === false) && <p className="muted">Certaines sources sont masquées selon les autorisations de votre rôle dans l'organisation.</p>}
       {projection && <section className="section" aria-label="Projection indicative du solde de trésorerie">
         <h3>Projection indicative du solde — {projection.currency}</h3>
-        <p className="muted">Solde initial : {<DisplayAmount amount={projection.openingBalance} sourceCurrency={projection.currency} />} · Solde projeté à la dernière échéance datée : {<DisplayAmount amount={projection.closingBalance} sourceCurrency={projection.currency} />}. Cette projection additionne les soldes des comptes actifs dans la devise de référence et les échéances autorisées ; elle n'est ni une garantie de paiement ni une conversion de devises.</p>
+        <p className="muted">Solde initial : {<DisplayAmount amount={projection.openingBalance} sourceCurrency={projection.currency} />} · Solde projeté à la dernière échéance datée : {<DisplayAmount amount={projection.closingBalance} sourceCurrency={projection.currency} />}. La projection repose sur les soldes de référence et les échéances autorisées. La conversion affichée est indicative et ne modifie aucune donnée enregistrée.</p>
         {projection.overdueCount > 0 && <p className="muted" role="status">{projection.overdueCount} échéance(s) en retard sont reportées à la date de référence pour rendre le risque visible.</p>}
         {projection.days.length > 0 ? <div className={`card ${treasuryStyles.tableWrap}`}><table className={treasuryStyles.table}><thead><tr><th>Date projetée</th><th>Entrées</th><th>Sorties</th><th>Solde prévisionnel</th><th>Échéances en retard</th></tr></thead><tbody>
           {projection.days.map((day: any) => <tr key={day.date}><td data-label="Date projetée">{day.date}</td><td data-label="Entrées">{<DisplayAmount amount={day.inflows} sourceCurrency={currency} />}</td><td data-label="Sorties">{<DisplayAmount amount={day.outflows} sourceCurrency={currency} />}</td><td data-label="Solde prévisionnel"><strong>{<DisplayAmount amount={day.closingBalance} sourceCurrency={currency} />}</strong></td><td data-label="Échéances en retard">{day.overdueItems || "—"}</td></tr>)}
