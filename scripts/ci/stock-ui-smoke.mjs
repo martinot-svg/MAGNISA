@@ -129,7 +129,11 @@ try {
 
   await page.goto(`${baseUrl}/mouvements-stock`, { waitUntil: "domcontentloaded" });
   await page.locator(".mg-topbar-title").getByRole("heading", { name: "Mouvements de stock" }).waitFor();
-  await page.locator("h2:visible").filter({ hasText: "Quantités par emplacement" }).waitFor({ state: "visible", timeout: 20000 });
+  // The section's legacy pageHead title is hidden by the mobile-first shell.
+  // Assert the visible stock ledger table instead of waiting on that hidden h2.
+  const stockLedger = page.locator("section.section").filter({ has: page.locator("table") }).last();
+  await stockLedger.waitFor({ state: "visible", timeout: 20000 });
+  await stockLedger.locator("table tbody tr").first().waitFor({ state: "visible", timeout: 15000 });
   assert(pageErrors.length === 0, "Browser runtime errors: " + pageErrors.join(" | "));
   process.stdout.write("PASS browser stock workflow: authenticated order screen -> persisted reservation -> persisted partial delivery -> append-only stock issue -> stock ledger screen\n");
 } finally {
