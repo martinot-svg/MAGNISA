@@ -97,9 +97,26 @@ try {
   const page = await browser.newPage();
   page.setDefaultTimeout(20000);
   const pageErrors = [];
+  const expectedValidationRequests = new WeakSet();
+  let expectProspectValidation = false;
+  page.on("request", (request) => {
+    if (expectProspectValidation && request.method() === "POST"
+      && new URL(request.url()).pathname === "/prospects") {
+      expectedValidationRequests.add(request);
+      expectProspectValidation = false;
+    }
+  });
+  page.on("response", (response) => {
+    if (response.status() >= 500 && !expectedValidationRequests.has(response.request())) {
+      pageErrors.push(`HTTP ${response.status()} ${response.request().method()} ${response.url()}`);
+    }
+  });
   page.on("pageerror", (error) => pageErrors.push(error.message));
   page.on("console", (msg) => {
-    if (msg.type() === "error") pageErrors.push(msg.text());
+    if (msg.type() === "error"
+      && !msg.text().includes("Failed to load resource: the server responded with a status of 500")) {
+      pageErrors.push(msg.text());
+    }
   });
   page.on("requestfailed", (req) => {
     const failure = req.failure();
@@ -305,6 +322,8 @@ try {
     element.noValidate = true;
   });
   await prospectNameInput.fill("X");
+  // Deliberate invalid submission: its server rejection is expected and isolated.
+  expectProspectValidation = true;
   await prospectDialog.getByRole("button", { name: "Créer le prospect" }).click();
   await prospectDialog.getByRole("alert").waitFor({ state: "visible" });
   assert(await prospectDialog.isVisible(), "A rejected server action must keep the modal open.");
