@@ -8,7 +8,6 @@ import {
 } from "@/server/actions/core";
 import { createCatalogCategory, createCatalogService, updateCatalogService } from "@/server/actions/service-catalog";
 import { EmptyState } from "@/components/empty-state";
-import { money } from "@/lib/money";
 import { ServiceRecurrenceFields } from "@/components/service-recurrence-fields";
 import { FormDialog } from "@/components/form-dialog";
 import { BILLING_UNITS } from "@/lib/magnisa-next/billing-units";
