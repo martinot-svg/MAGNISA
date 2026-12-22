@@ -561,6 +561,7 @@ html body .mg-app .mg-topbar-title-module h1{display:block!important}
   flex-wrap:nowrap!important;
 }
 .mg-app .mg-currency-control select{
+  box-sizing:border-box;
   flex:0 1 auto;
   min-width:0;
 }
@@ -585,6 +586,7 @@ html body .mg-app .mg-topbar-title-module h1{display:block!important}
   }
   .mg-app .mg-currency-control select{
     display:block;
+    box-sizing:border-box;
     flex:0 0 82px;
     width:82px;
     min-width:82px;
