@@ -5,7 +5,6 @@ import { requireOrganization } from "@/lib/current-org";
 import { requirePermission } from "@/lib/permissions";
 import { EmptyState } from "@/components/empty-state";
 import { FormDialog } from "@/components/form-dialog";
-import { money } from "@/lib/money";
 import {
   approveFixedAssetIfrsAdjustment,
   componentizeFixedAsset,
