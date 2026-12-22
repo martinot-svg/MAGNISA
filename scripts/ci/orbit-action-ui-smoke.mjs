@@ -101,7 +101,7 @@ try {
   let expectProspectValidation = false;
   page.on("request", (request) => {
     if (expectProspectValidation && request.method() === "POST"
-      && new URL(request.url()).pathname === "/prospects") {
+      && (request.headers()["next-action"] || new URL(request.url()).pathname === "/prospects")) {
       expectedValidationRequests.add(request);
       expectProspectValidation = false;
     }
