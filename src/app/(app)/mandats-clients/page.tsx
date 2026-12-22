@@ -3,7 +3,6 @@ import { randomUUID } from "node:crypto";
 import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { requirePermission } from "@/lib/permissions";
 import { requireOrganization } from "@/lib/current-org";
-import { money } from "@/lib/money";
 import { EmptyState } from "@/components/empty-state";
 import { FormDialog } from "@/components/form-dialog";
 import { recordCustomerMandateDisbursement, recordCustomerMandateReimbursement } from "@/server/actions/mandates";
