@@ -128,7 +128,7 @@ try {
   assert(Number(issue.quantity_delta) === -1, "UI delivery did not create exactly one physical stock issue.");
 
   await page.goto(`${baseUrl}/mouvements-stock`, { waitUntil: "domcontentloaded" });
-  await page.locator(".mg-topbar-title-module").getByRole("heading", { name: "Mouvements & disponibilités" }).waitFor();
+  await page.locator(".mg-topbar-title-module").getByRole("heading", { name: "Mouvements de stock", exact: true }).waitFor();
   await page.getByText("Quantités par emplacement").waitFor();
   assert(pageErrors.length === 0, "Browser runtime errors: " + pageErrors.join(" | "));
   process.stdout.write("PASS browser stock workflow: authenticated order screen -> persisted reservation -> persisted partial delivery -> append-only stock issue -> stock ledger screen\n");
