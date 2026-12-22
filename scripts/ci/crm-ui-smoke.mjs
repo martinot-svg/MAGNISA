@@ -212,7 +212,7 @@ try {
 
   await page.goto(`${baseUrl}/prospects/${prospect.id}`, { waitUntil: "domcontentloaded" });
   await waitForWorkspace(page);
-  await page.getByRole("heading", { name: prospectName }).waitFor();
+  await page.locator(".pageHead--record").getByRole("heading", { name: prospectName, exact: true }).waitFor({ state: "visible", timeout: 20000 });
   await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
   const contributionDescription = "Qualification CRM UI " + Date.now();
   await page.getByRole("button", { name: /Enregistrer l.intervention/ }).first().click();
