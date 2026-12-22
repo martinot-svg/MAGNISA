@@ -339,11 +339,11 @@ try {
   if (regulatoryInsertError) throw regulatoryInsertError;
   const regulatoryResponse = await page.goto(`${baseUrl}/paie/veille-reglementaire`, { waitUntil: "domcontentloaded" });
   assert(regulatoryResponse?.ok(), `Regulatory-watch route returned ${regulatoryResponse?.status()}`);
-  // The mobile-first shell intentionally hides the legacy pageHead. Wait for
-  // the hydrated app shell and assert its persistent module heading instead.
+  // The mobile-first shell's module label is derived from the navigation tree
+  // and can differ from a route's own title. Assert the route-specific content
+  // landmark after hydration instead of coupling readiness to navigation copy.
   await page.locator('.mg-app[data-mg-hydrated="true"]').waitFor({ state: "visible", timeout: 25000 });
-  await page.locator(".mg-topbar-title")
-    .getByRole("heading", { name: "Veille réglementaire", exact: true })
+  await page.getByRole("heading", { name: "État général de la surveillance", exact: true })
     .waitFor({ state: "visible", timeout: 15000 });
   const regulatoryRow = page.locator("tbody tr").filter({ hasText: "UI TEST regulatory event" }).first();
   await regulatoryRow.getByRole("button", { name: "Examiner" }).click();
