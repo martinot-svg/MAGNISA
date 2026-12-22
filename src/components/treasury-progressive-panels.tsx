@@ -1,3 +1,4 @@
+import { DisplayAmount } from "@/components/currency-display-context";
 import { randomUUID } from "node:crypto";
 import { requireOrganization } from "@/lib/current-org";
 import { assertPermission } from "@/lib/permissions";
@@ -59,25 +60,25 @@ export async function TreasuryForecastPanel({ accounts, organizationCurrency }: 
   const renderTable = (items: any[], emptyDescription: string) => !items.length
     ? <EmptyState title="Aucune échéance" description={emptyDescription} />
     : <div className={`card ${treasuryStyles.tableWrap}`}><table className={treasuryStyles.table}><thead><tr><th>Échéance</th><th>Référence</th><th>État</th><th>Montant</th></tr></thead><tbody>
-      {items.map((item: any, index: number) => <tr key={`${item.source}-${item.reference}-${index}`}><td data-label="Échéance">{item.due_date || "À planifier"}</td><td data-label="Référence">{item.reference || item.source}</td><td data-label="État">{item.due_state === "overdue" ? "En retard" : item.due_state === "unscheduled" ? "Sans date" : "À venir"}</td><td data-label="Montant">{money(item.amount, currency)}</td></tr>)}
+      {items.map((item: any, index: number) => <tr key={`${item.source}-${item.reference}-${index}`}><td data-label="Échéance">{item.due_date || "À planifier"}</td><td data-label="Référence">{item.reference || item.source}</td><td data-label="État">{item.due_state === "overdue" ? "En retard" : item.due_state === "unscheduled" ? "Sans date" : "À venir"}</td><td data-label="Montant">{<DisplayAmount amount={item.amount} sourceCurrency={currency} />}</td></tr>)}
     </tbody></table></div>;
 
   return (
     <section className="section">
       <p className="muted">Échéances des 90 prochains jours et retards connus, calculés à partir des factures et échéanciers enregistrés. Montants dans la devise de référence de l'organisation, sans conversion de devises.</p>
       <div className="grid2">
-        <div className="card"><div className="muted">Créances clients ouvertes</div><div className="metric">{money(inflows, currency)}</div></div>
-        <div className="card"><div className="muted">Sorties fournisseurs et emprunts</div><div className="metric">{money(outflows, currency)}</div></div>
+        <div className="card"><div className="muted">Créances clients ouvertes</div><div className="metric">{<DisplayAmount amount={inflows} sourceCurrency={currency} />}</div></div>
+        <div className="card"><div className="muted">Sorties fournisseurs et emprunts</div><div className="metric">{<DisplayAmount amount={outflows} sourceCurrency={currency} />}</div></div>
       </div>
       {Object.values(sources).some((allowed: any) => allowed === false) && <p className="muted">Certaines sources sont masquées selon les autorisations de votre rôle dans l'organisation.</p>}
       {projection && <section className="section" aria-label="Projection indicative du solde de trésorerie">
         <h3>Projection indicative du solde — {projection.currency}</h3>
-        <p className="muted">Solde initial : {money(projection.openingBalance, projection.currency)} · Solde projeté à la dernière échéance datée : {money(projection.closingBalance, projection.currency)}. Cette projection additionne les soldes des comptes actifs dans la devise de référence et les échéances autorisées ; elle n'est ni une garantie de paiement ni une conversion de devises.</p>
+        <p className="muted">Solde initial : {<DisplayAmount amount={projection.openingBalance} sourceCurrency={projection.currency} />} · Solde projeté à la dernière échéance datée : {<DisplayAmount amount={projection.closingBalance} sourceCurrency={projection.currency} />}. Cette projection additionne les soldes des comptes actifs dans la devise de référence et les échéances autorisées ; elle n'est ni une garantie de paiement ni une conversion de devises.</p>
         {projection.overdueCount > 0 && <p className="muted" role="status">{projection.overdueCount} échéance(s) en retard sont reportées à la date de référence pour rendre le risque visible.</p>}
         {projection.days.length > 0 ? <div className={`card ${treasuryStyles.tableWrap}`}><table className={treasuryStyles.table}><thead><tr><th>Date projetée</th><th>Entrées</th><th>Sorties</th><th>Solde prévisionnel</th><th>Échéances en retard</th></tr></thead><tbody>
-          {projection.days.map((day: any) => <tr key={day.date}><td data-label="Date projetée">{day.date}</td><td data-label="Entrées">{money(day.inflows, currency)}</td><td data-label="Sorties">{money(day.outflows, currency)}</td><td data-label="Solde prévisionnel"><strong>{money(day.closingBalance, currency)}</strong></td><td data-label="Échéances en retard">{day.overdueItems || "—"}</td></tr>)}
+          {projection.days.map((day: any) => <tr key={day.date}><td data-label="Date projetée">{day.date}</td><td data-label="Entrées">{<DisplayAmount amount={day.inflows} sourceCurrency={currency} />}</td><td data-label="Sorties">{<DisplayAmount amount={day.outflows} sourceCurrency={currency} />}</td><td data-label="Solde prévisionnel"><strong>{<DisplayAmount amount={day.closingBalance} sourceCurrency={currency} />}</strong></td><td data-label="Échéances en retard">{day.overdueItems || "—"}</td></tr>)}
         </tbody></table></div> : <EmptyState title="Aucune échéance datée" description="Les soldes actuels restent visibles ; les montants sans date ne sont pas projetés arbitrairement." />}
-        {projection.unscheduledCount > 0 && <p className="muted">{projection.unscheduledCount} montant(s), soit {money(projection.unscheduledAmount, currency)}, restent hors de la courbe faute de date fiable. Les paies non planifiées sont notamment conservées séparément.</p>}
+        {projection.unscheduledCount > 0 && <p className="muted">{projection.unscheduledCount} montant(s), soit {<DisplayAmount amount={projection.unscheduledAmount} sourceCurrency={currency} />}, restent hors de la courbe faute de date fiable. Les paies non planifiées sont notamment conservées séparément.</p>}
       </section>}
       <h3>Factures clients ouvertes</h3>
       {sources.customer_invoices ? renderTable(receivables, "Aucune facture client ouverte dans l'horizon sélectionné.") : <p className="muted">Source non accessible : permission de consultation des factures requise.</p>}
@@ -86,7 +87,7 @@ export async function TreasuryForecastPanel({ accounts, organizationCurrency }: 
       <h3>Échéances d'emprunts</h3>
       {sources.loans ? renderTable(loanInstallments, "Aucune échéance d'emprunt ouverte dans l'horizon sélectionné.") : <p className="muted">Source non accessible : permission de consultation financière requise.</p>}
       <h3>Paie validée à planifier</h3>
-      {sources.payroll ? <><p className="muted">Montants nets restant à régler, présentés séparément car le module paie ne fournit pas de date de décaissement prévisionnelle.</p><div className="metric">{money(payrollTotal, currency)}</div>{renderTable(payroll, "Aucun bulletin validé restant à payer.")}</> : <p className="muted">Source non accessible : permission de consultation de la paie requise.</p>}
+      {sources.payroll ? <><p className="muted">Montants nets restant à régler, présentés séparément car le module paie ne fournit pas de date de décaissement prévisionnelle.</p><div className="metric">{<DisplayAmount amount={payrollTotal} sourceCurrency={currency} />}</div>{renderTable(payroll, "Aucun bulletin validé restant à payer.")}</> : <p className="muted">Source non accessible : permission de consultation de la paie requise.</p>}
     </section>
   );
 }
@@ -105,7 +106,7 @@ export async function TreasuryReconciliationPanel({ accounts, organizationCurren
   const items = data ?? [];
   if (!items.length) return <EmptyState title="Aucun rapprochement disponible" description="Aucune donnée de contrôle à afficher." />;
   return <div className={`card ${treasuryStyles.tableWrap}`}><table className={treasuryStyles.table}><thead><tr><th>Compte</th><th>Solde</th><th>Somme des mouvements</th><th>Écart</th><th>État</th></tr></thead><tbody>
-    {items.map((item: any) => <tr key={item.financial_account_id}><td data-label="Compte">{item.name}</td><td data-label="Solde">{money(item.balance, accountCurrency(accounts.find((account: any) => account.id === item.financial_account_id)))}</td><td data-label="Somme des mouvements">{money(item.movements_sum, accountCurrency(accounts.find((account: any) => account.id === item.financial_account_id)))}</td><td data-label="Écart">{money(item.balance_difference, accountCurrency(accounts.find((account: any) => account.id === item.financial_account_id)))}</td><td data-label="État">{item.reconciliation_status || "À contrôler"}</td></tr>)}
+    {items.map((item: any) => <tr key={item.financial_account_id}><td data-label="Compte">{item.name}</td><td data-label="Solde">{<DisplayAmount amount={item.balance} sourceCurrency={accountCurrency(accounts.find((account: any) => account.id === item.financial_account_id))} />}</td><td data-label="Somme des mouvements">{<DisplayAmount amount={item.movements_sum} sourceCurrency={accountCurrency(accounts.find((account: any) => account.id === item.financial_account_id))} />}</td><td data-label="Écart">{<DisplayAmount amount={item.balance_difference} sourceCurrency={accountCurrency(accounts.find((account: any) => account.id === item.financial_account_id))} />}</td><td data-label="État">{item.reconciliation_status || "À contrôler"}</td></tr>)}
   </tbody></table></div>;
 }
 
@@ -148,7 +149,7 @@ export async function TreasuryTransfersPanel({ accounts, organizationCurrency, r
           {data.map((transfer: any) => <tr key={transfer.id}>
             <td data-label="Date / référence">{transfer.transfer_date}<div><code>{transfer.magnisa_reference || "-"}</code></div><div className="muted">Source : {transfer.source_reference}</div></td>
             <td data-label="Trajet">{accounts.find((account: any) => account.id === transfer.source_account_id)?.name || "Source"} → {accounts.find((account: any) => account.id === transfer.destination_account_id)?.name || "Destination"}</td>
-            <td data-label="Débit source">{money(transfer.source_debit, accountCurrency(accounts.find((account: any) => account.id === transfer.source_account_id)))}</td><td data-label="Frais">{money(transfer.operator_fee, accountCurrency(accounts.find((account: any) => account.id === transfer.source_account_id)))}</td><td data-label="Crédit attendu">{money(transfer.destination_credit, accountCurrency(accounts.find((account: any) => account.id === transfer.destination_account_id)))}</td>
+            <td data-label="Débit source">{<DisplayAmount amount={transfer.source_debit} sourceCurrency={accountCurrency(accounts.find((account: any) => account.id === transfer.source_account_id))} />}</td><td data-label="Frais">{<DisplayAmount amount={transfer.operator_fee} sourceCurrency={accountCurrency(accounts.find((account: any) => account.id === transfer.source_account_id))} />}</td><td data-label="Crédit attendu">{<DisplayAmount amount={transfer.destination_credit} sourceCurrency={accountCurrency(accounts.find((account: any) => account.id === transfer.destination_account_id))} />}</td>
             <td data-label="État / confirmation">{transfer.status === "completed" ? <><strong>Crédit confirmé</strong><div className="muted">{transfer.received_date} · {transfer.destination_reference}</div></> :
               <FormDialog title="Confirmer la réception du virement interne" buttonLabel="Confirmer le crédit reçu"><form action={confirmCredit} className="form">
                 <strong>En transit</strong><input type="hidden" name="transfer_id" value={transfer.id} />
