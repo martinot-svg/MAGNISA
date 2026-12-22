@@ -3,7 +3,6 @@ import { requireOrganization } from "@/lib/current-org";
 import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { hasPermission, requirePermission } from "@/lib/permissions";
 import { EmptyState } from "@/components/empty-state";
-import { money } from "@/lib/money";
 import { FormDialog } from "@/components/form-dialog";
 import {
   addInventoryCountLine,
