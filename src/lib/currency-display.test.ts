@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   buildCurrencyRateMap,
   convertDisplayAmount,
-  formatDisplayAmount,\n  getCurrencyRateFreshness,
+  formatDisplayAmount,
+  getCurrencyRateFreshness,
   type OfficialCurrencyRate,
 } from "@/lib/currency-display";
 
@@ -15,7 +16,7 @@ const rates: OfficialCurrencyRate[] = [
   {
     base_currency: "USD", quote_currency: "MGA", rate: 4500,
     rate_date: "2026-12-21", checked_at: "2026-12-22T08:00:00.000Z",
-    source_code: "BFM_MID", source_label: "BFM", source_url: "https://www.banky-foibe.mg/",
+    source_code: "BFM_REFERENCE", source_label: "BFM", source_url: "https://www.banky-foibe.mg/",
   },
 ];
 
@@ -40,10 +41,17 @@ describe("display currency conversion", () => {
       ...rates[0], rate: 5200, source_code: "DOUANES_WEEKLY" as const,
       source_label: "Douanes", source_url: "https://www.douanes.gov.mg/cours-de-change/",
     }];
-    expect(buildCurrencyRateMap(mixed).EUR).toBe(5000);\n    expect(buildCurrencyRateMap([mixed[1]])).toEqual({});
+    expect(buildCurrencyRateMap(mixed).EUR).toBe(5000);
+    expect(buildCurrencyRateMap([mixed[1]])).toEqual({});
   });
 
-  it("warns when the official effective date is older than the freshness threshold", () => {\n    expect(getCurrencyRateFreshness("2026-12-18", "2026-12-22", 3)).toBe("stale");\n    expect(getCurrencyRateFreshness("2026-12-19", "2026-12-22", 3)).toBe("fresh");\n    expect(getCurrencyRateFreshness(null, "2026-12-22")).toBe("unknown");\n  });\n\n  it("formats display values using the selected currency", () => {
+  it("warns when the official effective date is older than the freshness threshold", () => {
+    expect(getCurrencyRateFreshness("2026-12-18", "2026-12-22", 3)).toBe("stale");
+    expect(getCurrencyRateFreshness("2026-12-19", "2026-12-22", 3)).toBe("fresh");
+    expect(getCurrencyRateFreshness(null, "2026-12-22")).toBe("unknown");
+  });
+
+  it("formats display values using the selected currency", () => {
     expect(formatDisplayAmount(1250, "USD", "en-US")).toContain("1,250.00");
   });
 });
