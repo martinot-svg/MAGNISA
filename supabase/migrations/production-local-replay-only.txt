@@ -34,3 +34,8 @@
 # production applies their idempotent combined forward equivalent at 20261221140000.
 20261221090000
 20261221110000
+
+# Original receipt migrations are retained for clean local replay; production uses the forward-only combined migration after the current ledger head.
+20261221140000
+20261221210000
+20261221223000
