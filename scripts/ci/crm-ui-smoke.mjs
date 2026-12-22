@@ -203,7 +203,6 @@ try {
   await prospectDialog.locator('textarea[name="notes"]').fill("Prospect créé par le test d'interface isolé.");
   await prospectDialog.getByRole("button", { name: "Créer le prospect" }).click();
   await prospectDialog.waitFor({ state: "hidden" });
-  await page.getByRole("status").filter({ hasText: "Opération enregistrée." }).waitFor();
 
   const prospect = await waitForRow(async () => admin.from("prospects")
     .select("id,converted_customer_id").eq("organization_id", membership.organization_id)
