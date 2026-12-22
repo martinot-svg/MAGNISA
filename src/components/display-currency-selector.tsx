@@ -35,7 +35,7 @@ export function DisplayCurrencySelector({
     null,
   );
   const freshness = getCurrencyRateFreshness(latestRateDate, today, 3);
-  const hasRequiredRates = currency === "MGA" || Boolean(rateMap.EUR && rateMap.USD);
+  const hasRequiredRates = currency === "MGA" || (currency === "EUR" ? Boolean(rateMap.EUR) : Boolean(rateMap.USD));
 
   function changeCurrency(next: DisplayCurrency) {
     if (next === currency || pending) return;
@@ -52,27 +52,28 @@ export function DisplayCurrencySelector({
   }
 
   return (
-    <div className="mg-currency-control">
+    <div className="mg-currency-control" style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
       <label className="sr-only" htmlFor="mg-display-currency">Devise d’affichage</label>
       <select
         id="mg-display-currency"
         aria-label="Devise d’affichage"
         value={currency}
         disabled={pending}
+        style={{ minHeight: 34, maxWidth: 170, border: "1px solid var(--border, #d5dbe7)", borderRadius: 9, padding: "5px 9px", background: "var(--surface, #fff)", color: "inherit", font: "inherit", fontSize: 12 }}
         onChange={(event) => changeCurrency(event.target.value as DisplayCurrency)}
       >
         {OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
       </select>
-      <span className="mg-currency-status" role="status" aria-live="polite">
+      <span className="mg-currency-status" style={{ fontSize: 11, color: freshness === "stale" || freshness === "unknown" ? "#b45309" : "var(--muted, #64748b)" }} role="status" aria-live="polite">
         {pending ? "Enregistrement…" :
           freshness === "stale" ? "Taux BFM ancien" :
           freshness === "unknown" ? "Taux BFM indisponible" :
           latestRateDate ? `BFM · ${latestRateDate}` : "Taux BFM indisponible"}
       </span>
       {currency !== "MGA" && !hasRequiredRates ? (
-        <span className="mg-currency-warning" role="status">Conversion indisponible : taux EUR/USD manquant.</span>
+        <span className="mg-currency-warning" style={{ fontSize: 11, color: "#b45309" }} role="status">Conversion indisponible : taux EUR/USD manquant.</span>
       ) : null}
-      {error ? <span className="mg-currency-error" role="alert">{error}</span> : null}
+      {error ? <span className="mg-currency-error" style={{ fontSize: 11, color: "#b91c1c" }} role="alert">{error}</span> : null}
     </div>
   );
 }
