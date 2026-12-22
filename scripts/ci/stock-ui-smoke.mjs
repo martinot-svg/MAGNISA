@@ -63,7 +63,7 @@ try {
   await page.waitForURL((target) => target.pathname === "/dashboard", { timeout: 30000 });
 
   await page.goto(`${baseUrl}/commandes`, { waitUntil: "domcontentloaded" });
-  await page.locator(".mg-content").getByRole("heading", { name: "Commandes" }).waitFor();
+  await page.locator(".mg-topbar-title").getByRole("heading", { name: "Commandes" }).waitFor();
   // Wait for client hydration before clicking FormDialog triggers.
   await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
   const orderNumber = freeOrderId.endsWith("134") ? "CI-RACE-ORDER-A" : "CI-RACE-ORDER-B";
@@ -94,7 +94,7 @@ try {
     .eq("quantity_reserved", 1).maybeSingle(), "persisted reservation");
   assert(Number(newReservation.quantity_reserved) === 1, "UI reservation quantity was not persisted.");
 
-  await page.locator(".mg-content").getByRole("heading", { name: "Commandes" }).waitFor();
+  await page.locator(".mg-topbar-title").getByRole("heading", { name: "Commandes" }).waitFor();
   await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
   orderRow = page.locator("tr").filter({ hasText: orderNumber });
   stockDetails = orderRow.locator("details").filter({ hasText: "Stock & livraisons" });
@@ -128,7 +128,7 @@ try {
   assert(Number(issue.quantity_delta) === -1, "UI delivery did not create exactly one physical stock issue.");
 
   await page.goto(`${baseUrl}/mouvements-stock`, { waitUntil: "domcontentloaded" });
-  await page.getByRole("heading", { name: "Mouvements & disponibilités" }).waitFor();
+  await page.locator(".mg-topbar-title").getByRole("heading", { name: "Mouvements de stock" }).waitFor();
   await page.getByText("Quantités par emplacement").waitFor();
   assert(pageErrors.length === 0, "Browser runtime errors: " + pageErrors.join(" | "));
   process.stdout.write("PASS browser stock workflow: authenticated order screen -> persisted reservation -> persisted partial delivery -> append-only stock issue -> stock ledger screen\n");
