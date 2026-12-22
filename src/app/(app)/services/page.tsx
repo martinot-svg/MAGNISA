@@ -1,3 +1,4 @@
+import { DisplayAmount } from "@/components/currency-display-context";
 import Link from "next/link";
 import { ProgressiveModuleBoundary } from "@/components/progressive-module-boundary";
 import { requirePermission } from "@/lib/permissions";
@@ -197,7 +198,7 @@ async function ServicesWorkspace({
                           : ""}{" "}
                         · {s.unit} · Taxe {s.tax_rate}%
                       </p>
-                      <strong>{money(Number(s.unit_price), currency)}</strong>
+                      <strong>{<DisplayAmount amount={Number(s.unit_price)} sourceCurrency={currency} />}</strong>
                     </div>
                     <span className="badge">
                       {archived ? "Archivée" : "Active"}
@@ -299,7 +300,7 @@ async function ServicesWorkspace({
                       <table><thead><tr><th>Tarif</th><th>Unité</th><th>Taxe</th><th>Début d’effet</th><th>Fin d’effet</th></tr></thead>
                         <tbody>{(pricesByService.get(s.id) ?? []).map((version: any) => (
                           <tr key={version.id}>
-                            <td>{money(Number(version.unit_price), currency)}</td>
+                            <td>{<DisplayAmount amount={Number(version.unit_price)} sourceCurrency={currency} />}</td>
                             <td>{BILLING_UNITS.find((unit) => unit.value === version.unit)?.label ?? version.unit}</td>
                             <td>{version.tax_rate}%</td>
                             <td>{new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(version.effective_from))}</td>
