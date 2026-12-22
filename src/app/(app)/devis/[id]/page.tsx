@@ -5,7 +5,6 @@ import { requirePermission } from "@/lib/permissions";
 import { getEmailTemplate, renderEmailTemplate } from "@/lib/magnibox/templates";
 import { notFound, redirect } from "next/navigation";
 import { requireOrganization } from "@/lib/current-org";
-import { money } from "@/lib/money";
 import { acceptQuote, addQuoteLine, duplicateQuoteAction } from "@/server/actions/core";
 import { cancelQuoteAction, quoteToOrderAction } from "@/server/actions/commercial";
 import { DocumentActions } from "@/components/document-actions";
