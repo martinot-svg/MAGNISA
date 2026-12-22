@@ -5,7 +5,6 @@ import Link from "next/link";
 import { requireOrganization } from "@/lib/current-org";
 import { requirePermission, hasPermission } from "@/lib/permissions";
 import { EmptyState } from "@/components/empty-state";
-import { money } from "@/lib/money";
 import { setRecurringServiceStatusAction } from "@/server/actions/commercial";
 
 const frequencyLabel: Record<string, string> = {
