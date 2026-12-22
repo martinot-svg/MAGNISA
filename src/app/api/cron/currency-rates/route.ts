@@ -31,6 +31,9 @@ function antananarivoDate() {
 }
 
 export async function GET(request: Request) {
+  if (process.env.VERCEL_ENV && process.env.VERCEL_ENV !== "production") {
+    return NextResponse.json({ ok: true, skipped: "BFM synchronization runs only in production" });
+  }
   const authError = getCronAuthorizationError(
     process.env.CRON_SECRET,
     request.headers.get("authorization"),
