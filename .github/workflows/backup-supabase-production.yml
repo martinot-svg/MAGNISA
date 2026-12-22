@@ -157,6 +157,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # The backup runner may already expose PostgreSQL on Supabase's default 54322.
+          # Move only the disposable local stack DB port to a dedicated port before start.
+          sed -i '/^port = 54322$/s/54322/54329/' supabase/config.toml
+          grep -q '^port = 54329$' supabase/config.toml || {
+            echo "::error::Failed to reserve the isolated restore database port."
+            exit 1
+          }
           supabase start -x studio,edge-runtime,logflare,vector,analytics
           LOCAL_ENV=$(supabase status -o env)
           LOCAL_DB_URL=$(printf '%s\n' "$LOCAL_ENV" | sed -n 's/^DB_URL=//p' | tr -d '"')
@@ -243,7 +250,7 @@ jobs:
           # before the migration-ledger checksum verifier calls extensions.digest.
           docker run --rm --network host postgres:17 \
             psql "$RESTORE_DB_URL" -v ON_ERROR_STOP=1 <<'SQL'
-          DO $
+          DO $$
           DECLARE
             installed_schema text;
           BEGIN
@@ -258,7 +265,7 @@ jobs:
               EXECUTE 'ALTER EXTENSION pgcrypto SET SCHEMA extensions';
             END IF;
           END
-          $;
+          $$;
           SQL
 
           docker run --rm --network host postgres:17 \
