@@ -551,3 +551,70 @@ html body .mg-app .mg-sidebar nav .mg-nav-sublink[aria-current="page"]{
 
 /* Keep the module title in the persistent header, including pages with their own page heading. */
 html body .mg-app .mg-topbar-title-module h1{display:block!important}
+
+
+/* Devise globale : contrôle compact dans l'en-tête, sans débordement mobile. */
+.mg-app .mg-currency-control{
+  flex:0 1 auto;
+  min-width:0;
+  max-width:100%;
+  flex-wrap:nowrap!important;
+}
+.mg-app .mg-currency-control select{
+  flex:0 1 auto;
+  min-width:0;
+}
+.mg-app .mg-currency-status{
+  min-width:0;
+  max-width:180px;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+@media(max-width:640px){
+  .mg-app .mg-topbar-right{
+    flex:0 0 auto;
+    min-width:0;
+    gap:6px;
+  }
+  .mg-app .mg-currency-control{
+    flex:0 0 82px;
+    width:82px;
+    max-width:82px;
+    gap:0!important;
+  }
+  .mg-app .mg-currency-control select{
+    display:block;
+    flex:0 0 82px;
+    width:82px;
+    min-width:82px;
+    max-width:82px;
+    min-height:38px!important;
+    padding:4px 5px!important;
+    font-size:12px!important;
+  }
+  .mg-app .mg-currency-mobile-sr{
+    position:absolute!important;
+    width:1px!important;
+    height:1px!important;
+    padding:0!important;
+    margin:-1px!important;
+    overflow:hidden!important;
+    clip:rect(0,0,0,0)!important;
+    white-space:nowrap!important;
+    border:0!important;
+  }
+  .mg-app .mg-currency-error{
+    position:fixed;
+    z-index:240;
+    top:72px;
+    right:12px;
+    max-width:calc(100vw - 24px);
+    padding:8px 12px;
+    border:1px solid var(--mg-border-default);
+    border-radius:10px;
+    background:var(--mg-bg-surface);
+    box-shadow:var(--mg-shadow-popover);
+    overflow-wrap:anywhere;
+  }
+}
