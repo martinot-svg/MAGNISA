@@ -2,10 +2,11 @@
 import {useEffect,useMemo,useState} from "react";
 import Link from "next/link";
 import {FinanceChart,VisualizationType} from "@/components/finance-chart";
+import { DisplayAmount } from "@/components/currency-display-context";
 
 type Month={key:string;label:string;revenue:number;receipts:number;expenses:number};
 type Age={label:string;value:number};
-type Item={id:string;label:string;value:string};
+type Item={id:string;label:string;value?:string;amount?:number};
 const initial=["revenue","receipts","expenses","receivables","cash","overdue","overdue_amount","quotes","debts"];
 type Mode="mixed"|"kpi"|"charts";
 type Arrangement="standard"|"compact";
@@ -62,7 +63,7 @@ export function DashboardView({organizationId,items,months,age,cashByType,debtBr
   </div>
   
   <style>{`@media(max-width:750px){.magnisa-tile{grid-column:span 12!important}} .magnisa-tile[draggable="true"]{cursor:grab}.magnisa-tile:focus-within{outline-offset:2px}`}</style>
-  {showKpi&&(ordered.length?<div className="magnisa-dashboard-kpis" style={{display:"grid",gridTemplateColumns:"repeat(12,minmax(0,1fr))",gap:12,marginBottom:16}}>{ordered.map(item=><div className={`card magnisa-tile magnisa-kpi-card magnisa-kpi-${item.id}`} key={item.id} style={{gridColumn:`span ${widthOf(item.id)}`,minWidth:0}} draggable onDragStart={()=>setDragging("kpi:"+item.id)} onDragEnd={()=>setDragging(null)} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();dropCard(item.id,"kpi")}}><div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}><div className="muted magnisa-kpi-label">{item.label}</div>{resizeControl(item.id)}</div><div className="metric magnisa-kpi-value" style={{overflowWrap:"anywhere"}}><AnimatedValue value={item.value}/></div><div className="magnisa-kpi-foot">{item.id==="receivables"||item.id==="overdue"||item.id==="overdue_amount"?<Link className="magnisa-kpi-link" href={item.id==="receivables"?"/factures?filtre=unpaid":"/factures?filtre=overdue"}>Voir les factures <span aria-hidden="true">↗</span></Link>:<span>Position enregistrée</span>}<span className="magnisa-kpi-spark" aria-hidden="true"/></div></div>)}</div>:<div className="card muted">Aucun indicateur KPI sélectionné.</div>)}
+  {showKpi&&(ordered.length?<div className="magnisa-dashboard-kpis" style={{display:"grid",gridTemplateColumns:"repeat(12,minmax(0,1fr))",gap:12,marginBottom:16}}>{ordered.map(item=><div className={`card magnisa-tile magnisa-kpi-card magnisa-kpi-${item.id}`} key={item.id} style={{gridColumn:`span ${widthOf(item.id)}`,minWidth:0}} draggable onDragStart={()=>setDragging("kpi:"+item.id)} onDragEnd={()=>setDragging(null)} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();dropCard(item.id,"kpi")}}><div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}><div className="muted magnisa-kpi-label">{item.label}</div>{resizeControl(item.id)}</div><div className="metric magnisa-kpi-value" style={{overflowWrap:"anywhere"}}>{item.amount !== undefined ? <DisplayAmount amount={item.amount} sourceCurrency={currency}/> : <AnimatedValue value={item.value ?? "-"}/>}</div><div className="magnisa-kpi-foot">{item.id==="receivables"||item.id==="overdue"||item.id==="overdue_amount"?<Link className="magnisa-kpi-link" href={item.id==="receivables"?"/factures?filtre=unpaid":"/factures?filtre=overdue"}>Voir les factures <span aria-hidden="true">↗</span></Link>:<span>Position enregistrée</span>}<span className="magnisa-kpi-spark" aria-hidden="true"/></div></div>)}</div>:<div className="card muted">Aucun indicateur KPI sélectionné.</div>)}
   {showCharts&&<div className="section magnisa-dashboard-charts" style={{display:"grid",gridTemplateColumns:"repeat(12,minmax(0,1fr))",gap:12}}>
    {graphOrder.map(id=>{
     const available=new Set(items.map(item=>item.id));
