@@ -11,9 +11,9 @@ import {
 } from "@/lib/currency-display";
 
 const OPTIONS: Array<{ value: DisplayCurrency; label: string }> = [
-  { value: "MGA", label: "MGA · Ariary" },
-  { value: "EUR", label: "EUR · Euro" },
-  { value: "USD", label: "USD · Dollar US" },
+  { value: "MGA", label: "MGA" },
+  { value: "EUR", label: "EUR" },
+  { value: "USD", label: "USD" },
 ];
 
 export function DisplayCurrencySelector({
@@ -70,14 +70,14 @@ export function DisplayCurrencySelector({
       >
         {OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
       </select>
-      <span className="mg-currency-status" style={{ fontSize: 11, color: freshness === "stale" || freshness === "unknown" ? "#b45309" : "var(--muted, #64748b)" }} role="status" aria-live="polite">
+      <span className="mg-currency-status mg-currency-mobile-sr" style={{ fontSize: 11, color: freshness === "stale" || freshness === "unknown" ? "#b45309" : "var(--muted, #64748b)" }} role="status" aria-live="polite">
         {pending ? "Enregistrement…" :
           freshness === "stale" ? "Taux BFM ancien" :
           freshness === "unknown" ? "Taux BFM indisponible" :
           latestRateDate ? `BFM · ${latestRateDate}` : "Taux BFM indisponible"}
       </span>
       {currency !== "MGA" && !hasRequiredRates ? (
-        <span className="mg-currency-warning" style={{ fontSize: 11, color: "#b45309" }} role="status">Conversion indisponible : taux EUR/USD manquant.</span>
+        <span className="mg-currency-warning mg-currency-mobile-sr" style={{ fontSize: 11, color: "#b45309" }} role="status">Conversion indisponible : taux EUR/USD manquant.</span>
       ) : null}
       {error ? <span className="mg-currency-error" style={{ fontSize: 11, color: "#b91c1c" }} role="alert">{error}</span> : null}
     </div>
