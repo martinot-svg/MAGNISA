@@ -137,6 +137,7 @@ try {
           menuState:nav?.inert===true,
           actions:controls.length,
           mainExists:!!document.querySelector("main#contenu-principal"),
+          currencySelectRight: Math.round(document.querySelector(".mg-currency-control select")?.getBoundingClientRect().right ?? 0),
         };
       });
       const issues = [];
@@ -144,6 +145,7 @@ try {
       if (state.url!==moduleEntry.path) issues.push("Redirection inattendue vers "+state.url);
       if (!state.mainExists) issues.push("Zone principale absente");
       if (state.pageWidth>state.httpWidth+3) issues.push("Débordement horizontal "+state.pageWidth+">"+state.httpWidth);
+      if (state.currencySelectRight>state.httpWidth+2) issues.push("Sélecteur de devise hors écran "+state.currencySelectRight+">"+state.httpWidth);
       if (!state.tablesScrollSafely) issues.push("Tableau sans défilement de secours");
       if (width<1024 && !state.menuState) issues.push("Menu fermé non inerte");
       checked.push({module:moduleEntry.label,path:moduleEntry.path,width,height,issues,tableCount:state.tableCount,actions:state.actions});
