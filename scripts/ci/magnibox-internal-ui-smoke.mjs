@@ -401,6 +401,25 @@ try {
       await dialog.dismiss();
     };
     a.page.once("dialog",onSearchDialog);
+    const searchRequests=[];
+    const onSearchRequest=request=>{
+      const url=new URL(request.url());
+      if(url.pathname==="/orbit/magnibox/messagerie")
+        searchRequests.push({method:request.method(),url:request.url(),resourceType:request.resourceType()});
+    };
+    a.page.on("request",onSearchRequest);
+    await internalSearchForm.evaluate(form=>{
+      form.addEventListener("submit",event=>{
+        console.log("MAGNIBOX GET search submit event",JSON.stringify({
+          defaultPrevented:event.defaultPrevented,
+          submitter:event.submitter instanceof HTMLElement?event.submitter.textContent?.trim():null,
+          method:form.method,action:form.action,
+        }));
+        queueMicrotask(()=>console.log("MAGNIBOX GET search submit settled",JSON.stringify({
+          defaultPrevented:event.defaultPrevented,
+        })));
+      },{capture:true,once:true});
+    });
     try {
       await Promise.all([
         a.page.waitForURL(matchesUrl,{timeout:20000,waitUntil:"domcontentloaded"}),
@@ -411,6 +430,7 @@ try {
         url:a.page.url(),
         searchButtonDisabled:await internalSearchForm.getByRole("button",{name:"Rechercher",exact:true}).isDisabled().catch(()=>null),
         inputValue:await input.inputValue().catch(()=>null),
+        searchRequests,
         error:error instanceof Error?error.message:String(error),
       }));
       throw error;
