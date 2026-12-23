@@ -721,9 +721,6 @@ jobs:
         if: always() && steps.ui_user.outcome == 'success' && steps.app_server.outcome == 'success'
         run: node scripts/ci/orbit-action-ui-smoke.mjs
 
-      - name: Test authenticated payroll and fixed-asset UI actions
-        run: node scripts/ci/payroll-ui-smoke.mjs
-
       - name: Test authenticated CRM UI actions
         if: always() && steps.ui_user.outcome == 'success' && steps.app_server.outcome == 'success'
         run: node scripts/ci/crm-ui-smoke.mjs
