@@ -299,8 +299,10 @@ try {
   }
   if(folderRecord.organization_id!==organizationId||folderRecord.owner_user_id!==owner.id)
     throw new Error("Le dossier personnel a été créé avec une organisation ou un propriétaire incorrect.");
-  await reloadForFreshRender(a.page);
   const folderLink=a.page.getByRole("link",{name:folderName,exact:true});
+  await folderLink.waitFor({state:"visible",timeout:20000});
+  // Verify the same folder remains visible after a full server refresh.
+  await reloadForFreshRender(a.page);
   await folderLink.waitFor({state:"visible",timeout:20000});
   const sentCard=a.page.getByTestId("magnibox-message-card")
     .filter({has:a.page.getByText(subject,{exact:true})}).first();
