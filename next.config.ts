@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+const pdfkitStandardFonts = ["./node_modules/pdfkit/js/standard-fonts/**/*"];
 const config: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
@@ -11,6 +12,10 @@ const config: NextConfig = {
   outputFileTracingIncludes: {
     "/api/geography": ["./src/lib/geo/geonames/*.json.gz"],
     "/api/localities/suggest": ["./src/lib/geo/geonames/*.json.gz"],
+    // PDFKit resolves standard font files dynamically at runtime. Explicitly trace
+    // them into standalone serverless bundles for every commercial/receipt PDF route.
+    "/api/documents/*/*/pdf": pdfkitStandardFonts,
+    "/api/payments/*/receipt/pdf": pdfkitStandardFonts,
   },
 };
 export default config;
