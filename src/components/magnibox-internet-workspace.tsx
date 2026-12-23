@@ -147,7 +147,7 @@ export function MagniboxInternetWorkspace() {
         <div className="magnibox-internet-grid">
           <div>
             <label htmlFor="magnibox-internet-identity">Adresse professionnelle</label>
-            <select id="magnibox-internet-identity" className="input" value={identityId} onChange={e=>setIdentityId(e.target.value)} style={{width:"100%"}}>
+            <select id="magnibox-internet-identity" className="input" value={identityId} onChange={e=>setIdentityId(e.target.value)} data-unsaved-ignore style={{width:"100%"}}>
               {identities.map(item=><option key={item.id} value={item.id}>{item.email_address} · {item.status}</option>)}
             </select>
             {selected && <p className="muted" style={{fontSize:13,marginTop:8}}>Réception : {selected.receive_enabled?"activée":"non activée"}</p>}
