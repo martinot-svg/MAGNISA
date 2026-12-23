@@ -275,13 +275,33 @@ try {
   const folderName="Factures "+fixture;
   await a.page.getByRole("textbox",{name:"Nom du nouveau dossier"}).fill(folderName);
   await a.page.getByRole("button",{name:"Créer un dossier"}).click();
+  // Verify the committed row independently before asserting its server-rendered link.
+  // This distinguishes an INSERT/RLS failure from a stale or incomplete UI render.
+  let folderRecord=null;
+  let folderRecordError=null;
+  const folderDeadline=Date.now()+15000;
+  while(Date.now()<folderDeadline) {
+    const result=await admin.from("magnibox_internal_folders")
+      .select("id,organization_id,owner_user_id,name")
+      .eq("organization_id",organizationId).eq("owner_user_id",owner.id)
+      .eq("name",folderName).maybeSingle();
+    if(result.error) { folderRecordError=result.error; break; }
+    if(result.data) { folderRecord=result.data; break; }
+    await new Promise(resolve=>setTimeout(resolve,250));
+  }
+  if(folderRecordError||!folderRecord) {
+    const observed=await admin.from("magnibox_internal_folders")
+      .select("id,organization_id,owner_user_id,name")
+      .eq("organization_id",organizationId).eq("name",folderName);
+    throw folderRecordError||new Error("Dossier absent de PostgreSQL après 15 s. "+
+      JSON.stringify({expectedOrganizationId:organizationId,expectedOwnerId:owner.id,
+        observed:observed.data,observedError:observed.error?.message}));
+  }
+  if(folderRecord.organization_id!==organizationId||folderRecord.owner_user_id!==owner.id)
+    throw new Error("Le dossier personnel a été créé avec une organisation ou un propriétaire incorrect.");
+  await reloadForFreshRender(a.page);
   const folderLink=a.page.getByRole("link",{name:folderName,exact:true});
-  await folderLink.waitFor({timeout:20000});
-  const folderRecord=await admin.from("magnibox_internal_folders")
-    .select("id,owner_user_id").eq("organization_id",organizationId)
-    .eq("name",folderName).single();
-  if(folderRecord.error||folderRecord.data?.owner_user_id!==owner.id)
-    throw folderRecord.error||new Error("Le dossier personnel n'appartient pas à son créateur.");
+  await folderLink.waitFor({state:"visible",timeout:20000});
   const sentCard=a.page.getByTestId("magnibox-message-card")
     .filter({has:a.page.getByText(subject,{exact:true})}).first();
   await sentCard.waitFor({state:"visible",timeout:15000});
