@@ -409,31 +409,45 @@ try {
     };
     a.page.on("request",onSearchRequest);
     await internalSearchForm.evaluate(form=>{
+      const diagnostics={events:[]};
+      window.__magniboxSearchDiagnostics=diagnostics;
+      const record=(type,details={})=>diagnostics.events.push({type,...details,at:performance.now()});
+      form.addEventListener("click",event=>{
+        const target=event.target instanceof Element?event.target.closest("button,input[type=submit]"):null;
+        if(target) record("submitter-click",{text:target.textContent?.trim(),disabled:target instanceof HTMLButtonElement?target.disabled:null});
+      },true);
+      form.addEventListener("invalid",event=>record("invalid",{target:event.target instanceof HTMLElement?{tag:event.target.tagName,name:event.target.getAttribute("name"),validity:event.target instanceof HTMLInputElement?{valid:event.target.validity.valid,valueMissing:event.target.validity.valueMissing,tooLong:event.target.validity.tooLong,typeMismatch:event.target.validity.typeMismatch}:null}:null}),true);
       form.addEventListener("submit",event=>{
-        console.log("MAGNIBOX GET search submit event",JSON.stringify({
-          defaultPrevented:event.defaultPrevented,
-          submitter:event.submitter instanceof HTMLElement?event.submitter.textContent?.trim():null,
-          method:form.method,action:form.action,
-        }));
-        queueMicrotask(()=>console.log("MAGNIBOX GET search submit settled",JSON.stringify({
-          defaultPrevented:event.defaultPrevented,
-        })));
+        record("submit-capture",{defaultPrevented:event.defaultPrevented,submitter:event.submitter instanceof HTMLElement?event.submitter.textContent?.trim():null,method:form.method,action:form.action});
+        queueMicrotask(()=>record("submit-settled",{defaultPrevented:event.defaultPrevented}));
       },{capture:true,once:true});
+      window.addEventListener("beforeunload",()=>record("beforeunload"),{once:true});
+      window.addEventListener("pagehide",()=>record("pagehide"),{once:true});
     });
+    const frameNavigations=[];
+    const onFrameNavigated=frame=>{if(frame===a.page.mainFrame())frameNavigations.push(frame.url());};
+    a.page.on("framenavigated",onFrameNavigated);
     try {
       await Promise.all([
         a.page.waitForURL(matchesUrl,{timeout:20000,waitUntil:"domcontentloaded"}),
         internalSearchForm.getByRole("button",{name:"Rechercher",exact:true}).click(),
       ]);
     } catch(error) {
+      const browserDiagnostics=await a.page.evaluate(()=>({
+        events:window.__magniboxSearchDiagnostics?.events??[],
+        activeElement:document.activeElement instanceof HTMLElement?{tag:document.activeElement.tagName,id:document.activeElement.id,text:document.activeElement.textContent?.trim().slice(0,80)}:null,
+        form:Array.from(document.forms).filter(form=>form.querySelector('input[name="q"]')).map(form=>({method:form.method,action:form.action,html:form.outerHTML.slice(0,1800)})),
+      })).catch(()=>null);
       console.error("MAGNIBOX GET search navigation diagnostics",JSON.stringify({
         url:a.page.url(),
         searchButtonDisabled:await internalSearchForm.getByRole("button",{name:"Rechercher",exact:true}).isDisabled().catch(()=>null),
         inputValue:await input.inputValue().catch(()=>null),
-        searchRequests,
+        searchRequests,frameNavigations,browserDiagnostics,
         error:error instanceof Error?error.message:String(error),
       }));
       throw error;
+    } finally {
+      a.page.off("framenavigated",onFrameNavigated);
     }
     const renderedForm=a.page.locator('form[method="get"][action="/orbit/magnibox/messagerie"]');
     await renderedForm.locator('input[name="q"]').waitFor({state:"visible",timeout:15000});
