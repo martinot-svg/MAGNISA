@@ -27,7 +27,8 @@ jobs:
           node-version: 22.16.0
           cache: npm
       - run: npm install --global npm@10.9.2
-      - run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - run: rm -f package-lock.json
+      - run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund --include=optional
       - name: Commit regenerated lockfile
         run: |
           git config user.name "github-actions[bot]"
