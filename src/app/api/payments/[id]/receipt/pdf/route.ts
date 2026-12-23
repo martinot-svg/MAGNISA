@@ -21,7 +21,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const { supabase, organizationId } = ctx;
   const [paymentResult, organizationResult, settingsResult, receiptResult] = await Promise.all([
     supabase.from("payments")
-      .select("id,magnisa_reference,reference,amount,method,paid_at,status,invoice_id,customer_id,remitter_name,payment_details,invoices(number,customers(*)),customers(*)")
+      .select("id,magnisa_reference,reference,amount,method,paid_at,status,invoice_id,customer_id,remitter_name,payment_details,invoices(number,balance_due,customers(*)),customers(*)")
       .eq("organization_id", organizationId).eq("id", id).maybeSingle(),
     supabase.from("organizations").select("name,currency").eq("id", organizationId).single(),
     supabase.from("company_settings_member_view")
