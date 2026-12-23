@@ -689,7 +689,7 @@ export async function MagniboxInternalContent({ embedded = false, searchQuery = 
                 ))}
               </div>
               {selectedFolder && <p className="muted">Dossier affiché : {selectedFolder.name}</p>}
-              <form action={createInternalFolder} className="row" style={{ gap: 8, alignItems: "center", marginTop: 10 }}>
+              <form action={createInternalFolder} className="row" data-unsaved-changes="ignore" style={{ gap: 8, alignItems: "center", marginTop: 10 }}>
                 <input name="name" maxLength={60} placeholder="Nom du nouveau dossier" aria-label="Nom du nouveau dossier" required />
                 <button className="button" type="submit">Créer un dossier</button>
               </form>
