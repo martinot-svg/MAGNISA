@@ -4,7 +4,7 @@ import { renderPaymentReceiptPdf } from "./payment-receipt";
 describe("reçu de paiement 100 × 60 mm", () => {
   it("génère un PDF paysage pour un paiement intégral", async () => {
     const pdf = await renderPaymentReceiptPdf({
-      company: "MAGNISA", receiptNumber: "RP-2026-0001", date: "2026-12-21",
+      company: "MAGNISA", receiptNumber: "REC-2026-00001", date: "2026-12-21",
       currency: "MGA", amount: 100000, remaining: 0, customerName: "Client particulier",
       remitter: "Jean Rakoto", method: "cash",
     });
@@ -14,7 +14,7 @@ describe("reçu de paiement 100 × 60 mm", () => {
 
   it("génère un reçu B2B avec identification et solde partiel", async () => {
     const pdf = await renderPaymentReceiptPdf({
-      company: "MAGNISA", receiptNumber: "RP-2026-0002", date: "2026-12-21",
+      company: "MAGNISA", receiptNumber: "REC-2026-00002", date: "2026-12-21",
       currency: "MGA", amount: 100000, remaining: 50000, customerName: "Entreprise cliente SARL",
       customerTaxId: "2000012345", customerStatId: "12345-6-2025-1", customerIsBusiness: true,
       remitter: "Jean Rakoto", invoiceNumber: "FA-2026-015", method: "bank_transfer",
