@@ -373,10 +373,18 @@ try {
       const input = form.locator('input[name="q"]');
       await input.fill(term);
       if (await input.inputValue() !== term) throw new Error("Saisie de recherche invalide (" + scenario + ").");
+      // Submit the GET form through the search field's native keyboard path.
+      // This exercises the browser's actual successful-controls serialization,
+      // avoiding a click race with streamed server-rendered controls.
       await Promise.all([
-        searchPage.waitForURL((target) => target.pathname === "/orbit/magnibox/messagerie" && target.searchParams.get("q") === term, { timeout: 20000, waitUntil: "domcontentloaded" }),
-        form.getByRole("button", { name: "Rechercher", exact: true }).click(),
+        searchPage.waitForURL((target) => target.pathname === "/orbit/magnibox/messagerie" && target.searchParams.has("q"), { timeout: 20000, waitUntil: "domcontentloaded" }),
+        input.press("Enter"),
       ]);
+      const submittedTerm = new URL(searchPage.url()).searchParams.get("q");
+      if (submittedTerm !== term) {
+        throw new Error("Paramètre GET incorrect (" + scenario + "): " +
+          JSON.stringify({ expected: term, actual: submittedTerm, url: searchPage.url() }));
+      }
       const renderedForm = searchPage.locator('form[method="get"][action="/orbit/magnibox/messagerie"]');
       const renderedInput = renderedForm.locator('input[name="q"]');
       await renderedInput.waitFor({ state: "visible", timeout: 15000 });
