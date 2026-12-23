@@ -69,14 +69,14 @@ async function reloadForFreshRender(page){
   let reloadError=null;
   try{
     await page.reload({waitUntil:"domcontentloaded",timeout:30000});
-    await page.locator(".pageHead").getByRole("heading",{name:"Messagerie",exact:true}).first().waitFor({state:"visible",timeout:12000});
+    await page.locator(".mg-topbar-title-module").getByRole("heading",{name:"Messagerie",exact:true}).first().waitFor({state:"visible",timeout:12000});
     return;
   }catch(error){
     reloadError=String(error);
   }
   await page.goto(base+"/orbit/magnibox/messagerie",{waitUntil:"domcontentloaded",timeout:30000});
   try{
-    await page.locator(".pageHead").getByRole("heading",{name:"Messagerie",exact:true}).first().waitFor({state:"visible",timeout:20000});
+    await page.locator(".mg-topbar-title-module").getByRole("heading",{name:"Messagerie",exact:true}).first().waitFor({state:"visible",timeout:20000});
   }catch(error){
     throw new Error("MAGNIBOX : impossible de réafficher la messagerie après rechargement. URL="+
       page.url()+"; reload="+reloadError+"; render="+String(error)+
@@ -105,24 +105,26 @@ try {
   // Both owner and collaborator must explicitly select and unlock the tenant.
   await openOrganizationSession(a.page,owner,organizationName);
   await a.page.goto(base+"/orbit",{waitUntil:"domcontentloaded"});
-  await a.page.getByRole("heading",{name:"Magnisa Orbit",exact:true}).waitFor({timeout:20000});
+  await a.page.locator(".mg-topbar-title-module").getByRole("heading",{name:"ORBIT",exact:true}).waitFor({timeout:20000});
+  // Orbit's persistent module links use the product names rendered by the layout.
+  // Keep exact accessible-name checks so this smoke test follows the real navigation.
   for(const moduleName of ["Magnibox","Magnisa Planner","Magnisa Time","Magnisa Action"]) {
-    await a.page.getByRole("link",{name:moduleName,exact:true}).first().waitFor({timeout:15000});
+    await a.page.getByRole("link",{name:moduleName,exact:true}).waitFor({state:"visible",timeout:15000});
   }
   for(const [path,heading] of [
-    ["/orbit/planner","Magnisa Planner"],
-    ["/orbit/time","Magnisa Time"],
-    ["/orbit/action","Magnisa Action"],
+    ["/orbit/planner","Planner"],
+    ["/orbit/time","Gestion du temps"],
+    ["/orbit/action","Tâches et actions"],
   ]) {
     await a.page.goto(base+path,{waitUntil:"domcontentloaded"});
-    await a.page.getByRole("heading",{name:heading}).waitFor({timeout:20000});
+    await a.page.locator(".mg-topbar-title-module").getByRole("heading",{name:heading,exact:true}).waitFor({state:"visible",timeout:20000});
   }
   // Use only the MAGNIBOX workspace; legacy messaging routes are not browser-test targets.
   await a.page.goto(base+"/orbit/magnibox",{waitUntil:"domcontentloaded"});
-  await a.page.getByRole("heading",{name:"Vue d’ensemble de MAGNIBOX",exact:true}).waitFor({state:"visible",timeout:20000});
+  await a.page.locator(".mg-topbar-title-module").getByRole("heading",{name:"MAGNIBOX",exact:true}).waitFor({state:"visible",timeout:20000});
   await a.page.getByRole("link",{name:"Ouvrir la messagerie"}).waitFor({timeout:15000});
   await a.page.goto(base+"/orbit/magnibox/boites",{waitUntil:"domcontentloaded"});
-  await a.page.getByRole("heading",{name:"Boîtes et collaborateurs"}).waitFor({timeout:20000});
+  await a.page.locator(".mg-topbar-title-module").getByRole("heading",{name:"Boîtes & collaborateurs",exact:true}).waitFor({timeout:20000});
   console.log("SCENARIO 1/7: navigation MAGNIBOX et espace des boîtes");
   await a.page.getByRole("button",{name:"Configurer la messagerie interne"}).waitFor({timeout:20000});
   if(await a.page.getByRole("link",{name:"Ouvrir la messagerie interne"}).count())
@@ -191,7 +193,7 @@ try {
   if(!sender||!recipient||!archive)throw new Error("Boîtes collaborateur non enregistrées");
   // The organization controls its own professional requests inside Magnibox.
   await a.page.goto(base+"/orbit/magnibox/domaines",{waitUntil:"domcontentloaded"});
-  await a.page.getByRole("heading",{name:"Domaines et adresses professionnelles"}).waitFor({timeout:20000});
+  await a.page.locator(".mg-topbar-title-module").getByRole("heading",{name:"Domaines professionnels",exact:true}).waitFor({timeout:20000});
   if(new URL(a.page.url()).pathname!=="/orbit/magnibox/domaines")
     throw Error("Professional domains must open inside Magnibox");
   await openDialog(a.page,"+ Demander un domaine");
@@ -205,7 +207,7 @@ try {
   if(domainError||!domainRequest)throw domainError||Error("DNS challenge missing");
   if(domainRequest.status!=="pending")throw Error("Domain must not auto-activate");
   await a.page.getByRole("link",{name:"Vérifier le domaine et les DNS"}).click();
-  await a.page.getByRole("heading",{name:"Vérifier "+requestedDomain}).first().waitFor({state:"visible",timeout:30000});
+  await a.page.locator(".mg-topbar-title-module").getByRole("heading",{name:"Domaines professionnels",exact:true}).waitFor({state:"visible",timeout:30000});
   await a.page.getByText("magnisa-orbit="+domainRequest.verification_token).first().waitFor({state:"visible",timeout:30000});
   if(await a.page.getByRole("button",{name:"Valider le domaine"}).count())
     throw Error("Domain may not be validated without real DNS proof");
@@ -219,7 +221,7 @@ try {
   console.log("SCENARIO 3/7: demandes de domaine et d’adresse avec validation DNS");
   // Domain administration is a separate route; return to the inbox and wait for hydration.
   await a.page.goto(base+"/orbit/magnibox/messagerie",{waitUntil:"domcontentloaded"});
-  await a.page.locator(".pageHead").getByRole("heading",{name:"Messagerie",exact:true}).first().waitFor({timeout:20000});
+  await a.page.locator(".mg-topbar-title-module").getByRole("heading",{name:"Messagerie",exact:true}).first().waitFor({timeout:20000});
   await openDialog(a.page,/Nouveau message/);
   await a.page.locator('select[name="senderId"]').selectOption(sender);
   // Drafts are allowed to be incomplete: the submitter's formNoValidate must
@@ -273,17 +275,39 @@ try {
   const folderName="Factures "+fixture;
   await a.page.getByRole("textbox",{name:"Nom du nouveau dossier"}).fill(folderName);
   await a.page.getByRole("button",{name:"Créer un dossier"}).click();
+  // Verify the committed row independently before asserting its server-rendered link.
+  // This distinguishes an INSERT/RLS failure from a stale or incomplete UI render.
+  let folderRecord=null;
+  let folderRecordError=null;
+  const folderDeadline=Date.now()+15000;
+  while(Date.now()<folderDeadline) {
+    const result=await admin.from("magnibox_internal_folders")
+      .select("id,organization_id,owner_user_id,name")
+      .eq("organization_id",organizationId).eq("owner_user_id",owner.id)
+      .eq("name",folderName).maybeSingle();
+    if(result.error) { folderRecordError=result.error; break; }
+    if(result.data) { folderRecord=result.data; break; }
+    await new Promise(resolve=>setTimeout(resolve,250));
+  }
+  if(folderRecordError||!folderRecord) {
+    const observed=await admin.from("magnibox_internal_folders")
+      .select("id,organization_id,owner_user_id,name")
+      .eq("organization_id",organizationId).eq("name",folderName);
+    throw folderRecordError||new Error("Dossier absent de PostgreSQL après 15 s. "+
+      JSON.stringify({expectedOrganizationId:organizationId,expectedOwnerId:owner.id,
+        observed:observed.data,observedError:observed.error?.message}));
+  }
+  if(folderRecord.organization_id!==organizationId||folderRecord.owner_user_id!==owner.id)
+    throw new Error("Le dossier personnel a été créé avec une organisation ou un propriétaire incorrect.");
   const folderLink=a.page.getByRole("link",{name:folderName,exact:true});
-  await folderLink.waitFor({timeout:20000});
-  const folderRecord=await admin.from("magnibox_internal_folders")
-    .select("id,owner_user_id").eq("organization_id",organizationId)
-    .eq("name",folderName).single();
-  if(folderRecord.error||folderRecord.data?.owner_user_id!==owner.id)
-    throw folderRecord.error||new Error("Le dossier personnel n'appartient pas à son créateur.");
+  await folderLink.waitFor({state:"visible",timeout:20000});
+  // Verify the same folder remains visible after a full server refresh.
+  await reloadForFreshRender(a.page);
+  await folderLink.waitFor({state:"visible",timeout:20000});
   const sentCard=a.page.getByTestId("magnibox-message-card")
     .filter({has:a.page.getByText(subject,{exact:true})}).first();
   await sentCard.waitFor({state:"visible",timeout:15000});
-  await sentCard.locator('select[name="folderId"]').selectOption(folderRecord.data.id);
+  await sentCard.locator('select[name="folderId"]').selectOption(folderRecord.id);
   await sentCard.getByRole("button",{name:"Classer"}).click();
   // A Server Action is asynchronous: wait for the database commit instead of
   // querying immediately after the browser click (which races the request).
@@ -293,7 +317,7 @@ try {
   while(Date.now()<assignmentDeadline) {
     const result=await admin.from("magnibox_internal_message_folders")
       .select("folder_id,message_id,user_id").eq("organization_id",organizationId)
-      .eq("folder_id",folderRecord.data.id).eq("message_id",sentMessage.data.id)
+      .eq("folder_id",folderRecord.id).eq("message_id",sentMessage.data.id)
       .eq("user_id",owner.id).maybeSingle();
     if(result.error) { assignmentError=result.error; break; }
     if(result.data) { assignment=result.data; break; }
@@ -303,7 +327,7 @@ try {
     const observed=await admin.from("magnibox_internal_message_folders")
       .select("folder_id,message_id,user_id,organization_id")
       .eq("organization_id",organizationId)
-      .eq("folder_id",folderRecord.data.id)
+      .eq("folder_id",folderRecord.id)
       .eq("message_id",sentMessage.data.id);
     throw assignmentError||new Error("Association personnelle absente après 15 s. "+
       JSON.stringify({expectedUserId:owner.id,observed:observed.data,observedError:observed.error?.message}));
@@ -318,7 +342,7 @@ try {
   await folderLink.click();
   await a.page.getByText(subject,{exact:true}).waitFor({timeout:20000});
   await a.page.getByText("Dossiers personnels",{exact:true}).waitFor({timeout:15000});
-  console.log("SCENARIO 5/7: dossiers personnels, classement et recherche");
+  console.log("SCENARIO 5/7: dossiers personnels et classement");
 
   // A second unsent draft must remain private to its author.
   await openDialog(a.page,/Nouveau message/);
@@ -329,16 +353,42 @@ try {
   await a.page.getByRole("button",{name:"Enregistrer le brouillon"}).click();
   await a.page.getByRole("heading",{name:"Brouillons (1)"}).waitFor({timeout:20000});
 
-  // Search is tenant-scoped and includes both message bodies and private drafts.
-  await a.page.locator('input[name="q"]').fill(subject);
-  await a.page.getByRole("button",{name:"Rechercher"}).click();
-  await a.page.waitForURL(url=>url.searchParams.get("q")===subject,{timeout:20000});
-  await a.page.getByText(subject).first().waitFor({timeout:20000});
-  await a.page.locator('input[name="q"]').fill(privateDraft);
-  await a.page.getByRole("button",{name:"Rechercher"}).click();
-  await a.page.waitForURL(url=>url.searchParams.get("q")===privateDraft,{timeout:20000});
-  await a.page.getByRole("heading",{name:"Brouillons (1)"}).waitFor({timeout:20000});
-  await a.page.getByText(privateDraft,{exact:true}).waitFor({timeout:15000});
+  // Run each search in a fresh page to isolate route and client state.
+  const assertInternalGetSearch = async (term, expectedText, scenario) => {
+    const searchPage = await a.context.newPage();
+    try {
+      await searchPage.goto(base + "/orbit/magnibox/messagerie", { waitUntil: "domcontentloaded" });
+      await searchPage.getByRole("heading", { name: "Messagerie", exact: true }).waitFor({ timeout: 20000 });
+      const form = searchPage.locator('form[method="get"][action="/orbit/magnibox/messagerie"]');
+      await form.waitFor({ state: "visible", timeout: 10000 });
+      const contract = await form.evaluate((element) => ({
+        method: element.getAttribute("method")?.toLowerCase(),
+        action: new URL(element.getAttribute("action") || "", location.href).pathname,
+        hasQuery: Boolean(element.querySelector('input[name="q"]')),
+        hasSubmit: Boolean(element.querySelector('button[type="submit"],button:not([type]),input[type="submit"]')),
+      }));
+      if (contract.method !== "get" || contract.action !== "/orbit/magnibox/messagerie" || !contract.hasQuery || !contract.hasSubmit) {
+        throw new Error("Contrat du formulaire de recherche invalide (" + scenario + "): " + JSON.stringify(contract));
+      }
+      const input = form.locator('input[name="q"]');
+      await input.fill(term);
+      if (await input.inputValue() !== term) throw new Error("Saisie de recherche invalide (" + scenario + ").");
+      await Promise.all([
+        searchPage.waitForURL((target) => target.pathname === "/orbit/magnibox/messagerie" && target.searchParams.get("q") === term, { timeout: 20000, waitUntil: "domcontentloaded" }),
+        form.getByRole("button", { name: "Rechercher", exact: true }).click(),
+      ]);
+      const renderedForm = searchPage.locator('form[method="get"][action="/orbit/magnibox/messagerie"]');
+      const renderedInput = renderedForm.locator('input[name="q"]');
+      await renderedInput.waitFor({ state: "visible", timeout: 15000 });
+      if (await renderedInput.inputValue() !== term) throw new Error("Terme GET non restitué (" + scenario + ").");
+      await searchPage.getByText(expectedText, { exact: true }).first().waitFor({ state: "visible", timeout: 20000 });
+      console.log("PASS MAGNIBOX GET SEARCH:", scenario);
+    } finally {
+      await searchPage.close();
+    }
+  };
+  await assertInternalGetSearch(subject, subject, "message envoyé");
+  await assertInternalGetSearch(privateDraft, privateDraft, "brouillon privé");
   await a.page.goto(base+"/orbit/magnibox/messagerie",{waitUntil:"domcontentloaded"});
   await a.context.close();
 
@@ -349,7 +399,7 @@ try {
   if(await b.page.getByText("magnisa-orbit="+domainRequest.verification_token).count())
     throw Error("Collaborator can read a domain ownership challenge");
   await b.page.goto(base+"/orbit/magnibox/messagerie",{waitUntil:"domcontentloaded"});
-  await b.page.locator(".pageHead").getByRole("heading",{name:"Messagerie",exact:true}).first().waitFor({timeout:20000});
+  await b.page.locator(".mg-topbar-title-module").getByRole("heading",{name:"Messagerie",exact:true}).first().waitFor({timeout:20000});
   await b.page.getByRole("heading",{name:"Brouillons (0)"}).waitFor({timeout:20000});
   const employeeProbe=createClient(url,anon,{auth:{persistSession:false,autoRefreshToken:false}});
   const employeeLogin=await employeeProbe.auth.signInWithPassword({email:employee.email,password:employee.password});
@@ -385,7 +435,7 @@ try {
     await employeeMessageCard.waitFor({state:"visible",timeout:8000});
   } catch {
     await b.page.reload({waitUntil:"domcontentloaded"});
-    await b.page.locator(".pageHead").getByRole("heading",{name:"Messagerie",exact:true}).first().waitFor({timeout:20000});
+    await b.page.locator(".mg-topbar-title-module").getByRole("heading",{name:"Messagerie",exact:true}).first().waitFor({timeout:20000});
     await employeeMessageCard.waitFor({state:"visible",timeout:15000});
   }
   console.log("MAGNIBOX UI: message réceptionné par le collaborateur");

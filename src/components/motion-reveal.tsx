@@ -7,10 +7,10 @@ import { usePathname } from "next/navigation";
    sections publiques) : jamais les tableaux, formulaires, modales ni le tableau de bord
    (qui possède ses propres animations). Aucune donnée n'est lue ni modifiée. */
 const SELECTOR = [
-  ".appShell main .pageHead",
-  ".appShell main .grid4>.card",
-  ".appShell main .grid3>.card",
-  ".appShell main .grid2>.card",
+  // Authenticated route content is streamed and hydrated independently. Mutating
+  // its server-rendered attributes from this root-layout effect causes React
+  // hydration mismatches during client navigation. Keep reveal effects on
+  // standalone/public surfaces only.
   ".featurePanel",
   ".publicSection .sectionIntro",
 ].join(",");

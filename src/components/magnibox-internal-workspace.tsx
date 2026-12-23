@@ -127,10 +127,31 @@ async function createInternalFolder(form: FormData) {
   const ctx = await requireOrganization();
   const name = String(form.get("name") || "").trim().replace(/\s+/g, " ").slice(0, 60);
   if (!name) throw new Error("Le nom du dossier est obligatoire.");
-  const { error } = await ctx.supabase.from("magnibox_internal_folders").insert({
-    organization_id: ctx.organizationId, name,
-  });
-  if (error) throw new Error("Ce dossier existe déjà ou ne peut pas être créé.");
+  const { data: createdFolder, error } = await ctx.supabase
+    .from("magnibox_internal_folders")
+    // owner_user_id has DEFAULT auth.uid(). Keep it out of the INSERT payload:
+    // authenticated intentionally has no direct INSERT privilege on that column.
+    // RLS still verifies that the generated owner is the signed-in user.
+    .insert({
+      organization_id: ctx.organizationId,
+      name,
+    })
+    .select("id,owner_user_id")
+    .single();
+  if (error) {
+    console.error("[MAGNIBOX] Échec de création du dossier personnel", {
+      code: error.code,
+      message: error.message,
+      details: error.details,
+      hint: error.hint,
+      organizationId: ctx.organizationId,
+      userId: ctx.user.id,
+    });
+    throw new Error("Ce dossier existe déjà ou ne peut pas être créé.");
+  }
+  if (!createdFolder || createdFolder.owner_user_id !== ctx.user.id) {
+    throw new Error("Le dossier créé n'appartient pas à l'utilisateur connecté.");
+  }
   revalidatePath(PATH);
   revalidatePath("/orbit/magnibox");
 }
@@ -643,7 +664,7 @@ export async function MagniboxInternalContent({ embedded = false, searchQuery = 
           )}
           <div className="card section">
             <h2>Messages internes</h2>
-            <form method="get" action={searchAction} className="form" style={{ marginBottom: 16 }}>
+            <form method="get" action={searchAction} className="form" data-unsaved-changes="ignore" style={{ marginBottom: 16 }}>
               <div className="field">
                 <label htmlFor="magnibox-internal-search">Rechercher dans les messages et brouillons</label>
                 <input id="magnibox-internal-search" type="search" name="q" maxLength={80}
@@ -668,7 +689,7 @@ export async function MagniboxInternalContent({ embedded = false, searchQuery = 
                 ))}
               </div>
               {selectedFolder && <p className="muted">Dossier affiché : {selectedFolder.name}</p>}
-              <form action={createInternalFolder} className="row" style={{ gap: 8, alignItems: "center", marginTop: 10 }}>
+              <form action={createInternalFolder} className="row" data-unsaved-changes="ignore" style={{ gap: 8, alignItems: "center", marginTop: 10 }}>
                 <input name="name" maxLength={60} placeholder="Nom du nouveau dossier" aria-label="Nom du nouveau dossier" required />
                 <button className="button" type="submit">Créer un dossier</button>
               </form>

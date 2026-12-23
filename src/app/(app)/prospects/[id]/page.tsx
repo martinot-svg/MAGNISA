@@ -79,7 +79,7 @@ async function ProspectDetailWorkspace({ params }: { params: Promise<{ id: strin
     : "";
 
   return <>
-    <div className="pageHead">
+    <div className="pageHead pageHead--record">
       <div>
         <p className="eyebrow">Dossier commercial · Prospect</p>
         <h1>{prospect.name}</h1>

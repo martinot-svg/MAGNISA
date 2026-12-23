@@ -107,10 +107,21 @@ const openHistory = async (page) => {
   await page.getByRole("heading", { name: "Historique des règles" }).first().waitFor({ state: "visible", timeout: 10000 });
 };
 
+const waitForPayrollSettings = async (page) => {
+  // The mobile-first shell owns the persistent module title. The former
+  // pageHead H1 is intentionally not the route readiness contract anymore;
+  // wait for the actual payroll settings landmark and its visible heading.
+  const landmark = page.locator("#bareme-irsa");
+  await landmark.waitFor({ state: "visible", timeout: 15000 });
+  await landmark.getByRole("heading", { name: "Barème IRSA configurable", exact: true })
+    .waitFor({ state: "visible", timeout: 10000 });
+};
+
 const resetPage = async (page) => {
   const response = await page.goto(`${baseUrl}/paie/parametres`, { waitUntil: "domcontentloaded" });
   try {
-    await page.getByRole("heading", { name: /Paramètres de paie/ }).waitFor({ timeout: 15000 });
+    assert(response?.ok(), `Payroll settings route returned ${response?.status()}`);
+    await waitForPayrollSettings(page);
     await openHistory(page);
   } catch (error) {
     process.stdout.write("RESET PAGE URL " + page.url() + " STATUS " + response?.status() + "\n");
@@ -151,7 +162,8 @@ try {
 
   const payrollResponse = await page.goto(`${baseUrl}/paie/parametres`, { waitUntil: "domcontentloaded" });
   try {
-    await page.getByRole("heading", { name: /Paramètres de paie/ }).waitFor({ timeout: 15000 });
+    assert(payrollResponse?.ok(), `Payroll settings route returned ${payrollResponse?.status()}`);
+    await waitForPayrollSettings(page);
     await openHistory(page);
   } catch (error) {
     process.stdout.write("PAYROLL PAGE URL " + page.url() + " STATUS " + payrollResponse?.status() + "\n");
@@ -326,7 +338,11 @@ try {
   if (regulatoryInsertError) throw regulatoryInsertError;
   const regulatoryResponse = await page.goto(`${baseUrl}/paie/veille-reglementaire`, { waitUntil: "domcontentloaded" });
   assert(regulatoryResponse?.ok(), `Regulatory-watch route returned ${regulatoryResponse?.status()}`);
-  await page.getByRole("heading", { name: "Veille réglementaire automatique" }).waitFor({ timeout: 15000 });
+  // The authenticated shell intentionally hides pageHead titles and exposes
+  // the active module label in its persistent header.
+  await page.locator(".mg-topbar-title-module")
+    .getByRole("heading", { name: "Veille réglementaire", exact: true })
+    .waitFor({ state: "visible", timeout: 15000 });
   // The route can render its server HTML before client event handlers hydrate in next dev.
   // Wait for the page to become network-idle before exercising the client-side modal trigger.
   await page.waitForLoadState("networkidle", { timeout: 15000 });
