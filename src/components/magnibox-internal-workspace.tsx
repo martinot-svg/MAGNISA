@@ -129,9 +129,11 @@ async function createInternalFolder(form: FormData) {
   if (!name) throw new Error("Le nom du dossier est obligatoire.");
   const { data: createdFolder, error } = await ctx.supabase
     .from("magnibox_internal_folders")
+    // owner_user_id has DEFAULT auth.uid(). Keep it out of the INSERT payload:
+    // authenticated intentionally has no direct INSERT privilege on that column.
+    // RLS still verifies that the generated owner is the signed-in user.
     .insert({
       organization_id: ctx.organizationId,
-      owner_user_id: ctx.user.id,
       name,
     })
     .select("id,owner_user_id")
