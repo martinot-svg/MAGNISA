@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - 'fix/**'
       - validation/magnisa-integration-20261130
     paths:
       - package.json
@@ -26,7 +27,8 @@ jobs:
           node-version: 22.16.0
           cache: npm
       - run: npm install --global npm@10.9.2
-      - run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Update existing lockfile without discarding dependency graph
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund --include=optional --prefer-online
       - name: Commit regenerated lockfile
         run: |
           git config user.name "github-actions[bot]"
