@@ -363,9 +363,12 @@ try {
       throw new Error("La valeur saisie dans le formulaire GET MAGNIBOX est incorrecte.");
     const matchesUrl=target=>target.pathname==="/orbit/magnibox/messagerie"
       && target.searchParams.get("q")===term;
+    // A native GET form navigation is the contract under test. Waiting for
+    // both a request event and a URL transition is redundant and flaky when
+    // Chromium/Next.js coalesce the navigation; the URL predicate proves the
+    // submitted query reached the route, and the rendered input/results below
+    // prove the server returned the matching state.
     await Promise.all([
-      a.page.waitForRequest(request=>request.method()==="GET"&&matchesUrl(new URL(request.url())),
-        {timeout:20000}),
       a.page.waitForURL(matchesUrl,{timeout:20000,waitUntil:"domcontentloaded"}),
       internalSearchForm.getByRole("button",{name:"Rechercher",exact:true}).click(),
     ]);
