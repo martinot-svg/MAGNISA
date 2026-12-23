@@ -338,7 +338,10 @@ try {
   if (regulatoryInsertError) throw regulatoryInsertError;
   const regulatoryResponse = await page.goto(`${baseUrl}/paie/veille-reglementaire`, { waitUntil: "domcontentloaded" });
   assert(regulatoryResponse?.ok(), `Regulatory-watch route returned ${regulatoryResponse?.status()}`);
-  await page.locator(".mg-topbar-title-module").getByRole("heading", { name: "Veille réglementaire", exact: true }).waitFor({ state: "visible", timeout: 15000 });
+  // Assert the route's own content landmark rather than coupling readiness to
+  // the persistent shell title, which is derived from permission-filtered nav.
+  await page.locator(".pageHead").getByRole("heading", { name: "Veille réglementaire automatique", exact: true })
+    .waitFor({ state: "visible", timeout: 15000 });
   // The route can render its server HTML before client event handlers hydrate in next dev.
   // Wait for the page to become network-idle before exercising the client-side modal trigger.
   await page.waitForLoadState("networkidle", { timeout: 15000 });
