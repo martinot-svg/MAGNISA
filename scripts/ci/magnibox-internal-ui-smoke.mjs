@@ -305,7 +305,7 @@ try {
   const sentCard=a.page.getByTestId("magnibox-message-card")
     .filter({has:a.page.getByText(subject,{exact:true})}).first();
   await sentCard.waitFor({state:"visible",timeout:15000});
-  await sentCard.locator('select[name="folderId"]').selectOption(folderRecord.data.id);
+  await sentCard.locator('select[name="folderId"]').selectOption(folderRecord.id);
   await sentCard.getByRole("button",{name:"Classer"}).click();
   // A Server Action is asynchronous: wait for the database commit instead of
   // querying immediately after the browser click (which races the request).
@@ -315,7 +315,7 @@ try {
   while(Date.now()<assignmentDeadline) {
     const result=await admin.from("magnibox_internal_message_folders")
       .select("folder_id,message_id,user_id").eq("organization_id",organizationId)
-      .eq("folder_id",folderRecord.data.id).eq("message_id",sentMessage.data.id)
+      .eq("folder_id",folderRecord.id).eq("message_id",sentMessage.data.id)
       .eq("user_id",owner.id).maybeSingle();
     if(result.error) { assignmentError=result.error; break; }
     if(result.data) { assignment=result.data; break; }
@@ -325,7 +325,7 @@ try {
     const observed=await admin.from("magnibox_internal_message_folders")
       .select("folder_id,message_id,user_id,organization_id")
       .eq("organization_id",organizationId)
-      .eq("folder_id",folderRecord.data.id)
+      .eq("folder_id",folderRecord.id)
       .eq("message_id",sentMessage.data.id);
     throw assignmentError||new Error("Association personnelle absente après 15 s. "+
       JSON.stringify({expectedUserId:owner.id,observed:observed.data,observedError:observed.error?.message}));
@@ -353,20 +353,28 @@ try {
 
   // Search is tenant-scoped and includes both message bodies and private drafts.
   const internalSearchForm = a.page.locator('form[method="get"][action="/orbit/magnibox/messagerie"]');
-  await internalSearchForm.waitFor({ state: "visible", timeout: 10000 });
-  await internalSearchForm.locator('input[name="q"]').fill(subject);
-  await Promise.all([
-    a.page.waitForURL(target => target.pathname === "/orbit/magnibox/messagerie"
-      && target.searchParams.get("q") === subject, { timeout: 20000, waitUntil: "commit" }),
-    internalSearchForm.getByRole("button", { name: "Rechercher", exact: true }).click(),
-  ]);
-  await a.page.getByText(subject).first().waitFor({timeout:20000});
-  await internalSearchForm.locator('input[name="q"]').fill(privateDraft);
-  await Promise.all([
-    a.page.waitForURL(target => target.pathname === "/orbit/magnibox/messagerie"
-      && target.searchParams.get("q") === privateDraft, { timeout: 20000, waitUntil: "commit" }),
-    internalSearchForm.getByRole("button", { name: "Rechercher", exact: true }).click(),
-  ]);
+  const submitInternalSearch=async(term)=>{
+    await internalSearchForm.waitFor({state:"visible",timeout:10000});
+    const input=internalSearchForm.locator('input[name="q"]');
+    await input.fill(term);
+    if(await input.inputValue()!==term)
+      throw new Error("La valeur saisie dans le formulaire GET MAGNIBOX est incorrecte.");
+    const matchesUrl=target=>target.pathname==="/orbit/magnibox/messagerie"
+      && target.searchParams.get("q")===term;
+    await Promise.all([
+      a.page.waitForRequest(request=>request.method()==="GET"&&matchesUrl(new URL(request.url())),
+        {timeout:20000}),
+      a.page.waitForURL(matchesUrl,{timeout:20000,waitUntil:"domcontentloaded"}),
+      internalSearchForm.getByRole("button",{name:"Rechercher",exact:true}).click(),
+    ]);
+    const renderedForm=a.page.locator('form[method="get"][action="/orbit/magnibox/messagerie"]');
+    await renderedForm.locator('input[name="q"]').waitFor({state:"visible",timeout:15000});
+    if(await renderedForm.locator('input[name="q"]').inputValue()!==term)
+      throw new Error("La page MAGNIBOX n'a pas rendu la requête GET attendue.");
+  };
+  await submitInternalSearch(subject);
+  await a.page.getByText(subject,{exact:true}).first().waitFor({timeout:20000});
+  await submitInternalSearch(privateDraft);
   await a.page.getByRole("heading",{name:"Brouillons (1)"}).waitFor({timeout:20000});
   await a.page.getByText(privateDraft,{exact:true}).waitFor({timeout:15000});
   await a.page.goto(base+"/orbit/magnibox/messagerie",{waitUntil:"domcontentloaded"});
