@@ -363,15 +363,58 @@ try {
       throw new Error("La valeur saisie dans le formulaire GET MAGNIBOX est incorrecte.");
     const matchesUrl=target=>target.pathname==="/orbit/magnibox/messagerie"
       && target.searchParams.get("q")===term;
-    // A native GET form navigation is the contract under test. Waiting for
-    // both a request event and a URL transition is redundant and flaky when
-    // Chromium/Next.js coalesce the navigation; the URL predicate proves the
-    // submitted query reached the route, and the rendered input/results below
-    // prove the server returned the matching state.
-    await Promise.all([
-      a.page.waitForURL(matchesUrl,{timeout:20000,waitUntil:"domcontentloaded"}),
-      internalSearchForm.getByRole("button",{name:"Rechercher",exact:true}).click(),
-    ]);
+    // Capture the guard's live DOM state before native navigation. This
+    // makes a future blocked GET actionable instead of leaving only a timeout.
+    const preflight=await a.page.evaluate(()=>{
+      const changed=(form)=>{
+        if(form.dataset.unsavedChanges==="ignore") return [];
+        return Array.from(form.elements).flatMap(control=>{
+          if(!(control instanceof HTMLElement)||control.hasAttribute("data-unsaved-ignore")) return [];
+          if(control instanceof HTMLInputElement){
+            if(control.type==="file") return control.files?.length?[control.name||control.id||control.type]:[];
+            if(["button","submit","reset","hidden"].includes(control.type)) return [];
+            if(control.type==="checkbox"||control.type==="radio")
+              return control.checked!==control.defaultChecked?[control.name||control.id||control.type]:[];
+            return control.value!==control.defaultValue?[control.name||control.id||control.type]:[];
+          }
+          if(control instanceof HTMLTextAreaElement)
+            return control.value!==control.defaultValue?[control.name||control.id||"textarea"]:[];
+          if(control instanceof HTMLSelectElement)
+            return Array.from(control.options).some(option=>option.selected!==option.defaultSelected)
+              ?[control.name||control.id||"select"]:[];
+          return [];
+        });
+      };
+      return {
+        url:location.href,
+        forms:Array.from(document.forms).map(form=>({
+          method:form.method,action:form.action,ignored:form.dataset.unsavedChanges==="ignore",
+          dirtyControls:changed(form),
+          submitters:Array.from(form.querySelectorAll('button[type="submit"],button:not([type]),input[type="submit"]'))
+            .map(button=>({text:button.textContent?.trim(),disabled:button.disabled,valid:form.checkValidity()})),
+        })).filter(form=>form.ignored||form.dirtyControls.length||form.action.includes("messagerie")),
+      };
+    });
+    console.log("MAGNIBOX GET search preflight",JSON.stringify(preflight));
+    const onSearchDialog=async dialog=>{
+      console.log("MAGNIBOX GET search blocked by browser dialog",JSON.stringify({type:dialog.type(),message:dialog.message()}));
+      await dialog.dismiss();
+    };
+    a.page.once("dialog",onSearchDialog);
+    try {
+      await Promise.all([
+        a.page.waitForURL(matchesUrl,{timeout:20000,waitUntil:"domcontentloaded"}),
+        internalSearchForm.getByRole("button",{name:"Rechercher",exact:true}).click(),
+      ]);
+    } catch(error) {
+      console.error("MAGNIBOX GET search navigation diagnostics",JSON.stringify({
+        url:a.page.url(),
+        searchButtonDisabled:await internalSearchForm.getByRole("button",{name:"Rechercher",exact:true}).isDisabled().catch(()=>null),
+        inputValue:await input.inputValue().catch(()=>null),
+        error:error instanceof Error?error.message:String(error),
+      }));
+      throw error;
+    }
     const renderedForm=a.page.locator('form[method="get"][action="/orbit/magnibox/messagerie"]');
     await renderedForm.locator('input[name="q"]').waitFor({state:"visible",timeout:15000});
     if(await renderedForm.locator('input[name="q"]').inputValue()!==term)
