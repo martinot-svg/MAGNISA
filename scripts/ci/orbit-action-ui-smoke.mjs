@@ -43,7 +43,7 @@ try {
   await page.locator('.mg-app[data-mg-hydrated="true"]').waitFor({state:"visible",timeout:25000});
   await page
     .locator(".mg-topbar-title-module")
-    .getByRole("heading", { name: "Tâches et responsabilités" })
+    .getByRole("heading", { name: "Tâches" })
     .waitFor({ state: "visible", timeout: 20000 });
   if((await page.locator('main [role="alert"]').allTextContents()).some(v=>v.trim())){
     throw Error("Action UI blocked despite local migration");
