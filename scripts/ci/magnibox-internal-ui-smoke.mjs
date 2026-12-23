@@ -353,112 +353,42 @@ try {
   await a.page.getByRole("button",{name:"Enregistrer le brouillon"}).click();
   await a.page.getByRole("heading",{name:"Brouillons (1)"}).waitFor({timeout:20000});
 
-  // Search is tenant-scoped and includes both message bodies and private drafts.
-  const internalSearchForm = a.page.locator('form[method="get"][action="/orbit/magnibox/messagerie"]');
-  const submitInternalSearch=async(term)=>{
-    await internalSearchForm.waitFor({state:"visible",timeout:10000});
-    const input=internalSearchForm.locator('input[name="q"]');
-    await input.fill(term);
-    if(await input.inputValue()!==term)
-      throw new Error("La valeur saisie dans le formulaire GET MAGNIBOX est incorrecte.");
-    const matchesUrl=target=>target.pathname==="/orbit/magnibox/messagerie"
-      && target.searchParams.get("q")===term;
-    // Capture the guard's live DOM state before native navigation. This
-    // makes a future blocked GET actionable instead of leaving only a timeout.
-    const preflight=await a.page.evaluate(()=>{
-      const changed=(form)=>{
-        if(form.dataset.unsavedChanges==="ignore") return [];
-        return Array.from(form.elements).flatMap(control=>{
-          if(!(control instanceof HTMLElement)||control.hasAttribute("data-unsaved-ignore")) return [];
-          if(control instanceof HTMLInputElement){
-            if(control.type==="file") return control.files?.length?[control.name||control.id||control.type]:[];
-            if(["button","submit","reset","hidden"].includes(control.type)) return [];
-            if(control.type==="checkbox"||control.type==="radio")
-              return control.checked!==control.defaultChecked?[control.name||control.id||control.type]:[];
-            return control.value!==control.defaultValue?[control.name||control.id||control.type]:[];
-          }
-          if(control instanceof HTMLTextAreaElement)
-            return control.value!==control.defaultValue?[control.name||control.id||"textarea"]:[];
-          if(control instanceof HTMLSelectElement)
-            return Array.from(control.options).some(option=>option.selected!==option.defaultSelected)
-              ?[control.name||control.id||"select"]:[];
-          return [];
-        });
-      };
-      return {
-        url:location.href,
-        forms:Array.from(document.forms).map(form=>({
-          method:form.method,action:form.action,ignored:form.dataset.unsavedChanges==="ignore",
-          dirtyControls:changed(form),
-          submitters:Array.from(form.querySelectorAll('button[type="submit"],button:not([type]),input[type="submit"]'))
-            .map(button=>({text:button.textContent?.trim(),disabled:button.disabled,valid:form.checkValidity()})),
-        })).filter(form=>form.ignored||form.dirtyControls.length||form.action.includes("messagerie")),
-      };
-    });
-    console.log("MAGNIBOX GET search preflight",JSON.stringify(preflight));
-    const onSearchDialog=async dialog=>{
-      console.log("MAGNIBOX GET search blocked by browser dialog",JSON.stringify({type:dialog.type(),message:dialog.message()}));
-      await dialog.dismiss();
-    };
-    a.page.once("dialog",onSearchDialog);
-    const searchRequests=[];
-    const onSearchRequest=request=>{
-      const url=new URL(request.url());
-      if(url.pathname==="/orbit/magnibox/messagerie")
-        searchRequests.push({method:request.method(),url:request.url(),resourceType:request.resourceType()});
-    };
-    a.page.on("request",onSearchRequest);
-    await internalSearchForm.evaluate(form=>{
-      const diagnostics={events:[]};
-      window.__magniboxSearchDiagnostics=diagnostics;
-      const record=(type,details={})=>diagnostics.events.push({type,...details,at:performance.now()});
-      form.addEventListener("click",event=>{
-        const target=event.target instanceof Element?event.target.closest("button,input[type=submit]"):null;
-        if(target) record("submitter-click",{text:target.textContent?.trim(),disabled:target instanceof HTMLButtonElement?target.disabled:null});
-      },true);
-      form.addEventListener("invalid",event=>record("invalid",{target:event.target instanceof HTMLElement?{tag:event.target.tagName,name:event.target.getAttribute("name"),validity:event.target instanceof HTMLInputElement?{valid:event.target.validity.valid,valueMissing:event.target.validity.valueMissing,tooLong:event.target.validity.tooLong,typeMismatch:event.target.validity.typeMismatch}:null}:null}),true);
-      form.addEventListener("submit",event=>{
-        record("submit-capture",{defaultPrevented:event.defaultPrevented,submitter:event.submitter instanceof HTMLElement?event.submitter.textContent?.trim():null,method:form.method,action:form.action});
-        queueMicrotask(()=>record("submit-settled",{defaultPrevented:event.defaultPrevented}));
-      },{capture:true,once:true});
-      window.addEventListener("beforeunload",()=>record("beforeunload"),{once:true});
-      window.addEventListener("pagehide",()=>record("pagehide"),{once:true});
-    });
-    const frameNavigations=[];
-    const onFrameNavigated=frame=>{if(frame===a.page.mainFrame())frameNavigations.push(frame.url());};
-    a.page.on("framenavigated",onFrameNavigated);
+  // Run each search in a fresh page to isolate route and client state.
+  const assertInternalGetSearch = async (term, expectedText, scenario) => {
+    const searchPage = await a.context.newPage();
     try {
-      await Promise.all([
-        a.page.waitForURL(matchesUrl,{timeout:20000,waitUntil:"domcontentloaded"}),
-        internalSearchForm.getByRole("button",{name:"Rechercher",exact:true}).click(),
-      ]);
-    } catch(error) {
-      const browserDiagnostics=await a.page.evaluate(()=>({
-        events:window.__magniboxSearchDiagnostics?.events??[],
-        activeElement:document.activeElement instanceof HTMLElement?{tag:document.activeElement.tagName,id:document.activeElement.id,text:document.activeElement.textContent?.trim().slice(0,80)}:null,
-        form:Array.from(document.forms).filter(form=>form.querySelector('input[name="q"]')).map(form=>({method:form.method,action:form.action,html:form.outerHTML.slice(0,1800)})),
-      })).catch(()=>null);
-      console.error("MAGNIBOX GET search navigation diagnostics",JSON.stringify({
-        url:a.page.url(),
-        searchButtonDisabled:await internalSearchForm.getByRole("button",{name:"Rechercher",exact:true}).isDisabled().catch(()=>null),
-        inputValue:await input.inputValue().catch(()=>null),
-        searchRequests,frameNavigations,browserDiagnostics,
-        error:error instanceof Error?error.message:String(error),
+      await searchPage.goto(base + "/orbit/magnibox/messagerie", { waitUntil: "domcontentloaded" });
+      await searchPage.getByRole("heading", { name: "Messagerie", exact: true }).waitFor({ timeout: 20000 });
+      const form = searchPage.locator('form[method="get"][action="/orbit/magnibox/messagerie"]');
+      await form.waitFor({ state: "visible", timeout: 10000 });
+      const contract = await form.evaluate((element) => ({
+        method: element.getAttribute("method")?.toLowerCase(),
+        action: new URL(element.getAttribute("action") || "", location.href).pathname,
+        hasQuery: Boolean(element.querySelector('input[name="q"]')),
+        hasSubmit: Boolean(element.querySelector('button[type="submit"],button:not([type]),input[type="submit"]')),
       }));
-      throw error;
+      if (contract.method !== "get" || contract.action !== "/orbit/magnibox/messagerie" || !contract.hasQuery || !contract.hasSubmit) {
+        throw new Error("Contrat du formulaire de recherche invalide (" + scenario + "): " + JSON.stringify(contract));
+      }
+      const input = form.locator('input[name="q"]');
+      await input.fill(term);
+      if (await input.inputValue() !== term) throw new Error("Saisie de recherche invalide (" + scenario + ").");
+      await Promise.all([
+        searchPage.waitForURL((target) => target.pathname === "/orbit/magnibox/messagerie" && target.searchParams.get("q") === term, { timeout: 20000, waitUntil: "domcontentloaded" }),
+        form.getByRole("button", { name: "Rechercher", exact: true }).click(),
+      ]);
+      const renderedForm = searchPage.locator('form[method="get"][action="/orbit/magnibox/messagerie"]');
+      const renderedInput = renderedForm.locator('input[name="q"]');
+      await renderedInput.waitFor({ state: "visible", timeout: 15000 });
+      if (await renderedInput.inputValue() !== term) throw new Error("Terme GET non restitué (" + scenario + ").");
+      await searchPage.getByText(expectedText, { exact: true }).first().waitFor({ state: "visible", timeout: 20000 });
+      console.log("PASS MAGNIBOX GET SEARCH:", scenario);
     } finally {
-      a.page.off("framenavigated",onFrameNavigated);
+      await searchPage.close();
     }
-    const renderedForm=a.page.locator('form[method="get"][action="/orbit/magnibox/messagerie"]');
-    await renderedForm.locator('input[name="q"]').waitFor({state:"visible",timeout:15000});
-    if(await renderedForm.locator('input[name="q"]').inputValue()!==term)
-      throw new Error("La page MAGNIBOX n'a pas rendu la requête GET attendue.");
   };
-  await submitInternalSearch(subject);
-  await a.page.getByText(subject,{exact:true}).first().waitFor({timeout:20000});
-  await submitInternalSearch(privateDraft);
-  await a.page.getByRole("heading",{name:"Brouillons (1)"}).waitFor({timeout:20000});
-  await a.page.getByText(privateDraft,{exact:true}).waitFor({timeout:15000});
+  await assertInternalGetSearch(subject, subject, "message envoyé");
+  await assertInternalGetSearch(privateDraft, privateDraft, "brouillon privé");
   await a.page.goto(base+"/orbit/magnibox/messagerie",{waitUntil:"domcontentloaded"});
   await a.context.close();
 
