@@ -338,10 +338,11 @@ try {
   if (regulatoryInsertError) throw regulatoryInsertError;
   const regulatoryResponse = await page.goto(`${baseUrl}/paie/veille-reglementaire`, { waitUntil: "domcontentloaded" });
   assert(regulatoryResponse?.ok(), `Regulatory-watch route returned ${regulatoryResponse?.status()}`);
-  // The authenticated shell intentionally hides pageHead titles and exposes
-  // the active module label in its persistent header.
-  await page.locator(".mg-topbar-title-module")
-    .getByRole("heading", { name: "Veille réglementaire", exact: true })
+  // This route renders its own pageHead H1. The responsive shell CSS hides
+  // the persistent topbar H1 whenever a pageHead H1 exists, so asserting the
+  // module title in .mg-topbar-title-module is guaranteed to time out here.
+  await page.locator(".mg-content > .pageHead")
+    .getByRole("heading", { name: "Veille réglementaire automatique", exact: true })
     .waitFor({ state: "visible", timeout: 15000 });
   // The route can render its server HTML before client event handlers hydrate in next dev.
   // Wait for the page to become network-idle before exercising the client-side modal trigger.
