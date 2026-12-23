@@ -39,3 +39,9 @@
 20261221140000
 20261221210000
 20261221223000
+# Temporary local clean-replay grant/revoke pair for MAGNIBOX personal folders.
+# Production never received the transient owner_user_id INSERT grant; the
+# following revoke restores the original column-level privilege boundary.
+# Keep both timestamps out of production deployment while retaining local replay.
+20261222120000
+20261223012000
