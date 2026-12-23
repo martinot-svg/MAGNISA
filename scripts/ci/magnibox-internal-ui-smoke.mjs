@@ -342,7 +342,7 @@ try {
   await folderLink.click();
   await a.page.getByText(subject,{exact:true}).waitFor({timeout:20000});
   await a.page.getByText("Dossiers personnels",{exact:true}).waitFor({timeout:15000});
-  console.log("SCENARIO 5/7: dossiers personnels, classement et recherche");
+  console.log("SCENARIO 5/7: dossiers personnels et classement");
 
   // A second unsent draft must remain private to its author.
   await openDialog(a.page,/Nouveau message/);
