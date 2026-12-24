@@ -273,11 +273,21 @@ try {
 
   // Personal folders are private to each collaborator and support filing/unfiling.
   const folderName="Factures "+fixture;
-  const folderInput=a.page.getByRole("textbox",{name:"Nom du nouveau dossier"});
-  await folderInput.fill(folderName);
-  const folderButton=a.page.getByRole("button",{name:"Créer un dossier"});
-  const folderForm=folderButton.locator("xpath=ancestor::form");
+  const folderButton=a.page.getByRole("button",{name:"Créer un dossier",exact:true});
+  const folderForm=folderButton.locator("xpath=ancestor::form").first();
   await folderForm.waitFor({state:"visible",timeout:10000});
+  // Scope the field to the exact form. A page-wide accessible-name lookup can
+  // resolve against a stale streamed render after the preceding Server Action.
+  const folderInput=folderForm.locator('input[name="name"]');
+  await folderInput.waitFor({state:"visible",timeout:10000});
+  await folderInput.fill(folderName);
+  const enteredFolderName=await folderInput.inputValue();
+  const folderFormValidity=await folderForm.evaluate(form=>form.checkValidity());
+  if(enteredFolderName!==folderName || !folderFormValidity) {
+    throw new Error("Création du dossier : formulaire non valide après saisie. "+
+      "URL="+a.page.url()+"; valeur="+JSON.stringify(enteredFolderName)+
+      "; attendu="+JSON.stringify(folderName)+"; validité="+folderFormValidity);
+  }
   // Submit the native form explicitly and observe the Server Action request.
   // A plain locator.click() can resolve while a streamed Next.js page is still
   // transitioning; in that case the test previously polled PostgreSQL without
