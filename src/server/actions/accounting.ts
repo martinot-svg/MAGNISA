@@ -10,12 +10,14 @@ export async function updateCustomerPaymentRemitterFromPayments(formData: FormDa
  await assertPermission(ctx,"payments.record");
  const paymentId=String(formData.get("payment_id")||"").trim();
  const remitter=String(formData.get("remitter_name")||"").trim();
+ const remitterCin=String(formData.get("remitter_cin")||"").trim();
+ if(remitterCin.length>40) throw new Error("Le numéro CIN ne peut pas dépasser 40 caractères.");
  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(paymentId)) throw new Error("Paiement invalide.");
  if(!remitter||remitter.length>120) throw new Error("Le nom du remettant est obligatoire (120 caractères maximum).");
  const {data:receipt,error:receiptError}=await ctx.supabase.from("customer_payment_receipts").select("id").eq("organization_id",ctx.organizationId).eq("payment_id",paymentId).maybeSingle();
  if(receiptError) throw new Error(receiptError.message);
  if(!receipt) throw new Error("Aucun reçu officiel n’est associé à ce paiement.");
- const {data,error}=await ctx.supabase.rpc("update_customer_payment_receipt_remitter_v1",{p_org:ctx.organizationId,p_receipt:receipt.id,p_remitter:remitter});
+ const {data,error}=await ctx.supabase.rpc("update_customer_payment_receipt_identity_v1",{p_org:ctx.organizationId,p_receipt:receipt.id,p_remitter:remitter,p_remitter_cin:remitterCin||null});
  if(error) throw new Error(error.message);
  if(!data) throw new Error("La correction du remettant n’a pas pu être confirmée.");
  for(const path of ["/paiements","/recus"]) revalidatePath(path);
