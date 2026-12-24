@@ -52,11 +52,31 @@ BEGIN
     WHERE n.nspname = 'public'
       AND p.prosecdef
       AND has_function_privilege('anon', p.oid, 'EXECUTE')
+      -- This single resolver is intentionally public: it accepts only a
+      -- SHA-256 token hash and returns the matching receipt identifiers.
+      -- It exposes no table privileges and is read-only, expiring and revocable.
+      AND p.oid <> 'public.resolve_customer_payment_receipt_share_v1(text)'::regprocedure
   ) THEN
-    RAISE EXCEPTION 'A public SECURITY DEFINER function is executable by anon';
+    RAISE EXCEPTION 'An unapproved public SECURITY DEFINER function is executable by anon';
   END IF;
 
-  RAISE NOTICE 'PASS: public RLS coverage, % closed RLS tables, and anon SECURITY DEFINER execution contract',
+  IF NOT has_function_privilege(
+    'anon',
+    'public.resolve_customer_payment_receipt_share_v1(text)'::regprocedure,
+    'EXECUTE'
+  ) THEN
+    RAISE EXCEPTION 'The token-scoped public receipt resolver is not executable by anon';
+  END IF;
+
+  IF has_function_privilege(
+    'authenticated',
+    'public.resolve_customer_payment_receipt_share_v1(text)'::regprocedure,
+    'EXECUTE'
+  ) THEN
+    RAISE EXCEPTION 'Authenticated role must not receive the anonymous receipt resolver grant';
+  END IF;
+
+  RAISE NOTICE 'PASS: public RLS coverage, % closed RLS tables, and allowlisted anon SECURITY DEFINER execution contract',
     v_checked;
 END;
 $contract$;
