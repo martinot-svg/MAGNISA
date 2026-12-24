@@ -24,6 +24,7 @@ export async function recordCustomerPaymentV2(formData: FormData) {
   const selected=wallet.name.trim().toLowerCase(); const matches=operator==="mvola"?selected.includes("mvola"):operator==="orange_money"?selected.includes("orange"):selected.includes("airtel"); if(!matches)throw new Error("Le compte sélectionné ne correspond pas à l’opérateur Mobile Money choisi.");
  }
  const remitter=String(formData.get("remitter_name")||"").trim(); if(!remitter||remitter.length>120)throw new Error("Le nom du remettant est obligatoire (120 caractères maximum).");
+ const remitterCin=String(formData.get("remitter_cin")||"").trim(); if(remitterCin.length>40)throw new Error("Le numéro CIN ne peut pas dépasser 40 caractères.");
  const bankClientAccount=String(formData.get("client_bank_account")||"").trim();
  const bankReference=String(formData.get("bank_reference")||"").trim();
  const mobileSender=String(formData.get("mobile_sender")||"").trim();
@@ -46,6 +47,7 @@ export async function recordCustomerPaymentV2(formData: FormData) {
        : p.data.method==="card"
          ? { card_reference:String(formData.get("card_reference")||"").trim(), card_last4:String(formData.get("card_last4")||"").trim() }
          : { other_payment_details:String(formData.get("other_payment_details")||"").trim() };
+ paymentDetails.remitter_cin=remitterCin;
  const paymentReference=p.data.method==="bank_transfer"?bankReference:(p.data.reference||null);
  const {data:receiptResult,error}=await ctx.supabase.rpc("record_customer_payment_with_receipt_v1",{p_org:ctx.organizationId,p_invoice:p.data.invoice_id,p_account:p.data.financial_account_id,p_amount:p.data.amount,p_paid_at:p.data.paid_at,p_method:p.data.method,p_reference:paymentReference,p_request_key:p.data.idempotency_key,p_mobile_operator:operator||null,p_fee_amount:fee,p_fee_bearer:option==="company_pays"?"company":option==="client_reimbursed"?"client_reimbursed":option==="client_direct"?"client_direct":"none",p_remitter:remitter,p_payment_details:paymentDetails}); if(error)throw new Error(error.message);
  if(!receiptResult)throw new Error("Le paiement a été enregistré sans confirmation du reçu officiel.");
