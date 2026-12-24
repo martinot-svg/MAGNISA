@@ -78,7 +78,7 @@ function PaymentReceipt({ data }: { data: PaymentReceiptData }) {
           <Text style={styles.handLabel}>REMETTANT (NOM ET PRÉNOMS)</Text>
           <View style={styles.handLine} />
           <Text style={styles.handLabel}>CIN / N° CARTE D’IDENTITÉ</Text>
-          <View style={styles.handLine} />
+          {data.paymentDetails?.remitter_cin ? <Text style={styles.smallValue}>{data.paymentDetails.remitter_cin}</Text> : <View style={styles.handLine} />}
           <Text style={styles.handLabel}>DATE DE DÉLIVRANCE</Text>
           <View style={styles.handLine} />
           <Text style={styles.handLabel}>DATE DU PAIEMENT</Text>
