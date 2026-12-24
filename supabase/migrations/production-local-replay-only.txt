@@ -45,3 +45,7 @@
 # Keep both timestamps out of production deployment while retaining local replay.
 20261222120000
 20261223012000
+
+# Local timestamps whose exact SQL is already recorded in production under Supabase-generated versions 20261224101013 and 20261224101022.
+20261224060000
+20261224120000
