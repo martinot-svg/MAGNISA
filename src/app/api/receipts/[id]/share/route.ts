@@ -17,27 +17,22 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
   if (!businessAllowed || !exportAllowed) return NextResponse.json({ error: "Accès interdit." }, { status: 403 });
 
   const { data: receipt, error: receiptError } = await ctx.supabase
-    .from("customer_payment_receipts")
-    .select("id")
-    .eq("id", id)
-    .eq("organization_id", ctx.organizationId)
-    .maybeSingle();
+    .from("customer_payment_receipts").select("id")
+    .eq("id", id).eq("organization_id", ctx.organizationId).maybeSingle();
   if (receiptError) return NextResponse.json({ error: "Impossible de vérifier le reçu." }, { status: 500 });
   if (!receipt) return NextResponse.json({ error: "Reçu introuvable." }, { status: 404 });
 
   const token = randomBytes(32).toString("base64url");
   const tokenHash = createHash("sha256").update(token).digest("hex");
   const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
-  const { error } = await ctx.supabase.rpc("create_customer_payment_receipt_share_v1", {
-    p_org: ctx.organizationId,
-    p_receipt: id,
-    p_token_hash: tokenHash,
-    p_expires_at: expiresAt,
+  const { data, error } = await ctx.supabase.rpc("create_customer_payment_receipt_share_v1", {
+    p_org: ctx.organizationId, p_receipt: id, p_token_hash: tokenHash, p_expires_at: expiresAt,
   });
-  if (error) {
-    console.error("Receipt share creation failed", error.message);
+  const created = Array.isArray(data) ? data[0] : data;
+  if (error || !created?.share_id) {
+    console.error("Receipt share creation failed", error?.message || "Missing share identifier");
     return NextResponse.json({ error: "Impossible de créer le lien de partage." }, { status: 500 });
   }
   const shareUrl = new URL(`/api/receipts/share/${token}/pdf`, new URL(_request.url).origin).toString();
-  return NextResponse.json({ url: shareUrl, expiresAt }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ id: created.share_id, url: shareUrl, expiresAt }, { headers: { "Cache-Control": "no-store" } });
 }
