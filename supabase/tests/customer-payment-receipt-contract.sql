@@ -4,6 +4,8 @@ DECLARE
   v_rls boolean;
   v_unique_payment boolean;
   v_unique_number boolean;
+  v_snapshot_column boolean;
+  v_snapshot_trigger boolean;
 BEGIN
   IF to_regclass('public.customer_payment_receipts') IS NULL
      OR to_regclass('private.customer_payment_receipt_sequences') IS NULL THEN
@@ -30,6 +32,21 @@ BEGIN
   ) INTO v_unique_number;
   IF NOT v_unique_payment OR NOT v_unique_number THEN
     RAISE EXCEPTION 'Receipt uniqueness must be enforced per organization and per payment';
+  END IF;
+
+  SELECT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'customer_payment_receipts'
+      AND column_name = 'remaining_balance_at_issue' AND is_nullable = 'NO'
+  ) INTO v_snapshot_column;
+  SELECT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgrelid = 'public.customer_payment_receipts'::regclass
+      AND tgname = 'customer_payment_receipt_balance_snapshot'
+      AND NOT tgisinternal
+  ) INTO v_snapshot_trigger;
+  IF NOT v_snapshot_column OR NOT v_snapshot_trigger THEN
+    RAISE EXCEPTION 'Official receipts must preserve an immutable balance snapshot at issuance';
   END IF;
 
 
