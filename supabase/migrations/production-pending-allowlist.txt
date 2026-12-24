@@ -126,3 +126,6 @@
 
 # Reviewed token-scoped public receipt sharing; anon may resolve only a hashed, expiring, revocable token.
 20261224150000
+
+# Reviewed immutable customer receipt balance snapshot; backfills legacy receipts and captures future balances at issuance.
+20261224180000
