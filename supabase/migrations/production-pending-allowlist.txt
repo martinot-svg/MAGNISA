@@ -119,10 +119,7 @@
 # Reviewed forward-only correction: qualify payment_id in atomic customer receipt RPC to remove PL/pgSQL OUT-parameter ambiguity.
 20261223160000
 
-# Reviewed additive remitter setter for existing customer payment receipts; updates linked payment and receipt only.
-20261224060000
-# Reviewed additive identity setter; CIN remains optional and only linked payment/receipt identity fields are updated.
-20261224120000
 
+# The remitter and identity setters are already applied under checksum-reconciled Supabase ledger versions 20261224101013 and 20261224101022.
 # Reviewed token-scoped public receipt sharing; anon may resolve only a hashed, expiring, revocable token.
 20261224150000
