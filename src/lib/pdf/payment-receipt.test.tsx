@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { renderPaymentReceiptPdf } from "./payment-receipt";
 
+const pdfPageCount = (pdf: Buffer) => (pdf.toString("latin1").match(/\/Type\s*\/Page\b/g) || []).length;
+
 describe("reçu de paiement 100 × 60 mm", () => {
   it("génère un PDF paysage pour un paiement intégral", async () => {
     const pdf = await renderPaymentReceiptPdf({
@@ -10,6 +12,7 @@ describe("reçu de paiement 100 × 60 mm", () => {
     });
     expect(pdf.subarray(0, 5).toString("latin1")).toBe("%PDF-");
     expect(pdf.byteLength).toBeGreaterThan(500);
+    expect(pdfPageCount(pdf)).toBe(1);
   });
 
   it("génère un reçu B2B avec identification et solde partiel", async () => {
@@ -22,6 +25,7 @@ describe("reçu de paiement 100 × 60 mm", () => {
     });
     expect(pdf.subarray(0, 5).toString("latin1")).toBe("%PDF-");
     expect(pdf.byteLength).toBeGreaterThan(500);
+    expect(pdfPageCount(pdf)).toBe(1);
   });
 
   it("génère un reçu Mobile Money avec opérateur et numéros des deux parties", async () => {
@@ -33,5 +37,6 @@ describe("reçu de paiement 100 × 60 mm", () => {
     });
     expect(pdf.subarray(0, 5).toString("latin1")).toBe("%PDF-");
     expect(pdf.byteLength).toBeGreaterThan(500);
+    expect(pdfPageCount(pdf)).toBe(1);
   });
 });
