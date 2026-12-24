@@ -6,7 +6,7 @@ const pdfPageCount = (pdf: Buffer) => (pdf.toString("latin1").match(/\/Type\s*\/
 describe("reçu de paiement 100 × 60 mm", () => {
   it("génère un PDF paysage pour un paiement intégral", async () => {
     const pdf = await renderPaymentReceiptPdf({
-      company: "MAGNISA", receiptNumber: "REC-2026-00001", date: "2026-12-21",
+      company: "MAGNISA", slogan: "Votre partenaire de confiance", receiptNumber: "REC-2026-00001", date: "21/12/2026",
       currency: "MGA", amount: 100000, remaining: 0, customerName: "Client particulier",
       remitter: "Jean Rakoto", method: "cash",
     });
@@ -32,7 +32,7 @@ describe("reçu de paiement 100 × 60 mm", () => {
     const pdf = await renderPaymentReceiptPdf({
       company: "MAGNISA", receiptNumber: "REC-2026-00004", date: "2026-12-21",
       currency: "MGA", amount: 25000, remaining: 0, customerName: "Client",
-      remitter: "Jean Rakoto", method: "cash", paymentDetails: {},
+      remitter: "Jean Rakoto", remitterCin: "123456789012", method: "cash", paymentDetails: {},
     });
     expect(pdfPageCount(pdf)).toBe(1);
   });
@@ -54,6 +54,29 @@ describe("reçu de paiement 100 × 60 mm", () => {
     });
     expect(pdf.subarray(0, 5).toString("latin1")).toBe("%PDF-");
     expect(pdf.byteLength).toBeGreaterThan(500);
+    expect(pdfPageCount(pdf)).toBe(1);
+  });
+});
+
+describe("conformité du contenu du reçu", () => {
+  it("génère un PDF pour un reçu partiel avec solde et branding facultatif", async () => {
+    const pdf = await renderPaymentReceiptPdf({
+      company: "MAGNISA", slogan: "Votre partenaire de confiance",
+      receiptNumber: "REC-2026-00006", date: "24/12/2026",
+      currency: "MGA", amount: 60000, remaining: 40000,
+      customerName: "Client", remitter: "Remettant", method: "cash",
+    });
+    expect(pdf.subarray(0, 5).toString("latin1")).toBe("%PDF-");
+    expect(pdfPageCount(pdf)).toBe(1);
+  });
+
+  it("génère un reçu sans slogan ni CIN lorsque ces données sont absentes", async () => {
+    const pdf = await renderPaymentReceiptPdf({
+      company: "MAGNISA", receiptNumber: "REC-2026-00007", date: "24/12/2026",
+      currency: "MGA", amount: 100000, remaining: 0,
+      customerName: "Client", remitter: "Remettant", method: "cash",
+    });
+    expect(pdf.subarray(0, 5).toString("latin1")).toBe("%PDF-");
     expect(pdfPageCount(pdf)).toBe(1);
   });
 });
