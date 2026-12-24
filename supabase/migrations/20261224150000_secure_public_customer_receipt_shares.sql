@@ -14,16 +14,20 @@ CREATE INDEX IF NOT EXISTS customer_payment_receipt_shares_receipt_idx
 ALTER TABLE public.customer_payment_receipt_shares ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.customer_payment_receipt_shares FROM PUBLIC, anon, authenticated;
 
+-- Only the server-side route may create a link, after checking the user's
+-- treasury and document-export permissions (including individual overrides).
 CREATE OR REPLACE FUNCTION public.create_customer_payment_receipt_share_v1(
-  p_org uuid, p_receipt uuid, p_token_hash text, p_expires_at timestamptz
+  p_org uuid, p_receipt uuid, p_token_hash text, p_expires_at timestamptz, p_created_by uuid
 ) RETURNS TABLE(share_id uuid, expires_at timestamptz)
 LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = pg_catalog, public, private, pg_temp
 AS $$
 DECLARE v_receipt public.customer_payment_receipts%rowtype; v_payment public.payments%rowtype;
 BEGIN
-  PERFORM public.assert_org_access(p_org);
-  PERFORM public.assert_org_permission(p_org, 'treasury.view');
+  IF p_created_by IS NULL OR NOT EXISTS (
+    SELECT 1 FROM public.organization_members m
+    WHERE m.organization_id = p_org AND m.user_id = p_created_by AND m.status = 'active'
+  ) THEN RAISE EXCEPTION 'Utilisateur non membre de cette entreprise'; END IF;
   IF p_token_hash IS NULL OR p_token_hash !~ '^[a-f0-9]{64}$' THEN
     RAISE EXCEPTION 'Jeton de partage invalide';
   END IF;
@@ -39,14 +43,14 @@ BEGIN
     RAISE EXCEPTION 'Ce paiement ne peut pas être partagé';
   END IF;
   INSERT INTO public.customer_payment_receipt_shares(organization_id, receipt_id, token_hash, expires_at, created_by)
-  VALUES (p_org, p_receipt, p_token_hash, p_expires_at, auth.uid())
+  VALUES (p_org, p_receipt, p_token_hash, p_expires_at, p_created_by)
   RETURNING id, customer_payment_receipt_shares.expires_at INTO share_id, expires_at;
   RETURN NEXT;
 END;
 $$;
-ALTER FUNCTION public.create_customer_payment_receipt_share_v1(uuid,uuid,text,timestamptz) OWNER TO postgres;
-REVOKE ALL ON FUNCTION public.create_customer_payment_receipt_share_v1(uuid,uuid,text,timestamptz) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.create_customer_payment_receipt_share_v1(uuid,uuid,text,timestamptz) TO authenticated;
+ALTER FUNCTION public.create_customer_payment_receipt_share_v1(uuid,uuid,text,timestamptz,uuid) OWNER TO postgres;
+REVOKE ALL ON FUNCTION public.create_customer_payment_receipt_share_v1(uuid,uuid,text,timestamptz,uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.create_customer_payment_receipt_share_v1(uuid,uuid,text,timestamptz,uuid) TO service_role;
 
 CREATE OR REPLACE FUNCTION public.resolve_customer_payment_receipt_share_v1(p_token_hash text)
 RETURNS TABLE(receipt_id uuid, organization_id uuid, payment_id uuid)
