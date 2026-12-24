@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { requireOrganization } from "@/lib/current-org";
 import { hasPermission } from "@/lib/permissions";
 import { canDocumentAction } from "@/lib/document-permissions";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export async function POST(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -25,8 +26,10 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
   const token = randomBytes(32).toString("base64url");
   const tokenHash = createHash("sha256").update(token).digest("hex");
   const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
-  const { data, error } = await ctx.supabase.rpc("create_customer_payment_receipt_share_v1", {
-    p_org: ctx.organizationId, p_receipt: id, p_token_hash: tokenHash, p_expires_at: expiresAt,
+  const admin = createAdminClient();
+  const { data, error } = await admin.rpc("create_customer_payment_receipt_share_v1", {
+    p_org: ctx.organizationId, p_receipt: id, p_token_hash: tokenHash,
+    p_expires_at: expiresAt, p_created_by: ctx.user.id,
   });
   const created = Array.isArray(data) ? data[0] : data;
   if (error || !created?.share_id) {
