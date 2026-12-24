@@ -27,6 +27,8 @@ const styles = StyleSheet.create({
   receiptNo: { fontSize: 7.5, fontWeight: 700, marginTop: mm(1), textAlign: "center" },
   smallLabel: { fontSize: 6.3, color: "#526581", marginBottom: 0.7 },
   smallValue: { fontSize: 7.2, fontWeight: 700, lineHeight: 1.15 },
+  handLabel: { fontSize: 5.4, color: "#526581", marginTop: mm(0.45) },
+  handLine: { height: mm(2.2), borderBottomWidth: 0.5, borderBottomColor: "#526581", marginBottom: mm(0.25) },
   body: { paddingTop: mm(0.8), flexGrow: 1, paddingBottom: mm(9) },
   row: { flexDirection: "row", marginBottom: mm(0.55), alignItems: "flex-start" },
   label: { fontSize: 7, fontWeight: 700, color: "#123d7a" },
@@ -73,9 +75,13 @@ function PaymentReceipt({ data }: { data: PaymentReceiptData }) {
           <Text style={styles.receiptNo}>N° {data.receiptNumber}</Text>
         </View>
         <View style={styles.remitter}>
-          <Text style={styles.smallLabel}>REMETTANT</Text>
-          <Text style={styles.smallValue}>{data.remitter || "Non renseigné"}</Text>
-          <Text style={[styles.smallLabel, { marginTop: mm(1.5) }]}>DATE</Text>
+          <Text style={styles.handLabel}>REMETTANT (NOM ET PRÉNOMS)</Text>
+          <View style={styles.handLine} />
+          <Text style={styles.handLabel}>CIN / N° CARTE D’IDENTITÉ</Text>
+          <View style={styles.handLine} />
+          <Text style={styles.handLabel}>DATE DE DÉLIVRANCE</Text>
+          <View style={styles.handLine} />
+          <Text style={styles.handLabel}>DATE DU PAIEMENT</Text>
           <Text style={styles.smallValue}>{data.date}</Text>
         </View>
       </View>
