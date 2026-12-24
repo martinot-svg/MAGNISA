@@ -25,7 +25,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       .eq("organization_id", organizationId).eq("id", id).maybeSingle(),
     supabase.from("organizations").select("name,currency").eq("id", organizationId).single(),
     supabase.from("company_settings_member_view")
-      .select("legal_name,trade_name,logo_url,logo_storage_path,address,phone,email,tax_id,stat_id,signature_url,stamp_url,document_theme")
+      .select("legal_name,trade_name,logo_url,logo_storage_path,address,phone,email,tax_id,stat_id,signature_url,stamp_url,slogan,document_theme")
       .eq("organization_id", organizationId).maybeSingle(),
     supabase.from("customer_payment_receipts").select("receipt_number,remitter_name,payment_details,remaining_balance_at_issue")
       .eq("organization_id", organizationId).eq("payment_id", id).maybeSingle(),
@@ -56,7 +56,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       company: settings?.trade_name || settings?.legal_name || organizationResult.data.name || "Entreprise",
       logoUrl, address: settings?.address, phone: settings?.phone, email: settings?.email,
       taxId: settings?.tax_id, statId: settings?.stat_id, signatureUrl: settings?.signature_url,
-      stampUrl: settings?.stamp_url, theme: settings?.document_theme,
+      stampUrl: settings?.stamp_url, slogan: settings?.slogan, theme: settings?.document_theme,
       receiptNumber, date: String(payment.paid_at || "").slice(0, 10).split("-").reverse().join("/"),
       currency: organizationResult.data.currency || "MGA", amount: Number(payment.amount || 0),
       remaining: Math.max(0, Number(receiptResult.data.remaining_balance_at_issue || 0)),
@@ -64,7 +64,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       customerStatId: customer?.stat_id || customer?.stat || null,
       customerIsBusiness: ["business", "company", "professional", "b2b"].includes(String(customer?.customer_type || customer?.type || "").toLowerCase())
         || Boolean(customer?.company_name || customer?.legal_name),
-      remitter: receiptResult.data.remitter_name || null,
+      remitter: receiptResult.data.remitter_name || null,\n      remitterCin: (receiptResult.data.payment_details as Record<string, string | null>)?.remitter_cin || null,
       paymentDetails: receiptResult.data.payment_details || payment.payment_details || {},
       invoiceNumber: invoice?.number || undefined, method: payment.method || "other",
       externalReference: payment.method === "bank_transfer" ? undefined : payment.reference || undefined,
