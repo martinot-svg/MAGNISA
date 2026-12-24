@@ -123,3 +123,6 @@
 20261224060000
 # Reviewed additive identity setter; CIN remains optional and only linked payment/receipt identity fields are updated.
 20261224120000
+
+# Reviewed token-scoped public receipt sharing; anon may resolve only a hashed, expiring, revocable token.
+20261224150000
