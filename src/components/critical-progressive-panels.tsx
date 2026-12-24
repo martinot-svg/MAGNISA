@@ -83,7 +83,7 @@ export async function ReportTopCustomersPanel({ ctx }: { ctx: OrganizationContex
 export async function PaymentHistoryPanel({ ctx }: { ctx: OrganizationContext }) {
   const { supabase, organizationId } = ctx;
   const [{ data: paymentsData }, { data: org }] = await Promise.all([
-    supabase.from("payments").select("id,magnisa_reference,reference,amount,method,paid_at,status,invoice_id,customer_id,mobile_operator,mobile_money_fee_amount,mobile_money_fee_reimbursement,mobile_money_fee_bearer,remitter_name,invoices(number),customers(name,email)")
+    supabase.from("payments").select("id,magnisa_reference,reference,amount,method,paid_at,status,invoice_id,customer_id,mobile_operator,mobile_money_fee_amount,mobile_money_fee_reimbursement,mobile_money_fee_bearer,remitter_name,payment_details,invoices(number),customers(name,email)")
       .eq("organization_id", organizationId).order("paid_at", { ascending: false }),
     supabase.from("organizations").select("currency").eq("id", organizationId).single(),
   ]);
@@ -111,6 +111,7 @@ export async function PaymentHistoryPanel({ ctx }: { ctx: OrganizationContext })
               <form action={updateCustomerPaymentRemitterFromPayments} className="form">
                 <input type="hidden" name="payment_id" value={payment.id} />
                 <div className="field"><label htmlFor={`payment-remitter-edit-${payment.id}`}>REMETTANT – Nom et prénoms</label><input id={`payment-remitter-edit-${payment.id}`} name="remitter_name" required maxLength={120} defaultValue={payment.remitter_name || ""} /></div>
+                <div className="field"><label htmlFor={`payment-remitter-cin-edit-${payment.id}`}>CIN / N° carte nationale d’identité (facultatif)</label><input id={`payment-remitter-cin-edit-${payment.id}`} name="remitter_cin" maxLength={40} defaultValue={payment.payment_details?.remitter_cin || ""} /></div>
                 <p className="muted">La correction est effectuée depuis Paiements client et mise à jour sur le reçu associé. Le montant, le mode de paiement et le numéro du reçu restent inchangés.</p>
                 <button className="button primary" type="submit">Enregistrer la correction</button>
               </form>
