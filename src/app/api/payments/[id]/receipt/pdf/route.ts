@@ -27,7 +27,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     supabase.from("company_settings_member_view")
       .select("legal_name,trade_name,logo_url,logo_storage_path,address,phone,email,tax_id,stat_id,signature_url,stamp_url,slogan,document_theme")
       .eq("organization_id", organizationId).maybeSingle(),
-    supabase.from("customer_payment_receipts").select("receipt_number,remitter_name,payment_details,remaining_balance_at_issue")
+    supabase.from("customer_payment_receipts").select("receipt_number,issued_at,remitter_name,payment_details,remaining_balance_at_issue")
       .eq("organization_id", organizationId).eq("payment_id", id).maybeSingle(),
   ]);
   if (paymentResult.error || organizationResult.error || settingsResult.error || receiptResult.error) {
@@ -57,7 +57,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       logoUrl, address: settings?.address, phone: settings?.phone, email: settings?.email,
       taxId: settings?.tax_id, statId: settings?.stat_id, signatureUrl: settings?.signature_url,
       stampUrl: settings?.stamp_url, slogan: settings?.slogan, theme: settings?.document_theme,
-      receiptNumber, date: String(payment.paid_at || "").slice(0, 10).split("-").reverse().join("/"),
+      receiptNumber, date: String(receiptResult.data.issued_at || payment.paid_at || "").slice(0, 10).split("-").reverse().join("/"),
       currency: organizationResult.data.currency || "MGA", amount: Number(payment.amount || 0),
       remaining: Math.max(0, Number(receiptResult.data.remaining_balance_at_issue || 0)),
       customerName, customerTaxId: customer?.tax_id || customer?.nif || null,
