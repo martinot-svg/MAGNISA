@@ -39,7 +39,7 @@ Fichier principal : `src/lib/pdf/payment-receipt.tsx`.
 
 ### 3.2 Données de reçu et historique
 - La table `customer_payment_receipts` contient l'identifiant, numéro, date d'émission, remettant, détails et auteur; aucune table de versions de reçus n'a été identifiée dans le schéma public.
-- **Écart de déploiement bloquant :** le schéma Supabase de production inspecté ne contient pas `remaining_balance_at_issue`, alors que le code des routes PDF consultées lit cette colonne et qu'une PR de correction historique est en cours. Le correctif ne peut pas être considéré comme appliqué à la base tant que migration, préflight, sauvegarde et contrôle post-migration ne sont pas établis.
+- **Écart de déploiement bloquant :** le schéma Supabase de production inspecté ne contient pas `remaining_balance_at_issue`, alors que le code des routes PDF consultées lit cette colonne et que le correctif correspondant à la PR #667 est désormais intégré à la branche principale, mais n'est pas encore reflété dans le schéma de production interrogé. Le correctif ne peut pas être considéré comme appliqué à la base tant que migration, préflight, sauvegarde et contrôle post-migration ne sont pas établis.
 - La vue d'archive actuelle liste les reçus, mais le filtrage complet par période, montant, statut valide/annulé et recherche multi-critères n'est pas démontré.
 - L'accès partagé expose un PDF complet via jeton. Ce mécanisme est distinct d'une page QR publique à divulgation minimale.
 
