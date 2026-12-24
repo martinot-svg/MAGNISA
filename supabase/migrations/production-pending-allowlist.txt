@@ -118,3 +118,8 @@
 20261222040000
 # Reviewed forward-only correction: qualify payment_id in atomic customer receipt RPC to remove PL/pgSQL OUT-parameter ambiguity.
 20261223160000
+
+# Reviewed additive remitter setter for existing customer payment receipts; updates linked payment and receipt only.
+20261224060000
+# Reviewed additive identity setter; CIN remains optional and only linked payment/receipt identity fields are updated.
+20261224120000
