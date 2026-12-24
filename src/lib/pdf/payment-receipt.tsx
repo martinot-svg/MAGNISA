@@ -15,34 +15,34 @@ export type PaymentReceiptData = {
 
 const mm = (value: number) => value * 72 / 25.4;
 const styles = StyleSheet.create({
-  page: { width: mm(100), height: mm(60), padding: mm(2.6), fontFamily: "Helvetica", color: "#172033", backgroundColor: "#ffffff" },
-  top: { flexDirection: "row", minHeight: mm(19), borderBottomWidth: 0.8, paddingBottom: mm(1.5), borderBottomColor: "#245cce" },
+  page: { width: mm(100), height: mm(60), padding: mm(1.8), fontFamily: "Helvetica", color: "#172033", backgroundColor: "#ffffff" },
+  top: { flexDirection: "row", minHeight: mm(15), borderBottomWidth: 0.8, paddingBottom: mm(0.8), borderBottomColor: "#245cce" },
   company: { width: "36%", paddingRight: mm(1.5) },
   titleBlock: { width: "39%", alignItems: "center", justifyContent: "center", borderLeftWidth: 0.7, borderRightWidth: 0.7, borderColor: "#d9dee7", paddingHorizontal: mm(1) },
   remitter: { width: "25%", paddingLeft: mm(1.5), justifyContent: "center" },
-  logo: { width: mm(20), height: mm(7), objectFit: "contain", marginBottom: mm(0.5) },
+  logo: { width: mm(17), height: mm(5.5), objectFit: "contain", marginBottom: mm(0.5) },
   companyName: { fontSize: 9, fontWeight: 700, color: "#123d7a", marginBottom: mm(0.5) },
-  legal: { fontSize: 6.5, lineHeight: 1.15, marginTop: 0.4 },
+  legal: { fontSize: 5.6, lineHeight: 1.05, marginTop: 0.4 },
   title: { fontSize: 11.5, fontWeight: 700, color: "#123d7a", textAlign: "center" },
   receiptNo: { fontSize: 7.5, fontWeight: 700, marginTop: mm(1), textAlign: "center" },
   smallLabel: { fontSize: 6.3, color: "#526581", marginBottom: 0.7 },
   smallValue: { fontSize: 7.2, fontWeight: 700, lineHeight: 1.15 },
-  body: { paddingTop: mm(1.3), flexGrow: 1 },
-  row: { flexDirection: "row", marginBottom: mm(1), alignItems: "flex-start" },
+  body: { paddingTop: mm(0.8), flexGrow: 1, paddingBottom: mm(9) },
+  row: { flexDirection: "row", marginBottom: mm(0.55), alignItems: "flex-start" },
   label: { fontSize: 7, fontWeight: 700, color: "#123d7a" },
   value: { fontSize: 7.5, color: "#172033", flexGrow: 1 },
   customer: { fontSize: 8, fontWeight: 700, flexGrow: 1 },
   legalCustomer: { fontSize: 6, color: "#526581", marginTop: 0.6 },
-  amountBox: { backgroundColor: "#edf4ff", borderWidth: 0.8, borderColor: "#245cce", borderRadius: 3, paddingVertical: mm(1), paddingHorizontal: mm(1.5), marginTop: mm(0.3), marginBottom: mm(1) },
-  amountWords: { fontSize: 8, fontWeight: 700, lineHeight: 1.12 },
+  amountBox: { backgroundColor: "#edf4ff", borderWidth: 0.8, borderColor: "#245cce", borderRadius: 3, paddingVertical: mm(0.65), paddingHorizontal: mm(1.5), marginTop: mm(0.3), marginBottom: mm(1) },
+  amountWords: { fontSize: 7.2, fontWeight: 700, lineHeight: 1.08 },
   amountNumber: { fontSize: 9.5, fontWeight: 700, color: "#123d7a" },
-  bottom: { flexDirection: "row", justifyContent: "space-between", borderTopWidth: 0.6, borderTopColor: "#d9dee7", paddingTop: mm(1), minHeight: mm(9) },
+  bottom: { position: "absolute", left: mm(1.8), right: mm(1.8), bottom: mm(1.8), flexDirection: "row", justifyContent: "space-between", borderTopWidth: 0.6, borderTopColor: "#d9dee7", paddingTop: mm(0.7), minHeight: mm(7) },
   thanks: { width: "48%", fontSize: 6.5, color: "#123d7a" },
   sign: { width: "50%", alignItems: "center", position: "relative" },
   signLabel: { fontSize: 6.7, fontWeight: 700, textAlign: "center" },
   signature: { width: mm(15), height: mm(5), objectFit: "contain", marginTop: 0.5 },
   stamp: { position: "absolute", right: 0, top: mm(1), width: mm(8), height: mm(8), objectFit: "contain" },
-  signLine: { width: "70%", borderBottomWidth: 0.5, borderBottomColor: "#526581", marginTop: mm(3) },
+  signLine: { width: "70%", borderBottomWidth: 0.5, borderBottomColor: "#526581", marginTop: mm(2) },
   signHint: { fontSize: 5.8, color: "#526581", marginTop: 0.5 },
 });
 
@@ -58,7 +58,7 @@ function PaymentReceipt({ data }: { data: PaymentReceiptData }) {
   const detailLabels: Record<string, string> = { mobile_operator: "Opérateur", mobile_sender: "Expéditeur", mobile_destination: "Destinataire", client_bank_account: "Compte client", company_bank_account: "Compte entreprise", bank_reference: "Réf. bancaire", cheque_number: "N° chèque", cheque_bank: "Banque", card_reference: "Réf. carte", card_last4: "Carte ••••", other_payment_details: "Précisions" };
   const detailLines = Object.entries(data.paymentDetails || {}).filter(([key, value]) => Boolean(detailLabels[key] && value)).map(([key, value]) => detailLabels[key] + " : " + String(value));
   return <Document>
-    <Page size={[mm(100), mm(60)]} style={[styles.page, { fontFamily: theme.fontFamily, color: theme.textColor, backgroundColor: theme.backgroundColor }]}>
+    <Page wrap={false} size={[mm(100), mm(60)]} style={[styles.page, { fontFamily: theme.fontFamily, color: theme.textColor, backgroundColor: theme.backgroundColor }]}>
       <View style={[styles.top, { borderBottomColor: theme.primaryColor }]}>
         <View style={styles.company}>
           {data.logoUrl ? <Image src={data.logoUrl} style={styles.logo} /> : <Text style={[styles.companyName, { color: theme.primaryColor }]}>{data.company}</Text>}
