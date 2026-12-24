@@ -64,7 +64,7 @@ function PaymentReceipt({ data }: { data: PaymentReceiptData }) {
   const detailLabels: Record<string, string> = { mobile_operator: "Opérateur", mobile_sender: "Expéditeur", mobile_destination: "Destinataire", client_bank_account: "Compte client", company_bank_account: "Compte entreprise", bank_reference: "Réf. bancaire", cheque_number: "N° chèque", cheque_bank: "Banque", card_reference: "Réf. carte", card_last4: "Carte ••••", other_payment_details: "Précisions" };
   const detailLines = Object.entries(data.paymentDetails || {}).filter(([key, value]) => Boolean(detailLabels[key] && value)).map(([key, value]) => detailLabels[key] + " : " + String(value));
   return <Document>
-    <Page wrap={false} size={[mm(100), mm(60)]} style={[styles.page, { fontFamily: theme.fontFamily, color: theme.textColor, backgroundColor: theme.backgroundColor }]}>
+    <Page wrap={false} size={[mm(100), mm(60)]} style={[styles.page, { fontFamily: theme.fontFamily, color: "#172033", backgroundColor: "#ffffff" }]}>
       <View style={[styles.header, { borderBottomColor: theme.primaryColor }]}>
         <View style={styles.company}>
           <View style={styles.companyIdentity}>
@@ -109,7 +109,7 @@ function PaymentReceipt({ data }: { data: PaymentReceiptData }) {
           <Text style={styles.value}>{methodLabels[data.method] || data.method}</Text>
         </View>
         {detailLines.length > 0 && <View style={styles.row}><Text style={styles.value}>{detailLines.join(" · ")}</Text></View>}
-        <View style={[styles.amountBox, { borderColor: theme.primaryColor, backgroundColor: theme.backgroundColor }]}>
+        <View style={[styles.amountBox, { borderColor: theme.primaryColor, backgroundColor: "#ffffff" }]}>
           <Text style={[styles.amountLabel, { color: theme.primaryColor }]}>SOMME VERSÉE EN TOUTES LETTRES</Text>
           <Text style={styles.amountWords}>{amountInWords(data.amount, data.currency)}</Text>
         </View>
