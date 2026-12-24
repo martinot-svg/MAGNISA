@@ -1,6 +1,7 @@
 import { DisplayAmount } from "@/components/currency-display-context";
 import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
+import { ReceiptShareButton } from "@/components/receipt-share-button";
 import { requireOrganization } from "@/lib/current-org";
 import { requirePermission } from "@/lib/permissions";
 import { canDocumentAction } from "@/lib/document-permissions";
@@ -47,9 +48,9 @@ export default async function ReceiptsPage() {
                 <td>{customer?.name || "—"}</td>
                 <td>{receipt.remitter_name || "—"}</td>
                 <td>{payment?.method === "mobile_money" ? `Mobile Money · ${operator ? operatorLabel(operator) : "Opérateur non renseigné"}` : payment?.method || "—"}</td>
-                <td className="right">{<DisplayAmount amount={payment?.amount || 0} sourceCurrency={currency} />}</td>
+                <td className="right"><DisplayAmount amount={payment?.amount || 0} sourceCurrency={currency} /></td>
                 <td><div className="actions">
-                  {canExport && <><Link className="button" href={`/api/payments/${payment.id}/receipt/pdf`}>Aperçu</Link><Link className="button" href={`/api/payments/${payment.id}/receipt/pdf?download=1`}>Télécharger</Link></>}
+                  {canExport && <><Link className="button" href={`/api/payments/${payment.id}/receipt/pdf`}>Aperçu</Link><Link className="button" href={`/api/payments/${payment.id}/receipt/pdf?download=1`}>Télécharger</Link><ReceiptShareButton receiptId={receipt.id} /></>}
                   {canPrint && <Link className="button" href={`/api/payments/${payment.id}/receipt/pdf?print=1`} target="_blank">Imprimer</Link>}
                 </div></td>
               </tr>;
