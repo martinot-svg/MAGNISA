@@ -273,8 +273,40 @@ try {
 
   // Personal folders are private to each collaborator and support filing/unfiling.
   const folderName="Factures "+fixture;
-  await a.page.getByRole("textbox",{name:"Nom du nouveau dossier"}).fill(folderName);
-  await a.page.getByRole("button",{name:"Créer un dossier"}).click();
+  const folderInput=a.page.getByRole("textbox",{name:"Nom du nouveau dossier"});
+  await folderInput.fill(folderName);
+  const folderButton=a.page.getByRole("button",{name:"Créer un dossier"});
+  const folderForm=folderButton.locator("xpath=ancestor::form");
+  await folderForm.waitFor({state:"visible",timeout:10000});
+  // Submit the native form explicitly and observe the Server Action request.
+  // A plain locator.click() can resolve while a streamed Next.js page is still
+  // transitioning; in that case the test previously polled PostgreSQL without
+  // proving that the create-folder action had actually been dispatched.
+  const folderRequestPromise=a.page.waitForRequest(request=>
+    request.method()==="POST" &&
+    new URL(request.url()).pathname==="/orbit/magnibox/messagerie" &&
+    Boolean(request.headers()["next-action"]),
+    {timeout:15000}
+  );
+  await folderForm.evaluate((form,submitter)=>form.requestSubmit(submitter),
+    await folderButton.elementHandle());
+  let folderRequest;
+  try {
+    folderRequest=await folderRequestPromise;
+  } catch(error) {
+    throw new Error("Création du dossier : aucune Server Action n'a été envoyée. "+
+      "URL="+a.page.url()+"; formulaire="+JSON.stringify(await folderForm.evaluate(form=>({
+        action:form.getAttribute("action"),method:form.method,
+        name:form.querySelector('input[name="name"]')?.value,
+        validity:form.checkValidity()
+      })))+"; cause="+String(error));
+  }
+  const folderResponse=await a.page.waitForResponse(response=>
+    response.request()===folderRequest,{timeout:20000});
+  if(!folderResponse.ok()) {
+    throw new Error("Création du dossier : Server Action HTTP "+folderResponse.status()+
+      ". Réponse="+(await folderResponse.text()).slice(0,1200));
+  }
   // Verify the committed row independently before asserting its server-rendered link.
   // This distinguishes an INSERT/RLS failure from a stale or incomplete UI render.
   let folderRecord=null;

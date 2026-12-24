@@ -45,3 +45,7 @@
 20261222033324|currency_display_preferences_and_rates|20261222100000_currency_display_preferences_and_rates.sql|renamed|Read-only Supabase production ledger SQL SHA-256 verified 2026-12-22|5d4d29d60b3b69af526b91b9258577df9c84f07aca4b4dbff12ec3ac60514241
 # Exact production receipt RPC migration recorded under a later timestamp; normalized SQL SHA-256 verified read-only against the remote ledger.
 20261223160722|fix_customer_payment_receipt_ambiguous_column|20261223160000_fix_customer_payment_receipt_ambiguous_column.sql|renamed|Read-only Supabase production ledger extraction 2026-12-23; exact SQL SHA-256 verified against stored statements|0f43f10d537d400e159c4ce40daad7e515a277bf1303bcdc6e8f309ede387331
+
+# Exact receipt identity migrations recovered read-only from the production ledger on 2026-12-24; normalized SQL SHA-256 verified.
+20261224101013|update_customer_payment_receipt_remitter|archive_20261224101013_remitter.sql|recovered|Read-only Supabase production ledger extraction 2026-12-24; exact stored SQL SHA-256 verified|87e034290b0feb6e749513b28f6b2d45a530b4149af44f2bf5f72f1ef9562117
+20261224101022|update_customer_payment_receipt_identity|archive_20261224101022_identity.sql|recovered|Read-only Supabase production ledger extraction 2026-12-24; exact stored SQL SHA-256 verified|c4ef1867f922d972713afa22c17bde8c88d6b8242b131b10626e9092bdc7962c
