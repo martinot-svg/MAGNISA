@@ -76,7 +76,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tok
       customerStatId: customer?.stat_id || customer?.stat || null,
       customerIsBusiness: ["business", "company", "professional", "b2b"].includes(String(customer?.customer_type || customer?.type || "").toLowerCase())
         || Boolean(customer?.company_name || customer?.legal_name),
-      remitter: receipt.remitter_name || null,\n      remitterCin: (receipt.payment_details as Record<string, string | null>)?.remitter_cin || null,
+      remitter: receipt.remitter_name || null,
+      remitterCin: (receipt.payment_details as Record<string, string | null>)?.remitter_cin || null,
       paymentDetails: receipt.payment_details || payment.payment_details || {},
       invoiceNumber: invoice?.number || undefined, method: payment.method || "other",
       externalReference: payment.method === "bank_transfer" ? undefined : payment.reference || undefined,
