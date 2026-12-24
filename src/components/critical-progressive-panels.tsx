@@ -8,7 +8,7 @@ import { PurchaseOrderForm } from "@/components/purchase-order-form";
 import { createExpenseV2 as createExpense } from "@/server/actions/accounting";
 import { postPurchaseReceipt } from "@/server/actions/procurement";
 import { operatorLabel, normalizeMobileMoneyOperator } from "@/lib/mobile-money-tariffs";
-import { recordCustomerPaymentV2 } from "@/server/actions/accounting";
+import { recordCustomerPaymentV2, updateCustomerPaymentRemitterFromPayments } from "@/server/actions/accounting";
 import type { requireOrganization } from "@/lib/current-org";
 
 type OrganizationContext = Awaited<ReturnType<typeof requireOrganization>>;
@@ -83,7 +83,7 @@ export async function ReportTopCustomersPanel({ ctx }: { ctx: OrganizationContex
 export async function PaymentHistoryPanel({ ctx }: { ctx: OrganizationContext }) {
   const { supabase, organizationId } = ctx;
   const [{ data: paymentsData }, { data: org }] = await Promise.all([
-    supabase.from("payments").select("id,magnisa_reference,reference,amount,method,paid_at,status,invoice_id,customer_id,mobile_operator,mobile_money_fee_amount,mobile_money_fee_reimbursement,mobile_money_fee_bearer,invoices(number),customers(name,email)")
+    supabase.from("payments").select("id,magnisa_reference,reference,amount,method,paid_at,status,invoice_id,customer_id,mobile_operator,mobile_money_fee_amount,mobile_money_fee_reimbursement,mobile_money_fee_bearer,remitter_name,invoices(number),customers(name,email)")
       .eq("organization_id", organizationId).order("paid_at", { ascending: false }),
     supabase.from("organizations").select("currency").eq("id", organizationId).single(),
   ]);
@@ -106,7 +106,17 @@ export async function PaymentHistoryPanel({ ctx }: { ctx: OrganizationContext })
           <td className="right">{<DisplayAmount amount={payment.amount} sourceCurrency={currency} />}</td>
           <td className="right">{reimbursement ? <DisplayAmount amount={reimbursement} sourceCurrency={currency} /> : fee ? <DisplayAmount amount={fee} sourceCurrency={currency} /> : "-"}</td>
           <td className="right">{<DisplayAmount amount={Number(payment.amount) + reimbursement} sourceCurrency={currency} />}</td>
-          <td><div className="actions">{payment.customers?.email && <Link className="button" href={`/orbit/magnibox?composeTo=${encodeURIComponent(payment.customers.email)}&customerId=${payment.customer_id}&templateKey=payment_confirmation&numero=${encodeURIComponent(payment.invoices?.number || payment.reference || "paiement")}&paymentId=${payment.id}&invoiceId=${payment.invoice_id || ""}`}>Confirmer par e-mail</Link>}</div></td>
+          <td><div className="actions">
+            <FormDialog title="Corriger le remettant du paiement" buttonLabel="Modifier le remettant" buttonClassName="button">
+              <form action={updateCustomerPaymentRemitterFromPayments} className="form">
+                <input type="hidden" name="payment_id" value={payment.id} />
+                <div className="field"><label htmlFor={`payment-remitter-edit-${payment.id}`}>REMETTANT – Nom et prénoms</label><input id={`payment-remitter-edit-${payment.id}`} name="remitter_name" required maxLength={120} defaultValue={payment.remitter_name || ""} /></div>
+                <p className="muted">La correction est effectuée depuis Paiements client et mise à jour sur le reçu associé. Le montant, le mode de paiement et le numéro du reçu restent inchangés.</p>
+                <button className="button primary" type="submit">Enregistrer la correction</button>
+              </form>
+            </FormDialog>
+            {payment.customers?.email && <Link className="button" href={`/orbit/magnibox?composeTo=${encodeURIComponent(payment.customers.email)}&customerId=${payment.customer_id}&templateKey=payment_confirmation&numero=${encodeURIComponent(payment.invoices?.number || payment.reference || "paiement")}&paymentId=${payment.id}&invoiceId=${payment.invoice_id || ""}`}>Confirmer par e-mail</Link>}
+          </div></td>
         </tr>;
       })}</tbody>
     </table></div>
