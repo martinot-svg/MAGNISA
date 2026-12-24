@@ -28,6 +28,23 @@ describe("reçu de paiement 100 × 60 mm", () => {
     expect(pdfPageCount(pdf)).toBe(1);
   });
 
+  it("génère une seule page lorsque la CIN facultative est absente", async () => {
+    const pdf = await renderPaymentReceiptPdf({
+      company: "MAGNISA", receiptNumber: "REC-2026-00004", date: "2026-12-21",
+      currency: "MGA", amount: 25000, remaining: 0, customerName: "Client",
+      remitter: "Jean Rakoto", method: "cash", paymentDetails: {},
+    });
+    expect(pdfPageCount(pdf)).toBe(1);
+  });
+
+  it("génère une seule page lorsque la CIN est renseignée", async () => {
+    const pdf = await renderPaymentReceiptPdf({
+      company: "MAGNISA", receiptNumber: "REC-2026-00005", date: "2026-12-21",
+      currency: "MGA", amount: 25000, remaining: 0, customerName: "Client",
+      remitter: "Jean Rakoto", method: "cash", paymentDetails: { remitter_cin: "123456789012" },
+    });
+    expect(pdfPageCount(pdf)).toBe(1);
+  });
   it("génère un reçu Mobile Money avec opérateur et numéros des deux parties", async () => {
     const pdf = await renderPaymentReceiptPdf({
       company: "MAGNISA", receiptNumber: "REC-2026-00003", date: "2026-12-21",
