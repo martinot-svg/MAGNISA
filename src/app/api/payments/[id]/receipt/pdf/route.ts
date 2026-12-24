@@ -21,13 +21,13 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const { supabase, organizationId } = ctx;
   const [paymentResult, organizationResult, settingsResult, receiptResult] = await Promise.all([
     supabase.from("payments")
-      .select("id,magnisa_reference,reference,amount,method,paid_at,status,invoice_id,customer_id,remitter_name,payment_details,invoices(number,balance_due,customers(*)),customers(*)")
+      .select("id,magnisa_reference,reference,amount,method,paid_at,status,invoice_id,customer_id,remitter_name,payment_details,invoices(number,customers(*)),customers(*)")
       .eq("organization_id", organizationId).eq("id", id).maybeSingle(),
     supabase.from("organizations").select("name,currency").eq("id", organizationId).single(),
     supabase.from("company_settings_member_view")
       .select("legal_name,trade_name,logo_url,logo_storage_path,address,phone,email,tax_id,stat_id,signature_url,stamp_url,document_theme")
       .eq("organization_id", organizationId).maybeSingle(),
-    supabase.from("customer_payment_receipts").select("receipt_number,remitter_name,payment_details")
+    supabase.from("customer_payment_receipts").select("receipt_number,remitter_name,payment_details,remaining_balance_at_issue")
       .eq("organization_id", organizationId).eq("payment_id", id).maybeSingle(),
   ]);
   if (paymentResult.error || organizationResult.error || settingsResult.error || receiptResult.error) {
@@ -59,7 +59,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       stampUrl: settings?.stamp_url, theme: settings?.document_theme,
       receiptNumber, date: String(payment.paid_at || "").slice(0, 10).split("-").reverse().join("/"),
       currency: organizationResult.data.currency || "MGA", amount: Number(payment.amount || 0),
-      remaining: Math.max(0, Number(invoice?.balance_due || 0)),
+      remaining: Math.max(0, Number(receiptResult.data.remaining_balance_at_issue || 0)),
       customerName, customerTaxId: customer?.tax_id || customer?.nif || null,
       customerStatId: customer?.stat_id || customer?.stat || null,
       customerIsBusiness: ["business", "company", "professional", "b2b"].includes(String(customer?.customer_type || customer?.type || "").toLowerCase())

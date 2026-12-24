@@ -341,4 +341,15 @@ describe("MAGNISA categorized module navigation", () => {
     expect(client).not.toContain('record_customer_payment_with_receipt_v1');
   });
 
+  it("renders private and shared payment receipts from the immutable issuance balance", () => {
+    const privatePdf = read("src/app/api/payments/[id]/receipt/pdf/route.ts");
+    const sharedPdf = read("src/app/api/receipts/share/[token]/pdf/route.ts");
+    for (const route of [privatePdf, sharedPdf]) {
+      expect(route).toContain("remaining_balance_at_issue");
+      expect(route).toContain("remaining: Math.max(0, Number(");
+      expect(route).not.toContain("invoice?.balance_due");
+      expect(route).not.toContain("invoices(number,balance_due");
+    }
+  });
+
 });
