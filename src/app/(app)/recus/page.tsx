@@ -41,7 +41,7 @@ export default async function ReceiptsPage({ searchParams }: ReceiptPageProps) {
       <div className="pageHead">
         <div>
           <h1>Reçus</h1>
-          <p>Reçus officiels des encaissements, numérotation indépendante et réimpression sans doublon.</p>
+          <p>Reçus des encaissements, aperçu et téléchargement disponibles même si le remettant reste à compléter.</p>
         </div>
         {canCreate && <FormDialog title="Émettre un reçu pour un paiement existant" buttonLabel="+ Nouveau" buttonClassName="button primary commercial-create-trigger">
           <form action={ensureCustomerPaymentReceiptAction} className="form">
