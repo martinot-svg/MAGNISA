@@ -64,7 +64,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       customerStatId: customer?.stat_id || customer?.stat || null,
       customerIsBusiness: ["business", "company", "professional", "b2b"].includes(String(customer?.customer_type || customer?.type || "").toLowerCase())
         || Boolean(customer?.company_name || customer?.legal_name),
-      remitter: receiptResult.data.remitter_name || null,\n      remitterCin: (receiptResult.data.payment_details as Record<string, string | null>)?.remitter_cin || null,
+      remitter: receiptResult.data.remitter_name || null,
+      remitterCin: (receiptResult.data.payment_details as Record<string, string | null>)?.remitter_cin || null,
       paymentDetails: receiptResult.data.payment_details || payment.payment_details || {},
       invoiceNumber: invoice?.number || undefined, method: payment.method || "other",
       externalReference: payment.method === "bank_transfer" ? undefined : payment.reference || undefined,
