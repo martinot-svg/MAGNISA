@@ -5,6 +5,23 @@ import { requireOrganization } from "@/lib/current-org";
 import { assertPermission } from "@/lib/permissions";
 import { assertExpenseNature, assertFeeBearer, customerPaymentInputSchema, expenseInputSchema, supplierPaymentInputSchema } from "@/server/accounting-validation";
 
+export async function updateCustomerPaymentRemitterFromPayments(formData: FormData) {
+ const ctx=await requireOrganization();
+ await assertPermission(ctx,"payments.record");
+ const paymentId=String(formData.get("payment_id")||"").trim();
+ const remitter=String(formData.get("remitter_name")||"").trim();
+ const remitterCin=String(formData.get("remitter_cin")||"").trim();
+ if(remitterCin.length>40) throw new Error("Le numéro CIN ne peut pas dépasser 40 caractères.");
+ if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(paymentId)) throw new Error("Paiement invalide.");
+ if(!remitter||remitter.length>120) throw new Error("Le nom du remettant est obligatoire (120 caractères maximum).");
+ const {data:receipt,error:receiptError}=await ctx.supabase.from("customer_payment_receipts").select("id").eq("organization_id",ctx.organizationId).eq("payment_id",paymentId).maybeSingle();
+ if(receiptError) throw new Error(receiptError.message);
+ if(!receipt) throw new Error("Aucun reçu officiel n’est associé à ce paiement.");
+ const {data,error}=await ctx.supabase.rpc("update_customer_payment_receipt_identity_v1",{p_org:ctx.organizationId,p_receipt:receipt.id,p_remitter:remitter,p_remitter_cin:remitterCin||null});
+ if(error) throw new Error(error.message);
+ if(!data) throw new Error("La correction du remettant n’a pas pu être confirmée.");
+ for(const path of ["/paiements","/recus"]) revalidatePath(path);
+}
 export async function createExpenseV2(formData: FormData) {
  const ctx=await requireOrganization(); await assertPermission(ctx,"expenses.record"); const p=expenseInputSchema.safeParse(Object.fromEntries(formData)); if(!p.success)throw new Error("Vérifie les informations de la dépense."); assertFeeBearer(p.data.fee_bearer,p.data.fee_amount,p.data.fee_company_amount,p.data.fee_client_amount); assertExpenseNature(p.data.expense_nature,p.data.useful_life_months);
  const {error}=await ctx.supabase.rpc("lot1_record_expense_v2_idempotent",{p_org:ctx.organizationId,p_description:p.data.description,p_amount:p.data.amount,p_date:p.data.expense_date,p_account:p.data.financial_account_id,p_category:p.data.category,p_request_key:p.data.idempotency_key,p_expense_nature:p.data.expense_nature,p_supplier_id:p.data.supplier_id||null,p_document_reference:p.data.document_reference||null,p_useful_life_months:p.data.useful_life_months||null,p_fee_amount:p.data.fee_amount,p_fee_company_amount:p.data.fee_company_amount,p_fee_client_amount:p.data.fee_client_amount,p_fee_bearer:p.data.fee_bearer}); if(error)throw new Error(error.message); for(const path of ["/depenses","/comptabilite","/tresorerie","/immobilisations","/dashboard"])revalidatePath(path);
@@ -24,6 +41,7 @@ export async function recordCustomerPaymentV2(formData: FormData) {
   const selected=wallet.name.trim().toLowerCase(); const matches=operator==="mvola"?selected.includes("mvola"):operator==="orange_money"?selected.includes("orange"):selected.includes("airtel"); if(!matches)throw new Error("Le compte sélectionné ne correspond pas à l’opérateur Mobile Money choisi.");
  }
  const remitter=String(formData.get("remitter_name")||"").trim(); if(!remitter||remitter.length>120)throw new Error("Le nom du remettant est obligatoire (120 caractères maximum).");
+ const remitterCin=String(formData.get("remitter_cin")||"").trim(); if(remitterCin.length>40)throw new Error("Le numéro CIN ne peut pas dépasser 40 caractères.");
  const bankClientAccount=String(formData.get("client_bank_account")||"").trim();
  const bankReference=String(formData.get("bank_reference")||"").trim();
  const mobileSender=String(formData.get("mobile_sender")||"").trim();
@@ -46,6 +64,7 @@ export async function recordCustomerPaymentV2(formData: FormData) {
        : p.data.method==="card"
          ? { card_reference:String(formData.get("card_reference")||"").trim(), card_last4:String(formData.get("card_last4")||"").trim() }
          : { other_payment_details:String(formData.get("other_payment_details")||"").trim() };
+ paymentDetails.remitter_cin=remitterCin;
  const paymentReference=p.data.method==="bank_transfer"?bankReference:(p.data.reference||null);
  const {data:receiptResult,error}=await ctx.supabase.rpc("record_customer_payment_with_receipt_v1",{p_org:ctx.organizationId,p_invoice:p.data.invoice_id,p_account:p.data.financial_account_id,p_amount:p.data.amount,p_paid_at:p.data.paid_at,p_method:p.data.method,p_reference:paymentReference,p_request_key:p.data.idempotency_key,p_mobile_operator:operator||null,p_fee_amount:fee,p_fee_bearer:option==="company_pays"?"company":option==="client_reimbursed"?"client_reimbursed":option==="client_direct"?"client_direct":"none",p_remitter:remitter,p_payment_details:paymentDetails}); if(error)throw new Error(error.message);
  if(!receiptResult)throw new Error("Le paiement a été enregistré sans confirmation du reçu officiel.");
