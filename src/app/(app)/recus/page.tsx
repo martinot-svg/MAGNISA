@@ -4,7 +4,7 @@ import { FormDialog } from "@/components/form-dialog";
 import { EmptyState } from "@/components/empty-state";
 import { requireOrganization } from "@/lib/current-org";
 import { hasPermission, requirePermission } from "@/lib/permissions";
-import { ensureCustomerPaymentReceiptAction } from "@/server/actions/receipts";
+import { ensureCustomerPaymentReceiptAction, updateCustomerPaymentReceiptAction } from "@/server/actions/receipts";
 import { canDocumentAction } from "@/lib/document-permissions";
 import { normalizeMobileMoneyOperator, operatorLabel } from "@/lib/mobile-money-tariffs";
 
@@ -41,7 +41,7 @@ export default async function ReceiptsPage({ searchParams }: ReceiptPageProps) {
       <div className="pageHead">
         <div>
           <h1>Reçus</h1>
-          <p>Reçus officiels des encaissements, numérotation indépendante et réimpression sans doublon.</p>
+          <p>Reçus des encaissements, aperçu et téléchargement disponibles même si le remettant reste à compléter.</p>
         </div>
         {canCreate && <FormDialog title="Émettre un reçu pour un paiement existant" buttonLabel="+ Nouveau" buttonClassName="button primary commercial-create-trigger">
           <form action={ensureCustomerPaymentReceiptAction} className="form">
@@ -84,6 +84,15 @@ export default async function ReceiptsPage({ searchParams }: ReceiptPageProps) {
                 <td>{payment?.method === "mobile_money" ? `Mobile Money · ${operator ? operatorLabel(operator) : "Opérateur non renseigné"}` : payment?.method || "—"}</td>
                 <td className="right">{<DisplayAmount amount={payment?.amount || 0} sourceCurrency={currency} />}</td>
                 <td><div className="actions">
+                  {canCreate && <FormDialog title={`Modifier le reçu ${receipt.receipt_number}`} buttonLabel="Modifier" buttonClassName="button">
+                    <form action={updateCustomerPaymentReceiptAction} className="form">
+                      <input type="hidden" name="receipt_id" value={receipt.id} />
+                      <label htmlFor={`receipt-remitter-${receipt.id}`}>Nom du remettant</label>
+                      <input id={`receipt-remitter-${receipt.id}`} name="remitter_name" required maxLength={120} defaultValue={receipt.remitter_name || ""} />
+                      <p className="muted">La modification met à jour le paiement et son reçu existant. Le montant et le numéro du reçu restent inchangés.</p>
+                      <button className="button primary" type="submit">Enregistrer les modifications</button>
+                    </form>
+                  </FormDialog>}
                   {canExport && <><Link className="button" href={`/api/payments/${payment.id}/receipt/pdf`}>Aperçu</Link><Link className="button" href={`/api/payments/${payment.id}/receipt/pdf?download=1`}>Télécharger</Link></>}
                   {canPrint && <Link className="button" href={`/api/payments/${payment.id}/receipt/pdf?print=1`} target="_blank">Imprimer</Link>}
                 </div></td>

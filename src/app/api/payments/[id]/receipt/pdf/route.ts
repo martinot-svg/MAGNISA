@@ -40,7 +40,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const payment = paymentResult.data as any;
   if (!payment || !organizationResult.data) return new NextResponse("Paiement introuvable.", { status: 404 });
   if (!receiptResult.data) return new NextResponse("Reçu officiel introuvable pour ce paiement.", { status: 404 });
-  if (!receiptResult.data.remitter_name) return new NextResponse("Le remettant doit être complété dans Gestion commerciale → Reçus avant l’émission du PDF officiel.", { status: 409, headers: { "Cache-Control": "private, no-store" } });
   if (["cancelled", "canceled", "reversed", "void"].includes(String(payment.status || "").toLowerCase())) {
     return new NextResponse("Un paiement annulé ou contrepassé ne peut pas produire un reçu valide.", { status: 409, headers: { "Cache-Control": "private, no-store" } });
   }
@@ -65,7 +64,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       customerStatId: customer?.stat_id || customer?.stat || null,
       customerIsBusiness: ["business", "company", "professional", "b2b"].includes(String(customer?.customer_type || customer?.type || "").toLowerCase())
         || Boolean(customer?.company_name || customer?.legal_name),
-      remitter: receiptResult.data.remitter_name || payment.remitter_name || customer?.contact_name || customer?.representative_name || null,
+      remitter: receiptResult.data.remitter_name || null,
       paymentDetails: receiptResult.data.payment_details || payment.payment_details || {},
       invoiceNumber: invoice?.number || undefined, method: payment.method || "other",
       externalReference: payment.method === "bank_transfer" ? undefined : payment.reference || undefined,
