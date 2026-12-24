@@ -444,6 +444,12 @@ jobs:
           DB_URL=$(supabase status -o env | sed -n 's/^DB_URL=//p' | tr -d '"')
           psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/production-release-schema-contract.sql
 
+      - name: Verify customer payment receipt snapshot, numbering and atomic capture contract
+        shell: bash
+        run: |
+          DB_URL=$(supabase status -o env | sed -n 's/^DB_URL=//p' | tr -d '"')
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/customer-payment-receipt-contract.sql
+
       - name: Node 22
         uses: actions/setup-node@v4
         with:
