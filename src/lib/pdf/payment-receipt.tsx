@@ -116,9 +116,9 @@ function PaymentReceipt({ data }: { data: PaymentReceiptData }) {
       <View style={styles.bottom}>
         <Text style={styles.thanks}>Merci pour votre confiance !</Text>
         <View style={styles.sign}>
-          <Text style={styles.signLabel}>RESPONSABLE DE L’ENCAISSEMENT</Text>
+          <Text style={styles.signLabel}>LE RESPONSABLE DE L’ENCAISSEMENT</Text>
           {data.signatureUrl ? <Image src={data.signatureUrl} style={styles.signature} /> : <View style={styles.signLine} />}
-          <Text style={styles.signHint}>Signature et cachet</Text>
+          <Text style={styles.signHint}>Nom, signature et cachet</Text>
           {data.stampUrl && <Image src={data.stampUrl} style={styles.stamp} />}
         </View>
       </View>
