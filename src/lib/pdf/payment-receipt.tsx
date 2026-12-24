@@ -76,11 +76,13 @@ function PaymentReceipt({ data }: { data: PaymentReceiptData }) {
         </View>
         <View style={styles.remitter}>
           <Text style={styles.handLabel}>REMETTANT (NOM ET PRÉNOMS)</Text>
-          <View style={styles.handLine} />
-          <Text style={styles.handLabel}>CIN / N° CARTE D’IDENTITÉ</Text>
-          {data.paymentDetails?.remitter_cin ? <Text style={styles.smallValue}>{data.paymentDetails.remitter_cin}</Text> : <View style={styles.handLine} />}
-          <Text style={styles.handLabel}>DATE DE DÉLIVRANCE</Text>
-          <View style={styles.handLine} />
+          <Text style={styles.smallValue}>{data.remitter?.trim() || "—"}</Text>
+          {data.paymentDetails?.remitter_cin?.trim() ? <>
+            <Text style={styles.handLabel}>CIN / N° CARTE D’IDENTITÉ</Text>
+            <Text style={styles.smallValue}>{data.paymentDetails.remitter_cin.trim()}</Text>
+            <Text style={styles.handLabel}>DATE DE DÉLIVRANCE</Text>
+            <View style={styles.handLine} />
+          </> : null}
           <Text style={styles.handLabel}>DATE DU PAIEMENT</Text>
           <Text style={styles.smallValue}>{data.date}</Text>
         </View>
