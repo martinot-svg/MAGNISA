@@ -2,7 +2,7 @@
 \set ON_ERROR_STOP on
 BEGIN;
 DO $$
-DECLARE v_register text; v_execute text; v_cancel text; v_fail text;
+DECLARE v_register text; v_execute text; v_cancel text; v_fail text; v_dashboard text;
 BEGIN
   IF to_regclass('public.customer_payment_refunds') IS NULL THEN
     RAISE EXCEPTION 'customer_payment_refunds table is missing';
@@ -82,6 +82,9 @@ BEGIN
   SELECT pg_get_functiondef(
     'public.fail_customer_payment_refund_v1(uuid,uuid,text)'::regprocedure
   ) INTO v_fail;
+  SELECT pg_get_functiondef(
+    'public.dashboard_metrics(uuid)'::regprocedure
+  ) INTO v_dashboard;
 
   IF position('FOR UPDATE' in v_register)=0
      OR position('refunded_amount' in v_register)=0
@@ -102,6 +105,10 @@ BEGIN
      OR position('IS DISTINCT FROM' in v_execute)=0
      OR position('refunded_amount' in v_execute)=0 THEN
     RAISE EXCEPTION 'Refund execution is missing permission, proof, treasury, accounting or balance controls';
+  END IF;
+  IF position('execution_date' in v_dashboard)=0
+     OR position('customer_payment_refunds' in v_dashboard)=0 THEN
+    RAISE EXCEPTION 'Monthly dashboard receipts must include refunds in their actual execution month';
   END IF;
   IF position('financial_transactions' in v_cancel)>0
      OR position('financial_accounts' in v_cancel)>0
