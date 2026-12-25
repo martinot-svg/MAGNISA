@@ -403,10 +403,16 @@ CREATE OR REPLACE VIEW public.magnisa_invoice_reconciliation WITH (security_invo
 SELECT i.organization_id,i.id invoice_id,i.number,i.status,i.total,i.paid_amount,i.balance_due,
  COALESCE(p.amount,0)::numeric(20,2) confirmed_payment_sum,
  (i.total-i.paid_amount-i.balance_due)::numeric(20,2) allocation_difference,
- (i.paid_amount-COALESCE(p.amount,0))::numeric(20,2) payment_difference,
+ (i.paid_amount-COALESCE(cr.amount,0)-COALESCE(p.amount,0))::numeric(20,2) payment_difference,
  CASE WHEN abs(i.total-i.paid_amount-i.balance_due)>0.01 THEN 'allocation_mismatch'
- WHEN abs(i.paid_amount-COALESCE(p.amount,0))>0.01 THEN 'payment_mismatch' ELSE 'ok' END reconciliation_status
+ WHEN abs(i.paid_amount-COALESCE(cr.amount,0)-COALESCE(p.amount,0))>0.01 THEN 'payment_mismatch' ELSE 'ok' END reconciliation_status
 FROM public.invoices i LEFT JOIN LATERAL (
+ SELECT sum(cnr.amount) amount FROM public.credit_note_refunds cnr
+ JOIN public.credit_notes cn ON cn.id=cnr.credit_note_id
+   AND cn.organization_id=cnr.organization_id
+ WHERE cn.organization_id=i.organization_id AND cn.invoice_id=i.id
+) cr ON true
+LEFT JOIN LATERAL (
  SELECT
    COALESCE((SELECT sum(amount-COALESCE(refunded_amount,0)) FROM public.payments
      WHERE organization_id=i.organization_id AND invoice_id=i.id
@@ -423,7 +429,7 @@ CREATE OR REPLACE VIEW public.lot1_invoice_payment_reconciliation WITH (security
 SELECT i.organization_id,i.id AS invoice_id,i.number,
  i.total,i.paid_amount AS booked_paid,i.balance_due,
  COALESCE(p.confirmed_paid,0) AS recorded_paid,
- i.paid_amount-COALESCE(p.confirmed_paid,0) AS paid_gap,
+ (i.paid_amount-COALESCE(cr.credit_note_refunded,0))-COALESCE(p.confirmed_paid,0) AS paid_gap,
  i.balance_due-(i.total-i.paid_amount) AS balance_gap
 FROM public.invoices i
 LEFT JOIN (
@@ -437,6 +443,13 @@ LEFT JOIN (
  FROM public.payments WHERE status IN ('confirmed','reconciled')
  GROUP BY organization_id,invoice_id
 ) p ON p.organization_id=i.organization_id AND p.invoice_id=i.id
+LEFT JOIN LATERAL (
+ SELECT sum(cnr.amount) credit_note_refunded
+ FROM public.credit_note_refunds cnr
+ JOIN public.credit_notes cn ON cn.id=cnr.credit_note_id
+   AND cn.organization_id=cnr.organization_id
+ WHERE cn.organization_id=i.organization_id AND cn.invoice_id=i.id
+) cr ON true
 WHERE i.status <> 'cancelled';
 
 CREATE OR REPLACE FUNCTION public.dashboard_metrics(p_org uuid)
