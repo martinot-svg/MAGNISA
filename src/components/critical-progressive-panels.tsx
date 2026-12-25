@@ -95,7 +95,7 @@ export async function PaymentHistoryPanel({ ctx }: { ctx: OrganizationContext })
   );
   const refundResult = payments.length
     ? await supabase.from("customer_payment_refunds" as any)
-        .select("id,payment_id,amount,status,execution_status,refund_method,refund_reference,reason,requested_at")
+        .select("id,payment_id,amount,status,execution_status,refund_method,refund_reference,reason,requested_at,execution_date,executed_at,proof_reference,failure_reason,cancellation_reason,cancelled_at")
         .eq("organization_id",organizationId)
         .in("payment_id",payments.map((payment:any)=>payment.id))
         .order("requested_at",{ascending:false})
@@ -136,6 +136,11 @@ export async function PaymentHistoryPanel({ ctx }: { ctx: OrganizationContext })
                 {refund.status==="registered"&&refund.execution_status==="failed"?"Échec d’exécution":refund.status==="registered"?"Demande enregistrée":refund.status==="partially_refunded"?"Partiellement remboursé":refund.status==="refunded"?"Remboursé":"Demande annulée"}
                 {" · "}<DisplayAmount amount={refund.amount} sourceCurrency={currency}/>
                 {refund.execution_status==="pending"&&<span> · En attente d'exécution</span>}
+                <div className="muted">Mode : {refund.refund_method} · Référence : {refund.refund_reference}</div>
+                <div className="muted">Motif : {refund.reason}</div>
+                {refund.execution_status==="executed"&&<div className="muted">Exécuté le {refund.execution_date} · Justificatif : {refund.proof_reference}</div>}
+                {refund.failure_reason&&<div className="muted">Échec : {refund.failure_reason}</div>}
+                {refund.cancellation_reason&&<div className="muted">Annulation : {refund.cancellation_reason}</div>}
               </div>)}
               {canRequest&&<FormDialog title="Demander un remboursement de paiement" buttonLabel="Demander un remboursement" buttonClassName="button">
                 <form action={registerCustomerPaymentRefund} className="form">
