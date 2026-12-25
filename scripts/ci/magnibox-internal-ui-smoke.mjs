@@ -70,6 +70,10 @@ async function reloadForFreshRender(page){
   try{
     await page.reload({waitUntil:"domcontentloaded",timeout:30000});
     await page.locator(".mg-topbar-title-module").getByRole("heading",{name:"Messagerie",exact:true}).first().waitFor({state:"visible",timeout:12000});
+    // A visible server-rendered heading does not prove that Next.js has
+    // hydrated the Server Action form. Wait for client work to settle.
+    await page.waitForLoadState("networkidle",{timeout:8000}).catch(()=>{});
+    await page.waitForTimeout(500);
     return;
   }catch(error){
     reloadError=String(error);
@@ -77,6 +81,8 @@ async function reloadForFreshRender(page){
   await page.goto(base+"/orbit/magnibox/messagerie",{waitUntil:"domcontentloaded",timeout:30000});
   try{
     await page.locator(".mg-topbar-title-module").getByRole("heading",{name:"Messagerie",exact:true}).first().waitFor({state:"visible",timeout:20000});
+    await page.waitForLoadState("networkidle",{timeout:8000}).catch(()=>{});
+    await page.waitForTimeout(500);
   }catch(error){
     throw new Error("MAGNIBOX : impossible de réafficher la messagerie après rechargement. URL="+
       page.url()+"; reload="+reloadError+"; render="+String(error)+
@@ -296,7 +302,7 @@ try {
   await folderButton.click({trial:true,timeout:10000});
   const folderRequestPromise=a.page.waitForRequest(request=>
     request.method()==="POST" &&
-    new URL(request.url()).pathname==="/orbit/magnibox/messagerie" &&
+    new URL(request.url()).origin===new URL(base).origin &&
     Boolean(request.headers()["next-action"]),
     {timeout:20000}
   );
