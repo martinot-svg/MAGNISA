@@ -41,6 +41,10 @@ CREATE TABLE IF NOT EXISTS public.customer_payment_refunds (
     CHECK (execution_status IN ('pending','executed','failed')),
   financial_account_id uuid REFERENCES public.financial_accounts(id) ON DELETE RESTRICT,
   proof_reference text,
+  failure_reason text,
+  cancellation_reason text,
+  cancelled_at timestamptz,
+  cancelled_by uuid REFERENCES auth.users(id) ON DELETE RESTRICT,
   execution_date date,
   executed_at timestamptz,
   executed_by uuid REFERENCES auth.users(id) ON DELETE RESTRICT,
@@ -348,7 +352,9 @@ BEGIN
     RAISE EXCEPTION 'Seule une demande en attente peut être annulée.';
   END IF;
   UPDATE public.customer_payment_refunds
-  SET status='cancelled',execution_status='failed',updated_at=now()
+  SET status='cancelled',execution_status='failed',
+      cancellation_reason=btrim(p_reason),cancelled_at=now(),cancelled_by=auth.uid(),
+      updated_at=now()
   WHERE id=v_refund.id AND organization_id=p_org;
   PERFORM public.audit_event(p_org,'customer_payment_refund.cancelled',
     'customer_payment_refund',v_refund.id,NULL,
@@ -486,7 +492,7 @@ BEGIN
     RAISE EXCEPTION 'Seule une demande en attente peut être marquée en échec.';
   END IF;
   UPDATE public.customer_payment_refunds
-  SET execution_status='failed',updated_at=now()
+  SET execution_status='failed',failure_reason=btrim(p_failure_reason),updated_at=now()
   WHERE id=v_refund.id AND organization_id=p_org;
   PERFORM public.audit_event(p_org,'customer_payment_refund.failed',
     'customer_payment_refund',v_refund.id,NULL,
