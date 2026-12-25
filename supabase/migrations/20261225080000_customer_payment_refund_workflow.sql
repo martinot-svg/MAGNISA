@@ -41,6 +41,7 @@ CREATE TABLE IF NOT EXISTS public.customer_payment_refunds (
     CHECK (execution_status IN ('pending','executed','failed')),
   financial_account_id uuid REFERENCES public.financial_accounts(id) ON DELETE RESTRICT,
   proof_reference text,
+  execution_date date,
   executed_at timestamptz,
   executed_by uuid REFERENCES auth.users(id) ON DELETE RESTRICT,
   journal_entry_id uuid REFERENCES public.journal_entries(id) ON DELETE RESTRICT,
@@ -54,9 +55,9 @@ CREATE TABLE IF NOT EXISTS public.customer_payment_refunds (
     FOREIGN KEY (invoice_id, organization_id)
     REFERENCES public.invoices(id, organization_id) ON DELETE RESTRICT,
   CONSTRAINT customer_payment_refunds_execution_consistency_check CHECK (
-    (execution_status='pending' AND executed_at IS NULL AND executed_by IS NULL AND journal_entry_id IS NULL)
-    OR (execution_status='executed' AND executed_at IS NOT NULL AND executed_by IS NOT NULL AND journal_entry_id IS NOT NULL)
-    OR (execution_status='failed' AND executed_at IS NULL AND executed_by IS NULL AND journal_entry_id IS NULL)
+    (execution_status='pending' AND execution_date IS NULL AND executed_at IS NULL AND executed_by IS NULL AND journal_entry_id IS NULL)
+    OR (execution_status='executed' AND execution_date IS NOT NULL AND executed_at IS NOT NULL AND executed_by IS NOT NULL AND journal_entry_id IS NOT NULL)
+    OR (execution_status='failed' AND execution_date IS NULL AND executed_at IS NULL AND executed_by IS NULL AND journal_entry_id IS NULL)
   ),
   UNIQUE (organization_id, request_key)
 );
@@ -206,7 +207,18 @@ BEGIN
   SELECT * INTO v_refund FROM public.customer_payment_refunds
   WHERE id=p_refund_id AND organization_id=p_org
   FOR UPDATE;
-  IF NOT FOUND OR v_refund.execution_status<>'pending' OR v_refund.status<>'registered' THEN
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Demande de remboursement introuvable.';
+  END IF;
+  IF v_refund.execution_status='executed' THEN
+    IF v_refund.financial_account_id<>p_financial_account_id
+       OR v_refund.execution_date<>p_refund_date
+       OR v_refund.proof_reference IS DISTINCT FROM btrim(p_proof_reference) THEN
+      RAISE EXCEPTION 'Remboursement déjà exécuté avec des paramètres différents.';
+    END IF;
+    RETURN v_refund.id;
+  END IF;
+  IF v_refund.execution_status<>'pending' OR v_refund.status<>'registered' THEN
     RAISE EXCEPTION 'Demande de remboursement absente ou déjà traitée.';
   END IF;
 
@@ -290,7 +302,7 @@ BEGIN
 
   UPDATE public.customer_payment_refunds
   SET status=CASE WHEN v_new_refunded>=v_payment.amount THEN 'refunded' ELSE 'partially_refunded' END,
-      execution_status='executed',financial_account_id=v_account.id,
+      execution_status='executed',financial_account_id=v_account.id,execution_date=p_refund_date,
       proof_reference=btrim(p_proof_reference),executed_at=now(),
       executed_by=auth.uid(),journal_entry_id=v_journal,updated_at=now()
   WHERE id=v_refund.id AND organization_id=p_org;
