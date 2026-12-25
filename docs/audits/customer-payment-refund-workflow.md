@@ -18,7 +18,8 @@ Ce flux concerne le remboursement d'un encaissement client déjà confirmé ou r
 - Verrouillage du paiement et de la facture ; les demandes en attente réservent la capacité remboursable du paiement **et de la facture**, même lorsque plusieurs paiements règlent la même facture.
 - Le compte de décaissement doit être actif, disposer du solde et utiliser la même devise que le paiement ; les comptes d’une autre devise sont exclus du formulaire et rejetés côté SQL.
 - Le décaissement, la transaction de trésorerie, l'écriture comptable, le montant remboursé du paiement et le solde de facture sont exécutés dans la même transaction PostgreSQL.
-- Le tableau de bord présente les encaissements nets ; les graphiques mensuels imputent chaque remboursement à sa date réelle d’exécution, sans réécrire le mois de l’encaissement initial. Les vues de rapprochement affichent le net remboursé à date.
+- Les remboursements directs et ceux issus des avoirs partagent le plafond de trésorerie disponible par facture ; le tableau de bord et les rapprochements déduisent les deux catégories, selon leur date réelle de sortie.
+- Le tableau de bord présente les encaissements nets ; les graphiques mensuels imputent chaque remboursement direct à sa date réelle d’exécution, sans réécrire le mois de l’encaissement initial.
 - Les montants sont transmis en décimal texte avec au plus deux décimales afin d'éviter les pertes de précision JavaScript.
 
 ## Tests et validation
