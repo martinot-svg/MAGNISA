@@ -52,6 +52,10 @@ BEGIN
   IF position('credit_note_refunds' in pg_get_functiondef('public.dashboard_metrics(uuid)'::regprocedure))=0 THEN
     RAISE EXCEPTION 'Dashboard receipts must include legacy credit-note cash refunds';
   END IF;
+  IF position('credit_note_refunds' in pg_get_viewdef('public.magnisa_invoice_reconciliation'::regclass))=0
+     OR position('credit_note_refunds' in pg_get_viewdef('public.lot1_invoice_payment_reconciliation'::regclass))=0 THEN
+    RAISE EXCEPTION 'Invoice reconciliation views must include legacy credit-note cash refunds';
+  END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_constraint
     WHERE conrelid='public.customer_payment_refunds'::regclass
       AND conname='customer_payment_refunds_payment_org_fkey')
