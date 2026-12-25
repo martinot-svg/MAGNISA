@@ -49,6 +49,13 @@ BEGIN
     RAISE EXCEPTION 'Customer payment refund RPC grants are incorrect';
   END IF;
 
+  IF NOT has_function_privilege('authenticated',
+      'public.fail_customer_payment_refund_v1(uuid,uuid,text)','EXECUTE')
+     OR has_function_privilege('anon',
+      'public.fail_customer_payment_refund_v1(uuid,uuid,text)','EXECUTE') THEN
+    RAISE EXCEPTION 'Refund failure RPC grants are incorrect';
+  END IF;
+
   SELECT pg_get_functiondef(
     'public.register_customer_payment_refund_v1(uuid,uuid,numeric,text,text,text,uuid)'::regprocedure
   ) INTO v_register;
