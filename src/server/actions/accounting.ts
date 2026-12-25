@@ -75,19 +75,20 @@ export async function registerCustomerPaymentRefund(formData: FormData) {
  const ctx=await requireOrganization();
  await assertPermission(ctx,"payments.record");
  const paymentId=String(formData.get("payment_id")||"").trim();
- const amount=Number(formData.get("amount"));
+ const amountText=String(formData.get("amount")||"").trim();
+ const amount=Number(amountText);
  const method=String(formData.get("refund_method")||"");
  const reference=String(formData.get("refund_reference")||"").trim();
  const reason=String(formData.get("reason")||"").trim();
  const requestKey=String(formData.get("request_key")||"").trim();
  const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
- if(!uuid.test(paymentId)||!uuid.test(requestKey)||!Number.isFinite(amount)||amount<=0
+ if(!uuid.test(paymentId)||!uuid.test(requestKey)||!/^\\d+(?:\\.\\d{1,2})?$/.test(amountText)||!Number.isFinite(amount)||amount<=0
    ||!["bank_transfer","cash","mobile_money","cheque","card","other"].includes(method)
    ||!reference||reference.length>120||reason.length<3||reason.length>500) {
   throw new Error("Vérifie le montant, le mode, la référence et le motif du remboursement.");
  }
  const {data,error}=await ctx.supabase.rpc("register_customer_payment_refund_v1",{
-  p_org:ctx.organizationId,p_payment_id:paymentId,p_amount:amount,p_refund_method:method,
+  p_org:ctx.organizationId,p_payment_id:paymentId,p_amount:amountText,p_refund_method:method,
   p_refund_reference:reference,p_reason:reason,p_request_key:requestKey
  });
  if(error)throw new Error("Enregistrement de la demande impossible : "+error.message);
