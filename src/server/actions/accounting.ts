@@ -129,3 +129,19 @@ export async function cancelCustomerPaymentRefund(formData: FormData) {
  revalidatePath("/paiements");
  return data;
 }
+
+export async function failCustomerPaymentRefund(formData: FormData) {
+ const ctx=await requireOrganization();
+ await assertPermission(ctx,"treasury.transfer");
+ const refundId=String(formData.get("refund_id")||"").trim();
+ const reason=String(formData.get("failure_reason")||"").trim();
+ const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+ if(!uuid.test(refundId)||reason.length<3||reason.length>500)
+  throw new Error("Le motif de l'échec du remboursement est obligatoire.");
+ const {data,error}=await ctx.supabase.rpc("fail_customer_payment_refund_v1",{
+  p_org:ctx.organizationId,p_refund_id:refundId,p_failure_reason:reason
+ });
+ if(error)throw new Error("Impossible d'enregistrer l'échec : "+error.message);
+ revalidatePath("/paiements");
+ return data;
+}
