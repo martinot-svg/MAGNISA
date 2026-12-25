@@ -82,7 +82,7 @@ export async function registerCustomerPaymentRefund(formData: FormData) {
  const reason=String(formData.get("reason")||"").trim();
  const requestKey=String(formData.get("request_key")||"").trim();
  const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
- if(!uuid.test(paymentId)||!uuid.test(requestKey)||!/^\\d+(?:\\.\\d{1,2})?$/.test(amountText)||!Number.isFinite(amount)||amount<=0
+ if(!uuid.test(paymentId)||!uuid.test(requestKey)||!/^\d+(?:\.\d{1,2})?$/.test(amountText)||!Number.isFinite(amount)||amount<=0
    ||!["bank_transfer","cash","mobile_money","cheque","card","other"].includes(method)
    ||!reference||reference.length>120||reason.length<3||reason.length>500) {
   throw new Error("Vérifie le montant, le mode, la référence et le motif du remboursement.");
