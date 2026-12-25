@@ -45,6 +45,13 @@ BEGIN
       AND active) THEN
     RAISE EXCEPTION 'Customer refund receivable posting rule is missing';
   END IF;
+  IF position('credit_note_refunds' in pg_get_functiondef('public.register_customer_payment_refund_v1(uuid,uuid,numeric,text,text,text,uuid)'::regprocedure))=0
+     OR position('credit_note_refunds' in pg_get_functiondef('public.execute_customer_payment_refund_v1(uuid,uuid,uuid,date,text)'::regprocedure))=0 THEN
+    RAISE EXCEPTION 'Direct and credit-note refunds must share the invoice refund cap';
+  END IF;
+  IF position('credit_note_refunds' in pg_get_functiondef('public.dashboard_metrics(uuid)'::regprocedure))=0 THEN
+    RAISE EXCEPTION 'Dashboard receipts must include legacy credit-note cash refunds';
+  END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_constraint
     WHERE conrelid='public.customer_payment_refunds'::regclass
       AND conname='customer_payment_refunds_payment_org_fkey')
