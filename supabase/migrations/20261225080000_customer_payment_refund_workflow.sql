@@ -17,6 +17,12 @@ BEGIN
   END IF;
 END $$;
 
+-- Composite tenant keys make cross-organization references impossible at the database layer.
+CREATE UNIQUE INDEX IF NOT EXISTS payments_id_org_uidx
+  ON public.payments(id,organization_id);
+CREATE UNIQUE INDEX IF NOT EXISTS invoices_id_org_uidx
+  ON public.invoices(id,organization_id);
+
 CREATE TABLE IF NOT EXISTS public.customer_payment_refunds (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   organization_id uuid NOT NULL REFERENCES public.organizations(id) ON DELETE RESTRICT,
