@@ -102,11 +102,12 @@ BEGIN
     EXECUTE format(
       'INSERT INTO magnisa_upgrade_verification.current_state (table_name, tenant_key, row_count, identity_digest)
        SELECT %L, COALESCE(t.organization_id::text, ''<NULL>''), count(*),
-              md5(COALESCE(string_agg(%s, E''\\n'' ORDER BY %s), ''''))
+              md5(COALESCE(string_agg(%s, E''\n'' ORDER BY %s), ''''))
        FROM public.%I t%s
        GROUP BY COALESCE(t.organization_id::text, ''<NULL>'')',
       rec.table_name, identity_expression, identity_expression, target_table_name, preservation_filter
-    ); END LOOP;
+    );
+  END LOOP;
 
   -- Verify the semantic feature entitlement after the intentional legacy-key
   -- merge; old and canonical keys collapse to one effective feature per tenant.
