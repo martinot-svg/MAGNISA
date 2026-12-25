@@ -26,6 +26,20 @@ BEGIN
     RAISE EXCEPTION 'Payment refunded amount bounds are missing';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_constraint
+    WHERE conrelid='public.financial_transactions'::regclass
+      AND conname='financial_transactions_kind_check'
+      AND pg_get_constraintdef(oid) ILIKE '%customer_refund%') THEN
+    RAISE EXCEPTION 'Customer refund treasury transaction kind is not allowed';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.accounting_posting_rules
+    WHERE operation_type='customer_refund'
+      AND event_type='settlement'
+      AND operation_key='customer_receivable'
+      AND debit_account_code='411'
+      AND active) THEN
+    RAISE EXCEPTION 'Customer refund receivable posting rule is missing';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint
     WHERE conrelid='public.customer_payment_refunds'::regclass
       AND conname='customer_payment_refunds_payment_org_fkey')
      OR NOT EXISTS (SELECT 1 FROM pg_constraint
