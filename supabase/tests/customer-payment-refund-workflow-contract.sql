@@ -10,6 +10,12 @@ BEGIN
   IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid='public.customer_payment_refunds'::regclass) THEN
     RAISE EXCEPTION 'RLS must be enabled on customer_payment_refunds';
   END IF;
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns
+    WHERE table_schema='public' AND table_name='customer_payment_refunds' AND column_name='failure_reason')
+     OR NOT EXISTS (SELECT 1 FROM information_schema.columns
+    WHERE table_schema='public' AND table_name='customer_payment_refunds' AND column_name='cancellation_reason') THEN
+    RAISE EXCEPTION 'Refund failure and cancellation reasons must be persisted for audit';
+  END IF;
   IF has_table_privilege('anon','public.customer_payment_refunds','SELECT')
      OR has_table_privilege('anon','public.customer_payment_refunds','INSERT')
      OR has_table_privilege('authenticated','public.customer_payment_refunds','INSERT')
