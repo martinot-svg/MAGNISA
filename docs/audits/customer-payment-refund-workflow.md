@@ -8,7 +8,7 @@ Ce flux concerne le remboursement d'un encaissement client déjà confirmé ou r
 
 1. **Demande enregistrée** — un utilisateur disposant de `payments.record` saisit le montant, le mode, la référence et le motif. Le RPC verrouille le paiement et la facture, vérifie les montants déjà remboursés et réserve les demandes encore en attente. Aucun compte de trésorerie ni journal n'est modifié.
 2. **Exécution** — un utilisateur disposant de `treasury.transfer` choisit le compte payeur, la date réelle et la référence du justificatif. Le RPC vérifie le compte actif, le type de compte compatible avec le mode, le solde, la période comptable et le montant encore remboursable.
-3. **Annulation / échec** — une demande en attente peut être annulée sans mouvement financier. Un échec d'exécution est conservé dans l'audit sans débiter le compte. Une nouvelle tentative doit être une nouvelle demande avec une nouvelle clé d'idempotence.
+3. **Annulation / échec** — une demande en attente peut être annulée sans mouvement financier. Les motifs d'annulation et d'échec sont persistés et visibles dans l'historique ; aucun compte n'est débité. Une nouvelle tentative doit être une nouvelle demande avec une nouvelle clé d'idempotence.
 
 ## Garanties techniques
 
