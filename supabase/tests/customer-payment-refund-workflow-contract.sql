@@ -2,7 +2,7 @@
 \set ON_ERROR_STOP on
 BEGIN;
 DO $$
-DECLARE v_register text; v_execute text; v_cancel text;
+DECLARE v_register text; v_execute text; v_cancel text; v_fail text;
 BEGIN
   IF to_regclass('public.customer_payment_refunds') IS NULL THEN
     RAISE EXCEPTION 'customer_payment_refunds table is missing';
@@ -65,6 +65,9 @@ BEGIN
   SELECT pg_get_functiondef(
     'public.cancel_customer_payment_refund_v1(uuid,uuid,text)'::regprocedure
   ) INTO v_cancel;
+  SELECT pg_get_functiondef(
+    'public.fail_customer_payment_refund_v1(uuid,uuid,text)'::regprocedure
+  ) INTO v_fail;
 
   IF position('FOR UPDATE' in v_register)=0
      OR position('refunded_amount' in v_register)=0
@@ -86,6 +89,17 @@ BEGIN
      OR position('financial_accounts' in v_cancel)>0
      OR position('execution_status' in v_cancel)=0 THEN
     RAISE EXCEPTION 'Refund cancellation must release a pending request without a cash movement';
+  END IF;
+  IF position('financial_transactions' in v_fail)>0
+     OR position('financial_accounts' in v_fail)>0
+     OR position('execution_status' in v_fail)=0 THEN
+    RAISE EXCEPTION 'Refund failure must be recorded without a cash movement';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint
+    WHERE conrelid='public.financial_transactions'::regclass
+      AND conname='financial_transactions_kind_check'
+      AND position('customer_refund' in pg_get_constraintdef(oid))>0) THEN
+    RAISE EXCEPTION 'Customer refund financial transaction kind is not supported';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM public.accounting_posting_rules
     WHERE operation_type='customer_refund' AND event_type='settlement'
