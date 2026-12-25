@@ -1,33 +1,77 @@
-import { createHash } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
+import { isIP } from "node:net";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
+const privateResponseHeaders = {
+  "Cache-Control": "private, no-store, max-age=0",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "no-referrer",
+  "X-Robots-Tag": "noindex, nofollow, noarchive",
+};
+
 const unavailable = () => NextResponse.json(
   { valid: false, message: "Reçu introuvable, expiré ou révoqué." },
-  {
-    status: 404,
-    headers: {
-      "Cache-Control": "private, no-store, max-age=0",
-      "X-Content-Type-Options": "nosniff",
-      "Referrer-Policy": "no-referrer",
-      "X-Robots-Tag": "noindex, nofollow, noarchive",
-    },
-  },
+  { status: 404, headers: privateResponseHeaders },
 );
 
 const unavailableService = () => NextResponse.json(
   { message: "Service temporairement indisponible." },
-  { status: 503, headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } },
+  { status: 503, headers: privateResponseHeaders },
 );
 
-export async function GET(_request: Request, { params }: { params: Promise<{ token: string }> }) {
-  const { token } = await params;
-  if (!/^[A-Za-z0-9_-]{40,50}$/.test(token)) return unavailable();
+const tooManyRequests = (retryAfterSeconds: number) => NextResponse.json(
+  { message: "Trop de demandes de vérification. Réessayez plus tard." },
+  {
+    status: 429,
+    headers: {
+      ...privateResponseHeaders,
+      "Retry-After": String(Math.max(1, Math.ceil(retryAfterSeconds))),
+    },
+  },
+);
 
+export async function GET(request: Request, { params }: { params: Promise<{ token: string }> }) {
+  const { token } = await params;
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!supabaseUrl || !anonKey) return unavailableService();
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!supabaseUrl || !anonKey || !serviceRoleKey) return unavailableService();
+
+  // Vercel overwrites x-forwarded-for with the visitor IP. Do not trust
+  // arbitrary client-provided IP headers on other hosting platforms.
+  const forwardedIp = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const realIp = request.headers.get("x-real-ip")?.trim();
+  const clientIp = forwardedIp || realIp
+    || (process.env.NODE_ENV !== "production" ? "127.0.0.1" : null);
+  if (!clientIp || isIP(clientIp) === 0) return unavailableService();
+
+  let admin: ReturnType<typeof createAdminClient>;
+  try {
+    admin = createAdminClient();
+  } catch {
+    return unavailableService();
+  }
+
+  // A keyed digest allows a shared database bucket without retaining raw IPs.
+  const clientKeyHash = createHmac("sha256", serviceRoleKey).update(clientIp).digest("hex");
+  const { data: limitData, error: limitError } = await admin.rpc(
+    "consume_customer_receipt_verification_rate_limit_v1",
+    {
+      p_client_key_hash: clientKeyHash,
+      p_window_seconds: 60,
+      p_max_requests: 30,
+    },
+  );
+  const limit = Array.isArray(limitData) ? limitData[0] : limitData;
+  if (limitError || !limit || typeof limit.allowed !== "boolean") {
+    console.error("Public receipt verification rate-limit check failed");
+    return unavailableService();
+  }
+  if (!limit.allowed) return tooManyRequests(Number(limit.retry_after_seconds) || 60);
+
+  if (!/^[A-Za-z0-9_-]{40,50}$/.test(token)) return unavailable();
 
   const tokenHash = createHash("sha256").update(token).digest("hex");
   const publicClient = createSupabaseClient(supabaseUrl, anonKey, {
@@ -40,7 +84,6 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tok
   if (error || !Array.isArray(resolved) || resolved.length !== 1) return unavailable();
 
   const share = resolved[0] as { receipt_id: string; organization_id: string; payment_id: string };
-  const admin = createAdminClient();
   const [receiptResult, paymentResult, organizationResult] = await Promise.all([
     admin.from("customer_payment_receipts")
       .select("receipt_number,issued_at")
@@ -82,19 +125,12 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tok
       receipt: {
         number: receipt.receipt_number,
         issuedAt: receipt.issued_at,
-        amount: Number(payment.amount || 0),
+        // Preserve PostgreSQL numeric precision for large monetary values.
+        amount: String(payment.amount ?? "0"),
         currency: organization.currency || "MGA",
         company: organization.name,
       },
     },
-    {
-      status: 200,
-      headers: {
-        "Cache-Control": "private, no-store, max-age=0",
-        "X-Content-Type-Options": "nosniff",
-        "Referrer-Policy": "no-referrer",
-        "X-Robots-Tag": "noindex, nofollow, noarchive",
-      },
-    },
+    { status: 200, headers: privateResponseHeaders },
   );
 }
