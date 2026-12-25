@@ -8,6 +8,7 @@ DECLARE
   mismatch_count bigint;
   target_table_name text;
   candidate_table_name text;
+  preservation_filter text;
   legacy_relation_prefix text := chr(109) || chr(103) || chr(109) || chr(97) || chr(105) || chr(108);
   legacy_feature_key text := chr(109) || chr(97) || chr(103) || chr(110) || chr(105) || chr(109) || chr(97) || chr(105) || chr(108);
 BEGIN
@@ -85,24 +86,27 @@ BEGIN
     -- The refund migration intentionally adds one global posting rule. Exclude
     -- only that exact additive row from the preservation fingerprint; every
     -- pre-existing rule (including other global rules) remains fully checked.
+    preservation_filter := CASE
+      WHEN rec.table_name = 'accounting_posting_rules' THEN
+        ' WHERE NOT (t.organization_id IS NULL
+          AND t.operation_type = ''customer_refund''
+          AND t.event_type = ''settlement''
+          AND t.operation_key = ''customer_receivable''
+          AND t.debit_account_code = ''411''
+          AND t.credit_account_code IS NULL
+          AND t.fee_account_code IS NULL
+          AND t.priority = 100
+          AND t.active = true)'
+      ELSE ''
+    END;
     EXECUTE format(
       'INSERT INTO magnisa_upgrade_verification.current_state (table_name, tenant_key, row_count, identity_digest)
        SELECT %L, COALESCE(t.organization_id::text, ''<NULL>''), count(*),
               md5(COALESCE(string_agg(%s, E''\\n'' ORDER BY %s), ''''))
-       FROM public.%I t
-       WHERE NOT (%L = ''accounting_posting_rules''
-         AND t.organization_id IS NULL
-         AND t.operation_type = ''customer_refund''
-         AND t.event_type = ''settlement''
-         AND t.operation_key = ''customer_receivable''
-         AND t.debit_account_code = ''411''
-         AND t.credit_account_code IS NULL
-         AND t.fee_account_code IS NULL
-         AND t.priority = 100
-         AND t.active = true)
+       FROM public.%I t%s
        GROUP BY COALESCE(t.organization_id::text, ''<NULL>'')',
-      rec.table_name, identity_expression, identity_expression, target_table_name, rec.table_name
-    );  END LOOP;
+      rec.table_name, identity_expression, identity_expression, target_table_name, preservation_filter
+    ); END LOOP;
 
   -- Verify the semantic feature entitlement after the intentional legacy-key
   -- merge; old and canonical keys collapse to one effective feature per tenant.
