@@ -115,7 +115,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
   const payment = paymentResult.data;
   const organization = organizationResult.data;
   if (!receipt || !payment || !organization
-    || ["cancelled", "canceled", "reversed", "void"].includes(String(payment.status || "").toLowerCase())) {
+    || !["confirmed", "reconciled"].includes(String(payment.status || "").toLowerCase())) {
     return unavailable();
   }
 
