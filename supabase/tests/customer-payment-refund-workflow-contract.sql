@@ -97,6 +97,8 @@ BEGIN
   END IF;
   IF position('treasury.transfer' in v_execute)=0
      OR position('financial_accounts' in v_execute)=0
+     OR position('v_account_currency' in v_execute)=0
+     OR position('currency_code' in v_execute)=0
      OR position('financial_transactions' in v_execute)=0
      OR position('magnisa_post_journal' in v_execute)=0
      OR position('magnisa_assert_accounting_period_open' in v_execute)=0
