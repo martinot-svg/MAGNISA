@@ -17,7 +17,7 @@ Ce flux concerne le remboursement d'un encaissement client déjà confirmé ou r
 - RPC idempotente à l'enregistrement et à l'exécution.
 - Verrouillage du paiement et de la facture ; les demandes en attente réservent la capacité remboursable du paiement **et de la facture**, même lorsque plusieurs paiements règlent la même facture.
 - Le décaissement, la transaction de trésorerie, l'écriture comptable, le montant remboursé du paiement et le solde de facture sont exécutés dans la même transaction PostgreSQL.
-- Le tableau de bord et les vues de rapprochement présentent les encaissements nets des remboursements exécutés.
+- Le tableau de bord présente les encaissements nets ; les graphiques mensuels imputent chaque remboursement à sa date réelle d’exécution, sans réécrire le mois de l’encaissement initial. Les vues de rapprochement affichent le net remboursé à date.
 - Les montants sont transmis en décimal texte avec au plus deux décimales afin d'éviter les pertes de précision JavaScript.
 
 ## Tests et validation
