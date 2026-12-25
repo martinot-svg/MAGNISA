@@ -209,6 +209,7 @@ DECLARE
   v_account_currency text;
   v_new_paid numeric(18,2);
   v_new_refunded numeric(18,2);
+  v_credit_note_refunded numeric(18,2);
   v_balance numeric(18,2);
   v_status text;
   v_journal uuid;
@@ -256,12 +257,12 @@ BEGIN
   END IF;
   -- Include refunds already paid through the legacy credit-note workflow,
   -- as well as other pending requests, so both workflows share one cash cap.
-  SELECT COALESCE(sum(cnr.amount),0) INTO v_balance
+  SELECT COALESCE(sum(cnr.amount),0) INTO v_credit_note_refunded
   FROM public.credit_note_refunds cnr
   JOIN public.credit_notes cn ON cn.id=cnr.credit_note_id
     AND cn.organization_id=cnr.organization_id
   WHERE cn.organization_id=p_org AND cn.invoice_id=v_invoice.id;
-  v_balance:=v_balance+COALESCE((
+  v_balance:=v_credit_note_refunded+COALESCE((
     SELECT sum(amount) FROM public.customer_payment_refunds
     WHERE organization_id=p_org AND invoice_id=v_invoice.id
       AND execution_status='pending' AND status='registered' AND id<>v_refund.id
@@ -303,7 +304,9 @@ BEGIN
   PERFORM public.magnisa_assert_accounting_period_open(p_org,p_refund_date);
 
   v_new_paid:=v_invoice.paid_amount-v_refund.amount;
-  v_balance:=GREATEST(v_invoice.total-v_new_paid-COALESCE(v_invoice.credited_amount,0),0);
+  -- The legacy credit-note refund flow does not rewrite invoice.paid_amount.
+  -- Add those cash refunds back when recomputing the outstanding balance.
+  v_balance:=GREATEST(v_invoice.total-v_new_paid-COALESCE(v_invoice.credited_amount,0)+v_credit_note_refunded,0);
   v_status:=CASE
     WHEN v_balance=0 THEN 'paid'
     WHEN v_new_paid>0 THEN 'partially_paid'
