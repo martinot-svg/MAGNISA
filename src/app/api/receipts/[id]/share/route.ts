@@ -36,6 +36,11 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
     console.error("Receipt share creation failed", error?.message || "Missing share identifier");
     return NextResponse.json({ error: "Impossible de créer le lien de partage." }, { status: 500 });
   }
-  const shareUrl = new URL(`/api/receipts/share/${token}/pdf`, new URL(_request.url).origin).toString();
-  return NextResponse.json({ id: created.share_id, url: shareUrl, expiresAt }, { headers: { "Cache-Control": "no-store" } });
+  const origin = new URL(_request.url).origin;
+  const shareUrl = new URL(`/api/receipts/share/${token}/pdf`, origin).toString();
+  const verificationUrl = new URL(`/api/receipts/verify/${token}`, origin).toString();
+  return NextResponse.json(
+    { id: created.share_id, url: shareUrl, verificationUrl, expiresAt },
+    { headers: { "Cache-Control": "no-store" } },
+  );
 }
