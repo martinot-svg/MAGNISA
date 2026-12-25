@@ -85,5 +85,15 @@ BEGIN
       AND operation_key='customer_receivable' AND debit_account_code='411' AND active) THEN
     RAISE EXCEPTION 'Customer payment refund receivable posting rule is missing';
   END IF;
+
+  SELECT pg_get_functiondef('public.dashboard_metrics(uuid)'::regprocedure) INTO v_execute;
+  IF position('refunded_amount' in v_execute)=0 THEN
+    RAISE EXCEPTION 'Dashboard receipts must be net of executed customer refunds';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_views
+    WHERE schemaname='public' AND viewname='magnisa_invoice_reconciliation'
+      AND definition LIKE '%refunded_amount%') THEN
+    RAISE EXCEPTION 'Invoice reconciliation must compare paid totals net of refunds';
+  END IF;
 END $$;
 ROLLBACK;
