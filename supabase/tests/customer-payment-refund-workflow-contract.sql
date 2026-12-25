@@ -72,9 +72,11 @@ BEGIN
   IF position('FOR UPDATE' in v_register)=0
      OR position('refunded_amount' in v_register)=0
      OR position('execution_status' in v_register)=0
+     OR position('v_invoice_reserved' in v_register)=0
+     OR position('invoice_id=v_invoice.id' in v_register)=0
      OR position('financial_transactions' in v_register)>0
      OR position('financial_accounts' in v_register)>0 THEN
-    RAISE EXCEPTION 'Refund registration must lock/reserve capacity without posting treasury';
+    RAISE EXCEPTION 'Refund registration must lock payment/invoice and reserve all pending capacity without posting treasury';
   END IF;
   IF position('treasury.transfer' in v_execute)=0
      OR position('financial_accounts' in v_execute)=0
