@@ -103,6 +103,7 @@ DECLARE
   v_id uuid;
   v_amount numeric(18,2);
   v_reserved numeric(18,2);
+  v_invoice_reserved numeric(18,2);
   v_currency text;
 BEGIN
   PERFORM public.assert_org_access(p_org);
@@ -154,8 +155,14 @@ BEGIN
   IF v_amount>v_payment.amount-v_payment.refunded_amount-v_reserved+0.00000001 THEN
     RAISE EXCEPTION 'Le montant dépasse le solde remboursable du paiement.';
   END IF;
-  IF v_amount>v_invoice.paid_amount+0.00000001 THEN
-    RAISE EXCEPTION 'Le montant dépasse le montant actuellement encaissé sur la facture.';
+  -- The invoice row is locked above, so pending requests from different
+  -- payments on the same invoice are serialized and reserve one shared cap.
+  SELECT COALESCE(sum(amount),0) INTO v_invoice_reserved
+  FROM public.customer_payment_refunds
+  WHERE organization_id=p_org AND invoice_id=v_invoice.id
+    AND execution_status='pending' AND status='registered';
+  IF v_amount>v_invoice.paid_amount-v_invoice_reserved+0.00000001 THEN
+    RAISE EXCEPTION 'Le montant dépasse le montant encaissé disponible après les demandes déjà réservées sur la facture.';
   END IF;
 
   v_id:=gen_random_uuid();
