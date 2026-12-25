@@ -82,6 +82,8 @@ BEGIN
      OR position('magnisa_post_journal' in v_execute)=0
      OR position('magnisa_assert_accounting_period_open' in v_execute)=0
      OR position('proof_reference' in v_execute)=0
+     OR position('execution_date' in v_execute)=0
+     OR position('IS DISTINCT FROM' in v_execute)=0
      OR position('refunded_amount' in v_execute)=0 THEN
     RAISE EXCEPTION 'Refund execution is missing permission, proof, treasury, accounting or balance controls';
   END IF;
