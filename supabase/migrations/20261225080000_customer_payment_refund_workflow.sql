@@ -161,10 +161,16 @@ BEGIN
   END IF;
   -- The invoice row is locked above, so pending requests from different
   -- payments on the same invoice are serialized and reserve one shared cap.
-  SELECT COALESCE(sum(amount),0) INTO v_invoice_reserved
-  FROM public.customer_payment_refunds
-  WHERE organization_id=p_org AND invoice_id=v_invoice.id
-    AND execution_status='pending' AND status='registered';
+  SELECT COALESCE(sum(cnr.amount),0) INTO v_invoice_reserved
+  FROM public.credit_note_refunds cnr
+  JOIN public.credit_notes cn ON cn.id=cnr.credit_note_id
+    AND cn.organization_id=cnr.organization_id
+  WHERE cn.organization_id=p_org AND cn.invoice_id=v_invoice.id;
+  v_invoice_reserved:=v_invoice_reserved+COALESCE((
+    SELECT sum(amount) FROM public.customer_payment_refunds
+    WHERE organization_id=p_org AND invoice_id=v_invoice.id
+      AND execution_status='pending' AND status='registered'
+  ),0);
   IF v_amount>v_invoice.paid_amount-v_invoice_reserved+0.00000001 THEN
     RAISE EXCEPTION 'Le montant dépasse le montant encaissé disponible après les demandes déjà réservées sur la facture.';
   END IF;
@@ -245,8 +251,30 @@ BEGIN
   SELECT * INTO v_invoice FROM public.invoices
   WHERE id=v_refund.invoice_id AND organization_id=p_org
   FOR UPDATE;
-  IF NOT FOUND OR v_invoice.status='cancelled' OR v_invoice.paid_amount<v_refund.amount THEN
-    RAISE EXCEPTION 'La facture ne dispose plus du montant encaissé à rembourser.';
+  IF NOT FOUND OR v_invoice.status='cancelled' THEN
+    RAISE EXCEPTION 'La facture associée est introuvable ou annulée.';
+  END IF;
+  -- Include refunds already paid through the legacy credit-note workflow,
+  -- as well as other pending requests, so both workflows share one cash cap.
+  SELECT COALESCE(sum(cnr.amount),0) INTO v_balance
+  FROM public.credit_note_refunds cnr
+  JOIN public.credit_notes cn ON cn.id=cnr.credit_note_id
+    AND cn.organization_id=cnr.organization_id
+  WHERE cn.organization_id=p_org AND cn.invoice_id=v_invoice.id;
+  v_balance:=v_balance+COALESCE((
+    SELECT sum(amount) FROM public.customer_payment_refunds
+    WHERE organization_id=p_org AND invoice_id=v_invoice.id
+      AND execution_status='pending' AND status='registered' AND id<>v_refund.id
+  ),0);
+  IF v_invoice.paid_amount-v_balance<v_refund.amount THEN
+    RAISE EXCEPTION 'Le montant encaissé disponible est déjà consommé par des remboursements antérieurs ou en attente.';
+  END IF;
+  SELECT COALESCE(sum(amount),0) INTO v_new_paid
+  FROM public.customer_payment_refunds
+  WHERE organization_id=p_org AND payment_id=v_payment.id
+    AND execution_status='pending' AND status='registered' AND id<>v_refund.id;
+  IF v_payment.amount-v_payment.refunded_amount-v_new_paid<v_refund.amount THEN
+    RAISE EXCEPTION 'Le paiement source ne dispose plus du montant remboursable.';
   END IF;
 
   SELECT * INTO v_account FROM public.financial_accounts
@@ -379,10 +407,15 @@ SELECT i.organization_id,i.id invoice_id,i.number,i.status,i.total,i.paid_amount
  CASE WHEN abs(i.total-i.paid_amount-i.balance_due)>0.01 THEN 'allocation_mismatch'
  WHEN abs(i.paid_amount-COALESCE(p.amount,0))>0.01 THEN 'payment_mismatch' ELSE 'ok' END reconciliation_status
 FROM public.invoices i LEFT JOIN LATERAL (
- SELECT sum(amount-COALESCE(refunded_amount,0)) amount
- FROM public.payments
- WHERE organization_id=i.organization_id AND invoice_id=i.id
-   AND status IN ('confirmed','reconciled')
+ SELECT
+   COALESCE((SELECT sum(amount-COALESCE(refunded_amount,0)) FROM public.payments
+     WHERE organization_id=i.organization_id AND invoice_id=i.id
+       AND status IN ('confirmed','reconciled')),0)
+   - COALESCE((SELECT sum(cnr.amount) FROM public.credit_note_refunds cnr
+     JOIN public.credit_notes cn ON cn.id=cnr.credit_note_id
+       AND cn.organization_id=cnr.organization_id
+     WHERE cn.organization_id=i.organization_id AND cn.invoice_id=i.id),0)
+   amount
 ) p ON true;
 GRANT SELECT ON public.magnisa_invoice_reconciliation TO authenticated;
 
@@ -395,7 +428,12 @@ SELECT i.organization_id,i.id AS invoice_id,i.number,
 FROM public.invoices i
 LEFT JOIN (
  SELECT organization_id,invoice_id,
-   SUM(amount-COALESCE(refunded_amount,0)) confirmed_paid
+   SUM(amount-COALESCE(refunded_amount,0))
+     - COALESCE((SELECT sum(cnr.amount) FROM public.credit_note_refunds cnr
+       JOIN public.credit_notes cn ON cn.id=cnr.credit_note_id
+         AND cn.organization_id=cnr.organization_id
+       WHERE cn.organization_id=payments.organization_id AND cn.invoice_id=payments.invoice_id),0)
+     confirmed_paid
  FROM public.payments WHERE status IN ('confirmed','reconciled')
  GROUP BY organization_id,invoice_id
 ) p ON p.organization_id=i.organization_id AND p.invoice_id=i.id
@@ -446,6 +484,12 @@ BEGIN
         SELECT sum(amount) FROM public.customer_payment_refunds
         WHERE organization_id=p_org AND execution_status='executed'
           AND execution_date>=m.month_start AND execution_date<(m.month_start+interval '1 month')::date
+      ),0)
+      -
+      COALESCE((
+        SELECT sum(amount) FROM public.credit_note_refunds
+        WHERE organization_id=p_org
+          AND refund_date>=m.month_start AND refund_date<(m.month_start+interval '1 month')::date
       ),0) total
   ) p ON true
   LEFT JOIN LATERAL (
@@ -456,7 +500,11 @@ BEGIN
 
   RETURN jsonb_build_object(
     'revenue',CASE WHEN v_billing THEN coalesce((SELECT sum(subtotal) FROM public.invoices WHERE organization_id=p_org AND status NOT IN ('draft','cancelled')),0) ELSE 0 END,
-    'receipts',CASE WHEN v_treasury THEN coalesce((SELECT sum(amount-COALESCE(refunded_amount,0)) FROM public.payments WHERE organization_id=p_org AND status IN ('confirmed','reconciled')),0) ELSE 0 END,
+    'receipts',CASE WHEN v_treasury THEN
+      coalesce((SELECT sum(amount-COALESCE(refunded_amount,0)) FROM public.payments
+        WHERE organization_id=p_org AND status IN ('confirmed','reconciled')),0)
+      - coalesce((SELECT sum(amount) FROM public.credit_note_refunds WHERE organization_id=p_org),0)
+      ELSE 0 END,
     'expenses',CASE WHEN v_treasury THEN coalesce((SELECT sum(amount) FROM public.expenses WHERE organization_id=p_org AND status IN ('validated','paid')),0) ELSE 0 END,
     'receivables',CASE WHEN v_billing THEN coalesce((SELECT sum(balance_due) FROM public.invoices WHERE organization_id=p_org AND status NOT IN ('draft','cancelled','paid')),0) ELSE 0 END,
     'cash_available',CASE WHEN v_treasury THEN coalesce((SELECT sum(balance) FROM public.financial_accounts WHERE organization_id=p_org AND is_active AND type IN ('bank','cash','mobile_money')),0) ELSE 0 END,
