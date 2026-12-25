@@ -419,9 +419,21 @@ BEGIN
       AND issue_date>=m.month_start AND issue_date<(m.month_start+interval '1 month')::date
   ) i ON true
   LEFT JOIN LATERAL (
-    SELECT sum(amount-COALESCE(refunded_amount,0)) total FROM public.payments
-    WHERE organization_id=p_org AND status IN ('confirmed','reconciled')
-      AND paid_at>=m.month_start AND paid_at<(m.month_start+interval '1 month')::date
+    -- Monthly cash receipts follow the actual movement dates: payments in
+    -- their paid month, less refunds in their execution month. Do not
+    -- retroactively rewrite the month in which the original payment arrived.
+    SELECT
+      COALESCE((
+        SELECT sum(amount) FROM public.payments
+        WHERE organization_id=p_org AND status IN ('confirmed','reconciled')
+          AND paid_at>=m.month_start AND paid_at<(m.month_start+interval '1 month')::date
+      ),0)
+      -
+      COALESCE((
+        SELECT sum(amount) FROM public.customer_payment_refunds
+        WHERE organization_id=p_org AND execution_status='executed'
+          AND execution_date>=m.month_start AND execution_date<(m.month_start+interval '1 month')::date
+      ),0) total
   ) p ON true
   LEFT JOIN LATERAL (
     SELECT sum(amount) total FROM public.expenses
