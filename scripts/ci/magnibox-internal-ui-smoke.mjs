@@ -288,18 +288,19 @@ try {
       "URL="+a.page.url()+"; valeur="+JSON.stringify(enteredFolderName)+
       "; attendu="+JSON.stringify(folderName)+"; validité="+folderFormValidity);
   }
-  // Submit the native form explicitly and observe the Server Action request.
-  // A plain locator.click() can resolve while a streamed Next.js page is still
-  // transitioning; in that case the test previously polled PostgreSQL without
-  // proving that the create-folder action had actually been dispatched.
+  // Let Playwright perform a real user click after proving that the exact
+  // visible submitter and its form are actionable. Calling requestSubmit()
+  // with a previously captured ElementHandle can race a streamed Next.js
+  // refresh: the handle may belong to the replaced tree and the required
+  // field can be reset before the Server Action is dispatched.
+  await folderButton.click({trial:true,timeout:10000});
   const folderRequestPromise=a.page.waitForRequest(request=>
     request.method()==="POST" &&
     new URL(request.url()).pathname==="/orbit/magnibox/messagerie" &&
     Boolean(request.headers()["next-action"]),
-    {timeout:15000}
+    {timeout:20000}
   );
-  await folderForm.evaluate((form,submitter)=>form.requestSubmit(submitter),
-    await folderButton.elementHandle());
+  await folderButton.click({timeout:10000});
   let folderRequest;
   try {
     folderRequest=await folderRequestPromise;

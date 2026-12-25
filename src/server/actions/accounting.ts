@@ -70,3 +70,79 @@ export async function recordCustomerPaymentV2(formData: FormData) {
  if(!receiptResult)throw new Error("Le paiement a été enregistré sans confirmation du reçu officiel.");
  for(const path of ["/factures","/paiements","/recus","/tresorerie","/comptabilite","/dashboard"])revalidatePath(path);
 }
+
+export async function registerCustomerPaymentRefund(formData: FormData) {
+ const ctx=await requireOrganization();
+ await assertPermission(ctx,"payments.record");
+ const paymentId=String(formData.get("payment_id")||"").trim();
+ const amountText=String(formData.get("amount")||"").trim();
+ const amount=Number(amountText);
+ const method=String(formData.get("refund_method")||"");
+ const reference=String(formData.get("refund_reference")||"").trim();
+ const reason=String(formData.get("reason")||"").trim();
+ const requestKey=String(formData.get("request_key")||"").trim();
+ const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+ if(!uuid.test(paymentId)||!uuid.test(requestKey)||!/^\d+(?:\.\d{1,2})?$/.test(amountText)||!Number.isFinite(amount)||amount<=0
+   ||!["bank_transfer","cash","mobile_money","cheque","card","other"].includes(method)
+   ||!reference||reference.length>120||reason.length<3||reason.length>500) {
+  throw new Error("Vérifie le montant, le mode, la référence et le motif du remboursement.");
+ }
+ const {data,error}=await ctx.supabase.rpc("register_customer_payment_refund_v1",{
+  p_org:ctx.organizationId,p_payment_id:paymentId,p_amount:amountText,p_refund_method:method,
+  p_refund_reference:reference,p_reason:reason,p_request_key:requestKey
+ });
+ if(error)throw new Error("Enregistrement de la demande impossible : "+error.message);
+ for(const path of ["/paiements","/factures","/tresorerie"])revalidatePath(path);
+ return data;
+}
+
+export async function executeCustomerPaymentRefund(formData: FormData) {
+ const ctx=await requireOrganization();
+ await assertPermission(ctx,"treasury.transfer");
+ const refundId=String(formData.get("refund_id")||"").trim();
+ const accountId=String(formData.get("financial_account_id")||"").trim();
+ const refundDate=String(formData.get("refund_date")||"").trim();
+ const proof=String(formData.get("proof_reference")||"").trim();
+ const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+ if(!uuid.test(refundId)||!uuid.test(accountId)||!/^\d{4}-\d{2}-\d{2}$/.test(refundDate)||!proof||proof.length>240)
+  throw new Error("Compte, date et référence du justificatif obligatoires pour exécuter le remboursement.");
+ const {data,error}=await ctx.supabase.rpc("execute_customer_payment_refund_v1",{
+  p_org:ctx.organizationId,p_refund_id:refundId,p_financial_account_id:accountId,
+  p_refund_date:refundDate,p_proof_reference:proof
+ });
+ if(error)throw new Error("Exécution du remboursement impossible : "+error.message);
+ for(const path of ["/paiements","/factures","/tresorerie","/comptabilite","/dashboard"])revalidatePath(path);
+ return data;
+}
+
+export async function cancelCustomerPaymentRefund(formData: FormData) {
+ const ctx=await requireOrganization();
+ await assertPermission(ctx,"payments.record");
+ const refundId=String(formData.get("refund_id")||"").trim();
+ const reason=String(formData.get("reason")||"").trim();
+ const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+ if(!uuid.test(refundId)||reason.length<3||reason.length>500)
+  throw new Error("Motif d'annulation invalide.");
+ const {data,error}=await ctx.supabase.rpc("cancel_customer_payment_refund_v1",{
+  p_org:ctx.organizationId,p_refund_id:refundId,p_reason:reason
+ });
+ if(error)throw new Error("Annulation de la demande impossible : "+error.message);
+ revalidatePath("/paiements");
+ return data;
+}
+
+export async function failCustomerPaymentRefund(formData: FormData) {
+ const ctx=await requireOrganization();
+ await assertPermission(ctx,"treasury.transfer");
+ const refundId=String(formData.get("refund_id")||"").trim();
+ const reason=String(formData.get("failure_reason")||"").trim();
+ const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+ if(!uuid.test(refundId)||reason.length<3||reason.length>500)
+  throw new Error("Le motif de l'échec du remboursement est obligatoire.");
+ const {data,error}=await ctx.supabase.rpc("fail_customer_payment_refund_v1",{
+  p_org:ctx.organizationId,p_refund_id:refundId,p_failure_reason:reason
+ });
+ if(error)throw new Error("Impossible d'enregistrer l'échec : "+error.message);
+ revalidatePath("/paiements");
+ return data;
+}
