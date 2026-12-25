@@ -206,9 +206,10 @@ DECLARE
 BEGIN
   PERFORM public.assert_org_access(p_org);
   PERFORM public.assert_org_permission(p_org,'treasury.transfer');
-  IF p_refund_date IS NULL OR nullif(btrim(coalesce(p_proof_reference,'')),'') IS NULL
+  IF p_refund_date IS NULL OR p_refund_date>public.magnisa_business_date()
+     OR nullif(btrim(coalesce(p_proof_reference,'')),'') IS NULL
      OR char_length(btrim(p_proof_reference))>240 THEN
-    RAISE EXCEPTION 'Date et référence du justificatif de remboursement obligatoires.';
+    RAISE EXCEPTION 'Date réelle (non future) et référence du justificatif de remboursement obligatoires.';
   END IF;
 
   SELECT * INTO v_refund FROM public.customer_payment_refunds
