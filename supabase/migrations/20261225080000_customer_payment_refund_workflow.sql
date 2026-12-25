@@ -72,7 +72,7 @@ REVOKE INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER ON public.customer_payme
 DROP POLICY IF EXISTS customer_payment_refunds_select ON public.customer_payment_refunds;
 CREATE POLICY customer_payment_refunds_select ON public.customer_payment_refunds
   FOR SELECT TO authenticated
-  USING (public.has_org_permission(organization_id,'billing.view'));
+  USING (public.has_org_permission(organization_id,'treasury.view'));
 GRANT SELECT ON public.customer_payment_refunds TO authenticated;
 GRANT ALL ON public.customer_payment_refunds TO service_role;
 
