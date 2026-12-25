@@ -427,3 +427,34 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.dashboard_metrics(uuid) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.dashboard_metrics(uuid) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.fail_customer_payment_refund_v1(
+  p_org uuid,p_refund_id uuid,p_failure_reason text
+) RETURNS uuid
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,public,auth
+AS $function$
+DECLARE v_refund public.customer_payment_refunds%rowtype;
+BEGIN
+  PERFORM public.assert_org_access(p_org);
+  PERFORM public.assert_org_permission(p_org,'treasury.transfer');
+  IF char_length(btrim(coalesce(p_failure_reason,''))) NOT BETWEEN 3 AND 500 THEN
+    RAISE EXCEPTION 'Le motif de l''échec est obligatoire.';
+  END IF;
+  SELECT * INTO v_refund FROM public.customer_payment_refunds
+  WHERE id=p_refund_id AND organization_id=p_org
+  FOR UPDATE;
+  IF NOT FOUND OR v_refund.execution_status<>'pending' OR v_refund.status<>'registered' THEN
+    RAISE EXCEPTION 'Seule une demande en attente peut être marquée en échec.';
+  END IF;
+  UPDATE public.customer_payment_refunds
+  SET execution_status='failed',updated_at=now()
+  WHERE id=v_refund.id AND organization_id=p_org;
+  PERFORM public.audit_event(p_org,'customer_payment_refund.failed',
+    'customer_payment_refund',v_refund.id,NULL,
+    jsonb_build_object('reason',btrim(p_failure_reason)));
+  RETURN v_refund.id;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.fail_customer_payment_refund_v1(uuid,uuid,text) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.fail_customer_payment_refund_v1(uuid,uuid,text) TO authenticated;
