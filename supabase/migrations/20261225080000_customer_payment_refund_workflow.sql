@@ -336,4 +336,94 @@ GRANT EXECUTE ON FUNCTION public.register_customer_payment_refund_v1(uuid,uuid,n
 REVOKE ALL ON FUNCTION public.execute_customer_payment_refund_v1(uuid,uuid,uuid,date,text) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.execute_customer_payment_refund_v1(uuid,uuid,uuid,date,text) TO authenticated;
 REVOKE ALL ON FUNCTION public.cancel_customer_payment_refund_v1(uuid,uuid,text) FROM PUBLIC,anon;
-GRANT EXECUTE ON FUNCTION public.cancel_customer_payment_refund_v1(uuid,uuid,text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.cancel_customer_payment_refund_v1(uuid,uuid,text) TO authenticated; 
+
+-- Keep payment analytics and reconciliation net of executed refunds.
+CREATE OR REPLACE VIEW public.magnisa_invoice_reconciliation WITH (security_invoker=true) AS
+SELECT i.organization_id,i.id invoice_id,i.number,i.status,i.total,i.paid_amount,i.balance_due,
+ COALESCE(p.amount,0)::numeric(20,2) confirmed_payment_sum,
+ (i.total-i.paid_amount-i.balance_due)::numeric(20,2) allocation_difference,
+ (i.paid_amount-COALESCE(p.amount,0))::numeric(20,2) payment_difference,
+ CASE WHEN abs(i.total-i.paid_amount-i.balance_due)>0.01 THEN 'allocation_mismatch'
+ WHEN abs(i.paid_amount-COALESCE(p.amount,0))>0.01 THEN 'payment_mismatch' ELSE 'ok' END reconciliation_status
+FROM public.invoices i LEFT JOIN LATERAL (
+ SELECT sum(amount-COALESCE(refunded_amount,0)) amount
+ FROM public.payments
+ WHERE organization_id=i.organization_id AND invoice_id=i.id
+   AND status IN ('confirmed','reconciled')
+) p ON true;
+GRANT SELECT ON public.magnisa_invoice_reconciliation TO authenticated;
+
+CREATE OR REPLACE VIEW public.lot1_invoice_payment_reconciliation WITH (security_invoker=true) AS
+SELECT i.organization_id,i.id AS invoice_id,i.number,
+ i.total,i.paid_amount AS booked_paid,i.balance_due,
+ COALESCE(p.confirmed_paid,0) AS recorded_paid,
+ i.paid_amount-COALESCE(p.confirmed_paid,0) AS paid_gap,
+ i.balance_due-(i.total-i.paid_amount) AS balance_gap
+FROM public.invoices i
+LEFT JOIN (
+ SELECT organization_id,invoice_id,
+   SUM(amount-COALESCE(refunded_amount,0)) confirmed_paid
+ FROM public.payments WHERE status IN ('confirmed','reconciled')
+ GROUP BY organization_id,invoice_id
+) p ON p.organization_id=i.organization_id AND p.invoice_id=i.id
+WHERE i.status <> 'cancelled';
+
+CREATE OR REPLACE FUNCTION public.dashboard_metrics(p_org uuid)
+RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=public
+AS $$
+DECLARE
+  v_billing boolean;
+  v_sales boolean;
+  v_treasury boolean;
+  v_month_start date := (date_trunc('month', public.magnisa_business_date())::date - interval '11 months')::date;
+  v_months jsonb;
+BEGIN
+  PERFORM public.assert_org_access(p_org);
+  v_billing := public.has_org_permission(p_org, 'billing.view');
+  v_sales := public.has_org_permission(p_org, 'sales.view');
+  v_treasury := public.has_org_permission(p_org, 'treasury.view');
+
+  SELECT coalesce(jsonb_agg(jsonb_build_object(
+    'key',to_char(m.month_start,'YYYY-MM'),
+    'revenue',CASE WHEN v_billing THEN coalesce(i.total,0) ELSE 0 END,
+    'receipts',CASE WHEN v_treasury THEN coalesce(p.total,0) ELSE 0 END,
+    'expenses',CASE WHEN v_treasury THEN coalesce(e.total,0) ELSE 0 END
+  ) ORDER BY m.month_start),'[]'::jsonb)
+  INTO v_months
+  FROM generate_series(v_month_start,date_trunc('month',public.magnisa_business_date())::date,interval '1 month') AS m(month_start)
+  LEFT JOIN LATERAL (
+    SELECT sum(subtotal) total FROM public.invoices
+    WHERE organization_id=p_org AND status NOT IN ('draft','cancelled')
+      AND issue_date>=m.month_start AND issue_date<(m.month_start+interval '1 month')::date
+  ) i ON true
+  LEFT JOIN LATERAL (
+    SELECT sum(amount-COALESCE(refunded_amount,0)) total FROM public.payments
+    WHERE organization_id=p_org AND status IN ('confirmed','reconciled')
+      AND paid_at>=m.month_start AND paid_at<(m.month_start+interval '1 month')::date
+  ) p ON true
+  LEFT JOIN LATERAL (
+    SELECT sum(amount) total FROM public.expenses
+    WHERE organization_id=p_org AND status IN ('validated','paid')
+      AND expense_date>=m.month_start AND expense_date<(m.month_start+interval '1 month')::date
+  ) e ON true;
+
+  RETURN jsonb_build_object(
+    'revenue',CASE WHEN v_billing THEN coalesce((SELECT sum(subtotal) FROM public.invoices WHERE organization_id=p_org AND status NOT IN ('draft','cancelled')),0) ELSE 0 END,
+    'receipts',CASE WHEN v_treasury THEN coalesce((SELECT sum(amount-COALESCE(refunded_amount,0)) FROM public.payments WHERE organization_id=p_org AND status IN ('confirmed','reconciled')),0) ELSE 0 END,
+    'expenses',CASE WHEN v_treasury THEN coalesce((SELECT sum(amount) FROM public.expenses WHERE organization_id=p_org AND status IN ('validated','paid')),0) ELSE 0 END,
+    'receivables',CASE WHEN v_billing THEN coalesce((SELECT sum(balance_due) FROM public.invoices WHERE organization_id=p_org AND status NOT IN ('draft','cancelled','paid')),0) ELSE 0 END,
+    'cash_available',CASE WHEN v_treasury THEN coalesce((SELECT sum(balance) FROM public.financial_accounts WHERE organization_id=p_org AND is_active AND type IN ('bank','cash','mobile_money')),0) ELSE 0 END,
+    'invoice_count',CASE WHEN v_billing THEN (SELECT count(*) FROM public.invoices WHERE organization_id=p_org) ELSE 0 END,
+    'payment_count',CASE WHEN v_treasury THEN (SELECT count(*) FROM public.payments WHERE organization_id=p_org) ELSE 0 END,
+    'expense_count',CASE WHEN v_treasury THEN (SELECT count(*) FROM public.expenses WHERE organization_id=p_org) ELSE 0 END,
+    'overdue_invoice_count',CASE WHEN v_billing THEN (SELECT count(*) FROM public.invoices WHERE organization_id=p_org AND status NOT IN ('draft','cancelled','paid') AND balance_due>0 AND due_date<public.magnisa_business_date()) ELSE 0 END,
+    'accepted_quote_count',CASE WHEN v_sales THEN (SELECT count(*) FROM public.quotes WHERE organization_id=p_org AND status IN ('accepted','converted')) ELSE 0 END,
+    'months',v_months
+  );
+END;
+$$;
+REVOKE ALL ON FUNCTION public.dashboard_metrics(uuid) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.dashboard_metrics(uuid) TO authenticated;
