@@ -103,7 +103,7 @@ export async function executeCustomerPaymentRefund(formData: FormData) {
  const refundDate=String(formData.get("refund_date")||"").trim();
  const proof=String(formData.get("proof_reference")||"").trim();
  const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
- if(!uuid.test(refundId)||!uuid.test(accountId)||!/^\\d{4}-\\d{2}-\\d{2}$/.test(refundDate)||!proof||proof.length>240)
+ if(!uuid.test(refundId)||!uuid.test(accountId)||!/^\d{4}-\d{2}-\d{2}$/.test(refundDate)||!proof||proof.length>240)
   throw new Error("Compte, date et référence du justificatif obligatoires pour exécuter le remboursement.");
  const {data,error}=await ctx.supabase.rpc("execute_customer_payment_refund_v1",{
   p_org:ctx.organizationId,p_refund_id:refundId,p_financial_account_id:accountId,
