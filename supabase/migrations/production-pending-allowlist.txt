@@ -126,3 +126,10 @@
 
 # Reviewed immutable customer receipt balance snapshot; backfills legacy receipts and captures future balances at issuance.
 20261224180000
+
+# Reviewed additive refund workflow: request reserves capacity; execution is permission-gated and atomic across treasury, ledger and invoice.
+20261225080000
+# Reviewed distributed public receipt verification rate limit: HMAC pseudonymous key, private RLS table, service-role-only atomic RPC.
+20261225100000
+# Reviewed public receipt eligibility guard: only confirmed/reconciled payments can be shared or resolved.
+20261225110000
