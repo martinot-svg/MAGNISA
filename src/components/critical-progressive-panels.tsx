@@ -8,7 +8,7 @@ import { PurchaseOrderForm } from "@/components/purchase-order-form";
 import { createExpenseV2 as createExpense } from "@/server/actions/accounting";
 import { postPurchaseReceipt } from "@/server/actions/procurement";
 import { operatorLabel, normalizeMobileMoneyOperator } from "@/lib/mobile-money-tariffs";
-import { recordCustomerPaymentV2, updateCustomerPaymentRemitterFromPayments, registerCustomerPaymentRefund, executeCustomerPaymentRefund, cancelCustomerPaymentRefund } from "@/server/actions/accounting";
+import { recordCustomerPaymentV2, updateCustomerPaymentRemitterFromPayments, registerCustomerPaymentRefund, executeCustomerPaymentRefund, cancelCustomerPaymentRefund, failCustomerPaymentRefund } from "@/server/actions/accounting";
 import type { requireOrganization } from "@/lib/current-org";
 
 type OrganizationContext = Awaited<ReturnType<typeof requireOrganization>>;
@@ -131,7 +131,7 @@ export async function PaymentHistoryPanel({ ctx }: { ctx: OrganizationContext })
             <div className="stack">
               <strong><DisplayAmount amount={refunded} sourceCurrency={currency} /> remboursé</strong>
               {paymentRefunds.map(refund=><div key={refund.id} className="muted">
-                {refund.status==="registered"?"Demande enregistrée":refund.status==="partially_refunded"?"Partiellement remboursé":refund.status==="refunded"?"Remboursé":"Demande annulée"}
+                {refund.status==="registered"&&refund.execution_status==="failed"?"Échec d’exécution":refund.status==="registered"?"Demande enregistrée":refund.status==="partially_refunded"?"Partiellement remboursé":refund.status==="refunded"?"Remboursé":"Demande annulée"}
                 {" · "}<DisplayAmount amount={refund.amount} sourceCurrency={currency}/>
                 {refund.execution_status==="pending"&&<span> · En attente d'exécution</span>}
               </div>)}
@@ -168,6 +168,13 @@ export async function PaymentHistoryPanel({ ctx }: { ctx: OrganizationContext })
                   <input type="hidden" name="refund_id" value={refund.id}/>
                   <div className="field"><label>Motif d'annulation</label><textarea name="reason" minLength={3} maxLength={500} required/></div>
                   <button className="button" type="submit">Confirmer l'annulation</button>
+                </form>
+              </FormDialog>
+              <FormDialog title="Enregistrer un échec d'exécution" buttonLabel="Signaler un échec" buttonClassName="button">
+                <form action={failCustomerPaymentRefund} className="form">
+                  <input type="hidden" name="refund_id" value={refund.id}/>
+                  <div className="field"><label>Motif de l'échec</label><textarea name="failure_reason" minLength={3} maxLength={500} required/></div>
+                  <button className="button" type="submit">Enregistrer l'échec</button>
                 </form>
               </FormDialog>
             </div>)}
