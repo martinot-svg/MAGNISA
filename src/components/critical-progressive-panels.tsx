@@ -8,7 +8,7 @@ import { PurchaseOrderForm } from "@/components/purchase-order-form";
 import { createExpenseV2 as createExpense } from "@/server/actions/accounting";
 import { postPurchaseReceipt } from "@/server/actions/procurement";
 import { operatorLabel, normalizeMobileMoneyOperator } from "@/lib/mobile-money-tariffs";
-import { recordCustomerPaymentV2, updateCustomerPaymentRemitterFromPayments } from "@/server/actions/accounting";
+import { recordCustomerPaymentV2, updateCustomerPaymentRemitterFromPayments, registerCustomerPaymentRefund, executeCustomerPaymentRefund, cancelCustomerPaymentRefund } from "@/server/actions/accounting";
 import type { requireOrganization } from "@/lib/current-org";
 
 type OrganizationContext = Awaited<ReturnType<typeof requireOrganization>>;
@@ -82,31 +82,95 @@ export async function ReportTopCustomersPanel({ ctx }: { ctx: OrganizationContex
 
 export async function PaymentHistoryPanel({ ctx }: { ctx: OrganizationContext }) {
   const { supabase, organizationId } = ctx;
-  const [{ data: paymentsData }, { data: org }] = await Promise.all([
+  const [{ data: paymentsData }, { data: org }, { data: accountsData }] = await Promise.all([
     supabase.from("payments").select("id,magnisa_reference,reference,amount,method,paid_at,status,invoice_id,customer_id,mobile_operator,mobile_money_fee_amount,mobile_money_fee_reimbursement,mobile_money_fee_bearer,remitter_name,payment_details,invoices(number),customers(name,email)")
       .eq("organization_id", organizationId).order("paid_at", { ascending: false }),
     supabase.from("organizations").select("currency").eq("id", organizationId).single(),
+    supabase.from("financial_accounts").select("id,name,type").eq("organization_id",organizationId).eq("is_active",true),
   ]);
   const payments = paymentsData ?? [];
   const currency = org?.currency || "MGA";
+  const accounts = accountsData ?? [];
+  const refundResult = payments.length
+    ? await supabase.from("customer_payment_refunds" as any)
+        .select("id,payment_id,amount,status,execution_status,refund_method,refund_reference,reason,requested_at")
+        .eq("organization_id",organizationId)
+        .in("payment_id",payments.map((payment:any)=>payment.id))
+        .order("requested_at",{ascending:false})
+    : {data:[],error:null};
+  if(refundResult.error) throw new Error("Impossible de charger les remboursements : "+refundResult.error.message);
+  const refundsByPayment=new Map<string,any[]>();
+  for(const refund of (refundResult.data??[]) as any[]) {
+    const rows=refundsByPayment.get(refund.payment_id)??[];
+    rows.push(refund);refundsByPayment.set(refund.payment_id,rows);
+  }
   if (!payments.length) {
     return <EmptyState title="Aucun paiement" description="Les paiements apparaîtront ici lorsqu'ils seront réellement enregistrés." />;
   }
   return (
     <div className="tableWrap"><table>
-      <thead><tr><th>Date</th><th>Facture</th><th>Client</th><th>Mode</th><th>Opérateur</th><th>Référence MAGNISA</th><th>Référence de paiement</th><th className="right">Facture réglée</th><th className="right">Frais Mobile Money</th><th className="right">Total reçu</th><th>Action</th></tr></thead>
+      <thead><tr><th>Date</th><th>Facture</th><th>Client</th><th>Mode</th><th>Opérateur</th><th>Référence MAGNISA</th><th>Référence de paiement</th><th className="right">Facture réglée</th><th className="right">Frais Mobile Money</th><th className="right">Total reçu</th><th>Remboursements</th><th>Action</th></tr></thead>
       <tbody>{payments.map((payment: any) => {
         const operator = normalizeMobileMoneyOperator(payment.mobile_operator);
         const reimbursement = Number(payment.mobile_money_fee_reimbursement || 0);
         const fee = Number(payment.mobile_money_fee_amount || 0);
+        const paymentRefunds=refundsByPayment.get(payment.id)??[];
+        const refunded=paymentRefunds.filter(refund=>refund.execution_status==="executed")
+          .reduce((sum,refund)=>sum+Number(refund.amount||0),0);
+        const pending=paymentRefunds.filter(refund=>refund.execution_status==="pending"&&refund.status==="registered");
+        const refundable=Math.max(0,Number(payment.amount)-refunded-pending.reduce((sum,refund)=>sum+Number(refund.amount||0),0));
+        const canRequest=["confirmed","reconciled"].includes(payment.status)&&refundable>0;
         return <tr key={payment.id}>
           <td>{payment.paid_at}</td><td>{payment.invoices?.number}</td><td>{payment.customers?.name}</td>
           <td>{payment.method}</td><td>{operator ? operatorLabel(operator) : "-"}</td>
           <td><code>{payment.magnisa_reference || "-"}</code></td><td>{payment.reference || "-"}</td>
-          <td className="right">{<DisplayAmount amount={payment.amount} sourceCurrency={currency} />}</td>
+          <td className="right"><DisplayAmount amount={payment.amount} sourceCurrency={currency} /></td>
           <td className="right">{reimbursement ? <DisplayAmount amount={reimbursement} sourceCurrency={currency} /> : fee ? <DisplayAmount amount={fee} sourceCurrency={currency} /> : "-"}</td>
-          <td className="right">{<DisplayAmount amount={Number(payment.amount) + reimbursement} sourceCurrency={currency} />}</td>
+          <td className="right"><DisplayAmount amount={Number(payment.amount) + reimbursement} sourceCurrency={currency} /></td>
+          <td>
+            <div className="stack">
+              <strong><DisplayAmount amount={refunded} sourceCurrency={currency} /> remboursé</strong>
+              {paymentRefunds.map(refund=><div key={refund.id} className="muted">
+                {refund.status==="registered"?"Demande enregistrée":refund.status==="partially_refunded"?"Partiellement remboursé":refund.status==="refunded"?"Remboursé":"Demande annulée"}
+                {" · "}<DisplayAmount amount={refund.amount} sourceCurrency={currency}/>
+                {refund.execution_status==="pending"&&<span> · En attente d'exécution</span>}
+              </div>)}
+              {canRequest&&<FormDialog title="Demander un remboursement de paiement" buttonLabel="Demander un remboursement" buttonClassName="button">
+                <form action={registerCustomerPaymentRefund} className="form">
+                  <input type="hidden" name="payment_id" value={payment.id}/>
+                  <input type="hidden" name="request_key" value={randomUUID()}/>
+                  <p className="muted">Montant encore disponible, après demandes en attente : <strong><DisplayAmount amount={refundable} sourceCurrency={currency}/></strong>. Cette demande ne débite pas la trésorerie.</p>
+                  <div className="field"><label>Montant à rembourser</label><input name="amount" type="number" min="0.01" max={refundable.toFixed(2)} step="0.01" required/></div>
+                  <div className="field"><label>Mode de remboursement</label><select name="refund_method" defaultValue={payment.method} required>
+                    <option value="bank_transfer">Virement bancaire</option><option value="cash">Espèces</option><option value="mobile_money">Mobile Money</option><option value="cheque">Chèque</option><option value="card">Carte</option><option value="other">Autre</option>
+                  </select></div>
+                  <div className="field"><label>Référence du remboursement</label><input name="refund_reference" maxLength={120} required/></div>
+                  <div className="field"><label>Motif</label><textarea name="reason" minLength={3} maxLength={500} required/></div>
+                  <button className="button primary" type="submit">Enregistrer la demande</button>
+                </form>
+              </FormDialog>}
+            </div>
+          </td>
           <td><div className="actions">
+            {pending.map(refund=><div key={refund.id} className="actions">
+              <FormDialog title="Confirmer l'exécution du remboursement" buttonLabel="Exécuter" buttonClassName="button primary">
+                <form action={executeCustomerPaymentRefund} className="form">
+                  <input type="hidden" name="refund_id" value={refund.id}/>
+                  <p className="muted">L'exécution crée le décaissement et l'écriture comptable. Elle exige une référence de justificatif réelle.</p>
+                  <div className="field"><label>Compte de décaissement</label><select name="financial_account_id" required><option value="">Sélectionner</option>{accounts.map((account:any)=><option key={account.id} value={account.id}>{account.name} ({account.type})</option>)}</select></div>
+                  <div className="field"><label>Date réelle du remboursement</label><input name="refund_date" type="date" required/></div>
+                  <div className="field"><label>Référence du justificatif</label><input name="proof_reference" maxLength={240} required/></div>
+                  <button className="button primary" type="submit">Confirmer le décaissement</button>
+                </form>
+              </FormDialog>
+              <FormDialog title="Annuler la demande de remboursement" buttonLabel="Annuler la demande" buttonClassName="button">
+                <form action={cancelCustomerPaymentRefund} className="form">
+                  <input type="hidden" name="refund_id" value={refund.id}/>
+                  <div className="field"><label>Motif d'annulation</label><textarea name="reason" minLength={3} maxLength={500} required/></div>
+                  <button className="button" type="submit">Confirmer l'annulation</button>
+                </form>
+              </FormDialog>
+            </div>)}
             <FormDialog title="Corriger le remettant du paiement" buttonLabel="Modifier le remettant" buttonClassName="button">
               <form action={updateCustomerPaymentRemitterFromPayments} className="form">
                 <input type="hidden" name="payment_id" value={payment.id} />
