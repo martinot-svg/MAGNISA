@@ -196,6 +196,7 @@ DECLARE
   v_payment public.payments%rowtype;
   v_invoice public.invoices%rowtype;
   v_account public.financial_accounts%rowtype;
+  v_account_currency text;
   v_new_paid numeric(18,2);
   v_new_refunded numeric(18,2);
   v_balance numeric(18,2);
@@ -248,6 +249,11 @@ BEGIN
   WHERE id=p_financial_account_id AND organization_id=p_org AND is_active
   FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Compte financier de remboursement invalide.'; END IF;
+  v_account_currency:=coalesce(nullif(upper(btrim(v_account.details->>'currency')),''),'MGA');
+  IF v_account_currency<>v_refund.currency_code THEN
+    RAISE EXCEPTION 'La devise du compte de décaissement (%) ne correspond pas à celle du remboursement (%).',
+      v_account_currency,v_refund.currency_code;
+  END IF;
   IF v_account.balance<v_refund.amount THEN
     RAISE EXCEPTION 'Solde du compte financier insuffisant pour ce remboursement.';
   END IF;
