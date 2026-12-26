@@ -1,0 +1,37 @@
+import { describe, expect, it } from "vitest";
+import {
+  createPermanentReceiptVerificationToken,
+  createPermanentReceiptVerificationUrl,
+  verifyPermanentReceiptVerificationToken,
+} from "./receipt-verification";
+
+const receiptId = "00000000-0000-4000-8000-000000000000";
+const secret = "test-only-receipt-verification-secret-with-more-than-32-chars";
+
+describe("vérification permanente des reçus", () => {
+  it("signe un identifiant sans inclure de donnée client", () => {
+    const token = createPermanentReceiptVerificationToken(receiptId, secret);
+    expect(token).toMatch(/^r1\.[0-9a-f-]{36}\.[A-Za-z0-9_-]{43}$/);
+    expect(verifyPermanentReceiptVerificationToken(token, secret)).toBe(receiptId);
+    expect(token).not.toContain("Client");
+  });
+
+  it("refuse un jeton modifié ou signé avec une autre clé", () => {
+    const token = createPermanentReceiptVerificationToken(receiptId, secret);
+    const tampered = token.slice(0, -1) + (token.endsWith("a") ? "b" : "a");
+    expect(verifyPermanentReceiptVerificationToken(tampered, secret)).toBeNull();
+    expect(verifyPermanentReceiptVerificationToken(token, secret + "-other")).toBeNull();
+  });
+
+  it("refuse les identifiants et secrets invalides", () => {
+    expect(() => createPermanentReceiptVerificationToken("not-a-uuid", secret)).toThrow();
+    expect(() => createPermanentReceiptVerificationToken(receiptId, "short")).toThrow();
+    expect(verifyPermanentReceiptVerificationToken("invalid", secret)).toBeNull();
+  });
+
+  it("construit une URL HTTPS de vérification sans données personnelles", () => {
+    const url = createPermanentReceiptVerificationUrl("https://magnisa.example", receiptId, secret);
+    expect(url).toMatch(/^https:\/\/magnisa\.example\/api\/receipts\/verify\/r1\./);
+    expect(url).not.toContain("@");
+  });
+});

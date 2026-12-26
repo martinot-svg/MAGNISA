@@ -3,6 +3,7 @@ import { isIP } from "node:net";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { verifyPermanentReceiptVerificationToken } from "@/lib/receipt-verification";
 
 const privateResponseHeaders = {
   "Cache-Control": "private, no-store, max-age=0",
@@ -70,6 +71,40 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
     return unavailableService();
   }
   if (!limit.allowed) return tooManyRequests(Number(limit.retry_after_seconds) || 60);
+
+  const permanentReceiptId = verifyPermanentReceiptVerificationToken(token, serviceRoleKey);
+  if (permanentReceiptId) {
+    const { data: receipt, error: receiptError } = await admin
+      .from("customer_payment_receipts")
+      .select("receipt_number,issued_at,payment_id,organization_id")
+      .eq("id", permanentReceiptId)
+      .maybeSingle();
+    if (receiptError) return unavailableService();
+    if (!receipt) return unavailable();
+    const [paymentLookup, organizationLookup] = await Promise.all([
+      admin.from("payments").select("amount,status")
+        .eq("id", receipt.payment_id).eq("organization_id", receipt.organization_id).maybeSingle(),
+      admin.from("organizations").select("name,currency")
+        .eq("id", receipt.organization_id).maybeSingle(),
+    ]);
+    if (paymentLookup.error || organizationLookup.error) return unavailableService();
+    const payment = paymentLookup.data;
+    const organization = organizationLookup.data;
+    if (!payment || !organization
+      || !["confirmed", "reconciled"].includes(String(payment.status || "").toLowerCase())) {
+      return unavailable();
+    }
+    return NextResponse.json({
+      valid: true,
+      receipt: {
+        number: receipt.receipt_number,
+        issuedAt: receipt.issued_at,
+        amount: String(payment.amount ?? "0"),
+        currency: organization.currency || "MGA",
+        company: organization.name,
+      },
+    }, { status: 200, headers: privateResponseHeaders });
+  }
 
   if (!/^[A-Za-z0-9_-]{40,50}$/.test(token)) return unavailable();
 

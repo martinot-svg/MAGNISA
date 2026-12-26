@@ -3,6 +3,7 @@ import { Document, Image, Page, StyleSheet, Text, View, renderToBuffer } from "@
 import { amountInWords } from "@/lib/amount-in-words";
 import { formatDocumentAmount } from "@/lib/format-document-amount";
 import { parseDocumentTheme } from "@/lib/document-theme";
+import { createReceiptVerificationQrDataUri } from "@/lib/receipt-verification";
 
 export type PaymentReceiptData = {
   company: string; logoUrl?: string | null; address?: string | null; email?: string | null;
@@ -13,7 +14,7 @@ export type PaymentReceiptData = {
   customerIsBusiness?: boolean; remitter?: string | null; remitterCin?: string | null;
   invoiceNumber?: string | null; method: string; externalReference?: string | null;
   paymentDetails?: Record<string, string | null | undefined>;
-  signatureUrl?: string | null; stampUrl?: string | null;
+  signatureUrl?: string | null; stampUrl?: string | null; verificationUrl?: string | null;
 };
 
 const mm = (value: number) => value * 72 / 25.4;
@@ -42,7 +43,10 @@ const styles = StyleSheet.create({
   amountWords: { fontSize: 7, fontWeight: 700, lineHeight: 1.1 },
   balance: { fontSize: 8, fontWeight: 700 },
   bottom: { position: "absolute", left: mm(3), right: mm(3), bottom: mm(2.5), flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", borderTopWidth: 0.5, borderTopColor: "#d9dee7", paddingTop: mm(0.8), minHeight: mm(8) },
-  slogan: { width: "46%", fontSize: 5.8 },
+  qrBlock: { width: "16%", alignItems: "flex-start", justifyContent: "center" },
+  qr: { width: mm(13), height: mm(13) },
+  qrHint: { fontSize: 4.2, color: "#526581", textAlign: "center", width: mm(13), marginTop: 0.2 },
+  slogan: { width: "29%", fontSize: 5.8 },
   sign: { width: "52%", alignItems: "center", position: "relative" },
   signLabel: { fontSize: 6.1, fontWeight: 700, textAlign: "center" },
   signature: { width: mm(15), height: mm(4), objectFit: "contain", marginTop: 0.3 },
@@ -135,7 +139,8 @@ function PaymentReceipt({ data }: { data: PaymentReceiptData }) {
         </View>}
       </View>
       <View style={styles.bottom}>
-        <Text style={[styles.slogan, { color: theme.primaryColor }]}>{data.slogan?.trim() || ""}</Text>
+        {data.verificationUrl ? <View style={styles.qrBlock}><Image src={createReceiptVerificationQrDataUri(data.verificationUrl)} style={styles.qr} /><Text style={styles.qrHint}>Vérifier le reçu</Text></View> : null}
+        <Text style={[styles.slogan, { color: theme.primaryColor, width: data.verificationUrl ? "29%" : "46%" }]}>{data.slogan?.trim() || ""}</Text>
         <View style={styles.sign}>
           <Text style={styles.signLabel}>LE RESPONSABLE DE L’ENCAISSEMENT</Text>
           {data.signatureUrl ? <Image src={data.signatureUrl} style={styles.signature} /> : <View style={styles.signLine} />}
