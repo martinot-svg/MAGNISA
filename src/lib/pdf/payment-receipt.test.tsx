@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getPaymentReceiptDetailLines, renderPaymentReceiptPdf } from "./payment-receipt";
+import { createReceiptVerificationQrDataUri } from "@/lib/receipt-verification";
 
 const pdfPageCount = (pdf: Buffer) => (pdf.toString("latin1").match(/\/Type\s*\/Page\b/g) || []).length;
 
@@ -75,6 +76,28 @@ describe("références de paiement affichées sur le reçu", () => {
       { bank_reference: "VIR-2026-0015", other_payment_details: "" },
       "   ",
     )).toEqual(["Réf. bancaire : VIR-2026-0015"]);
+  });
+});
+
+describe("QR de vérification du reçu", () => {
+  it("produit un QR SVG local pour l’URL de vérification", () => {
+    const url = "https://magnisa.example/api/receipts/verify/r1.00000000-0000-4000-8000-000000000000.signature";
+    const dataUri = createReceiptVerificationQrDataUri(url);
+    expect(dataUri.startsWith("data:image/svg+xml;base64,")).toBe(true);
+    const svg = Buffer.from(dataUri.split(",")[1], "base64").toString("utf8");
+    expect(svg).toContain("<svg");
+    expect(svg).toContain("<path");
+  });
+
+  it("génère un PDF d’une page avec le QR intégré", async () => {
+    const pdf = await renderPaymentReceiptPdf({
+      company: "MAGNISA", receiptNumber: "REC-2026-00008", date: "26/12/2026",
+      currency: "MGA", amount: 25000, remaining: 0, customerName: "Client",
+      remitter: "Remettant", method: "cash",
+      verificationUrl: "https://magnisa.example/api/receipts/verify/r1.00000000-0000-4000-8000-000000000000.signature",
+    });
+    expect(pdf.subarray(0, 5).toString("latin1")).toBe("%PDF-");
+    expect(pdfPageCount(pdf)).toBe(1);
   });
 });
 
