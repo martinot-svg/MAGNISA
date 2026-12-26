@@ -95,7 +95,7 @@ BEGIN
     EXECUTE format(
       'INSERT INTO magnisa_upgrade_verification.baseline (table_name, tenant_key, row_count, identity_digest)
        SELECT %L, COALESCE(t.organization_id::text, ''<NULL>''), count(*),
-              md5(COALESCE(string_agg(%s, E''\\n'' ORDER BY %s), ''''))
+              md5(COALESCE(string_agg(%s, E''\n'' ORDER BY %s), ''''))
        FROM public.%I t%s
        GROUP BY COALESCE(t.organization_id::text, ''<NULL>'')',
       rec.table_name, identity_expression, identity_expression, rec.table_name, preservation_filter
