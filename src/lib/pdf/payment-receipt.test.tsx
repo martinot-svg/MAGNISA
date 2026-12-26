@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { renderPaymentReceiptPdf } from "./payment-receipt";
+import { getPaymentReceiptDetailLines, renderPaymentReceiptPdf } from "./payment-receipt";
 
 const pdfPageCount = (pdf: Buffer) => (pdf.toString("latin1").match(/\/Type\s*\/Page\b/g) || []).length;
 
@@ -55,6 +55,26 @@ describe("reçu de paiement 100 × 60 mm", () => {
     expect(pdf.subarray(0, 5).toString("latin1")).toBe("%PDF-");
     expect(pdf.byteLength).toBeGreaterThan(500);
     expect(pdfPageCount(pdf)).toBe(1);
+  });
+});
+
+describe("références de paiement affichées sur le reçu", () => {
+  it("affiche la référence d'opération transmise par la route PDF", () => {
+    expect(getPaymentReceiptDetailLines(
+      { mobile_operator: "mvola", mobile_sender: "+261340000000" },
+      "TX-2026-001",
+    )).toEqual([
+      "Opérateur : mvola",
+      "Expéditeur : +261340000000",
+      "Référence opération : TX-2026-001",
+    ]);
+  });
+
+  it("ignore une référence d'opération vide et conserve les détails renseignés", () => {
+    expect(getPaymentReceiptDetailLines(
+      { bank_reference: "VIR-2026-0015", other_payment_details: "" },
+      "   ",
+    )).toEqual(["Réf. bancaire : VIR-2026-0015"]);
   });
 });
 
