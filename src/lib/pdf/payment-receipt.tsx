@@ -57,12 +57,25 @@ const methodLabels: Record<string, string> = {
 };
 const money = (value: number, currency: string) => formatDocumentAmount(value, { currency: currency === "MGA" ? "Ar" : currency, decimals: currency === "MGA" ? 0 : 2 });
 
+const detailLabels: Record<string, string> = { mobile_operator: "Opérateur", mobile_sender: "Expéditeur", mobile_destination: "Destinataire", client_bank_account: "Compte client", company_bank_account: "Compte entreprise", bank_reference: "Réf. bancaire", cheque_number: "N° chèque", cheque_bank: "Banque", card_reference: "Réf. carte", card_last4: "Carte ••••", other_payment_details: "Précisions" };
+
+export function getPaymentReceiptDetailLines(
+  paymentDetails: PaymentReceiptData["paymentDetails"],
+  externalReference?: string | null,
+): string[] {
+  const lines = Object.entries(paymentDetails || {})
+    .filter(([key, value]) => Boolean(detailLabels[key] && value))
+    .map(([key, value]) => detailLabels[key] + " : " + String(value).trim());
+  const reference = externalReference?.trim();
+  if (reference) lines.push("Référence opération : " + reference);
+  return lines;
+}
+
 function PaymentReceipt({ data }: { data: PaymentReceiptData }) {
   const theme = parseDocumentTheme(data.theme);
   const business = Boolean(data.customerIsBusiness || data.customerTaxId || data.customerStatId);
   const partial = Number(data.remaining) > 0;
-  const detailLabels: Record<string, string> = { mobile_operator: "Opérateur", mobile_sender: "Expéditeur", mobile_destination: "Destinataire", client_bank_account: "Compte client", company_bank_account: "Compte entreprise", bank_reference: "Réf. bancaire", cheque_number: "N° chèque", cheque_bank: "Banque", card_reference: "Réf. carte", card_last4: "Carte ••••", other_payment_details: "Précisions" };
-  const detailLines = Object.entries(data.paymentDetails || {}).filter(([key, value]) => Boolean(detailLabels[key] && value)).map(([key, value]) => detailLabels[key] + " : " + String(value));
+  const detailLines = getPaymentReceiptDetailLines(data.paymentDetails, data.externalReference);
   return <Document>
     <Page wrap={false} size={[mm(100), mm(60)]} style={[styles.page, { fontFamily: theme.fontFamily, color: "#172033", backgroundColor: "#ffffff" }]}>
       <View style={[styles.header, { borderBottomColor: theme.primaryColor }]}>
