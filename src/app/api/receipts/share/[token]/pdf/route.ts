@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { resolveOrganizationLogoUrl } from "@/lib/storage/organization-logo";
 import { renderPaymentReceiptPdf } from "@/lib/pdf/payment-receipt";
 import { pdfHttpResponse } from "@/lib/pdf/http-response";
+import { createPermanentReceiptVerificationUrl } from "@/lib/receipt-verification";
 
 const unavailable = () => new NextResponse("Lien de reçu invalide, expiré ou révoqué.", {
   status: 404,
@@ -39,7 +40,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tok
     admin.from("company_settings_member_view")
       .select("legal_name,trade_name,logo_url,logo_storage_path,address,phone,email,tax_id,stat_id,signature_url,stamp_url,slogan,document_theme")
       .eq("organization_id", share.organization_id).maybeSingle(),
-    admin.from("customer_payment_receipts").select("receipt_number,issued_at,remitter_name,payment_details,remaining_balance_at_issue")
+    admin.from("customer_payment_receipts").select("id,receipt_number,issued_at,remitter_name,payment_details,remaining_balance_at_issue")
       .eq("organization_id", share.organization_id).eq("id", share.receipt_id).eq("payment_id", share.payment_id).maybeSingle(),
   ]);
   if (paymentResult.error || organizationResult.error || settingsResult.error || receiptResult.error) {
@@ -81,6 +82,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tok
       paymentDetails: receipt.payment_details || payment.payment_details || {},
       invoiceNumber: invoice?.number || undefined, method: payment.method || "other",
       externalReference: payment.method === "bank_transfer" ? undefined : payment.reference || undefined,
+      verificationUrl: process.env.SUPABASE_SERVICE_ROLE_KEY
+        ? createPermanentReceiptVerificationUrl(new URL(_request.url).origin, receipt.id, process.env.SUPABASE_SERVICE_ROLE_KEY)
+        : undefined,
     });
     return pdfHttpResponse(buffer, `recu-paiement-${receipt.receipt_number}`, "inline");
   } catch (error) {
