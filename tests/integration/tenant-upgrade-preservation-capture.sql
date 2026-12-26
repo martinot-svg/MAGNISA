@@ -15,6 +15,7 @@ DECLARE
   rec record;
   pk_columns text;
   identity_expression text;
+  preservation_filter text;
   organization_count bigint;
   legacy_feature_key text := chr(109) || chr(97) || chr(103) || chr(110) || chr(105) || chr(109) || chr(97) || chr(105) || chr(108);
 BEGIN
@@ -75,13 +76,29 @@ BEGIN
       identity_expression := format('jsonb_build_array(%s)::text', pk_columns);
     END IF;
 
+    -- Match the assertion's treatment of the single approved global refund
+    -- posting rule so the smoke test remains stable on an already-upgraded DB.
+    preservation_filter := CASE
+      WHEN rec.table_name = 'accounting_posting_rules' THEN
+        ' WHERE NOT (t.organization_id IS NULL
+          AND t.operation_type = ''customer_refund''
+          AND t.event_type = ''settlement''
+          AND t.operation_key = ''customer_receivable''
+          AND t.debit_account_code = ''411''
+          AND t.credit_account_code IS NULL
+          AND t.fee_account_code IS NULL
+          AND t.priority = 100
+          AND t.active = true)'
+      ELSE ''
+    END;
+
     EXECUTE format(
       'INSERT INTO magnisa_upgrade_verification.baseline (table_name, tenant_key, row_count, identity_digest)
        SELECT %L, COALESCE(t.organization_id::text, ''<NULL>''), count(*),
               md5(COALESCE(string_agg(%s, E''\n'' ORDER BY %s), ''''))
-       FROM public.%I t
+       FROM public.%I t%s
        GROUP BY COALESCE(t.organization_id::text, ''<NULL>'')',
-      rec.table_name, identity_expression, identity_expression, rec.table_name
+      rec.table_name, identity_expression, identity_expression, rec.table_name, preservation_filter
     );
   END LOOP;
 

@@ -6,8 +6,10 @@ DECLARE
   pk_columns text;
   identity_expression text;
   mismatch_count bigint;
+  mismatch_details text;
   target_table_name text;
   candidate_table_name text;
+  preservation_filter text;
   legacy_relation_prefix text := chr(109) || chr(103) || chr(109) || chr(97) || chr(105) || chr(108);
   legacy_feature_key text := chr(109) || chr(97) || chr(103) || chr(110) || chr(105) || chr(109) || chr(97) || chr(105) || chr(108);
 BEGIN
@@ -82,13 +84,29 @@ BEGIN
       identity_expression := format('jsonb_build_array(%s)::text', pk_columns);
     END IF;
 
+    -- The refund migration intentionally adds one global posting rule. Exclude
+    -- only that exact additive row from the preservation fingerprint; every
+    -- pre-existing rule (including other global rules) remains fully checked.
+    preservation_filter := CASE
+      WHEN rec.table_name = 'accounting_posting_rules' THEN
+        ' WHERE NOT (t.organization_id IS NULL
+          AND t.operation_type = ''customer_refund''
+          AND t.event_type = ''settlement''
+          AND t.operation_key = ''customer_receivable''
+          AND t.debit_account_code = ''411''
+          AND t.credit_account_code IS NULL
+          AND t.fee_account_code IS NULL
+          AND t.priority = 100
+          AND t.active = true)'
+      ELSE ''
+    END;
     EXECUTE format(
       'INSERT INTO magnisa_upgrade_verification.current_state (table_name, tenant_key, row_count, identity_digest)
        SELECT %L, COALESCE(t.organization_id::text, ''<NULL>''), count(*),
               md5(COALESCE(string_agg(%s, E''\n'' ORDER BY %s), ''''))
-       FROM public.%I t
+       FROM public.%I t%s
        GROUP BY COALESCE(t.organization_id::text, ''<NULL>'')',
-      rec.table_name, identity_expression, identity_expression, target_table_name
+      rec.table_name, identity_expression, identity_expression, target_table_name, preservation_filter
     );
   END LOOP;
 
@@ -165,10 +183,45 @@ BEGIN
      OR b.row_count IS DISTINCT FROM c.row_count
      OR b.identity_digest IS DISTINCT FROM c.identity_digest;
 
+  -- Report table-level diagnostics without exposing organization identifiers
+  -- or row contents in CI logs. This makes a preservation regression actionable.
+  SELECT string_agg(
+    format(
+      '%s: %s mismatched tenant group(s) [baseline missing=%s, current missing=%s, row-count changed=%s, identity changed=%s]',
+      table_name,
+      mismatch_groups,
+      baseline_missing,
+      current_missing,
+      row_count_changed,
+      identity_changed
+    ),
+    '; ' ORDER BY table_name
+  )
+  INTO mismatch_details
+  FROM (
+    SELECT COALESCE(b.table_name, c.table_name) AS table_name,
+           count(*) AS mismatch_groups,
+           count(*) FILTER (WHERE b.table_name IS NULL) AS baseline_missing,
+           count(*) FILTER (WHERE c.table_name IS NULL) AS current_missing,
+           count(*) FILTER (WHERE b.table_name IS NOT NULL AND c.table_name IS NOT NULL
+             AND b.row_count IS DISTINCT FROM c.row_count) AS row_count_changed,
+           count(*) FILTER (WHERE b.table_name IS NOT NULL AND c.table_name IS NOT NULL
+             AND b.identity_digest IS DISTINCT FROM c.identity_digest) AS identity_changed
+    FROM magnisa_upgrade_verification.baseline b
+    FULL OUTER JOIN magnisa_upgrade_verification.current_state c
+      USING (table_name, tenant_key)
+    WHERE b.table_name IS NULL
+       OR c.table_name IS NULL
+       OR b.row_count IS DISTINCT FROM c.row_count
+       OR b.identity_digest IS DISTINCT FROM c.identity_digest
+    GROUP BY COALESCE(b.table_name, c.table_name)
+  ) mismatches;
+
   IF mismatch_count > 0 THEN
     RAISE EXCEPTION
-      'Tenant upgrade preservation failed: % pre-existing table/tenant fingerprints were added, removed, reassigned or changed',
-      mismatch_count;
+      'Tenant upgrade preservation failed: % pre-existing table/tenant fingerprints mismatched. Details: %',
+      mismatch_count,
+      COALESCE(mismatch_details, 'no table-level detail available');
   END IF;
 
   RAISE NOTICE 'Tenant upgrade preservation passed: all % organizations and % tenant-scoped table/tenant fingerprints are unchanged',
