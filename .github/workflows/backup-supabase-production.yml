@@ -9,6 +9,10 @@ on:
       - main
     paths:
       - "supabase/migrations/**"
+      - "supabase/tests/production-release-schema-contract.sql"
+      - "tests/integration/tenant-upgrade-preservation-*.sql"
+      - "scripts/backup/**"
+      - "supabase/migrations/production-pending-allowlist.txt"
       - "scripts/ci/check-production-migration-history.sh"
       - "scripts/ci/apply-production-allowlist.sh"
       - ".github/workflows/deploy-supabase-production.yml"
