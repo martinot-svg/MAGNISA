@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import qrcode from "qrcode-generator";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const TOKEN_PATTERN = /^r1\\.([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\\.([A-Za-z0-9_-]{43})$/i;
+const TOKEN_PATTERN = /^r1\.([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\.([A-Za-z0-9_-]{43})$/i;
 
 function signatureForReceipt(receiptId: string, secret: string): string {
   return createHmac("sha256", secret)
