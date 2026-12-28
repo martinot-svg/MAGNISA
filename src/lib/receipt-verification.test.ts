@@ -11,7 +11,7 @@ const secret = "test-only-receipt-verification-secret-with-more-than-32-chars";
 describe("vérification permanente des reçus", () => {
   it("signe un identifiant sans inclure de donnée client", () => {
     const token = createPermanentReceiptVerificationToken(receiptId, secret);
-    expect(token).toMatch(/^r1\.[0-9a-f-]{36}\.[A-Za-z0-9_-]{43}$/);
+    expect(token).toMatch(/^r1\\.[0-9a-f-]{36}\\.[A-Za-z0-9_-]{43}$/);
     expect(verifyPermanentReceiptVerificationToken(token, secret)).toBe(receiptId);
     expect(token).not.toContain("Client");
   });
@@ -31,7 +31,20 @@ describe("vérification permanente des reçus", () => {
 
   it("construit une URL HTTPS de vérification sans données personnelles", () => {
     const url = createPermanentReceiptVerificationUrl("https://magnisa.example", receiptId, secret);
-    expect(url).toMatch(/^https:\/\/magnisa\.example\/api\/receipts\/verify\/r1\./);
+    expect(url).toMatch(/^https:\\/\\/magnisa\\.example\\/api\\/receipts\\/verify\\/r1\\./);
     expect(url).not.toContain("@");
+  });
+
+  it("privilégie l'origine canonique configurée plutôt que l'hôte de la requête", () => {
+    const previous = process.env.NEXT_PUBLIC_APP_URL;
+    process.env.NEXT_PUBLIC_APP_URL = "https://app.magnisa.example/sous-chemin";
+    try {
+      const url = createPermanentReceiptVerificationUrl("https://host-injecte.example", receiptId, secret);
+      expect(url).toMatch(/^https:\\/\\/app\\.magnisa\\.example\\/api\\/receipts\\/verify\\/r1\\./);
+      expect(url).not.toContain("host-injecte");
+    } finally {
+      if (previous === undefined) delete process.env.NEXT_PUBLIC_APP_URL;
+      else process.env.NEXT_PUBLIC_APP_URL = previous;
+    }
   });
 });
