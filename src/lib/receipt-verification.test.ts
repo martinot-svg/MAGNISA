@@ -31,10 +31,17 @@ describe("vérification permanente des reçus", () => {
   });
 
   it("construit une URL HTTPS de vérification sans données personnelles", () => {
-    const url = createPermanentReceiptVerificationUrl("https://magnisa.example", receiptId, secret);
-    expect(new URL(url).origin).toBe("https://magnisa.example");
-    expect(new URL(url).pathname).toContain("/api/receipts/verify/r1.");
-    expect(url).not.toContain("@");
+    const previous = process.env.NEXT_PUBLIC_APP_URL;
+    process.env.NEXT_PUBLIC_APP_URL = "https://magnisa.example";
+    try {
+      const url = createPermanentReceiptVerificationUrl("https://request-origin.example", receiptId, secret);
+      expect(new URL(url).origin).toBe("https://magnisa.example");
+      expect(new URL(url).pathname).toContain("/api/receipts/verify/r1.");
+      expect(url).not.toContain("@");
+    } finally {
+      if (previous === undefined) delete process.env.NEXT_PUBLIC_APP_URL;
+      else process.env.NEXT_PUBLIC_APP_URL = previous;
+    }
   });
 
   it("privilégie l'origine canonique configurée plutôt que l'hôte de la requête", () => {
