@@ -5,6 +5,7 @@ import { canDocumentAction } from "@/lib/document-permissions";
 import { resolveOrganizationLogoUrl } from "@/lib/storage/organization-logo";
 import { renderPaymentReceiptPdf } from "@/lib/pdf/payment-receipt";
 import { pdfHttpResponse } from "@/lib/pdf/http-response";
+import { createPermanentReceiptVerificationUrl } from "@/lib/receipt-verification";
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -27,7 +28,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     supabase.from("company_settings_member_view")
       .select("legal_name,trade_name,logo_url,logo_storage_path,address,phone,email,tax_id,stat_id,signature_url,stamp_url,slogan,document_theme")
       .eq("organization_id", organizationId).maybeSingle(),
-    supabase.from("customer_payment_receipts").select("receipt_number,issued_at,remitter_name,payment_details,remaining_balance_at_issue")
+    supabase.from("customer_payment_receipts").select("id,receipt_number,issued_at,remitter_name,payment_details,remaining_balance_at_issue")
       .eq("organization_id", organizationId).eq("payment_id", id).maybeSingle(),
   ]);
   if (paymentResult.error || organizationResult.error || settingsResult.error || receiptResult.error) {
@@ -69,6 +70,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       paymentDetails: receiptResult.data.payment_details || payment.payment_details || {},
       invoiceNumber: invoice?.number || undefined, method: payment.method || "other",
       externalReference: payment.method === "bank_transfer" ? undefined : payment.reference || undefined,
+      verificationUrl: process.env.SUPABASE_SERVICE_ROLE_KEY
+        ? createPermanentReceiptVerificationUrl(url.origin, receiptResult.data.id, process.env.SUPABASE_SERVICE_ROLE_KEY)
+        : undefined,
     });
     const download = !printRequested && url.searchParams.get("download") === "1";
     return pdfHttpResponse(buffer, `recu-paiement-${receiptNumber}`, download ? "attachment" : "inline");
