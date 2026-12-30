@@ -94,7 +94,7 @@ export async function PaymentHistoryPanel({ ctx }: { ctx: OrganizationContext })
     String(account.details?.currency || "MGA").toUpperCase()===String(currency).toUpperCase()
   );
   const refundResult = payments.length
-    ? await supabase.rpc("list_customer_payment_refund_history_v1", {
+    ? await (supabase as any).rpc("list_customer_payment_refund_history_v1", {
         p_org: organizationId,
         p_payment_ids: payments.map((payment:any)=>payment.id),
       })
