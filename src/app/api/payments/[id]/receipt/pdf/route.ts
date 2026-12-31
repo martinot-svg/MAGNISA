@@ -6,6 +6,7 @@ import { resolveOrganizationLogoUrl } from "@/lib/storage/organization-logo";
 import { renderPaymentReceiptPdf } from "@/lib/pdf/payment-receipt";
 import { pdfHttpResponse } from "@/lib/pdf/http-response";
 import { createPermanentReceiptVerificationUrl } from "@/lib/receipt-verification";
+import { archiveOrReadReceiptPdf, readArchivedReceiptPdf } from "@/lib/storage/customer-payment-document-archive";
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -46,6 +47,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   }
 
   try {
+    const archivedExisting = await readArchivedReceiptPdf(organizationId, receiptResult.data.id);
+    if (archivedExisting) {
+      const download = !printRequested && url.searchParams.get("download") === "1";
+      return pdfHttpResponse(archivedExisting, `recu-paiement-${receiptResult.data.receipt_number}`, download ? "attachment" : "inline");
+    }
     const settings = settingsResult.data as any;
     const logoUrl = await resolveOrganizationLogoUrl(supabase, settings || {});
     const invoice = Array.isArray(payment.invoices) ? payment.invoices[0] : payment.invoices;
@@ -74,8 +80,18 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
         ? createPermanentReceiptVerificationUrl(url.origin, receiptResult.data.id, process.env.SUPABASE_SERVICE_ROLE_KEY)
         : undefined,
     });
+    const archivedBuffer = await archiveOrReadReceiptPdf({
+      organizationId, receiptId: receiptResult.data.id, bytes: buffer,
+      snapshot: {
+        receiptNumber, issuedAt: receiptResult.data.issued_at,
+        paymentId: payment.id, amount: String(payment.amount || 0),
+        currency: organizationResult.data.currency || "MGA",
+        company: settings?.trade_name || settings?.legal_name || organizationResult.data.name || "Entreprise",
+        customerName, invoiceNumber: invoice?.number || null,
+      },
+    });
     const download = !printRequested && url.searchParams.get("download") === "1";
-    return pdfHttpResponse(buffer, `recu-paiement-${receiptNumber}`, download ? "attachment" : "inline");
+    return pdfHttpResponse(archivedBuffer, `recu-paiement-${receiptNumber}`, download ? "attachment" : "inline");
   } catch (error) {
     console.error("Payment receipt PDF rendering failed", error);
     return new NextResponse("La génération du reçu de paiement PDF a échoué.", { status: 500, headers: { "Cache-Control": "private, no-store" } });

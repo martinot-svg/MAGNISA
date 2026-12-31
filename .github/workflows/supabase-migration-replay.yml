@@ -462,6 +462,12 @@ jobs:
           DB_URL=$(supabase status -o env | sed -n 's/^DB_URL=//p' | tr -d '"')
           psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/customer-payment-document-archive-contract.sql
 
+      - name: Verify refund execution requires archived evidence
+        shell: bash
+        run: |
+          DB_URL=$(supabase status -o env | sed -n 's/^DB_URL=//p' | tr -d '"')
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/customer-payment-refund-evidence-guard-contract.sql
+
       - name: Verify public receipt verification distributed rate-limit contract
         shell: bash
         run: |

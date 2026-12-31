@@ -1,4 +1,5 @@
 import { DisplayAmount } from "@/components/currency-display-context";
+import { RefundEvidenceUploader } from "@/components/refund-evidence-uploader";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
@@ -160,7 +161,8 @@ export async function PaymentHistoryPanel({ ctx }: { ctx: OrganizationContext })
               <FormDialog title="Confirmer l'exécution du remboursement" buttonLabel="Exécuter" buttonClassName="button primary">
                 <form action={executeCustomerPaymentRefund} className="form">
                   <input type="hidden" name="refund_id" value={refund.id}/>
-                  <p className="muted">L'exécution crée le décaissement et l'écriture comptable. Elle exige une référence de justificatif réelle.</p>
+                  <p className="muted">L'exécution crée le décaissement et l'écriture comptable uniquement après archivage du justificatif.</p>
+                  <RefundEvidenceUploader refundId={refund.id}/>
                   <div className="field"><label>Compte de décaissement</label><select name="financial_account_id" required><option value="">Sélectionner</option>{accounts.map((account:any)=><option key={account.id} value={account.id}>{account.name} ({account.type})</option>)}</select></div>
                   <div className="field"><label>Date réelle du remboursement</label><input name="refund_date" type="date" required/></div>
                   <div className="field"><label>Référence du justificatif</label><input name="proof_reference" maxLength={240} required/></div>

@@ -6,6 +6,7 @@ import { resolveOrganizationLogoUrl } from "@/lib/storage/organization-logo";
 import { renderPaymentReceiptPdf } from "@/lib/pdf/payment-receipt";
 import { pdfHttpResponse } from "@/lib/pdf/http-response";
 import { createPermanentReceiptVerificationUrl } from "@/lib/receipt-verification";
+import { archiveOrReadReceiptPdf, readArchivedReceiptPdf } from "@/lib/storage/customer-payment-document-archive";
 
 const unavailable = () => new NextResponse("Lien de reçu invalide, expiré ou révoqué.", {
   status: 404,
@@ -58,6 +59,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tok
   }
 
   try {
+    const archivedExisting = await readArchivedReceiptPdf(share.organization_id, receipt.id);
+    if (archivedExisting) return pdfHttpResponse(archivedExisting, `recu-paiement-${receipt.receipt_number}`, "inline");
     const settings = settingsResult.data as any;
     const logoUrl = await resolveOrganizationLogoUrl(admin, settings || {});
     const invoice = Array.isArray(payment.invoices) ? payment.invoices[0] : payment.invoices;
@@ -86,7 +89,17 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tok
         ? createPermanentReceiptVerificationUrl(new URL(_request.url).origin, receipt.id, process.env.SUPABASE_SERVICE_ROLE_KEY)
         : undefined,
     });
-    return pdfHttpResponse(buffer, `recu-paiement-${receipt.receipt_number}`, "inline");
+    const archivedBuffer = await archiveOrReadReceiptPdf({
+      organizationId: share.organization_id, receiptId: receipt.id, bytes: buffer,
+      snapshot: {
+        receiptNumber: receipt.receipt_number, issuedAt: receipt.issued_at,
+        paymentId: payment.id, amount: String(payment.amount || 0),
+        currency: organization.currency || "MGA",
+        company: settings?.trade_name || settings?.legal_name || organization.name || "Entreprise",
+        customerName, invoiceNumber: invoice?.number || null,
+      },
+    });
+    return pdfHttpResponse(archivedBuffer, `recu-paiement-${receipt.receipt_number}`, "inline");
   } catch (error) {
     console.error("Shared receipt PDF rendering failed", error);
     return new NextResponse("La génération du reçu PDF a échoué.", { status: 500, headers: { "Cache-Control": "private, no-store" } });
