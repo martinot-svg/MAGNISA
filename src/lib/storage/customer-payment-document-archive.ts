@@ -14,7 +14,7 @@ export function detectEvidenceMime(bytes: Uint8Array): EvidenceMime | null {
 }
 
 export function safeEvidenceFilename(input: string): string {
-  const normalized = input.normalize("NFKC").replace(/[\\/\\0-\\x1f\\x7f]/g, "_").trim().slice(0, 180);
+  const normalized = input.normalize("NFKC").replace(/[\/\\\u0000-\u001F\u007F]/g, "_").trim().slice(0, 180);
   return normalized || "justificatif";
 }
 
