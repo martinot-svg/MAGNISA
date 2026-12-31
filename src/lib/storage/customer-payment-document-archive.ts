@@ -123,10 +123,10 @@ export async function archiveOrReadReceiptPdf(input: {
   if (registerError) {
     const raced = await readLatest();
     if (raced) {
-      const { data: registered } = await admin.from("customer_payment_receipt_versions")
+      const { data: registered, error: lookupError } = await admin.from("customer_payment_receipt_versions")
         .select("id").eq("organization_id", input.organizationId).eq("receipt_id", input.receiptId)
         .eq("object_path", objectPath).maybeSingle();
-      if (!registered) {
+      if (!lookupError && !registered) {
         const { error: cleanupError } = await admin.storage.from(CUSTOMER_PAYMENT_DOCUMENT_BUCKET).remove([objectPath]);
         if (cleanupError) console.error("Receipt archive orphan cleanup failed", { receiptId: input.receiptId });
       }
