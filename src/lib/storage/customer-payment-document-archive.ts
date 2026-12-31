@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const CUSTOMER_PAYMENT_DOCUMENT_BUCKET = "customer-payment-documents";
@@ -25,6 +25,7 @@ export async function archiveRefundEvidence(input: {
   bytes: Uint8Array;
   mimeType: EvidenceMime;
   reason: string;
+  createdBy: string;
 }) {
   if (input.bytes.byteLength < 1 || input.bytes.byteLength > CUSTOMER_PAYMENT_DOCUMENT_MAX_BYTES) {
     throw new Error("Le justificatif doit peser entre 1 octet et 10 Mo.");
@@ -34,17 +35,8 @@ export async function archiveRefundEvidence(input: {
   }
   const extension = input.mimeType === "application/pdf" ? "pdf" : input.mimeType === "image/jpeg" ? "jpg" : "png";
   const admin = createAdminClient();
-  const { data: latest, error: latestError } = await admin
-    .from("customer_payment_refund_evidence_versions")
-    .select("version")
-    .eq("organization_id", input.organizationId)
-    .eq("refund_id", input.refundId)
-    .order("version", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (latestError) throw new Error("Impossible de lire l'historique des justificatifs.");
-  const version = Number(latest?.version || 0) + 1;
-  const objectPath = `${input.organizationId}/refunds/${input.refundId}/v${version}.${extension}`;
+  // Unique object keys prevent concurrent uploads from colliding before the database assigns a version.
+  const objectPath = `${input.organizationId}/refunds/${input.refundId}/v-upload-${randomUUID()}.${extension}`;
   const sha256 = createHash("sha256").update(input.bytes).digest("hex");
   const { error: uploadError } = await admin.storage.from(CUSTOMER_PAYMENT_DOCUMENT_BUCKET).upload(
     objectPath,
@@ -61,8 +53,12 @@ export async function archiveRefundEvidence(input: {
     p_sha256: sha256,
     p_byte_size: input.bytes.byteLength,
     p_reason: input.reason.trim(),
+    p_created_by: input.createdBy,
   });
   if (error || !Number.isInteger(Number(data))) {
+    // The key is unique to this request, so only this unregistered object is eligible for cleanup.
+    const { error: cleanupError } = await admin.storage.from(CUSTOMER_PAYMENT_DOCUMENT_BUCKET).remove([objectPath]);
+    if (cleanupError) console.error("Refund evidence orphan cleanup failed", { refundId: input.refundId });
     throw new Error("L'enregistrement immuable des métadonnées du justificatif a échoué.");
   }
   return { version: Number(data), sha256, byteSize: input.bytes.byteLength, mimeType: input.mimeType };
