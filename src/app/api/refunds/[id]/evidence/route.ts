@@ -34,7 +34,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   try {
     const archived = await archiveRefundEvidence({
       organizationId: ctx.organizationId, refundId: id,
-      filename: file.name, bytes, mimeType, reason,
+      filename: file.name, bytes, mimeType, reason, createdBy: ctx.user.id,
     });
     return NextResponse.json(archived, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
