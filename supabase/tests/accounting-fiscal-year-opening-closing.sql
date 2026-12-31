@@ -6,9 +6,15 @@ do $test$
 declare
   v_org uuid := gen_random_uuid();
   v_org_zero uuid := gen_random_uuid();
+  v_org_future uuid := gen_random_uuid();
   v_owner uuid := gen_random_uuid();
   v_year_2025 uuid;
   v_year_2026 uuid;
+  v_year_future uuid;
+  v_previous_year_start date := (date_trunc('year', current_date) - interval '1 year')::date;
+  v_previous_year_end date := (date_trunc('year', current_date) - interval '1 day')::date;
+  v_current_year_start date := date_trunc('year', current_date)::date;
+  v_current_year_end date := (date_trunc('year', current_date) + interval '1 year - 1 day')::date;
   v_next_year_start date := date_trunc('year', current_date + interval '1 year')::date;
   v_next_year_end date := (date_trunc('year', current_date + interval '1 year') + interval '1 year - 1 day')::date;
   v_opening_entry uuid;
@@ -43,6 +49,10 @@ begin
   insert into public.organization_members(organization_id,user_id,role,status)
   values(v_org_zero,v_owner,'owner','active');
 
+  insert into public.organizations(id,name) values(v_org_future,'Future fiscal year close guard test');
+  insert into public.organization_members(organization_id,user_id,role,status)
+  values(v_org_future,v_owner,'owner','active');
+
   perform set_config('request.jwt.claim.sub',v_owner::text,true);
   perform set_config('request.jwt.claim.role','authenticated',true);
   perform set_config(
@@ -53,7 +63,7 @@ begin
 
   -- A newly formed entity with no pre-period postings may open its first year without artificial opening entries.
   v_year_2025 := public.magnisa_create_fiscal_year(
-    v_org_zero,date '2025-01-01',date '2025-12-31','FY 2025 - zero opening balances',null
+    v_org_zero,v_previous_year_start,v_previous_year_end,'FY 2025 - zero opening balances',null
   );
   if (select opening_entry_id from public.accounting_fiscal_years where id=v_year_2025) is not null then
     raise exception 'TEST FAILED: zero-opening first year unexpectedly created an opening journal';
@@ -63,7 +73,7 @@ begin
   v_error := null;
   begin
     perform public.magnisa_create_fiscal_year(
-      v_org,date '2025-01-01',date '2025-12-31','FY 2025 unbalanced',
+      v_org,v_previous_year_start,v_previous_year_end,'FY 2025 unbalanced',
       '[{"account_kind":"pcg","pcg_code":"101","debit":0,"credit":100000},
         {"account_kind":"pcg","pcg_code":"512","debit":90000,"credit":0}]'::jsonb
     );
@@ -76,7 +86,7 @@ begin
 
   -- A balanced first exercise creates one traceable opening journal.
   v_year_2025 := public.magnisa_create_fiscal_year(
-    v_org,date '2025-01-01',date '2025-12-31','FY 2025',v_lines
+    v_org,v_previous_year_start,v_previous_year_end,'FY 2025',v_lines
   );
   select opening_entry_id into v_opening_entry
     from public.accounting_fiscal_years
@@ -127,15 +137,15 @@ begin
   end if;
   if not exists (
     select 1 from public.accounting_periods
-     where organization_id=v_org and period_start=date '2025-01-01'
-       and period_end=date '2025-12-31' and status='closed'
+     where organization_id=v_org and period_start=v_previous_year_start
+       and period_end=v_previous_year_end and status='closed'
   ) then
     raise exception 'TEST FAILED: closed fiscal year did not lock its accounting period';
   end if;
 
   -- The following year receives the balance-sheet balances automatically.
   v_year_2026 := public.magnisa_create_fiscal_year(
-    v_org,date '2026-01-01',date '2026-12-31','FY 2026',null
+    v_org,v_current_year_start,v_current_year_end,'FY 2026',null
   );
   select opening_entry_id into v_opening_entry
     from public.accounting_fiscal_years
@@ -153,16 +163,22 @@ begin
   end if;
 
   -- Future periods cannot be closed early, even if the UI submits the action.
+  -- Use a separate organization so this guard remains valid on every calendar date.
+  v_year_future := public.magnisa_create_fiscal_year(
+    v_org_future,v_next_year_start,v_next_year_end,
+    'FY ' || extract(year from v_next_year_start)::text,null
+  );
   v_error := null;
   begin
-    perform public.magnisa_close_fiscal_year(v_org,v_year_2026);
+    perform public.magnisa_close_fiscal_year(v_org_future,v_year_future);
   exception when others then
     v_error := sqlerrm;
   end;
   if v_error is null or v_error not like 'Clôture impossible avant la fin de l’exercice%' then
     raise exception 'TEST FAILED: future fiscal year was closed early: %',v_error;
   end if;
-  select status into v_status from public.accounting_fiscal_years where id=v_year_2026;
+  select status into v_status from public.accounting_fiscal_years
+   where id=v_year_future and organization_id=v_org_future;
   if v_status <> 'open' then
     raise exception 'TEST FAILED: rejected early close changed fiscal-year status';
   end if;

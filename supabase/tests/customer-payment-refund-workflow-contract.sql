@@ -1,7 +1,7 @@
 -- Customer payment refund workflow contract.
 \set ON_ERROR_STOP on
 BEGIN;
-DO $
+DO $refund_contract$
 DECLARE v_register text; v_execute text; v_cancel text; v_fail text; v_dashboard text;
   v_history text; v_history_result text; v_history_policy text;
 BEGIN
@@ -200,5 +200,5 @@ BEGIN
       AND definition LIKE '%refunded_amount%') THEN
     RAISE EXCEPTION 'Invoice reconciliation must compare paid totals net of refunds';
   END IF;
-END $$;
+END $refund_contract$;
 ROLLBACK;
