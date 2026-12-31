@@ -33,21 +33,23 @@ BEGIN
     RAISE EXCEPTION 'Trusted archive writers must append versions without updating or deleting history';
   END IF;
   IF has_function_privilege('authenticated',
-      'public.register_customer_payment_receipt_version_v1(uuid,uuid,text,text,bigint,jsonb,text)','EXECUTE')
+      'public.register_customer_payment_receipt_version_v1(uuid,uuid,text,text,bigint,jsonb,text,uuid)','EXECUTE')
      OR NOT has_function_privilege('service_role',
-      'public.register_customer_payment_receipt_version_v1(uuid,uuid,text,text,bigint,jsonb,text)','EXECUTE')
+      'public.register_customer_payment_receipt_version_v1(uuid,uuid,text,text,bigint,jsonb,text,uuid)','EXECUTE')
      OR has_function_privilege('authenticated',
       'public.register_customer_payment_refund_evidence_version_v1(uuid,uuid,text,text,text,text,bigint,text,uuid)','EXECUTE')
      OR NOT has_function_privilege('service_role',
       'public.register_customer_payment_refund_evidence_version_v1(uuid,uuid,text,text,text,text,bigint,text,uuid)','EXECUTE') THEN
     RAISE EXCEPTION 'Only trusted server-side code may register immutable document versions';
   END IF;
-  SELECT pg_get_functiondef('public.register_customer_payment_receipt_version_v1(uuid,uuid,text,text,bigint,jsonb,text)'::regprocedure)
+  SELECT pg_get_functiondef('public.register_customer_payment_receipt_version_v1(uuid,uuid,text,text,bigint,jsonb,text,uuid)'::regprocedure)
     INTO v_receipt;
   SELECT pg_get_functiondef('public.register_customer_payment_refund_evidence_version_v1(uuid,uuid,text,text,text,text,bigint,text,uuid)'::regprocedure)
     INTO v_evidence;
   IF position('FOR UPDATE' in v_receipt)=0 OR position('sha256' in v_receipt)=0
      OR position('service_role' in v_receipt)=0
+     OR position('p_created_by' in v_receipt)=0
+     OR position('v-upload-' in v_receipt)=0
      OR position('FOR UPDATE' in v_evidence)=0 OR position('sha256' in v_evidence)=0
      OR position('service_role' in v_evidence)=0
      OR position('p_created_by' in v_evidence)=0
