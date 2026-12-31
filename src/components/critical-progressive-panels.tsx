@@ -94,11 +94,10 @@ export async function PaymentHistoryPanel({ ctx }: { ctx: OrganizationContext })
     String(account.details?.currency || "MGA").toUpperCase()===String(currency).toUpperCase()
   );
   const refundResult = payments.length
-    ? await supabase.from("customer_payment_refunds" as any)
-        .select("id,payment_id,amount,status,execution_status,refund_method,refund_reference,reason,requested_at,execution_date,executed_at,proof_reference,failure_reason,cancellation_reason,cancelled_at")
-        .eq("organization_id",organizationId)
-        .in("payment_id",payments.map((payment:any)=>payment.id))
-        .order("requested_at",{ascending:false})
+    ? await (supabase as any).rpc("list_customer_payment_refund_history_v1", {
+        p_org: organizationId,
+        p_payment_ids: payments.map((payment:any)=>payment.id),
+      })
     : {data:[],error:null};
   if(refundResult.error) throw new Error("Impossible de charger les remboursements : "+refundResult.error.message);
   const refundsByPayment=new Map<string,any[]>();
@@ -138,9 +137,7 @@ export async function PaymentHistoryPanel({ ctx }: { ctx: OrganizationContext })
                 {refund.execution_status==="pending"&&<span> · En attente d'exécution</span>}
                 <div className="muted">Mode : {refund.refund_method} · Référence : {refund.refund_reference}</div>
                 <div className="muted">Motif : {refund.reason}</div>
-                {refund.execution_status==="executed"&&<div className="muted">Exécuté le {refund.execution_date} · Justificatif : {refund.proof_reference}</div>}
-                {refund.failure_reason&&<div className="muted">Échec : {refund.failure_reason}</div>}
-                {refund.cancellation_reason&&<div className="muted">Annulation : {refund.cancellation_reason}</div>}
+                {refund.execution_status==="executed"&&<div className="muted">Exécuté le {refund.execution_date}</div>}
               </div>)}
               {canRequest&&<FormDialog title="Demander un remboursement de paiement" buttonLabel="Demander un remboursement" buttonClassName="button">
                 <form action={registerCustomerPaymentRefund} className="form">

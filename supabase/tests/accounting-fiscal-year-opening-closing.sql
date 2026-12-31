@@ -9,6 +9,8 @@ declare
   v_owner uuid := gen_random_uuid();
   v_year_2025 uuid;
   v_year_2026 uuid;
+  v_next_year_start date := date_trunc('year', current_date + interval '1 year')::date;
+  v_next_year_end date := (date_trunc('year', current_date + interval '1 year') + interval '1 year - 1 day')::date;
   v_opening_entry uuid;
   v_error text;
   v_status text;
@@ -108,7 +110,7 @@ begin
   v_error := null;
   begin
     perform public.magnisa_create_fiscal_year(
-      v_org,date '2026-01-01',date '2026-12-31','FY 2026',null
+      v_org,v_next_year_start,v_next_year_end,'FY ' || extract(year from v_next_year_start)::text,null
     );
   exception when others then
     v_error := sqlerrm;
