@@ -81,7 +81,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
         : undefined,
     });
     const archivedBuffer = await archiveOrReadReceiptPdf({
-      organizationId, receiptId: receiptResult.data.id, bytes: buffer,
+      organizationId, receiptId: receiptResult.data.id, bytes: buffer, createdBy: ctx.user.id,
       snapshot: {
         receiptNumber, issuedAt: receiptResult.data.issued_at,
         paymentId: payment.id, amount: String(payment.amount || 0),
