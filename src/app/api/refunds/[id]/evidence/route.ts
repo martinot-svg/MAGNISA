@@ -29,7 +29,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (!mimeType) return NextResponse.json({ error: "Format refusé : seuls les vrais PDF, JPEG et PNG sont acceptés." }, { status: 415 });
   try {
     const archived = await archiveRefundEvidence({
-      organizationId: ctx.organizationId, refundId: id, userId: ctx.user.id,
+      organizationId: ctx.organizationId, refundId: id,
       filename: file.name, bytes, mimeType, reason,
     });
     return NextResponse.json(archived, { status: 201, headers: { "Cache-Control": "no-store" } });
