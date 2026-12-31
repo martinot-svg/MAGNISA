@@ -21,7 +21,6 @@ export function safeEvidenceFilename(input: string): string {
 export async function archiveRefundEvidence(input: {
   organizationId: string;
   refundId: string;
-  userId: string;
   filename: string;
   bytes: Uint8Array;
   mimeType: EvidenceMime;
