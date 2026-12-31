@@ -34,7 +34,7 @@ BEGIN
      OR NOT has_function_privilege('authenticated',
        'public.list_customer_payment_refund_history_v1(uuid,uuid[])','EXECUTE')
      OR has_function_privilege('anon',
-       'public.list_customer_payment_payment_refund_history_v1(uuid,uuid[])','EXECUTE') THEN
+       'public.list_customer_payment_refund_history_v1(uuid,uuid[])','EXECUTE') THEN
     RAISE EXCEPTION 'Safe refund-history RPC grants are incorrect';
   END IF;
   SELECT pg_get_functiondef(
