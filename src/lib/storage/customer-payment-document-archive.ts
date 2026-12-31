@@ -92,6 +92,7 @@ export async function archiveOrReadReceiptPdf(input: {
   receiptId: string;
   bytes: Uint8Array;
   snapshot: Record<string, unknown>;
+  createdBy?: string | null;
 }) {
   const admin = createAdminClient();
   const readLatest = () => readArchivedReceiptPdf(input.organizationId, input.receiptId);
@@ -103,7 +104,7 @@ export async function archiveOrReadReceiptPdf(input: {
     || bytes.subarray(0, 5).toString("ascii") !== "%PDF-") {
     throw new Error("Le document généré n'est pas un PDF valide ou dépasse 10 Mo.");
   }
-  const objectPath = `${input.organizationId}/receipts/${input.receiptId}/v1.pdf`;
+  const objectPath = `${input.organizationId}/receipts/${input.receiptId}/v-upload-${randomUUID()}.pdf`;
   const sha256 = createHash("sha256").update(bytes).digest("hex");
   const { error: uploadError } = await admin.storage.from(CUSTOMER_PAYMENT_DOCUMENT_BUCKET).upload(
     objectPath, bytes, { contentType: "application/pdf", cacheControl: "private, max-age=0", upsert: false },
@@ -117,11 +118,20 @@ export async function archiveOrReadReceiptPdf(input: {
     p_org: input.organizationId, p_receipt: input.receiptId, p_object_path: objectPath,
     p_sha256: sha256, p_byte_size: bytes.length, p_snapshot: input.snapshot,
     p_reason: "Version initiale émise automatiquement",
+    p_created_by: input.createdBy ?? null,
   });
   if (registerError) {
     const raced = await readLatest();
-    if (raced) return raced;
+    if (raced) {
+      const { error: cleanupError } = await admin.storage.from(CUSTOMER_PAYMENT_DOCUMENT_BUCKET).remove([objectPath]);
+      if (cleanupError) console.error("Receipt archive orphan cleanup failed", { receiptId: input.receiptId });
+      return raced;
+    }
+    const { error: cleanupError } = await admin.storage.from(CUSTOMER_PAYMENT_DOCUMENT_BUCKET).remove([objectPath]);
+    if (cleanupError) console.error("Receipt archive orphan cleanup failed", { receiptId: input.receiptId });
     throw new Error("L'enregistrement de la version immuable du reçu a échoué.");
   }
-  return bytes;
+  const archived = await readLatest();
+  if (!archived) throw new Error("La version du reçu vient d'être enregistrée mais reste introuvable.");
+  return archived;
 }
