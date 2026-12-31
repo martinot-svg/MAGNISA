@@ -56,6 +56,9 @@ export async function archiveRefundEvidence(input: {
     p_created_by: input.createdBy,
   });
   if (error || !Number.isInteger(Number(data))) {
+    // The key is unique to this request, so only this unregistered object is eligible for cleanup.
+    const { error: cleanupError } = await admin.storage.from(CUSTOMER_PAYMENT_DOCUMENT_BUCKET).remove([objectPath]);
+    if (cleanupError) console.error("Refund evidence orphan cleanup failed", { refundId: input.refundId });
     throw new Error("L'enregistrement immuable des métadonnées du justificatif a échoué.");
   }
   return { version: Number(data), sha256, byteSize: input.bytes.byteLength, mimeType: input.mimeType };
