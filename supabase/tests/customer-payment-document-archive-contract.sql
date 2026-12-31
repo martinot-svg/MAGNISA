@@ -24,6 +24,14 @@ BEGIN
      OR has_table_privilege('authenticated','public.customer_payment_refund_evidence_versions','DELETE') THEN
     RAISE EXCEPTION 'Authenticated users must not mutate immutable document versions';
   END IF;
+  IF has_table_privilege('service_role','public.customer_payment_receipt_versions','UPDATE')
+     OR has_table_privilege('service_role','public.customer_payment_receipt_versions','DELETE')
+     OR has_table_privilege('service_role','public.customer_payment_refund_evidence_versions','UPDATE')
+     OR has_table_privilege('service_role','public.customer_payment_refund_evidence_versions','DELETE')
+     OR NOT has_table_privilege('service_role','public.customer_payment_receipt_versions','INSERT')
+     OR NOT has_table_privilege('service_role','public.customer_payment_refund_evidence_versions','INSERT') THEN
+    RAISE EXCEPTION 'Trusted archive writers must append versions without updating or deleting history';
+  END IF;
   IF has_function_privilege('authenticated',
       'public.register_customer_payment_receipt_version_v1(uuid,uuid,text,text,bigint,jsonb,text)','EXECUTE')
      OR NOT has_function_privilege('service_role',
