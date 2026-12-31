@@ -8,6 +8,10 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!UUID.test(id)) return NextResponse.json({ error: "Remboursement invalide." }, { status: 400 });
+  const declaredLength = Number(request.headers.get("content-length") || 0);
+  if (declaredLength > CUSTOMER_PAYMENT_DOCUMENT_MAX_BYTES + 256 * 1024) {
+    return NextResponse.json({ error: "La requête dépasse la taille autorisée." }, { status: 413 });
+  }
   const ctx = await requireOrganization();
   await assertPermission(ctx, "payments.record");
   const { data: refund, error: refundError } = await ctx.supabase
