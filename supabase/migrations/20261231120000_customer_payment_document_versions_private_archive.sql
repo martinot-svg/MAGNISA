@@ -62,8 +62,8 @@ REVOKE ALL ON public.customer_payment_receipt_versions FROM PUBLIC, anon, authen
 REVOKE ALL ON public.customer_payment_refund_evidence_versions FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.customer_payment_receipt_versions TO authenticated;
 GRANT SELECT ON public.customer_payment_refund_evidence_versions TO authenticated;
-GRANT ALL ON public.customer_payment_receipt_versions TO service_role;
-GRANT ALL ON public.customer_payment_refund_evidence_versions TO service_role;
+GRANT SELECT, INSERT ON public.customer_payment_receipt_versions TO service_role;
+GRANT SELECT, INSERT ON public.customer_payment_refund_evidence_versions TO service_role;
 
 DROP POLICY IF EXISTS customer_payment_receipt_versions_select ON public.customer_payment_receipt_versions;
 CREATE POLICY customer_payment_receipt_versions_select
