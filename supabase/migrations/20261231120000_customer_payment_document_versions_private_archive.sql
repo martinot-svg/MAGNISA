@@ -60,6 +60,8 @@ ALTER TABLE public.customer_payment_refund_evidence_versions ENABLE ROW LEVEL SE
 
 REVOKE ALL ON public.customer_payment_receipt_versions FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON public.customer_payment_refund_evidence_versions FROM PUBLIC, anon, authenticated;
+REVOKE UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON public.customer_payment_receipt_versions FROM service_role;
+REVOKE UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON public.customer_payment_refund_evidence_versions FROM service_role;
 GRANT SELECT ON public.customer_payment_receipt_versions TO authenticated;
 GRANT SELECT ON public.customer_payment_refund_evidence_versions TO authenticated;
 GRANT SELECT, INSERT ON public.customer_payment_receipt_versions TO service_role;
