@@ -1,8 +1,9 @@
 -- Customer payment refund workflow contract.
 \set ON_ERROR_STOP on
 BEGIN;
-DO $$
+DO $
 DECLARE v_register text; v_execute text; v_cancel text; v_fail text; v_dashboard text;
+  v_history text; v_history_result text; v_history_policy text;
 BEGIN
   IF to_regclass('public.customer_payment_refunds') IS NULL THEN
     RAISE EXCEPTION 'customer_payment_refunds table is missing';
@@ -25,6 +26,44 @@ BEGIN
   END IF;
   IF NOT has_table_privilege('authenticated','public.customer_payment_refunds','SELECT') THEN
     RAISE EXCEPTION 'Authenticated refund read access is missing';
+  END IF;
+
+  -- Payment operators use a narrow SECURITY DEFINER read model; direct table reads
+  -- remain treasury-only so proof and failure evidence cannot leak by column.
+  IF to_regprocedure('public.list_customer_payment_refund_history_v1(uuid,uuid[])') IS NULL
+     OR NOT has_function_privilege('authenticated',
+       'public.list_customer_payment_refund_history_v1(uuid,uuid[])','EXECUTE')
+     OR has_function_privilege('anon',
+       'public.list_customer_payment_payment_refund_history_v1(uuid,uuid[])','EXECUTE') THEN
+    RAISE EXCEPTION 'Safe refund-history RPC grants are incorrect';
+  END IF;
+  SELECT pg_get_functiondef(
+    'public.list_customer_payment_refund_history_v1(uuid,uuid[])'::regprocedure
+  ) INTO v_history;
+  SELECT pg_get_function_result(
+    'public.list_customer_payment_refund_history_v1(uuid,uuid[])'::regprocedure
+  ) INTO v_history_result;
+  IF position('SECURITY DEFINER' in upper(v_history))=0
+     OR position('assert_org_access' in v_history)=0
+     OR position('has_org_permission' in v_history)=0
+     OR position('payments.record' in v_history)=0
+     OR position('treasury.view' in v_history)=0
+     OR position('r.organization_id = p_org' in v_history)=0
+     OR position('r.payment_id = ANY(p_payment_ids)' in v_history)=0
+     OR v_history_result ILIKE '%proof_reference%'
+     OR v_history_result ILIKE '%failure_reason%'
+     OR v_history_result ILIKE '%cancellation_reason%'
+     OR v_history_result ILIKE '%cancelled_at%' THEN
+    RAISE EXCEPTION 'Refund history RPC must enforce tenant/permission checks and return only operational fields';
+  END IF;
+  SELECT qual INTO v_history_policy
+    FROM pg_policies
+   WHERE schemaname='public' AND tablename='customer_payment_refunds'
+     AND policyname='customer_payment_refunds_select';
+  IF v_history_policy IS NULL
+     OR v_history_policy NOT ILIKE '%treasury.view%'
+     OR v_history_policy ILIKE '%payments.record%' THEN
+    RAISE EXCEPTION 'Direct refund table reads must remain treasury-only';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_constraint
     WHERE conrelid='public.payments'::regclass
