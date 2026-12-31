@@ -6,7 +6,7 @@ import { resolveOrganizationLogoUrl } from "@/lib/storage/organization-logo";
 import { renderPaymentReceiptPdf } from "@/lib/pdf/payment-receipt";
 import { pdfHttpResponse } from "@/lib/pdf/http-response";
 import { createPermanentReceiptVerificationUrl } from "@/lib/receipt-verification";
-import { archiveOrReadReceiptPdf } from "@/lib/storage/customer-payment-document-archive";
+import { archiveOrReadReceiptPdf, readArchivedReceiptPdf } from "@/lib/storage/customer-payment-document-archive";
 
 const unavailable = () => new NextResponse("Lien de reçu invalide, expiré ou révoqué.", {
   status: 404,
@@ -59,6 +59,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tok
   }
 
   try {
+    const archivedExisting = await readArchivedReceiptPdf(share.organization_id, receipt.id);
+    if (archivedExisting) return pdfHttpResponse(archivedExisting, `recu-paiement-${receipt.receipt_number}`, "inline");
     const settings = settingsResult.data as any;
     const logoUrl = await resolveOrganizationLogoUrl(admin, settings || {});
     const invoice = Array.isArray(payment.invoices) ? payment.invoices[0] : payment.invoices;
