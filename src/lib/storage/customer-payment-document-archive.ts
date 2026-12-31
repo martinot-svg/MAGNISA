@@ -78,7 +78,7 @@ export async function archiveOrReadReceiptPdf(input: {
   const readLatest = async () => {
     const { data, error } = await admin
       .from("customer_payment_receipt_versions")
-      .select("object_path,version")
+      .select("object_path,version,sha256")
       .eq("organization_id", input.organizationId)
       .eq("receipt_id", input.receiptId)
       .order("version", { ascending: false })
@@ -89,7 +89,10 @@ export async function archiveOrReadReceiptPdf(input: {
     const { data: object, error: downloadError } = await admin.storage
       .from(CUSTOMER_PAYMENT_DOCUMENT_BUCKET).download(data.object_path);
     if (downloadError || !object) throw new Error("La version PDF archivée est indisponible.");
-    return Buffer.from(await object.arrayBuffer());
+    const archivedBytes = Buffer.from(await object.arrayBuffer());
+    const actualHash = createHash("sha256").update(archivedBytes).digest("hex");
+    if (actualHash !== data.sha256) throw new Error("L'empreinte SHA-256 du reçu archivé ne correspond plus aux métadonnées.");
+    return archivedBytes;
   };
   const existing = await readLatest();
   if (existing) return existing;
