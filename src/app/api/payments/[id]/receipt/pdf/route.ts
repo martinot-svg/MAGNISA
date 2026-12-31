@@ -6,7 +6,7 @@ import { resolveOrganizationLogoUrl } from "@/lib/storage/organization-logo";
 import { renderPaymentReceiptPdf } from "@/lib/pdf/payment-receipt";
 import { pdfHttpResponse } from "@/lib/pdf/http-response";
 import { createPermanentReceiptVerificationUrl } from "@/lib/receipt-verification";
-import { archiveOrReadReceiptPdf } from "@/lib/storage/customer-payment-document-archive";
+import { archiveOrReadReceiptPdf, readArchivedReceiptPdf } from "@/lib/storage/customer-payment-document-archive";
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -47,6 +47,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   }
 
   try {
+    const archivedExisting = await readArchivedReceiptPdf(organizationId, receiptResult.data.id);
+    if (archivedExisting) {
+      const download = !printRequested && url.searchParams.get("download") === "1";
+      return pdfHttpResponse(archivedExisting, `recu-paiement-${receiptResult.data.receipt_number}`, download ? "attachment" : "inline");
+    }
     const settings = settingsResult.data as any;
     const logoUrl = await resolveOrganizationLogoUrl(supabase, settings || {});
     const invoice = Array.isArray(payment.invoices) ? payment.invoices[0] : payment.invoices;
