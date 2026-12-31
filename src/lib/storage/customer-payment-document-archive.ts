@@ -67,3 +67,57 @@ export async function archiveRefundEvidence(input: {
   }
   return { version: Number(data), sha256, byteSize: input.bytes.byteLength, mimeType: input.mimeType };
 }
+
+export async function archiveOrReadReceiptPdf(input: {
+  organizationId: string;
+  receiptId: string;
+  bytes: Uint8Array;
+  snapshot: Record<string, unknown>;
+}) {
+  const admin = createAdminClient();
+  const readLatest = async () => {
+    const { data, error } = await admin
+      .from("customer_payment_receipt_versions")
+      .select("object_path,version")
+      .eq("organization_id", input.organizationId)
+      .eq("receipt_id", input.receiptId)
+      .order("version", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error) throw new Error("Impossible de lire l'historique des versions du reçu.");
+    if (!data) return null;
+    const { data: object, error: downloadError } = await admin.storage
+      .from(CUSTOMER_PAYMENT_DOCUMENT_BUCKET).download(data.object_path);
+    if (downloadError || !object) throw new Error("La version PDF archivée est indisponible.");
+    return Buffer.from(await object.arrayBuffer());
+  };
+  const existing = await readLatest();
+  if (existing) return existing;
+
+  const bytes = Buffer.from(input.bytes);
+  if (bytes.length < 5 || bytes.length > CUSTOMER_PAYMENT_DOCUMENT_MAX_BYTES
+    || bytes.subarray(0, 5).toString("ascii") !== "%PDF-") {
+    throw new Error("Le document généré n'est pas un PDF valide ou dépasse 10 Mo.");
+  }
+  const objectPath = `${input.organizationId}/receipts/${input.receiptId}/v1.pdf`;
+  const sha256 = createHash("sha256").update(bytes).digest("hex");
+  const { error: uploadError } = await admin.storage.from(CUSTOMER_PAYMENT_DOCUMENT_BUCKET).upload(
+    objectPath, bytes, { contentType: "application/pdf", cacheControl: "private, max-age=0", upsert: false },
+  );
+  if (uploadError) {
+    const raced = await readLatest();
+    if (raced) return raced;
+    throw new Error("L'archivage privé du reçu a échoué.");
+  }
+  const { error: registerError } = await admin.rpc("register_customer_payment_receipt_version_v1", {
+    p_org: input.organizationId, p_receipt: input.receiptId, p_object_path: objectPath,
+    p_sha256: sha256, p_byte_size: bytes.length, p_snapshot: input.snapshot,
+    p_reason: "Version initiale émise automatiquement",
+  });
+  if (registerError) {
+    const raced = await readLatest();
+    if (raced) return raced;
+    throw new Error("L'enregistrement de la version immuable du reçu a échoué.");
+  }
+  return bytes;
+}
