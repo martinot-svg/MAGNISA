@@ -208,7 +208,7 @@ REMOTE_MAX_VERSION="$(tail -n 1 "$REMOTE_VERSIONS" 2>/dev/null || true)"
 if [[ -f "$REVIEWED_PENDING_FILE" ]]; then
   awk -F '|' '
     NF != 4 || $1 !~ /^[0-9]{14}$/ || $2 !~ /^[0-9]{14}_[a-z0-9_]+\.sql$/ ||
-    $3 !~ /^[0-9a-f]{40}$/ || $4 == "" {
+    $3 !~ /^[0-9a-f]{40}$/ || $4 !~ /^https:\/\/[^|[:space:]]+$/ {
       if ($0 !~ /^[[:space:]]*#/ && $0 !~ /^[[:space:]]*$/) {
         print "Invalid reviewed-pending row at line " NR ": " $0
         bad=1
