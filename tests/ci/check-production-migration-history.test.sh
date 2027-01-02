@@ -107,6 +107,7 @@ grep -q 'Unreviewed pending local versions: 1' "$TMP/empty-map.log" || fail "emp
 # Reviewed-but-not-approved migrations satisfy history review without entering
 # the production allowlist. The manifest is bound to the exact Git blob SHA-1.
 mkdir -p "$TMP/reviewed-pending"
+: > "$TMP/reviewed-pending/20261102000000_remote_head.sql"
 printf 'CREATE TABLE reviewed_fixture(id integer);\n' > "$TMP/reviewed-pending/20261103000000_reviewed.sql"
 reviewed_blob="$(git hash-object "$TMP/reviewed-pending/20261103000000_reviewed.sql")"
 printf '# version|local_file|git_blob_sha1|review_evidence\n20261103000000|20261103000000_reviewed.sql|%s|reviewed fixture evidence\n' "$reviewed_blob" > "$TMP/reviewed-pending-manifest"
