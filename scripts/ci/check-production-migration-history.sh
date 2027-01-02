@@ -6,6 +6,7 @@ MIGRATIONS_DIR="${MIGRATIONS_DIR:-$ROOT/supabase/migrations}"
 ALLOWLIST="${ALLOWLIST:-$MIGRATIONS_DIR/production-pending-allowlist.txt}"
 RECONCILIATION_FILE="${RECONCILIATION_FILE:-$MIGRATIONS_DIR/production-history-reconciliation.tsv}"
 REPLAY_ONLY_FILE="${REPLAY_ONLY_FILE:-$MIGRATIONS_DIR/production-local-replay-only.txt}"
+REVIEWED_PENDING_FILE="${REVIEWED_PENDING_FILE:-$MIGRATIONS_DIR/production-reviewed-pending.tsv}"
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 
@@ -199,6 +200,51 @@ awk -F '|' 'FILENAME==ARGV[1] {mapped[$1]=1; next} !($3 in mapped) {print $1}' \
   "$TMP_DIR/mapped-local-files" "$LOCAL" | sort > "$LOCAL_VERSIONS"
 comm -23 "$LOCAL_VERSIONS" "$REMOTE_VERSIONS" > "$LOCAL_ONLY"
 REMOTE_MAX_VERSION="$(tail -n 1 "$REMOTE_VERSIONS" 2>/dev/null || true)"
+
+# A reviewed-pending record documents a migration whose source and dependencies
+# were inspected, without granting permission to apply it. The production
+# executor deliberately ignores this manifest and reads only the allowlist.
+: > "$TMP_DIR/reviewed-pending-versions"
+if [[ -f "$REVIEWED_PENDING_FILE" ]]; then
+  awk -F '|' '
+    NF != 4 || $1 !~ /^[0-9]{14}$/ || $2 !~ /^[0-9]{14}_[a-z0-9_]+\.sql$/ ||
+    $3 !~ /^[0-9a-f]{40}$/ || $4 !~ /^https:\/\/[^|[:space:]]+$/ {
+      if ($0 !~ /^[[:space:]]*#/ && $0 !~ /^[[:space:]]*$/) {
+        print "Invalid reviewed-pending row at line " NR ": " $0
+        bad=1
+      }
+    }
+    END {exit bad}
+  ' "$REVIEWED_PENDING_FILE" || exit 1
+  awk -F '|' '$1 !~ /^[[:space:]]*#/ && NF {print $1}' "$REVIEWED_PENDING_FILE" | sort | uniq -d > "$TMP_DIR/duplicate-reviewed-pending"
+  if [[ -s "$TMP_DIR/duplicate-reviewed-pending" ]]; then
+    echo "::error::Duplicate reviewed-pending migration versions:"
+    cat "$TMP_DIR/duplicate-reviewed-pending"
+    exit 1
+  fi
+  while IFS='|' read -r reviewed_version reviewed_file reviewed_blob reviewed_evidence || [[ -n "${reviewed_version:-}" ]]; do
+    [[ -n "$reviewed_version" && "$reviewed_version" != \#* ]] || continue
+    if [[ "$reviewed_file" != "${reviewed_version}_"* ]]; then
+      echo "::error::Reviewed-pending filename does not match version $reviewed_version: $reviewed_file"
+      exit 1
+    fi
+    if ! grep -Fxq "$reviewed_version" "$LOCAL_ONLY"; then
+      echo "::error::Reviewed-pending entry is not a pending local migration: $reviewed_version"
+      exit 1
+    fi
+    if grep -Fxq "$reviewed_version" "$ALLOW"; then
+      echo "::error::Reviewed-pending migration must not also be production-allowlisted: $reviewed_version"
+      exit 1
+    fi
+    reviewed_path="$MIGRATIONS_DIR/$reviewed_file"
+    if [[ ! -f "$reviewed_path" ]] || [[ "$(git hash-object "$reviewed_path")" != "$reviewed_blob" ]]; then
+      echo "::error::Reviewed-pending source is missing or changed since review: $reviewed_file"
+      exit 1
+    fi
+    printf '%s\n' "$reviewed_version" >> "$TMP_DIR/reviewed-pending-versions"
+  done < "$REVIEWED_PENDING_FILE"
+fi
+
 : > "$UNEXPECTED"
 : > "$OUT_OF_ORDER"
 while IFS= read -r version || [[ -n "${version:-}" ]]; do
@@ -206,7 +252,14 @@ while IFS= read -r version || [[ -n "${version:-}" ]]; do
   if [[ -n "$REMOTE_MAX_VERSION" && "$version" < "$REMOTE_MAX_VERSION" ]]; then
     printf '%s\n' "$version" >> "$OUT_OF_ORDER"
   fi
-  grep -Fxq "$version" "$ALLOW" || printf '%s\n' "$version" >> "$UNEXPECTED"
+  if grep -Fxq "$version" "$ALLOW"; then
+    continue
+  fi
+  if grep -Fxq "$version" "$TMP_DIR/reviewed-pending-versions"; then
+    printf 'Reviewed but not approved for production: %s\n' "$version"
+    continue
+  fi
+  printf '%s\n' "$version" >> "$UNEXPECTED"
 done < "$LOCAL_ONLY"
 
 : > "$TMP_DIR/name-mismatch-unmapped"
@@ -229,6 +282,7 @@ echo "Timestamped local SQL files: $(wc -l < "$LOCAL" | tr -d ' ')"
 echo "Historical non-versioned SQL files (excluded from direct deployment): $LEGACY_COUNT"
 echo "Local versions not recorded remotely: $(wc -l < "$LOCAL_ONLY" | tr -d ' ')"
 echo "Allowlisted pending local versions: $(comm -12 "$LOCAL_ONLY" "$ALLOW" | wc -l | tr -d ' ')"
+echo "Reviewed but not approved pending local versions: $(wc -l < "$TMP_DIR/reviewed-pending-versions" | tr -d ' ')"
 echo "Unreviewed pending local versions: $(wc -l < "$UNEXPECTED" | tr -d ' ')"
 echo "Out-of-order local versions older than the remote ledger head: $(wc -l < "$OUT_OF_ORDER" | tr -d ' ')"
 echo "Remote versions without a verified local representation: $(wc -l < "$UNMAPPED" | tr -d ' ')"
@@ -262,4 +316,4 @@ if [[ -s "$UNEXPECTED" || -s "$OUT_OF_ORDER" || -s "$UNMAPPED" || -s "$NAME_MISM
   exit 1
 fi
 
-echo "Migration ledger preflight passed. All remote versions have a verified local representation."
+echo "Migration ledger preflight passed. Remote history is represented; reviewed-pending migrations remain excluded from the production allowlist."

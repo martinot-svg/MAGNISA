@@ -13,6 +13,7 @@ run_guard() {
   RECONCILIATION_FILE="$3" \
   REMOTE_LEDGER_FILE="$4" \
   REPLAY_ONLY_FILE="${5:-$1/production-local-replay-only.txt}" \
+  REVIEWED_PENDING_FILE="${6:-$1/production-reviewed-pending.tsv}" \
     bash "$GUARD"
 }
 
@@ -102,6 +103,56 @@ if run_guard "$TMP/empty-map" "$TMP/empty-allow" "$TMP/empty-map-manifest" "$TMP
   fail "empty reconciliation manifest unexpectedly hid a pending migration"
 fi
 grep -q 'Unreviewed pending local versions: 1' "$TMP/empty-map.log" || fail "empty manifest pending migration was not detected"
+
+# Reviewed-but-not-approved migrations satisfy history review without entering
+# the production allowlist. The manifest is bound to the exact Git blob SHA-1.
+mkdir -p "$TMP/reviewed-pending"
+: > "$TMP/reviewed-pending/20261102000000_remote_head.sql"
+printf 'CREATE TABLE reviewed_fixture(id integer);\n' > "$TMP/reviewed-pending/20261103000000_reviewed.sql"
+reviewed_blob="$(git hash-object "$TMP/reviewed-pending/20261103000000_reviewed.sql")"
+printf '# version|local_file|git_blob_sha1|review_evidence\n20261103000000|20261103000000_reviewed.sql|%s|https://github.com/example/repo/pull/1#issuecomment-123\n' "$reviewed_blob" > "$TMP/reviewed-pending-manifest"
+printf '20261102000000|remote_head\n' > "$TMP/reviewed-pending-remote"
+run_guard "$TMP/reviewed-pending" "$TMP/empty-allow" "$TMP/empty-map-manifest" "$TMP/reviewed-pending-remote" "$TMP/replay-only-versions" "$TMP/reviewed-pending-manifest" > "$TMP/reviewed-pending.log" || { cat "$TMP/reviewed-pending.log"; fail "reviewed pending migration should pass history preflight without approval"; }
+grep -q 'Reviewed but not approved for production: 20261103000000' "$TMP/reviewed-pending.log" || fail "reviewed pending migration was not clearly classified"
+grep -q 'Reviewed but not approved pending local versions: 1' "$TMP/reviewed-pending.log" || fail "reviewed pending count missing"
+grep -q 'Unreviewed pending local versions: 0' "$TMP/reviewed-pending.log" || fail "reviewed pending migration was still treated as unreviewed"
+
+# A reviewed record is invalidated if the migration source changes after review.
+awk -F'|' 'BEGIN { OFS="|" } /^#/ { print; next } { $3="0000000000000000000000000000000000000000"; print }' "$TMP/reviewed-pending-manifest" > "$TMP/reviewed-pending-bad-manifest"
+if run_guard "$TMP/reviewed-pending" "$TMP/empty-allow" "$TMP/empty-map-manifest" "$TMP/reviewed-pending-remote" "$TMP/replay-only-versions" "$TMP/reviewed-pending-bad-manifest" > "$TMP/reviewed-pending-bad.log" 2>&1; then
+  fail "reviewed migration with a changed Git blob checksum unexpectedly passed"
+fi
+grep -q 'source is missing or changed since review' "$TMP/reviewed-pending-bad.log" || fail "reviewed source checksum failure reason missing"
+
+# A reviewed-but-not-approved migration must never also appear in the production allowlist.
+printf '20261103000000\n' > "$TMP/reviewed-pending-overlap-allow"
+if run_guard "$TMP/reviewed-pending" "$TMP/reviewed-pending-overlap-allow" "$TMP/empty-map-manifest" "$TMP/reviewed-pending-remote" "$TMP/replay-only-versions" "$TMP/reviewed-pending-manifest" > "$TMP/reviewed-pending-overlap.log" 2>&1; then
+  fail "reviewed-but-not-approved migration unexpectedly overlapped the production allowlist"
+fi
+grep -q 'must not also be production-allowlisted' "$TMP/reviewed-pending-overlap.log" || fail "reviewed/approved overlap failure reason missing"
+
+# The production executor must ignore the review manifest and execute only
+# versions present in the separate approval allowlist.
+mkdir -p "$TMP/reviewed-apply/scripts/ci" "$TMP/reviewed-apply/supabase/migrations" "$TMP/reviewed-apply-bin"
+cp "$ROOT/scripts/ci/apply-production-allowlist.sh" "$TMP/reviewed-apply/scripts/ci/apply-production-allowlist.sh"
+printf 'CREATE TABLE reviewed_fixture(id integer);\n' > "$TMP/reviewed-apply/supabase/migrations/20261103000000_reviewed.sql"
+printf 'CREATE TABLE approved_fixture(id integer);\n' > "$TMP/reviewed-apply/supabase/migrations/20261104000000_approved.sql"
+printf '20261104000000\n' > "$TMP/reviewed-apply/supabase/migrations/production-pending-allowlist.txt"
+printf '# version|local_file|git_blob_sha1|review_evidence\n20261103000000|20261103000000_reviewed.sql|%s|https://github.com/example/repo/pull/1#issuecomment-123\n' "$(git hash-object "$TMP/reviewed-apply/supabase/migrations/20261103000000_reviewed.sql")" > "$TMP/reviewed-apply/supabase/migrations/production-reviewed-pending.tsv"
+cat > "$TMP/reviewed-apply-bin/psql" <<'PSQL'
+#!/usr/bin/env bash
+case "$*" in
+  *"max(version)"*) printf '20261102000000\n' ;;
+  *"where version = '20261104000000'"*) : ;;
+  *) echo "Unexpected psql invocation: $*" >&2; exit 2 ;;
+esac
+PSQL
+chmod +x "$TMP/reviewed-apply-bin/psql"
+SUPABASE_DB_URL=mock PATH="$TMP/reviewed-apply-bin:$PATH" bash "$TMP/reviewed-apply/scripts/ci/apply-production-allowlist.sh" dry-run > "$TMP/reviewed-apply.log" 2>&1 || { cat "$TMP/reviewed-apply.log"; fail "approved allowlist dry-run failed"; }
+grep -q 'Pending approved migration: 20261104000000 approved' "$TMP/reviewed-apply.log" || { cat "$TMP/reviewed-apply.log" >&2; fail "approved migration was not included in dry-run"; }
+if grep -q '20261103000000' "$TMP/reviewed-apply.log"; then
+  fail "reviewed-but-not-approved migration leaked into the production executor"
+fi
 
 # A renamed local SQL file that represents an already-applied remote migration
 # must not be treated as pending and re-executed by db push.
