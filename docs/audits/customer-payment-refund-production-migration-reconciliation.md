@@ -63,3 +63,41 @@ L'ordre ci-dessus décrit les dépendances SQL ; il ne constitue pas une approba
 - Ne pas utiliser `supabase db push --include-all`.
 - Ne pas modifier directement le registre de migrations.
 - Ne pas appliquer de SQL sur la base de production dans le cadre de cette réconciliation.
+
+
+## Contrôles complémentaires sur la production (lecture seule)
+
+Snapshot exécuté directement sur le projet distant après la première revue :
+
+- Registre : 317 lignes ; dernière version 20261224101022.
+- public.customer_payment_receipts existe.
+- public.customer_payment_refunds, les tables de versions et le bucket privé sont absents, conformément à l'absence de la fondation et de l'archive.
+- La contrainte financial_transactions_kind_check autorise déjà le type customer_refund.
+- La règle comptable customer_refund / settlement / customer_receivable / 411 n'est pas encore présente ; elle est créée par la migration de fondation 20261225080000. Elle ne doit donc pas être considérée comme un prérequis déjà satisfait.
+- Aucun doublon de paire (id, organization_id) n'a été observé sur les paiements et factures ; la table des reçus existe.
+- Les migrations de fondation 20261225080000, de limitation de vérification publique 20261225100000 et de garde d'éligibilité des reçus 20261225110000 figurent déjà dans l'allowlist, mais aucune n'est enregistrée dans le registre distant. Le lot de release réel doit donc être lu comme un ensemble ordonné, pas comme six migrations indépendantes pouvant être exécutées isolément.
+
+## Analyse de risque par migration
+
+1. **20261230120000 — historique des remboursements.** La politique de lecture directe reste réservée à treasury.view. La RPC de lecture vérifie l'accès à l'organisation et accepte treasury.view ou payments.record, mais ne retourne ni référence de preuve, ni motif d'échec, ni données d'annulation. Dépendance bloquante : table de remboursement de la fondation.
+2. **20261231110000 — clés tenant composites.** Deux index uniques sont ajoutés en IF NOT EXISTS. Le contrôle distant ne relève pas de doublon de paire sur les paiements/factures ; la table des reçus existe. L'index de remboursement dépend de la table créée par la fondation.
+3. **20261231120000 — archive privée.** Le bucket est explicitement privé, limité à 10 MiB et aux PDF/JPEG/PNG. Les tables activent RLS ; les utilisateurs authentifiés ont uniquement SELECT via permission treasury.view ; le rôle de service ne peut qu'ajouter des versions, pas les modifier/supprimer. Les politiques Storage ne permettent pas d'upload direct authentifié. Les deux tables parentes doivent exister avant l'installation des FK.
+4. **20261231130000 — garde d'exécution.** Le trigger bloque la transition vers executed sans ligne de preuve. Pris seul, le contrôle initial ne prouve pas que l'objet existe physiquement ; c'est précisément le défaut corrigé par la migration additive de la PR #688. Cette migration initiale ne doit pas être considérée comme suffisante sans cette correction.
+5. **20261231160000 — concurrence et acteur des preuves.** La RPC exige le rôle service_role, un acteur explicite, un chemin d'upload unique, verrouille la demande de remboursement et attribue la version après verrouillage. L'ancienne signature est supprimée et la nouvelle signature est réservée au rôle serveur.
+6. **20261231170000 — concurrence des reçus.** La RPC verrouille le reçu parent avant de calculer la prochaine version, exige un chemin d'upload unique et limite l'enregistrement au rôle serveur. created_by est fourni par l'appelant serveur et reste optionnel côté SQL pour compatibilité.
+
+## Résultat des validations applicatives
+
+Sur la branche de la PR #688, les validations observées sont toutes terminées avec succès :
+
+- MAGNISA CI : 5 jobs réussis.
+- Rejeu complet des migrations Supabase et contrats SQL : réussi.
+- Contrat de performance/index PostgreSQL : réussi.
+
+Ces résultats valident le code et le rejeu local isolé. Ils ne remplacent pas le contrôle du schéma distant, la sauvegarde/restauration du commit de release ni l'autorisation explicite d'application.
+
+## Décision de réconciliation
+
+Le registre distant confirme que ces migrations sont réellement en attente, et non des migrations déjà appliquées dont le nom ou le checksum serait simplement différent. Il n'existe donc aucune preuve permettant de les inscrire dans le manifeste production-history-reconciliation.tsv comme renamed, recovered ou absorbed.
+
+Elles sont des migrations locales en avance sur la tête distante. La fondation et les migrations de reçu déjà allowlistées doivent être livrées avant leurs dépendances. Le présent audit n'ajoute pas les six versions à l'allowlist et ne modifie pas le registre distant. Une autorisation de release doit porter sur le lot ordonné complet, avec sauvegarde/restauration et préflight exacts, et non sur un test local pris isolément.
