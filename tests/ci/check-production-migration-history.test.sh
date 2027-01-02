@@ -110,7 +110,7 @@ mkdir -p "$TMP/reviewed-pending"
 : > "$TMP/reviewed-pending/20261102000000_remote_head.sql"
 printf 'CREATE TABLE reviewed_fixture(id integer);\n' > "$TMP/reviewed-pending/20261103000000_reviewed.sql"
 reviewed_blob="$(git hash-object "$TMP/reviewed-pending/20261103000000_reviewed.sql")"
-printf '# version|local_file|git_blob_sha1|review_evidence\n20261103000000|20261103000000_reviewed.sql|%s|reviewed fixture evidence\n' "$reviewed_blob" > "$TMP/reviewed-pending-manifest"
+printf '# version|local_file|git_blob_sha1|review_evidence\n20261103000000|20261103000000_reviewed.sql|%s|https://github.com/example/repo/pull/1#issuecomment-123\n' "$reviewed_blob" > "$TMP/reviewed-pending-manifest"
 printf '20261102000000|remote_head\n' > "$TMP/reviewed-pending-remote"
 run_guard "$TMP/reviewed-pending" "$TMP/empty-allow" "$TMP/empty-map-manifest" "$TMP/reviewed-pending-remote" "$TMP/replay-only-versions" "$TMP/reviewed-pending-manifest" > "$TMP/reviewed-pending.log" || { cat "$TMP/reviewed-pending.log"; fail "reviewed pending migration should pass history preflight without approval"; }
 grep -q 'Reviewed but not approved for production: 20261103000000' "$TMP/reviewed-pending.log" || fail "reviewed pending migration was not clearly classified"
@@ -124,7 +124,7 @@ cp "$ROOT/scripts/ci/apply-production-allowlist.sh" "$TMP/reviewed-apply/scripts
 printf 'CREATE TABLE reviewed_fixture(id integer);\n' > "$TMP/reviewed-apply/supabase/migrations/20261103000000_reviewed.sql"
 printf 'CREATE TABLE approved_fixture(id integer);\n' > "$TMP/reviewed-apply/supabase/migrations/20261104000000_approved.sql"
 printf '20261104000000\n' > "$TMP/reviewed-apply/supabase/migrations/production-pending-allowlist.txt"
-printf '# version|local_file|git_blob_sha1|review_evidence\n20261103000000|20261103000000_reviewed.sql|%s|reviewed fixture evidence\n' "$(git hash-object "$TMP/reviewed-apply/supabase/migrations/20261103000000_reviewed.sql")" > "$TMP/reviewed-apply/supabase/migrations/production-reviewed-pending.tsv"
+printf '# version|local_file|git_blob_sha1|review_evidence\n20261103000000|20261103000000_reviewed.sql|%s|https://github.com/example/repo/pull/1#issuecomment-123\n' "$(git hash-object "$TMP/reviewed-apply/supabase/migrations/20261103000000_reviewed.sql")" > "$TMP/reviewed-apply/supabase/migrations/production-reviewed-pending.tsv"
 cat > "$TMP/reviewed-apply-bin/psql" <<'PSQL'
 #!/usr/bin/env bash
 case "$*" in
