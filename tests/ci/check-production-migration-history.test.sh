@@ -118,7 +118,7 @@ grep -q 'Reviewed but not approved pending local versions: 1' "$TMP/reviewed-pen
 grep -q 'Unreviewed pending local versions: 0' "$TMP/reviewed-pending.log" || fail "reviewed pending migration was still treated as unreviewed"
 
 # A reviewed record is invalidated if the migration source changes after review.
-sed 's/[0-9a-f]\\{40\\}$/0000000000000000000000000000000000000000/' "$TMP/reviewed-pending-manifest" > "$TMP/reviewed-pending-bad-manifest"
+awk -F'|' 'BEGIN { OFS="|" } /^#/ { print; next } { $3="0000000000000000000000000000000000000000"; print }' "$TMP/reviewed-pending-manifest" > "$TMP/reviewed-pending-bad-manifest"
 if run_guard "$TMP/reviewed-pending" "$TMP/empty-allow" "$TMP/empty-map-manifest" "$TMP/reviewed-pending-remote" "$TMP/replay-only-versions" "$TMP/reviewed-pending-bad-manifest" > "$TMP/reviewed-pending-bad.log" 2>&1; then
   fail "reviewed migration with a changed Git blob checksum unexpectedly passed"
 fi
