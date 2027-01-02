@@ -2,7 +2,7 @@
 \set ON_ERROR_STOP on
 BEGIN;
 DO $document_archive_contract$
-DECLARE v_receipt text; v_evidence text;
+DECLARE v_receipt text; v_evidence text; v_refund_guard text;
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM storage.buckets WHERE id='customer-payment-documents' AND public=false
     AND file_size_limit=10485760) THEN
@@ -55,6 +55,13 @@ BEGIN
      OR position('p_created_by' in v_evidence)=0
      OR position('v-upload-' in v_evidence)=0 THEN
     RAISE EXCEPTION 'Version registration must lock parent records and enforce server-only integrity';
+  END IF;
+  SELECT pg_get_functiondef('public.assert_customer_payment_refund_has_archived_evidence_v1()'::regprocedure)
+    INTO v_refund_guard;
+  IF position('storage.objects' in v_refund_guard)=0
+     OR position('customer-payment-documents' in v_refund_guard)=0
+     OR position('archived_object.name = evidence.object_path' in v_refund_guard)=0 THEN
+    RAISE EXCEPTION 'Refund execution must require a matching object in the private evidence bucket';
   END IF;
   IF EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='storage' AND tablename='objects'
       AND policyname='customer_payment_documents_insert') THEN
