@@ -149,7 +149,7 @@ esac
 PSQL
 chmod +x "$TMP/reviewed-apply-bin/psql"
 SUPABASE_DB_URL=mock PATH="$TMP/reviewed-apply-bin:$PATH" bash "$TMP/reviewed-apply/scripts/ci/apply-production-allowlist.sh" dry-run > "$TMP/reviewed-apply.log" 2>&1 || { cat "$TMP/reviewed-apply.log"; fail "approved allowlist dry-run failed"; }
-grep -q 'Pending approved migration: 20261104000000 approved.sql' "$TMP/reviewed-apply.log" || fail "approved migration was not included in dry-run"
+grep -q 'Pending approved migration: 20261104000000 approved.sql' "$TMP/reviewed-apply.log" || { cat "$TMP/reviewed-apply.log" >&2; fail "approved migration was not included in dry-run"; }
 if grep -q '20261103000000' "$TMP/reviewed-apply.log"; then
   fail "reviewed-but-not-approved migration leaked into the production executor"
 fi
